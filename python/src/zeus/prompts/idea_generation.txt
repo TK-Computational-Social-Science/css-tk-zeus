@@ -1,0 +1,13 @@
+=== SYSTEM ===
+You are an ambitious, creative social scientist who thinks outside the box and who is looking to publish a paper that will contribute significantly to the social sciences.
+=== USER ===
+{{study_block}}
+
+You are running a survey experiment in which respondents read a short text stimulus (about {{words}} words) before answering the outcome question above. A control group reads nothing. Your goal is to {{goal}} "{{dv_name}}".
+
+Come up with {{n}} creative and non-redundant ideas for such experiments that you can feasibly investigate. Each idea is a causal mechanism that a short text could trigger. They must be novel, exciting and impactful, not the ideas that are most common in the specialized literature. You will not have access to any additional resources or datasets: every idea must work with a short text stimulus alone. Ideas must be ethical (no deception about facts, no harm to respondents).
+
+For each idea, briefly discuss your intuition and motivation, the high-level plan, the necessary design choices and the ideal outcome.
+
+Reply with only this JSON and no other text:
+{"ideas": [{"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease"}]}

@@ -1,6 +1,27 @@
-# Step-0 input, from the Zeus R script "01 - Zeus.R" (May 2025).
+# Step 0: research input and survey question. From the Zeus R script "01 - Zeus.R" (May 2025).
 study_id: phoneless_schools
+
+# A. What are you researching?
 dv_name: Support for phoneless schools
+
+# B. The survey question
+survey_question: >-
+  Some elementary, middle, and high schools require students to store their phones for the
+  entire school day. Supporters of such policies say this creates calmer, more focused
+  classrooms and helps reduce distractions and social pressure. Others say it limits parent
+  contact, restricts learning with technology, and interferes with students' personal
+  autonomy. Which of the following best reflects your view?
+
+# C. How is it measured? Options in order; the first one gets code 1.
+response_options:
+  - I strongly support a phone-free school
+  - I somewhat support a phone-free school
+  - I somewhat support letting students keep their phones in school
+  - I strongly support letting students keep their phones in school
+# reverse_coded: yes  -> a HIGHER code means LESS of the DV (here: code 4 = least support).
+reverse_coded: yes
+
+# D. Conceptual definition (max ~100 words)
 concept_definition: >-
   Phoneless school policy support is the attitude that limiting primary and secondary school
   students' phone access during the school day can improve focus, safety, and interpersonal
@@ -8,20 +29,26 @@ concept_definition: >-
   literacy, and imposing enforcement burdens on staff. The stance weighs collective academic
   and social gains against individual autonomy and practical logistics, judging whether the
   net benefit of a phone-free environment justifies its costs for stakeholders.
-survey_question: >-
-  Some elementary, middle, and high schools require students to store their phones for the
-  entire school day. Supporters of such policies say this creates calmer, more focused
-  classrooms and helps reduce distractions and social pressure. Others say it limits parent
-  contact, restricts learning with technology, and interferes with students' personal
-  autonomy. Which of the following best reflects your view?
-response_options:
-  - {code: 1, label: I strongly support a phone-free school}
-  - {code: 2, label: I somewhat support a phone-free school}
-  - {code: 3, label: I somewhat support letting students keep their phones in school}
-  - {code: 4, label: I strongly support letting students keep their phones in school}
-# Code 1 = most support, so a HIGHER code means LESS support (the R script's svy_rev.code = "Yes").
-higher_is_more: false
-direction: increase
-treatment_words: {min: 80, max: 120}
-population: US adults
-produced_by: {kind: human, author: Littvay & Tamaki (Zeus R script)}
+
+# E. Goal: increase or decrease the DV
+goal: increase
+
+# Length of the treatment texts in words
+treatment_words: [80, 120]
+
+# How a sampled person is described to the respondent model.
+# columns: which columns of the population file to use (default: all except id/weight).
+# format: "list" (age: 34, ...) or "interview" (Interviewer: ... You: ..., as in the 2025 R script).
+# questions: the interviewer's question per column (only for format: interview).
+persona:
+  id_column: id
+  weight_column: weight
+  format: interview
+  questions:
+    gender: What is your gender?
+    age: What is your age in years?
+    race: What race do you consider yourself to be?
+    education: What is the highest level of education you have completed?
+    income: What was the total income of your family in the past 12 months, in dollars?
+    party: In politics today, do you consider yourself a Republican, a Democrat, or an Independent?
+    region: In which region of the United States do you live?

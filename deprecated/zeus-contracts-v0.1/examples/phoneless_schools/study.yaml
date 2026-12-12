@@ -1,0 +1,27 @@
+# Step-0 input, from the Zeus R script "01 - Zeus.R" (May 2025).
+study_id: phoneless_schools
+dv_name: Support for phoneless schools
+concept_definition: >-
+  Phoneless school policy support is the attitude that limiting primary and secondary school
+  students' phone access during the school day can improve focus, safety, and interpersonal
+  connection, yet also recognises worries about restricting parental contact, limiting digital
+  literacy, and imposing enforcement burdens on staff. The stance weighs collective academic
+  and social gains against individual autonomy and practical logistics, judging whether the
+  net benefit of a phone-free environment justifies its costs for stakeholders.
+survey_question: >-
+  Some elementary, middle, and high schools require students to store their phones for the
+  entire school day. Supporters of such policies say this creates calmer, more focused
+  classrooms and helps reduce distractions and social pressure. Others say it limits parent
+  contact, restricts learning with technology, and interferes with students' personal
+  autonomy. Which of the following best reflects your view?
+response_options:
+  - {code: 1, label: I strongly support a phone-free school}
+  - {code: 2, label: I somewhat support a phone-free school}
+  - {code: 3, label: I somewhat support letting students keep their phones in school}
+  - {code: 4, label: I strongly support letting students keep their phones in school}
+# Code 1 = most support, so a HIGHER code means LESS support (the R script's svy_rev.code = "Yes").
+higher_is_more: false
+direction: increase
+treatment_words: {min: 80, max: 120}
+population: US adults
+produced_by: {kind: human, author: Littvay & Tamaki (Zeus R script)}

@@ -1,0 +1,54 @@
+# Model names -> where to send the request. Use the short name (left) everywhere in R and Python.
+# API keys are NEVER written here: only the NAME of the environment variable that holds the key.
+# Put the keys in a .env file next to your script (copy .env.example), never into code.
+# Every provider below speaks the OpenAI chat API, so one function serves all of them.
+# Model ids change often: check the provider's model list before a real run.
+
+providers:
+  openai:
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  anthropic:            # Anthropic's OpenAI-compatible endpoint
+    base_url: https://api.anthropic.com/v1
+    api_key_env: ANTHROPIC_API_KEY
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+  xai:
+    base_url: https://api.x.ai/v1
+    api_key_env: XAI_API_KEY
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+  ollama:               # local models, no key
+    base_url_env: OLLAMA_BASE_URL     # e.g. http://localhost:11434/v1
+  bifrost:              # institute gateway (as in noosphere)
+    base_url_env: BIFROST_BASE_URL
+    api_key_env: BIFROST_VIRTUAL_KEY
+    auth_header: x-bf-vk
+    auth_prefix: ""
+    headers: {x-bf-passthrough-extra-params: "true"}
+  mock:                 # offline: fake answers, no network. For trying the pipeline only.
+    mock: true
+
+models:
+  mock-a: {provider: mock, model: mock-a}
+  mock-b: {provider: mock, model: mock-b}
+  mock-c: {provider: mock, model: mock-c}
+
+  gemini-flash: {provider: gemini, model: gemini-2.5-flash, temperature: 1.0}
+  gemini-pro:   {provider: gemini, model: gemini-2.5-pro, temperature: 1.0}
+  gpt-oss-20b:  {provider: groq, model: openai/gpt-oss-20b, temperature: 1.0}
+  gpt-oss-120b: {provider: groq, model: openai/gpt-oss-120b, temperature: 1.0}
+
+  # Fill in current ids before use:
+  # gpt:    {provider: openai, model: <current OpenAI model id>, temperature: 1.0}
+  # claude: {provider: anthropic, model: <current Claude model id>, temperature: 1.0, max_tokens: 4000}
+  # qwen-bifrost:
+  #   provider: bifrost
+  #   model: vllm/qwen3.5-9b
+  #   temperature: 1.0
+  #   extra_body: {chat_template_kwargs: {enable_thinking: false}}

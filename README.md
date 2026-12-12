@@ -1,200 +1,185 @@
-# Zeus: shared infrastructure for the machine-social-science hackathon
+# Zeus Protocol
 
-The hackathon automates a thin slice of social science: survey experiments with short text
-treatments and a true control. Teams build the steps in parallel and in different ways. This
-package keeps them compatible:
+Automated survey experiments with language models, in **R and Python**. The input is a research
+target and a survey question. From there Zeus runs the whole chain:
 
-- **Contracts.** Each step hands the next one a fixed artifact (JSON / JSONL with a published
-  schema). The contracts do not care how you produce it: Python, R, a notebook, by hand.
-- **`zeus validate <run_dir>`.** Checks every artifact against its contract and 16 cross-step
-  rules: provenance, frozen preregistration, arm parity, statistics recomputed from raw
-  responses, claim status, secrets.
-- **Logged model calls.** `LLMClient` writes every call to `calls.jsonl` and reuses logged
-  answers instead of paying again. It enforces a call budget and retries rate limits. One
-  backend serves OpenAI, Anthropic, Gemini, xAI, Groq, OpenRouter, Ollama, vLLM and Bifrost.
-- **A reference pipeline for steps 1–6.** It runs end to end, so every team has a working
-  baseline and can replace one stage at a time.
+| step | what happens | R / Python function | writes |
+|---|---|---|---|
+| 0 | research input and survey question | `start_run("study.yaml")` | `study.yaml` |
+| 1 | idea generation with several models | `generate_ideas()` | `ideas.csv` |
+| 2 | repeated peer review of the ideas, ranking | `review_ideas()` | `idea_reviews.csv`, `idea_ranking.csv` |
+| 2b | new ideas, learning from the accepted and rejected ones (with reviewer criticism) | `iterate_ideas()` | adds to the three files above |
+| 3 | treatment texts for the best ideas, plus a placebo and a true control | `generate_treatments()` | `treatments.csv` |
+| 4 | peer review of the treatments, ranking | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
+| 4b | selection: best and worst treatment per idea, placebo, control | `select_design()` | `design.csv` |
+| 5 | silicon sample, e.g. 600 people from a census-based population file | `load_population()`, `sample_personas()` | `personas.csv` |
+| 5b | silicon respondents answer in the control and treatment groups | `simulate_responses()` | `responses.csv` |
+| 6 | basic statistics: each arm vs control, t-test, Holm, CI, Cohen's d | `analyze()` | `analysis.csv`, `arm_summary.csv` |
+| 6b | figures | `plot_results()` | `plots/*.png` |
+| all | every model call, with the exact prompt and answer | (automatic) | `calls.jsonl` |
 
-Status: v0.1, built 2026-12-03. Tested end to end with an offline mock backend and with
-real Groq models. Contract version `0.1`; changes after the kickoff need a version bump.
+`run_zeus()` runs all steps in one call.
 
-## Quick start
+**One run = one folder.** Each step reads the CSV files of the previous steps and writes its own.
+The files are the same in R and Python, so you can start in Python and continue in R (or the
+other way round), open any file in Excel, or edit one by hand (for example `design.csv`, to
+choose the arms yourself) and continue.
+
+Status: v0.2, 2026-12-12. Both languages run end to end with offline mock models, and each one
+continues the other's runs without a single new model call and with identical statistics. Not
+yet run with real models in this version. The formal contracts and validator of v0.1 are in
+[`deprecated/`](deprecated/DEPRECATED.md), kept for later integration.
+
+## Install
+
+R (4.1 or newer):
+
+```r
+install.packages(c("jsonlite", "yaml", "digest", "httr", "ggplot2", "remotes"))
+remotes::install_github("antalbalint97/elte-tk-zeus", subdir = "r")
+```
+
+Python (3.10 or newer):
 
 ```bash
-cd zeus
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env              # fill in only the keys you use
-pytest                            # 69 tests, offline
-python examples/run_pipeline.py --mock --root runs     # steps 1-6, fake answers, then validate
-zeus validate runs/<run_id>
+pip install "git+https://github.com/antalbalint97/elte-tk-zeus.git#subdirectory=python"
 ```
 
-Real models: add or check aliases in `configs/models.yaml`, then:
+From a clone: `R CMD INSTALL r` and `pip install -e python`.
+
+## Try it offline (fake answers, no keys)
 
 ```bash
-zeus smoke gpt-oss-20b                                  # one call: are the key and model id right?
-python examples/run_pipeline.py --generator gpt-oss-120b --reviewers qwen-groq \
-    --respondents gpt-oss-20b --personas 20 --root runs
-python examples/run_pipeline.py --run-dir runs/<run_id> ...   # resume: logged calls are reused
+Rscript examples/run_r.R
 ```
 
-## The run directory (the shared workspace)
+```bash
+python examples/run_python.py
+```
 
-One run = one study, one directory. Each step reads what it needs from it and appends its own
-file. A run may contain any subset of the files, and the validator checks what is there.
+Both use the models `mock-a`, `mock-b` and `mock-c`, which return well-formed random answers. The
+"effects" in a mock run are noise, and the example population is synthetic (see below).
 
-| step | file | contract | content |
-|---|---|---|---|
-| – | `manifest.json` | `Manifest` | run id, contract version, git commit, team |
-| 0 | `study.json` | `StudySpec` | DV name, definition (≤ 100 words), question, options, `higher_is_more`, `direction` |
-| all | `calls.jsonl` | `LLMCall` | every model call: messages, params, output, usage, latency, errors (never keys) |
-| 1 | `ideas.jsonl` | `Idea` | mechanism, description, predicted direction |
-| 2 | `idea_reviews.jsonl` | `Review` | self-describing scores (value + scale), decision, ethics flag + notes |
-| 3 | `arms.jsonl` | `Arm` | `treatment` (with `idea_id`), `placebo`, `control` (empty text = true control) |
-| 4 | `treatment_reviews.jsonl` | `Review` | same shape as idea reviews |
-| 4→5 | `preregistration.json` | `Preregistration` | chosen arms and roles (best/worst/placebo/control), predictions, design, test, α, correction, outcome-frame hash; **frozen** |
-| 5 | `personas.jsonl` | `Persona` | attributes, source, weight |
-| 5 | `responses.jsonl` | `SiliconResponse` | arm, persona, model, `call_id`, exact persona/stimulus blocks, raw text, code or `failed` |
-| 6 | `analysis.json` | `AnalysisResult` | each arm vs control: means, diff, effect toward the goal, t, df, p, Holm-adjusted p, CI, Cohen's d; correlations |
-| 7 | `papers.jsonl` | `Paper` | title, abstract, markdown body, the claims it asserts |
-| 8 | `paper_reviews.jsonl` | `Review` | |
-| 9 | `claims.jsonl` | `Claim` | knowledge-base entry: arm, effect, p, `status` checked against the analysis |
+## Run with real models
 
-Conventions:
+1. Copy `.env.example` to `.env` next to your script and fill in the keys you have. Never put a
+   key into a script: a live key was once committed in the 2025 R script.
+2. Check the model names in `models.yaml` (short name -> provider + model id). Any
+   OpenAI-compatible API works: OpenAI, Anthropic, Gemini, xAI, Groq, OpenRouter, Ollama, vLLM,
+   Bifrost.
+3. Write your own `study.yaml` (copy `examples/phoneless_schools/study.yaml`).
 
-- **Strict fields, free `meta`.** Unknown fields are rejected, so typos fail loudly. Anything
-  team-specific goes in `meta`.
-- **`produced_by` on every artifact.** It is `llm`, `human` or `code`. LLM-made artifacts
-  must cite the `call_id`s of logged calls.
-- **`higher_is_more` replaces "reverse coded?"** The analysis reports `effect_toward_goal`.
-  It is positive when the arm moved the DV in the study's goal direction, whatever the
-  coding.
-- **Language-neutral schemas.** JSON Schemas for every file are in `contracts/`. Regenerate
-  them with `zeus schemas --out contracts`; a test fails if they are stale.
+```r
+library(zeus)
+run <- start_run("study.yaml", max_calls = 6000)       # max_calls: stop before spending more
+generate_ideas(run, models = c("gemini-flash", "gpt-oss-120b"), n = 10)
+review_ideas(run, reviewers = c("gemini-pro", "gpt-oss-20b"), replicates = 5)
+iterate_ideas(run, model = "gemini-flash", reviewers = c("gemini-pro", "gpt-oss-20b"), max_attempts = 3)
+generate_treatments(run, model = "gemini-flash", top_k = 3, n_per_idea = 3)
+review_treatments(run, reviewers = c("gemini-pro", "gpt-oss-20b"), replicates = 5)
+select_design(run)
+sample_personas(run, load_population("my_census_file.csv"), n = 600)
+simulate_responses(run, models = "gpt-oss-20b", design = "within")
+analyze(run)
+plot_results(run)
+```
 
-## Validation rules
+Python is the same with `import zeus` and `zeus.` in front of each function
+(`models=["gemini-flash", ...]`).
 
-`zeus validate RUN_DIR [--json] [--strict]` exits with 1 on errors. With `--strict` it also
-exits with 1 on warnings. `zeus rules` prints this table:
+**Stopped or crashed?** `run <- open_run("runs/<folder>")` and run the steps again. Every answer
+that is already in `calls.jsonl` is reused for free, also from the other language. Only failed
+or new calls are sent.
 
-| rule | needs | checks |
+**Cost.** With the defaults: 20 ideas x 2 reviewers x 5 = 200 review calls; 9 treatments x 2 x 5
+= 90; and 600 personas x 8 arms = 4,800 respondent calls (`design = "within"`, every persona
+answers in every arm, as in the 2025 script). `design = "between"` assigns each persona to one
+arm: 600 calls.
+
+## The study file
+
+```yaml
+study_id: phoneless_schools
+dv_name: Support for phoneless schools
+survey_question: Some elementary, middle, and high schools require ...
+response_options:                 # in order; the first one gets code 1
+  - I strongly support a phone-free school
+  - ...
+reverse_coded: yes                # yes = a higher code means LESS of the DV
+concept_definition: Phoneless school policy support is ...
+goal: increase                    # or decrease
+treatment_words: [80, 120]
+persona:                          # how a sampled person is described (optional)
+  format: interview               # or list
+  questions: {age: What is your age in years?, party: ...}
+```
+
+`analysis.csv` has `diff` (arm minus control, in answer codes) and `effect_toward_goal`, which
+is `diff` signed by `reverse_coded` and `goal`: positive means the arm moved the DV toward the goal.
+
+## The population (silicon sample)
+
+The data source is not fixed. `load_population()` takes any table, one row per person:
+
+- R: CSV, TSV, RDS, RData, or any data.frame (e.g. from `haven::read_dta()`).
+- Python: CSV, TSV, Excel, Stata, SPSS, Parquet, or any pandas DataFrame.
+
+Every column becomes a persona attribute, except `id` and `weight` (names set in the study file
+under `persona:`). A `weight` column makes the draw weighted (e.g. raking weights).
+`persona: columns: [...]` limits which columns are shown to the model; `persona: questions:` gives
+the interviewer question per column for the interview format of the 2025 script.
+
+`examples/population_synthetic_us.csv` is **fake**: 5,000 rows with attributes drawn independently
+from rounded US shares (`tools/make_synthetic_population.py`). It only makes the examples run.
+Replace it with the census-based file once it is chosen. R and Python draw different people from
+the same file and seed, because their random number generators differ. To use the same sample in
+both, draw once and continue the run in the other language.
+
+## Prompts
+
+The prompts are in `prompts/*.txt`, shared by both languages (copies in the packages). Edit them
+there and run `python tools/sync_prompts.py`, or use your own folder:
+`start_run(..., prompts_dir = "my_prompts")`. They are the prompts of the Zeus R scripts
+(Littvay & Tamaki, 2024-2025), with fixes:
+
+- The goal and DV come from the study file. The 2025 script hard-coded "decrease affective
+  polarization" in the idea-iteration prompt.
+- The output is JSON instead of splitting text on "THOUGHT:".
+- The treatment prompt bans invented facts. The 2025 run accepted a pledge text with made-up
+  signature counts.
+- The control and treatment prompts are identical except for the stimulus block. In the 2025
+  script only the control offered "not sure". A test checks this.
+
+## Files of a run
+
+| file | one row per | main columns |
 |---|---|---|
-| S-JSON / S-SCHEMA / S-DUPID / S-FILE | each file | parses, matches its contract, unique ids, known file names |
-| R-SECRET | any | No API keys or bearer tokens anywhere in the run directory. |
-| R-MANIFEST | manifest.json | Manifest contract version matches this validator. |
-| R-STUDY | any | study.json exists whenever any stage artifact exists, and every record carries its study_id. |
-| R-PROV | any | Every LLM-made artifact cites logged, successful calls in calls.jsonl. |
-| R-UNCITED | calls.jsonl | Successful calls that no artifact cites (discarded outputs) are reported per stage. |
-| R-CALLS | calls.jsonl | Failed model calls (rate limits, timeouts) are reported per stage, model and error type. |
-| R-REF | any | Every id that points to another artifact resolves. |
-| R-REVIEW | any | One review per (target, reviewer, replicate); reviewers do not grade their own model's output. |
-| R-ARM | study.json, arms.jsonl | Stimulus texts respect the study's word range and do not contain the outcome question. |
-| R-PREREG | preregistration.json | Preregistered arms exist with matching roles, and ethics flags are not ignored. |
-| R-FROZEN | preregistration.json, responses.jsonl | Responses cite the current preregistration hash, and every response call happened after it. |
-| R-RESP | study.json, responses.jsonl | Responses match their logged call, valid codes, preregistered arms/models, and known personas. |
-| R-FRAME | study.json, responses.jsonl, calls.jsonl | Arm parity: prompts differ only by the recorded persona and stimulus blocks. |
-| R-DESIGN | preregistration.json, responses.jsonl | The responses realise the preregistered design without duplicates or differential failure. |
-| R-ANALYSIS | analysis.json, preregistration.json, responses.jsonl, study.json | analysis.json is reproducible from responses with the preregistered test and correction. |
-| R-CLAIM | claims.jsonl, analysis.json, preregistration.json | A claim's numbers equal the analysis it cites, and its status follows from them. |
+| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `mechanism`, `description`, `predicted_direction` |
+| `idea_reviews.csv` | review | `idea_id`, `reviewer`, `replicate`, scores, `overall`, `confidence`, `score` (= overall x confidence), `ethics_concern`, `decision`, `weaknesses` |
+| `idea_ranking.csv` | idea | `n_reviews`, `n_accept`, `mean_score`, `ethics_flags`, `rank`, `status` (accepted = majority accept, no ethics flag) |
+| `treatments.csv` | text | `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words` |
+| `treatment_reviews.csv`, `treatment_ranking.csv` | review / text | as for ideas |
+| `design.csv` | arm in the experiment | `arm_id`, `role` (best / worst / placebo / control), `text` |
+| `personas.csv` | sampled person | `persona_id` + the population columns |
+| `responses.csv` | answer | `persona_id`, `arm_id`, `role`, `model`, `design`, `code`, `status` (ok / failed), `raw` |
+| `arm_summary.csv` | model x arm | `n`, `n_failed`, `mean`, `sd`, `ci_low`, `ci_high` |
+| `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `review_score` |
+| `calls.jsonl` | model call | `call_id` (cited by the CSVs), stage, model, messages, output, status, error, tokens |
 
-Why these rules? Each one targets a failure we have already seen:
+A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
+(`n_failed` in `arm_summary.csv`).
 
-| rule | the failure it prevents |
-|---|---|
-| R-FRAME | In the 2025 R script, the control prompt offered "not sure" and the treatment prompts did not, so the response options alone could create an "effect". The validator removes the persona and stimulus blocks from each logged prompt; what is left must be identical in every arm, and it must contain the question and every option label. |
-| R-FROZEN | Choosing arms or the test after seeing silicon results. Responses cite the preregistration's content hash, and the calls must be dated after it. |
-| R-ANALYSIS | Hand-edited numbers, or an arm quietly dropped. Every comparison is recomputed from `responses.jsonl`. |
-| R-CLAIM | The AI-Scientist audit (noosphere `docs/research/ai_scientist_v2`): free-text summaries promoted sub-noise gains to "replicated winners". A claim's status must follow from its numbers, and silicon evidence cannot be labelled human. |
-| R-REVIEW, R-UNCITED | Re-rolling reviews until they look good, and self-preference (a model grading its own output). |
-| R-PREREG | The 2025 run accepted a pledge text with invented signature counts. A reviewer's ethics flag blocks an arm unless `ethics_override` gives a reason. |
-| R-SECRET | A live OpenAI key was committed in `S00 - Hackathon - 2025.R`. |
-
-## Using the pieces
-
-```python
-from zeus.contracts import StudySpec, Idea, ProducedBy
-from zeus.store import Run
-from zeus.llm import LLMClient
-
-run = Run.create(StudySpec.model_validate(yaml.safe_load(open("study.yaml"))), root="runs")
-client = LLMClient(run, max_calls=300)                    # budget guard
-call = client.chat("gpt-oss-120b", messages, stage="ideas", replicate=0, temperature=1.0)
-run.append("ideas.jsonl", Idea(..., produced_by=ProducedBy(kind="llm", call_ids=[call.call_id], model="gpt-oss-120b")))
-```
-
-- `client.chat` returns the `LLMCall` record. Check `.status`. A failed call is logged and
-  not cached, so it is retried on the next run.
-- `replicate=k` asks for an independent sample of the same prompt (e.g. reviewer 1..5).
-  Without it, the same request returns the cached answer.
-- `zeus.stats`: `welch_ttest`, `paired_ttest`, `correlation`, `p_adjust`, `compare_arms`.
-  Unit tests check them against SciPy. Zero variance (common with LLM respondents) gives
-  `null`, not NaN.
-- `zeus.parsing.parse_answer`: raw text → option code. It never invents a value:
-  ambiguous or out-of-range answers come back as `failed`.
-- Prompts are versioned YAML files with a content hash (`zeus.prompts`). The reference
-  templates are ports of the Zeus R prompts with their bugs fixed:
-  - The goal is no longer hard-coded as "decrease affective polarization".
-  - Output is JSON instead of `THOUGHT` splitting.
-  - Invented facts are explicitly banned.
-
-## How teams plug in
-
-| team works on | reads | writes | minimum check |
-|---|---|---|---|
-| 0 research targets | – | `study.json` | `zeus validate` |
-| 1 idea generation | `study.json` | `ideas.jsonl` (+ `calls.jsonl`) | `zeus validate` |
-| 2 idea review | `ideas.jsonl` | `idea_reviews.jsonl` | no duplicate replicates, no self-review |
-| 3 treatment design | top ideas | `arms.jsonl` incl. placebo + control | word range |
-| 4 treatment review + selection | `arms.jsonl` | `treatment_reviews.jsonl`, `preregistration.json` | ethics flags, roles |
-| 5 silicon sample | `preregistration.json`, personas | `personas.jsonl`, `responses.jsonl` | R-FRAME, R-FROZEN, R-DESIGN |
-| 6 analysis | `responses.jsonl` | `analysis.json` | recomputation (R-ANALYSIS) |
-| 7–8 paper writing / review | `analysis.json`, `claims.jsonl` | `papers.jsonl`, `paper_reviews.jsonl` | references |
-| 9 knowledge base | `analysis.json` | `claims.jsonl` | R-CLAIM |
-
-To swap a stage:
-1. Copy a validated run (or the mock run).
-2. Delete the files from your stage onward.
-3. Write your own output into the directory.
-4. Run `zeus validate`.
-
-### From R
-
-See `r/zeus.R` (helpers to log calls and append records with `jsonlite`). Then run
-`system2("zeus", c("validate", run_dir))`. The JSON Schemas in `contracts/` also work with
-the `jsonvalidate` package. **The R helper has not been run yet: no R was available in the
-build environment.**
-
-## What came from noosphere
-
-| from `src/noosphere/` | here | change |
-|---|---|---|
-| `providers/` (OpenAI-compatible backend, mock, registry) | `zeus/llm/backends.py`, `registry.py` | providers configured by URL + key env var; Retry-After respected |
-| `experiments/runner.py` (fsync'd JSONL append, crash repair, retries, `max_calls`) | `zeus/store.py`, `zeus/llm/client.py` | per-call cache keyed on request + replicate instead of task ids |
-| `normalization/` | `zeus/parsing.py` | options taken from `StudySpec`; braces inside JSON strings handled |
-| `prompts/` (versioned templates + hash) | `zeus/prompts/` | |
-| `personas/render.py` `compact_v1` | `zeus.pipeline.render_persona` | |
-| AI-Scientist audit (`docs/research/ai_scientist_v2`) | `Claim` + R-CLAIM | claim ledger whose status is checked against its numbers |
-
-Not taken over: the distribution metrics, figures and notebooks (TVD/JSD against human
-survey data). The hackathon analysis is a t-test and a correlation.
-
-## Layout
+## Repository layout
 
 ```
-zeus/
-  configs/models.yaml          model aliases (no secrets)
-  contracts/*.schema.json      exported JSON Schemas (generated; do not edit)
-  examples/                    study spec + end-to-end pipeline script
-  r/zeus.R                     R helpers (untested)
-  src/zeus/
-    contracts/                 the stage contracts (pydantic)
-    store.py                   run directory I/O
-    llm/                       backends, registry, LLMClient
-    validate.py                validator + rules
-    frame.py                   arm-parity hashing
-    stats.py  parsing.py       t-tests / correlations, answer parsing
-    prompts/templates/         reference prompts (ports of the R prompts)
-    pipeline/                  reference steps 1-6
-  tests/                       offline tests, incl. one tampering test per rule
+prompts/            shared prompt files
+models.yaml         model names -> providers (no keys)
+examples/           study file, synthetic population, run_r.R, run_python.py
+r/                  R package (R/, tests/testthat/)
+python/             Python package (src/zeus/, tests/)
+tools/              sync_prompts.py, make_synthetic_population.py
+deprecated/         v0.1 contracts + validator, for later integration
 ```
+
+Tests: `Rscript -e 'testthat::test_local("r")'` and `cd python && pytest`. The Python tests also
+run R on the same run folder when R and the R package are installed.

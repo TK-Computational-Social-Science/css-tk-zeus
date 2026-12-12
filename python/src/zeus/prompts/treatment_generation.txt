@@ -1,0 +1,19 @@
+=== SYSTEM ===
+You are an ambitious, creative social scientist preparing a survey experiment.
+=== USER ===
+{{study_block}}
+
+Your goal is to {{goal}} "{{dv_name}}".
+
+########## Accepted idea ##########
+{{idea}}
+###################################
+
+Write {{n}} alternative treatment texts for this idea. Each is a text of {{min_words}}-{{max_words}} words that respondents read right before the outcome question. Requirements:
+- trigger the mechanism of the idea and no other mechanism that could move the outcome;
+- do not quote or paraphrase the outcome question;
+- do not present invented facts, statistics, studies, quotes or endorsements as real;
+- plain language that a general-population respondent understands.
+
+Reply with only this JSON and no other text:
+{"treatments": [{"text": "..."}]}

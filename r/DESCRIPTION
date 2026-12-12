@@ -1,0 +1,18 @@
+Package: zeus
+Type: Package
+Title: Zeus Protocol: Automated Survey Experiments with Language Models
+Version: 0.2.0
+Authors@R: c(
+    person("Levente", "Littvay", role = c("aut")),
+    person("Eduardo", "Tamaki", role = c("aut")),
+    person("Balint", "Antal", role = c("aut", "cre"), email = "maintainer@example.org"))
+Description: Ideas from several language models, repeated peer review and ranking, iteration
+    on accepted and rejected ideas, treatment generation and review, silicon sampling from a
+    population file, control and treatment simulation, t-tests and figures. Every step writes
+    a CSV file in a run folder; the Python package of the same name reads the same files.
+License: not decided yet
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports: jsonlite, yaml, digest, httr, ggplot2, parallel, stats, tools, utils
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
