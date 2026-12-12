@@ -1,0 +1,24 @@
+id: treatment_generation_v1
+description: >
+  Step 3. Port of the Zeus R treatment prompt, with JSON output and an explicit ban on
+  invented facts (the 2025 run accepted a pledge text with made-up signature counts).
+system: |
+  You are an ambitious, creative social scientist preparing a survey experiment.
+user: |
+  $study_block
+
+  Your goal is to $direction "$dv_name".
+
+  ########## Idea ##########
+  $idea
+  ##########################
+
+  Write $n alternative treatment texts for this idea. Each is a text of $min_words-$max_words
+  words that respondents read right before the outcome question. Requirements:
+  - trigger only the mechanism of the idea, no other mechanism that could move the outcome;
+  - do not quote or paraphrase the outcome question;
+  - do not present invented facts, statistics, studies or endorsements as real;
+  - plain language a general-population respondent understands.
+
+  Reply with only this JSON and no other text:
+  {"treatments": [{"text": "..."}]}

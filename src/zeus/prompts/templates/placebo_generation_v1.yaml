@@ -1,0 +1,14 @@
+id: placebo_generation_v1
+description: Neutral placebo text of the same length as the treatments, unrelated to the outcome.
+system: |
+  You write neutral placebo texts for survey experiments.
+user: |
+  The outcome of this study is "$dv_name": $concept
+
+  Write one neutral text of $min_words-$max_words words on an everyday topic that is unrelated
+  to the outcome and to politics, emotions about social groups, or persuasion. It must read
+  like the treatment texts (informative, plain language) but trigger no mechanism that could
+  move the outcome.
+
+  Reply with only this JSON and no other text:
+  {"text": "..."}

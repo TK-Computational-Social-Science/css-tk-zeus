@@ -1,0 +1,26 @@
+id: idea_generation_v1
+description: >
+  Step 1. Port of the Zeus R idea prompt (base_prompt), with two fixes: the goal is taken from
+  the study spec (the R version hard-coded "decrease affective polarization"), and the output
+  is JSON instead of free text split on "THOUGHT".
+system: |
+  You are an ambitious, creative social scientist who thinks outside the box and who is
+  looking to publish a paper that will contribute significantly to the social sciences.
+user: |
+  $study_block
+
+  You are running a survey experiment in which respondents read a short text stimulus
+  (about $words words) and then answer the outcome question above. A true control group
+  reads nothing. Your goal is to $direction "$dv_name".
+
+  Come up with $n creative and non-redundant ideas for such experiments. Each idea is a
+  causal mechanism that a short text could trigger. They must be novel, exciting and
+  impactful, not the ideas most common in the specialized literature. You will not have
+  access to any additional resources or datasets. Every idea must be feasible with a short
+  text stimulus alone, and ethical (no deception about facts, no harm to respondents).
+
+  For each idea, first state the mechanism, then your intuition and motivation, the
+  high-level plan, key design choices, the ideal outcome, and how it differs from existing work.
+
+  Reply with only this JSON and no other text:
+  {"ideas": [{"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase" or "decrease"}]}

@@ -1,0 +1,135 @@
+{
+  "$id": "zeus/0.1/responses.jsonl.schema.json",
+  "additionalProperties": false,
+  "description": "Zeus contract 0.1, file 'responses.jsonl' (one JSON object per line). Step 5: one simulated respondent's answer to the outcome question in one arm.",
+  "properties": {
+    "arm_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Arm Id",
+      "type": "string"
+    },
+    "call_id": {
+      "description": "The calls.jsonl record of this answer.",
+      "title": "Call Id",
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "meta": {
+      "additionalProperties": true,
+      "description": "Free-form, team-specific extras. Never read by the validator.",
+      "title": "Meta",
+      "type": "object"
+    },
+    "parse_method": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parse Method"
+    },
+    "persona_block": {
+      "description": "Exact persona text inserted into the prompt ('' if none).",
+      "title": "Persona Block",
+      "type": "string"
+    },
+    "persona_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Persona Id",
+      "type": "string"
+    },
+    "prereg_hash": {
+      "description": "Preregistration.content_hash() at the time of the run.",
+      "title": "Prereg Hash",
+      "type": "string"
+    },
+    "raw_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Raw Text"
+    },
+    "replicate": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Replicate",
+      "type": "integer"
+    },
+    "respondent_model": {
+      "title": "Respondent Model",
+      "type": "string"
+    },
+    "response_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Response Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "recovered",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "stimulus_block": {
+      "description": "Exact stimulus text inserted into the prompt, incl. any lead-in ('' for control).",
+      "title": "Stimulus Block",
+      "type": "string"
+    },
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Option code, or null if parsing failed. Never imputed.",
+      "title": "Value"
+    }
+  },
+  "required": [
+    "response_id",
+    "study_id",
+    "prereg_hash",
+    "arm_id",
+    "persona_id",
+    "respondent_model",
+    "call_id",
+    "persona_block",
+    "stimulus_block",
+    "raw_text",
+    "status",
+    "value"
+  ],
+  "title": "SiliconResponse",
+  "type": "object"
+}

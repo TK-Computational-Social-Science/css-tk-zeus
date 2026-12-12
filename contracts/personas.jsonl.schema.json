@@ -1,0 +1,42 @@
+{
+  "$id": "zeus/0.1/personas.jsonl.schema.json",
+  "additionalProperties": false,
+  "description": "Zeus contract 0.1, file 'personas.jsonl' (one JSON object per line).",
+  "properties": {
+    "attributes": {
+      "additionalProperties": true,
+      "description": "E.g. age, gender, party. Values: str / number / null.",
+      "title": "Attributes",
+      "type": "object"
+    },
+    "meta": {
+      "additionalProperties": true,
+      "description": "Free-form, team-specific extras. Never read by the validator.",
+      "title": "Meta",
+      "type": "object"
+    },
+    "persona_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Persona Id",
+      "type": "string"
+    },
+    "source": {
+      "description": "Where the persona came from, e.g. 'census_raking_2024' or 'manual'.",
+      "title": "Source",
+      "type": "string"
+    },
+    "weight": {
+      "default": 1.0,
+      "exclusiveMinimum": 0,
+      "title": "Weight",
+      "type": "number"
+    }
+  },
+  "required": [
+    "persona_id",
+    "attributes",
+    "source"
+  ],
+  "title": "Persona",
+  "type": "object"
+}

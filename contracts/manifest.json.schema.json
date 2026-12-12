@@ -1,0 +1,81 @@
+{
+  "$id": "zeus/0.1/manifest.json.schema.json",
+  "additionalProperties": false,
+  "description": "Zeus contract 0.1, file 'manifest.json' (one JSON object).",
+  "properties": {
+    "contract_version": {
+      "default": "0.1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "git_commit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Git Commit"
+    },
+    "meta": {
+      "additionalProperties": true,
+      "description": "Free-form, team-specific extras. Never read by the validator.",
+      "title": "Meta",
+      "type": "object"
+    },
+    "run_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "team": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Team"
+    },
+    "zeus_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Zeus Version"
+    }
+  },
+  "required": [
+    "run_id",
+    "study_id",
+    "created_at"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

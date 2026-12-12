@@ -1,0 +1,425 @@
+{
+  "$defs": {
+    "Comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "arm_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Arm Id",
+          "type": "string"
+        },
+        "ci_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci High"
+        },
+        "ci_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Low"
+        },
+        "cohen_d": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cohen D"
+        },
+        "control_arm_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Control Arm Id",
+          "type": "string"
+        },
+        "df": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Df"
+        },
+        "diff": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "mean_arm - mean_control, on the option-code scale.",
+          "title": "Diff"
+        },
+        "effect_toward_goal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "diff signed so that positive = moved the DV in the goal direction.",
+          "title": "Effect Toward Goal"
+        },
+        "mean_arm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Arm"
+        },
+        "mean_control": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Control"
+        },
+        "meta": {
+          "additionalProperties": true,
+          "description": "Free-form, team-specific extras. Never read by the validator.",
+          "title": "Meta",
+          "type": "object"
+        },
+        "n_arm": {
+          "minimum": 0,
+          "title": "N Arm",
+          "type": "integer"
+        },
+        "n_control": {
+          "minimum": 0,
+          "title": "N Control",
+          "type": "integer"
+        },
+        "p": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P"
+        },
+        "p_adjusted": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P Adjusted"
+        },
+        "respondent_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null = pooled over respondent models.",
+          "title": "Respondent Model"
+        },
+        "se": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Se"
+        },
+        "t": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "T"
+        },
+        "test": {
+          "enum": [
+            "welch",
+            "paired"
+          ],
+          "title": "Test",
+          "type": "string"
+        }
+      },
+      "required": [
+        "arm_id",
+        "control_arm_id",
+        "test",
+        "n_arm",
+        "n_control",
+        "mean_arm",
+        "mean_control",
+        "diff",
+        "effect_toward_goal",
+        "se",
+        "t",
+        "df",
+        "p",
+        "p_adjusted",
+        "ci_low",
+        "ci_high",
+        "cohen_d"
+      ],
+      "title": "Comparison",
+      "type": "object"
+    },
+    "CorrelationResult": {
+      "additionalProperties": false,
+      "properties": {
+        "meta": {
+          "additionalProperties": true,
+          "description": "Free-form, team-specific extras. Never read by the validator.",
+          "title": "Meta",
+          "type": "object"
+        },
+        "method": {
+          "enum": [
+            "pearson",
+            "spearman"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "p": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P"
+        },
+        "r": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "R"
+        },
+        "x": {
+          "description": "E.g. 'treatment_review_overall'.",
+          "title": "X",
+          "type": "string"
+        },
+        "y": {
+          "description": "E.g. 'effect_toward_goal'.",
+          "title": "Y",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "method",
+        "n",
+        "r",
+        "p"
+      ],
+      "title": "CorrelationResult",
+      "type": "object"
+    },
+    "ProducedBy": {
+      "additionalProperties": false,
+      "description": "Provenance of an artifact.",
+      "properties": {
+        "author": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Person or team, for kind=human/code.",
+          "title": "Author"
+        },
+        "call_ids": {
+          "description": "call_id(s) in calls.jsonl that produced this artifact (required for kind=llm).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Call Ids",
+          "type": "array"
+        },
+        "kind": {
+          "description": "llm = generated by a model call; human = written by a person; code = computed deterministically.",
+          "enum": [
+            "llm",
+            "human",
+            "code"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Model alias or id, for convenience (the call log is authoritative).",
+          "title": "Model"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "prompt_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Hash"
+        },
+        "prompt_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Id"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ProducedBy",
+      "type": "object"
+    }
+  },
+  "$id": "zeus/0.1/analysis.json.schema.json",
+  "additionalProperties": false,
+  "description": "Zeus contract 0.1, file 'analysis.json' (one JSON object).",
+  "properties": {
+    "analysis_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Analysis Id",
+      "type": "string"
+    },
+    "comparisons": {
+      "items": {
+        "$ref": "#/$defs/Comparison"
+      },
+      "title": "Comparisons",
+      "type": "array"
+    },
+    "correlations": {
+      "items": {
+        "$ref": "#/$defs/CorrelationResult"
+      },
+      "title": "Correlations",
+      "type": "array"
+    },
+    "excluded": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Counts left out of the means: {'failed': n, 'nonsubstantive': n}.",
+      "title": "Excluded",
+      "type": "object"
+    },
+    "meta": {
+      "additionalProperties": true,
+      "description": "Free-form, team-specific extras. Never read by the validator.",
+      "title": "Meta",
+      "type": "object"
+    },
+    "prereg_hash": {
+      "title": "Prereg Hash",
+      "type": "string"
+    },
+    "produced_by": {
+      "$ref": "#/$defs/ProducedBy"
+    },
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "analysis_id",
+    "study_id",
+    "prereg_hash",
+    "comparisons"
+  ],
+  "title": "AnalysisResult",
+  "type": "object"
+}
