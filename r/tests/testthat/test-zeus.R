@@ -71,3 +71,16 @@ test_that("the full pipeline runs offline and resumes for free", {
   suppressMessages(generate_ideas(run3, "mock-a", n = 3))
   expect_error(review_ideas(run3, "mock-b", replicates = 5), "budget")
 })
+
+test_that("identical personas answer independently (no shared cached answer)", {
+  skip_if_not(file.exists(study_path), "repository files not found")
+  tmp <- tempfile(); dir.create(tmp)
+  run <- start_run(study_path, root = tmp, run_id = "dup", models = models_path, workers = 1)
+  zeus:::write_table(run, "design.csv", data.frame(arm_id = c("t1", "control"), role = c("best", "control"),
+    idea_id = c("i1", NA), text = c("Some treatment text.", ""), stringsAsFactors = FALSE))
+  pop <- data.frame(id = sprintf("S%d", 1:30), gender = "female", age = 40, party = "Democrat", weight = 1)
+  suppressMessages({sample_personas(run, pop, n = 30); simulate_responses(run, "mock-c")})
+  r <- read_table(run, "responses.csv")
+  expect_equal(run$new_calls, 60)
+  expect_true(all(tapply(r$call_id, r$arm_id, function(x) length(unique(x))) == 30))
+})

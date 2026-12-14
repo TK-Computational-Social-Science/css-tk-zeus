@@ -15,7 +15,7 @@ Every step writes a CSV into the run folder; R and Python read each other's file
 """
 from .config import load_study, load_models
 from .run import Run, start_run, open_run
-from .llm import chat
+from .llm import chat, list_models, check_models
 from .steps import (generate_ideas, review_ideas, rank_reviews, iterate_ideas, generate_treatments,
                     review_treatments, select_design, simulate_responses)
 from .population import load_population, sample_personas, render_persona
@@ -25,7 +25,7 @@ from .pipeline import run_zeus
 
 __version__ = "0.2.0"
 __all__ = [
-    "load_study", "load_models", "Run", "start_run", "open_run", "chat",
+    "load_study", "load_models", "Run", "start_run", "open_run", "chat", "list_models", "check_models",
     "generate_ideas", "review_ideas", "rank_reviews", "iterate_ideas", "generate_treatments",
     "review_treatments", "select_design", "simulate_responses",
     "load_population", "sample_personas", "render_persona", "analyze", "plot_results", "run_zeus",

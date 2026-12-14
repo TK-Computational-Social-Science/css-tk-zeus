@@ -6,10 +6,12 @@ being paid for again, also across R and Python (both compute the same cache key)
 from __future__ import annotations
 
 import datetime as _dt
+import difflib
 import hashlib
 import json
 import os
 import random
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -21,15 +23,34 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
-def model_config(run, model: str) -> tuple[dict, dict]:
-    models = run.models.get("models", {})
-    if model not in models:
-        raise KeyError(f"unknown model '{model}': add it to models.yaml")
-    m = models[model]
-    p = run.models.get("providers", {}).get(m["provider"])
+class AllCallsFailed(RuntimeError):
+    pass
+
+
+DEFAULT_TIMEOUT = 600      # seconds; Bifrost itself cuts a request off at 600 s
+
+
+def resolve_model(models_cfg: dict, model: str) -> tuple[dict, dict]:
+    """(model settings, provider settings) of a short name from models.yaml, or of an ad-hoc
+    name 'provider:model id' (e.g. 'bifrost:vllm/Qwen3.8-27B'), which needs no models.yaml entry."""
+    models = models_cfg.get("models") or {}
+    providers = models_cfg.get("providers") or {}
+    if model in models:
+        m = models[model]
+    elif ":" in model and model.split(":", 1)[0] in providers:
+        prov, mid = model.split(":", 1)
+        m = {"provider": prov, "model": mid, **(providers[prov].get("model_defaults") or {})}
+    else:
+        raise KeyError(f"unknown model '{model}': add it to models.yaml, or write it as "
+                       f"'<provider>:<model id>' (providers: {', '.join(providers)})")
+    p = providers.get(m["provider"])
     if p is None:
         raise KeyError(f"model '{model}' uses unknown provider '{m['provider']}'")
     return m, p
+
+
+def model_config(run, model: str) -> tuple[dict, dict]:
+    return resolve_model(run.models, model)
 
 
 def _num(x: Any, fmt: str) -> str:
@@ -52,14 +73,18 @@ def chat(run, model: str, messages: list[dict], stage: str, replicate: int = 0,
                                 temperature=temperature, max_tokens=max_tokens, hint=hint)])[0]
 
 
-def chat_many(run, jobs: list[dict], workers: int | None = None) -> list[dict]:
-    """Several calls, in parallel threads. Results come back in the order of `jobs`."""
+def chat_many(run, jobs: list[dict], workers: int | None = None, raise_if_all_failed: bool = True) -> list[dict]:
+    """Several calls, in parallel threads. Results come back in the order of `jobs`.
+
+    If every call fails (wrong key, URL or model name, server down) this raises AllCallsFailed
+    with the first error, instead of letting the step continue with nothing."""
     prepared = [_prepare(run, **j) for j in jobs]
     todo = [i for i, p in enumerate(prepared) if p["cache_key"] not in run.cache]
     # dedupe identical requests inside one batch
     first: dict[str, int] = {}
     for i in todo:
         first.setdefault(prepared[i]["cache_key"], i)
+    _check_reachable(run, [prepared[i] for i in first.values()])
     if run.max_calls is not None and run.new_calls + len(first) > run.max_calls:
         raise BudgetExceeded(f"this step needs {len(first)} new calls; budget left "
                              f"{run.max_calls - run.new_calls} (max_calls={run.max_calls})")
@@ -70,7 +95,44 @@ def chat_many(run, jobs: list[dict], workers: int | None = None) -> list[dict]:
         rec = run.cache.get(p["cache_key"]) or p.get("_failed") or \
             prepared[first[p["cache_key"]]].get("_failed")
         out.append(rec)
+    if raise_if_all_failed and out and all(r["status"] != "ok" for r in out):
+        errs = sorted({str(r.get("error")) for r in out})
+        raise AllCallsFailed(f"all {len(out)} model call(s) of this step failed. First error: {errs[0]}"
+                             + (f" (and {len(errs) - 1} other kind(s); see calls.jsonl)" if len(errs) > 1 else ""))
     return out
+
+
+def _check_reachable(run, todo: list[dict]) -> None:
+    """One quick connection test per provider before a batch, so that a wrong URL or a missing
+    VPN stops the step at once instead of after minutes of retries. Any HTTP answer counts."""
+    seen = set()
+    for p in todo:
+        if p["pcfg"].get("mock") or p["provider"] in seen:
+            continue
+        seen.add(p["provider"])
+        try:
+            base = _base_url(p["pcfg"], p["provider"])
+            headers = _headers(p["pcfg"])
+        except RuntimeError as e:          # no URL or no key: nothing can succeed
+            raise AllCallsFailed(str(e)) from None
+        try:
+            requests.get(base + "/models", headers=headers, timeout=15)
+        except requests.RequestException as e:
+            raise ConnectionError(f"cannot reach provider '{p['provider']}' at {base} "
+                                  f"({type(e).__name__}). On the TK network or VPN? Right URL in .env?") from None
+
+
+def _semaphore(run, p: dict):
+    """Per-model limit on parallel requests (max_concurrency in models.yaml), on top of workers."""
+    n = p["mcfg"].get("max_concurrency") or p["pcfg"].get("max_concurrency")
+    if not n:
+        return None
+    with run.lock:
+        sems = run.__dict__.setdefault("_sems", {})
+        key = (p["provider"], p["model_id"])
+        if key not in sems:
+            sems[key] = threading.BoundedSemaphore(int(n))
+        return sems[key]
 
 
 def _prepare(run, model, messages, stage, replicate=0, temperature=None, max_tokens=None, hint=None):
@@ -90,7 +152,12 @@ def _execute(run, p: dict) -> None:
         if p["pcfg"].get("mock"):
             output = mock_answer(p["stage"], p["cache_key"], p["hint"])
         else:
-            output, usage = _http(p)
+            sem = _semaphore(run, p)
+            if sem is None:
+                output, usage = _http(p)
+            else:
+                with sem:
+                    output, usage = _http(p)
     except Exception as e:  # noqa: BLE001  logged, not raised: one failure must not stop a batch
         error = f"{type(e).__name__}: {e}"[:500]
     rec = {
@@ -115,27 +182,42 @@ def _execute(run, p: dict) -> None:
             p["_failed"] = rec
 
 
-def _http(p: dict) -> tuple[str, dict]:
-    pc, mc = p["pcfg"], p["mcfg"]
-    base = pc.get("base_url") or os.environ.get(pc.get("base_url_env", ""), "")
+def _base_url(pc: dict, provider: str) -> str:
+    base = pc.get("base_url") or os.environ.get(pc.get("base_url_env") or "", "")
     if not base:
-        raise RuntimeError(f"no base URL for provider '{p['provider']}' (set {pc.get('base_url_env')})")
+        raise RuntimeError(f"no base URL for provider '{provider}' (set {pc.get('base_url_env')} in .env)")
+    return base.rstrip("/")
+
+
+def _headers(pc: dict) -> dict:
     headers = {"Content-Type": "application/json", **(pc.get("headers") or {})}
     if pc.get("api_key_env"):
         key = os.environ.get(pc["api_key_env"], "")
-        if not key:
+        if key:
+            headers[pc.get("auth_header", "Authorization")] = pc.get("auth_prefix", "Bearer ") + key
+        elif not pc.get("api_key_optional"):
             raise RuntimeError(f"{pc['api_key_env']} is not set (put it in .env)")
-        headers[pc.get("auth_header", "Authorization")] = pc.get("auth_prefix", "Bearer ") + key
+    return headers
+
+
+def _http(p: dict) -> tuple[str, dict]:
+    pc, mc = p["pcfg"], p["mcfg"]
+    base = _base_url(pc, p["provider"])
+    headers = _headers(pc)
+    timeout = float(mc.get("timeout") or pc.get("timeout") or DEFAULT_TIMEOUT)
     body: dict[str, Any] = {"model": p["model_id"], "messages": p["messages"]}
     if p["temperature"] is not None:
         body["temperature"] = p["temperature"]
     if p["max_tokens"] is not None:
         body["max_tokens"] = p["max_tokens"]
     body.update(mc.get("extra_body") or {})
-    url = base.rstrip("/") + "/chat/completions"
+    url = base + "/chat/completions"
     for attempt in range(5):
         try:
-            r = requests.post(url, json=body, headers=headers, timeout=180)
+            r = requests.post(url, json=body, headers=headers, timeout=timeout)
+        except requests.Timeout:
+            # do not resend a request the server may still be working on: it would only queue more
+            raise RuntimeError(f"no answer within {timeout:.0f} s (raise 'timeout' in models.yaml)")
         except requests.RequestException:
             if attempt == 4:
                 raise
@@ -146,13 +228,79 @@ def _http(p: dict) -> tuple[str, dict]:
             time.sleep(float(wait) if wait and wait.replace(".", "").isdigit() else 2 ** (attempt + 1))
             continue
         if r.status_code >= 400:
-            raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
+            hint = ""
+            if r.status_code == 401:
+                hint = f" (check {pc.get('api_key_env')} in .env)"
+            elif r.status_code in (400, 404) and "model" in r.text.lower():
+                hint = " (wrong model name? list the served names with zeus.list_models())"
+            raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}{hint}")
         data = r.json()
-        content = data["choices"][0]["message"].get("content")
-        if content is None:
-            raise RuntimeError("empty answer")
+        choice = (data.get("choices") or [{}])[0]
+        msg = choice.get("message") or {}
+        content = msg.get("content")
+        finish = choice.get("finish_reason")
+        if finish == "length":
+            raise RuntimeError(f"answer cut off at max_tokens={p['max_tokens']} (finish_reason=length); "
+                               "raise max_tokens for this model in models.yaml (reasoning models: 32768)")
+        if content is None or not str(content).strip():
+            thinking = msg.get("reasoning_content") or msg.get("reasoning")
+            raise RuntimeError("empty answer" + (" (the model only reasoned: raise max_tokens)" if thinking else ""))
         return content, data.get("usage") or {}
     raise RuntimeError("unreachable")
+
+
+# --- model registry: what does a provider serve right now? ------------------------------------
+
+def list_models(provider: str = "bifrost", models=None) -> list[str]:
+    """The model ids a provider serves right now (GET /v1/models). Use one as 'provider:<id>'."""
+    from .config import load_dotenv, load_models
+    load_dotenv()
+    cfg = models if isinstance(models, dict) else load_models(models)
+    pc = (cfg.get("providers") or {}).get(provider)
+    if pc is None:
+        raise KeyError(f"unknown provider '{provider}'")
+    if pc.get("mock"):
+        return sorted(m["model"] for m in (cfg.get("models") or {}).values() if m.get("provider") == provider)
+    r = requests.get(_base_url(pc, provider) + "/models", headers=_headers(pc), timeout=30)
+    if r.status_code >= 400:
+        raise RuntimeError(f"{provider}: GET /models returned HTTP {r.status_code}: {r.text[:200]}")
+    return sorted(str(m.get("id")) for m in r.json().get("data", []))
+
+
+def check_models(names, models=None) -> "list[dict]":
+    """Before a long run: is each model (short name or 'provider:id') served right now?
+    Prints one line per model and returns the rows. Sends no chat request (costs nothing)."""
+    from .config import load_dotenv, load_models
+    load_dotenv()
+    names = [names] if isinstance(names, str) else list(names)
+    cfg = models.models if hasattr(models, "models") else (models if isinstance(models, dict) else load_models(models))
+    served: dict[str, Any] = {}
+    rows = []
+    for n in names:
+        try:
+            m, pc = resolve_model(cfg, n)
+        except KeyError as e:
+            rows.append({"model": n, "model_id": None, "ok": False, "note": str(e).strip("'\"")})
+            continue
+        prov = m["provider"]
+        if prov not in served:
+            try:
+                served[prov] = set(list_models(prov, cfg))
+            except Exception as e:  # noqa: BLE001
+                served[prov] = e
+        s = served[prov]
+        if isinstance(s, Exception):
+            rows.append({"model": n, "model_id": m["model"], "ok": False, "note": f"{type(s).__name__}: {s}"[:200]})
+        elif str(m["model"]) in s:
+            rows.append({"model": n, "model_id": m["model"], "ok": True, "note": "served"})
+        else:
+            low = {x.lower(): x for x in s}
+            near = [low[x] for x in difflib.get_close_matches(str(m["model"]).lower(), list(low), n=3, cutoff=0.6)]
+            rows.append({"model": n, "model_id": m["model"], "ok": False,
+                         "note": "NOT served" + (f"; similar: {', '.join(near)}" if near else "")})
+    for r in rows:
+        print(f"{'ok ' if r['ok'] else 'NO '} {r['model']:<28} {str(r['model_id']):<50} {r['note']}")
+    return rows
 
 
 # --- offline mock: fake but well-formed answers, for trying the pipeline without keys ---------

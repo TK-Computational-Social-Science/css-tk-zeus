@@ -163,10 +163,11 @@ iterate_ideas <- function(run, model, reviewers, replicates = 5, max_attempts = 
     if (!nrow(ranking)) stop("no idea_ranking.csv yet: run review_ideas first")
     fb <- feedback_blocks(run, ranking)
     rnd <- max(read_table(run, "ideas.csv")$round) + 1
-    rec <- chat_many(run, list(list(model = model, stage = "idea_iteration", replicate = 0,
+    rec <- chat_many(run, list(list(model = model, stage = "idea_iteration", replicate = attempt - 1,
       temperature = temperature, hint = list(words = run$study$treatment_words),
       messages = make_messages(run, "idea_iteration",
-                               c(base, list(accepted_ideas = fb$accepted, rejected_ideas = fb$rejected))))))[[1]]
+                               c(base, list(accepted_ideas = fb$accepted, rejected_ideas = fb$rejected))))),
+      raise_if_all_failed = FALSE)[[1]]
     obj <- ok_json(rec)
     if (!is.list(obj)) { warning(sprintf("attempt %d: the new idea could not be read (%s)", attempt, rec$call_id)); next }
     row <- idea_row(obj, sprintf("%s_r%d_1", model, rnd), as.integer(rnd), model, rec$call_id)
@@ -305,6 +306,8 @@ respondent_messages <- function(run, persona_text, text) {
 #' Silicon respondents answer the survey question in each arm of design.csv.
 #' design = "within": every persona answers in every arm (as in the 2025 R script; paired t-tests).
 #' design = "between": each persona is randomly assigned to one arm. Writes responses.csv.
+#' Each persona gets its own model call (replicate = row number in personas.csv), so two
+#' personas with the same attributes answer independently instead of sharing one cached answer.
 simulate_responses <- function(run, models, design = "within", seed = 1, temperature = NULL) {
   if (!design %in% c("within", "between")) stop("design must be 'within' or 'between'")
   personas <- read_table(run, "personas.csv")
@@ -322,7 +325,9 @@ simulate_responses <- function(run, models, design = "within", seed = 1, tempera
   texts <- vapply(seq_len(np), function(i) render_persona(personas[i, , drop = FALSE], run$study), "")
   jobs <- list(); meta <- list()
   for (model in models) for (r in seq_len(nrow(pairs))) {
-    jobs[[length(jobs) + 1]] <- list(model = model, stage = "respondent", replicate = 0, temperature = temperature,
+    # replicate = persona row (1-based, as in Python): identical persona texts must not share
+    # one cached answer, or the t-tests count copies as independent respondents.
+    jobs[[length(jobs) + 1]] <- list(model = model, stage = "respondent", replicate = pairs$p[r], temperature = temperature,
       hint = list(n_options = length(run$study$response_options)),
       messages = respondent_messages(run, texts[pairs$p[r]], arms$text[pairs$a[r]]))
     meta[[length(meta) + 1]] <- c(model = model, p = pairs$p[r], a = pairs$a[r])

@@ -36,16 +36,18 @@ R (4.1 or newer):
 
 ```r
 install.packages(c("jsonlite", "yaml", "digest", "httr", "ggplot2", "remotes"))
-remotes::install_github("antalbalint97/elte-tk-zeus", subdir = "r")
+remotes::install_github("TK-Computational-Social-Science/css-tk-zeus", subdir = "r")
 ```
 
 Python (3.10 or newer):
 
 ```bash
-pip install "git+https://github.com/antalbalint97/elte-tk-zeus.git#subdirectory=python"
+pip install "git+https://github.com/TK-Computational-Social-Science/css-tk-zeus.git#subdirectory=python"
 ```
 
-From a clone: `R CMD INSTALL r` and `pip install -e python`.
+From a clone: `R CMD INSTALL r` and `pip install -e python`. The repository is private: the
+`install_github` / `git+https` lines need a GitHub login with access (in R a `GITHUB_PAT`); a clone
+over SSH plus the "from a clone" commands is usually simpler.
 
 ## Try it offline (fake answers, no keys)
 
@@ -60,7 +62,35 @@ python examples/run_python.py
 Both use the models `mock-a`, `mock-b` and `mock-c`, which return well-formed random answers. The
 "effects" in a mock run are noise, and the example population is synthetic (see below).
 
-## Run with real models
+## Run with the TK's own models (Bifrost)
+
+On the TK network or VPN, with a Bifrost virtual key (ask the Bifrost administrator):
+
+```bash
+cp .env.example .env        # then fill in BIFROST_VIRTUAL_KEY=...; BIFROST_BASE_URL is preset
+python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> must end with READY
+```
+
+`models.yaml` has short names for the TK models: `tk-mistral` (fast, many requests at once: good
+for reviews and respondents), `tk-qwen` (Qwen 3.6 27B, for generation), `tk-gemma` (Gemma 4 26B).
+`tk-deepseek` is kept for when DeepSeek is served again. Model names on the servers change; when
+one is replaced:
+
+```r
+list_models("bifrost")                          # what the gateway serves right now
+check_models(c("tk-mistral", "tk-deepseek"))    # are my names still served? (no cost)
+generate_ideas(run, models = "bifrost:vllm/<new name>")   # any served name, no models.yaml edit
+```
+
+The documentation site's **Live models** page shows the same list, refreshed every 5 minutes.
+Settings worth knowing (all in `models.yaml`, per model): `max_concurrency` (parallel requests from
+your script: the institute shares each GPU), `max_tokens` (reasoning
+models need 32768, or they return empty answers), `timeout` (600 s, Bifrost's own limit).
+
+A step whose every call fails stops with the first error (wrong key, URL, model name, no VPN)
+instead of continuing with nothing. Cut-off answers (`finish_reason: length`) count as failed.
+
+## Run with other providers
 
 1. Copy `.env.example` to `.env` next to your script and fill in the keys you have. Never put a
    key into a script: a live key was once committed in the 2025 R script.

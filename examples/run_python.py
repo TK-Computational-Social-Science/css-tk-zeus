@@ -1,7 +1,8 @@
 """Zeus end to end in Python, step by step.
 
     python examples/run_python.py            # offline with mock models (fake answers)
-    python examples/run_python.py --real     # real models: set keys in .env, names in models.yaml
+    python examples/run_python.py --tk       # the TK's own models through Bifrost (VPN + key in .env)
+    python examples/run_python.py --real     # cloud models: set keys in .env, names in models.yaml
 
 Resume a run: zeus.open_run("runs/<folder>") instead of start_run; logged calls are free.
 """
@@ -12,8 +13,11 @@ import zeus
 
 HERE = Path(__file__).resolve().parent
 REAL = "--real" in sys.argv
+TK = "--tk" in sys.argv
 
-if REAL:   # edit to the models you have keys for
+if TK:     # the TK models; run examples/check_setup.py first
+    generators, reviewers, respondents = ["tk-qwen", "tk-mistral"], ["tk-mistral", "tk-gemma"], ["tk-mistral"]
+elif REAL:   # edit to the models you have keys for
     generators, reviewers, respondents = ["gemini-flash", "gpt-oss-120b"], ["gemini-pro", "gpt-oss-20b"], ["gpt-oss-20b"]
 else:
     generators, reviewers, respondents = ["mock-a", "mock-b"], ["mock-b", "mock-c"], ["mock-c"]
