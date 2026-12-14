@@ -180,10 +180,11 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
         accepted, rejected = _feedback(run, ranking)
         ideas = run.read("ideas.csv")
         rnd = int(ideas["round"].max()) + 1
-        rec = chat_many(run, [dict(model=model, stage="idea_iteration", replicate=0,
+        rec = chat_many(run, [dict(model=model, stage="idea_iteration", replicate=attempt - 1,
                                    temperature=temperature, hint={"words": run.study["treatment_words"]},
                                    messages=_messages(run, "idea_iteration", accepted_ideas=accepted,
-                                                      rejected_ideas=rejected, **base))])[0]
+                                                      rejected_ideas=rejected, **base))],
+                        raise_if_all_failed=False)[0]
         obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
         if not isinstance(obj, dict):
             warnings.warn(f"attempt {attempt}: the new idea could not be read ({rec['call_id']})")

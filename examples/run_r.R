@@ -1,16 +1,20 @@
 # Zeus end to end in R, step by step.
 #   Rscript examples/run_r.R          # offline with mock models (fake answers)
-#   Rscript examples/run_r.R --real   # real models: keys in .env, model names in models.yaml
+#   Rscript examples/run_r.R --tk     # the TK's own models through Bifrost (VPN + key in .env)
+#   Rscript examples/run_r.R --real   # cloud models: keys in .env, model names in models.yaml
 # Install once:  install.packages(c("jsonlite","yaml","digest","httr","ggplot2"))
-#                remotes::install_github("antalbalint97/elte-tk-zeus", subdir = "r")
+#                remotes::install_github("TK-Computational-Social-Science/css-tk-zeus", subdir = "r")
 # Resume a run:  run <- open_run("runs/<folder>")   (logged calls are reused for free)
 library(zeus)
 
 args <- commandArgs(trailingOnly = FALSE)
 here <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", args, value = TRUE)[1])))
 real <- "--real" %in% args
+tk <- "--tk" %in% args
 
-if (real) {   # edit to the models you have keys for
+if (tk) {     # the TK models; run examples/check_setup.R first
+  generators <- c("tk-qwen", "tk-mistral"); reviewers <- c("tk-mistral", "tk-gemma"); respondents <- "tk-mistral"
+} else if (real) {   # edit to the models you have keys for
   generators <- c("gemini-flash", "gpt-oss-120b"); reviewers <- c("gemini-pro", "gpt-oss-20b"); respondents <- "gpt-oss-20b"
 } else {
   generators <- c("mock-a", "mock-b"); reviewers <- c("mock-b", "mock-c"); respondents <- "mock-c"

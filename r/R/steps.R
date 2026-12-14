@@ -163,10 +163,11 @@ iterate_ideas <- function(run, model, reviewers, replicates = 5, max_attempts = 
     if (!nrow(ranking)) stop("no idea_ranking.csv yet: run review_ideas first")
     fb <- feedback_blocks(run, ranking)
     rnd <- max(read_table(run, "ideas.csv")$round) + 1
-    rec <- chat_many(run, list(list(model = model, stage = "idea_iteration", replicate = 0,
+    rec <- chat_many(run, list(list(model = model, stage = "idea_iteration", replicate = attempt - 1,
       temperature = temperature, hint = list(words = run$study$treatment_words),
       messages = make_messages(run, "idea_iteration",
-                               c(base, list(accepted_ideas = fb$accepted, rejected_ideas = fb$rejected))))))[[1]]
+                               c(base, list(accepted_ideas = fb$accepted, rejected_ideas = fb$rejected))))),
+      raise_if_all_failed = FALSE)[[1]]
     obj <- ok_json(rec)
     if (!is.list(obj)) { warning(sprintf("attempt %d: the new idea could not be read (%s)", attempt, rec$call_id)); next }
     row <- idea_row(obj, sprintf("%s_r%d_1", model, rnd), as.integer(rnd), model, rec$call_id)

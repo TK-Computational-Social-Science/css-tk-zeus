@@ -1,4 +1,7 @@
 # Model names -> where to send the request. Use the short name (left) everywhere in R and Python.
+# A model that is not listed here can be used as "<provider>:<model id>", e.g.
+# "bifrost:vllm/Qwen3.8-27B". list_models("bifrost") shows what the gateway serves right now,
+# check_models(c("tk-mistral", ...)) checks your names before a long run (no cost).
 # API keys are NEVER written here: only the NAME of the environment variable that holds the key.
 # Put the keys in a .env file next to your script (copy .env.example), never into code.
 # Every provider below speaks the OpenAI chat API, so one function serves all of them.
@@ -25,12 +28,14 @@ providers:
     api_key_env: OPENROUTER_API_KEY
   ollama:               # local models, no key
     base_url_env: OLLAMA_BASE_URL     # e.g. http://localhost:11434/v1
-  bifrost:              # institute gateway (as in noosphere)
-    base_url_env: BIFROST_BASE_URL
-    api_key_env: BIFROST_VIRTUAL_KEY
+  bifrost:              # the TK's own models, through the institute gateway (Vibe, 193.224.38.28:9000)
+    base_url_env: BIFROST_BASE_URL    # http://193.224.38.28:9000/v1 (TK network or VPN only)
+    api_key_env: BIFROST_VIRTUAL_KEY  # required since Dec 2026: ask the Bifrost admin for a virtual key
     auth_header: x-bf-vk
     auth_prefix: ""
     headers: {x-bf-passthrough-extra-params: "true"}
+    timeout: 600                      # the gateway cuts requests off at 600 s
+    model_defaults: {max_concurrency: 4}   # for "bifrost:<id>" names: the GPUs are shared
   mock:                 # offline: fake answers, no network. For trying the pipeline only.
     mock: true
 
@@ -43,6 +48,31 @@ models:
   gemini-pro:   {provider: gemini, model: gemini-2.5-pro, temperature: 1.0}
   gpt-oss-20b:  {provider: groq, model: openai/gpt-oss-20b, temperature: 1.0}
   gpt-oss-120b: {provider: groq, model: openai/gpt-oss-120b, temperature: 1.0}
+
+  # The TK's own models (through Bifrost). Names change when a model is replaced: check them with
+  # list_models("bifrost") / check_models(...) or on the documentation site (Reference -> Live models).
+  # max_concurrency: parallel requests from YOUR script; the whole institute shares each model.
+  tk-deepseek:          # strongest, reasoning, slow; only 8 parallel requests for the whole TK
+    provider: bifrost
+    model: vllm/DeepSeek-V4-Flash-0731
+    max_tokens: 32768   # reasoning eats the budget: with less it may return an empty answer
+    max_concurrency: 2
+  tk-mistral:           # fast, takes many requests at once: good for respondents and reviews
+    provider: bifrost
+    model: vllm/mistralai/Mistral-Small-4-119B-2603-NVFP4
+    temperature: 1.0
+    max_concurrency: 16
+  tk-qwen:              # long context (200k)
+    provider: bifrost
+    model: vllm/Qwen3.8-27B
+    temperature: 1.0
+    max_concurrency: 4
+    extra_body: {chat_template_kwargs: {enable_thinking: false}}
+  tk-gemma:
+    provider: bifrost
+    model: vllm/gemma4-12b
+    temperature: 1.0
+    max_concurrency: 4
 
   # Fill in current ids before use:
   # gpt:    {provider: openai, model: <current OpenAI model id>, temperature: 1.0}
