@@ -340,6 +340,9 @@ def simulate_responses(run, models: list[str], design: str = "within", seed: int
     design="within": every persona answers in every arm (as in the 2025 R script; analysed with
     paired t-tests). design="between": each persona is randomly assigned to one arm.
     Writes responses.csv.
+
+    Each persona gets its own model call (replicate = row number in personas.csv), so two
+    personas with the same attributes answer independently instead of sharing one cached answer.
     """
     models = [models] if isinstance(models, str) else list(models)
     if design not in ("within", "between"):
@@ -360,7 +363,9 @@ def simulate_responses(run, models: list[str], design: str = "within", seed: int
     jobs, meta = [], []
     for model in models:
         for p, a in pairs:
-            jobs.append(dict(model=model, stage="respondent", replicate=0, temperature=temperature,
+            # replicate = persona row (1-based, as in R): identical persona texts must not share
+            # one cached answer, or the t-tests count copies as independent respondents.
+            jobs.append(dict(model=model, stage="respondent", replicate=p + 1, temperature=temperature,
                              hint={"n_options": len(run.study["response_options"])},
                              messages=respondent_messages(run, texts[p], arms.iloc[a]["text"])))
             meta.append((model, p, a))

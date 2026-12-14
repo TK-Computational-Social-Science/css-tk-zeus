@@ -306,6 +306,8 @@ respondent_messages <- function(run, persona_text, text) {
 #' Silicon respondents answer the survey question in each arm of design.csv.
 #' design = "within": every persona answers in every arm (as in the 2025 R script; paired t-tests).
 #' design = "between": each persona is randomly assigned to one arm. Writes responses.csv.
+#' Each persona gets its own model call (replicate = row number in personas.csv), so two
+#' personas with the same attributes answer independently instead of sharing one cached answer.
 simulate_responses <- function(run, models, design = "within", seed = 1, temperature = NULL) {
   if (!design %in% c("within", "between")) stop("design must be 'within' or 'between'")
   personas <- read_table(run, "personas.csv")
@@ -323,7 +325,9 @@ simulate_responses <- function(run, models, design = "within", seed = 1, tempera
   texts <- vapply(seq_len(np), function(i) render_persona(personas[i, , drop = FALSE], run$study), "")
   jobs <- list(); meta <- list()
   for (model in models) for (r in seq_len(nrow(pairs))) {
-    jobs[[length(jobs) + 1]] <- list(model = model, stage = "respondent", replicate = 0, temperature = temperature,
+    # replicate = persona row (1-based, as in Python): identical persona texts must not share
+    # one cached answer, or the t-tests count copies as independent respondents.
+    jobs[[length(jobs) + 1]] <- list(model = model, stage = "respondent", replicate = pairs$p[r], temperature = temperature,
       hint = list(n_options = length(run$study$response_options)),
       messages = respondent_messages(run, texts[pairs$p[r]], arms$text[pairs$a[r]]))
     meta[[length(meta) + 1]] <- c(model = model, p = pairs$p[r], a = pairs$a[r])

@@ -131,3 +131,18 @@ def test_r_and_python_share_runs(tmp_path, study_path, population_path, models_p
     py_an = zeus.analyze(run)
     cols = ["diff", "ci_low", "ci_high", "t", "df", "p", "p_holm", "cohens_d"]
     assert (r_an[cols] - py_an[cols]).abs().max().max() < 1e-9
+
+
+def test_identical_personas_answer_independently(tmp_path, study_path, models_path):
+    """Personas with the same attributes must not share one cached answer (pseudo-replication)."""
+    run = zeus.start_run(study_path, root=tmp_path, run_id="dup", models=models_path)
+    run.write("design.csv", pd.DataFrame({"arm_id": ["t1", "control"], "role": ["best", "control"],
+                                          "idea_id": ["i1", None], "text": ["Some treatment text.", ""]}))
+    pop = pd.DataFrame({"id": [f"S{i}" for i in range(30)], "gender": "female", "age": 40,
+                        "party": "Democrat", "weight": 1.0})
+    zeus.sample_personas(run, pop, n=30, seed=1)
+    zeus.simulate_responses(run, ["mock-c"])
+    r = run.read("responses.csv")
+    assert run.new_calls == 60                              # 30 personas x 2 arms, no sharing
+    assert (r.groupby("arm_id")["call_id"].nunique() == 30).all()
+    assert r.groupby("arm_id")["code"].nunique().min() > 1  # mock answers vary across personas
