@@ -72,8 +72,9 @@ python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> mus
 ```
 
 `models.yaml` has short names for the TK models: `tk-mistral` (fast, many requests at once: good
-for reviews and respondents), `tk-deepseek` (strongest, reasoning, slow, few parallel requests),
-`tk-qwen` (long context), `tk-gemma`. Model names on the servers change; when one is replaced:
+for reviews and respondents), `tk-qwen` (Qwen 3.6 27B, for generation), `tk-gemma` (Gemma 4 26B).
+`tk-deepseek` is kept for when DeepSeek is served again. Model names on the servers change; when
+one is replaced:
 
 ```r
 list_models("bifrost")                          # what the gateway serves right now
@@ -83,7 +84,7 @@ generate_ideas(run, models = "bifrost:vllm/<new name>")   # any served name, no 
 
 The documentation site's **Live models** page shows the same list, refreshed every 5 minutes.
 Settings worth knowing (all in `models.yaml`, per model): `max_concurrency` (parallel requests from
-your script: the institute shares each GPU, keep it low for DeepSeek), `max_tokens` (reasoning
+your script: the institute shares each GPU), `max_tokens` (reasoning
 models need 32768, or they return empty answers), `timeout` (600 s, Bifrost's own limit).
 
 A step whose every call fails stops with the first error (wrong key, URL, model name, no VPN)

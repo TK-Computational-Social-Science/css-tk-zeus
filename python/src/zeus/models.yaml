@@ -49,30 +49,32 @@ models:
   gpt-oss-20b:  {provider: groq, model: openai/gpt-oss-20b, temperature: 1.0}
   gpt-oss-120b: {provider: groq, model: openai/gpt-oss-120b, temperature: 1.0}
 
-  # The TK's own models (through Bifrost). Names change when a model is replaced: check them with
-  # list_models("bifrost") / check_models(...) or on the documentation site (Reference -> Live models).
+  # The TK's own models (through Bifrost). Names change when a model is
+  # replaced: check them with list_models("bifrost") / check_models(...) or on the documentation
+  # site (Reference -> Live models), and use any served name directly as "bifrost:<name>".
   # max_concurrency: parallel requests from YOUR script; the whole institute shares each model.
-  tk-deepseek:          # strongest, reasoning, slow; only 8 parallel requests for the whole TK
-    provider: bifrost
-    model: vllm/DeepSeek-V4-Flash-0731
-    max_tokens: 32768   # reasoning eats the budget: with less it may return an empty answer
-    max_concurrency: 2
-  tk-mistral:           # fast, takes many requests at once: good for respondents and reviews
+  tk-mistral:           # fast (under 1 s), takes many requests at once: respondents and reviews
     provider: bifrost
     model: vllm/mistralai/Mistral-Small-4-119B-2603-NVFP4
     temperature: 1.0
     max_concurrency: 16
-  tk-qwen:              # long context (200k)
+  tk-qwen:              # Qwen 3.6 27B: idea and treatment generation
     provider: bifrost
-    model: vllm/Qwen3.8-27B
+    model: vllm/Qwen3.6-27B
     temperature: 1.0
     max_concurrency: 4
     extra_body: {chat_template_kwargs: {enable_thinking: false}}
-  tk-gemma:
+  tk-gemma:             # Gemma 4 26B (MoE): a second reviewer
     provider: bifrost
-    model: vllm/gemma4-12b
+    model: vllm/gemma-4-26b-a4b-it
     temperature: 1.0
     max_concurrency: 4
+  # Served only at times: check it with check_models("tk-deepseek") first (reasoning: needs a large max_tokens).
+  tk-deepseek:
+    provider: bifrost
+    model: vllm/DeepSeek-V4-Flash-0731
+    max_tokens: 32768
+    max_concurrency: 2
 
   # Fill in current ids before use:
   # gpt:    {provider: openai, model: <current OpenAI model id>, temperature: 1.0}

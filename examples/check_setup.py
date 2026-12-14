@@ -16,7 +16,7 @@ import zeus
 from zeus.config import load_dotenv
 
 HERE = Path(__file__).resolve().parent
-names = sys.argv[1:] or ["tk-mistral", "tk-qwen", "tk-gemma", "tk-deepseek"]
+names = sys.argv[1:] or ["tk-mistral", "tk-qwen", "tk-gemma"]
 models_file = "models.yaml" if Path("models.yaml").exists() else str(HERE.parent / "models.yaml")
 
 print(f"1. settings  (.env: {'found' if Path('.env').exists() else 'NOT found in ' + os.getcwd()}; models: {models_file})")
