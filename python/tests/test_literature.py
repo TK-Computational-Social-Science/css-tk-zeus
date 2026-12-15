@@ -197,13 +197,21 @@ def test_command_line(capsys):
 
 
 def test_no_step_of_the_pipeline_uses_the_component():
-    """They are separate modules: nothing in the pipeline may import or call them."""
+    """They are separate modules: no step may import or call them. The literature review and the
+    memory map are used by nothing in the pipeline. The one way in for a scorer is run_zeus(), which
+    calls the idea grader between the steps when it is asked to (idea_grader=...)."""
     separate = ("literature", "memory_map", "idea_grader", "citation_predictor", "served_scorer")
-    word = re.compile("|".join(separate) + r"|grade_ideas|predict_citations", re.I)
+    word = re.compile("|".join(separate) + r"|grade_ideas|grade_run_ideas|predict_citations|predict_run_citations", re.I)
     for f in sorted((ROOT / "python" / "src" / "zeus").glob("*.py")) + sorted((ROOT / "r" / "R").glob("*.R")):
         if f.stem in separate:
             continue
         code = f.read_text(encoding="utf-8")
+        if f.name == "pipeline.py":
+            assert not re.search("literature|memory_map|citation_predictor|served_scorer", code, re.I), f.name
+            code = code.replace("from .idea_grader import grade_run_ideas", "").replace("grade_run_ideas(run, idea_grader)", "")
+            code = code.replace("idea_grader", "")
+            assert "grade" not in code.replace("graded", "").replace("grades", "").replace("grader", ""), "pipeline.py: only run_zeus(idea_grader=...)"
+            continue
         assert not word.search(code), f"{f.relative_to(ROOT)} mentions a separate module"
     for f in sorted((ROOT / "prompts").glob("*.txt")):                         # no step prompt is fed from a map
         if not f.name.startswith("literature_"):

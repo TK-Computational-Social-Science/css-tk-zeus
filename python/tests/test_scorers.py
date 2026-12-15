@@ -190,3 +190,61 @@ def test_command_lines(tmp_path, capsys):
     assert "expected_grade" in capsys.readouterr().out and (tmp_path / "g" / "idea_grades.csv").exists()
     assert cp.main([str(tmp_path / "paper.md"), "--model", "mock"]) == 0
     assert "p_cited" in capsys.readouterr().out
+
+
+# --- inside a run: the idea grader at steps 1 and 2b, the citation predictor on the paper --------------------------
+
+def _whole_run(tmp_path, name, study_path, population_path, models_path, **more):
+    import zeus
+    return zeus.run_zeus(study_path, population_path, ["mock-a", "mock-b"], ["mock-b", "mock-c"], ["mock-c"],
+                         root=tmp_path, run_dir=None, n_ideas=3, review_replicates=2, iterate_attempts=2, top_k=2,
+                         n_per_idea=2, n_personas=20, models=models_path, **more)
+
+
+def test_a_run_grades_its_ideas_at_steps_1_and_2b(service, tmp_path, study_path, population_path, models_path):
+    seen = service
+    plain = _whole_run(tmp_path / "plain", "plain", study_path, population_path, models_path)
+    assert not plain.path("idea_grades.csv").exists() and not seen          # not asked for: nothing changes
+    run = _whole_run(tmp_path / "graded", "graded", study_path, population_path, models_path,
+                     idea_grader="tk-idea-grader")
+    ideas, grades = run.read("ideas.csv"), run.read("idea_grades.csv")
+    assert (ideas["round"] > 0).any() and list(grades["idea_id"]) == list(ideas["idea_id"])   # steps 1 and 2b, once each
+    assert len(seen) == len(ideas) and set(grades["status"]) == {"ok"} and set(grades["grade"]) <= {0, 1, 2}
+    calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
+    graded = {c["call_id"] for c in calls if c["stage"] == "idea_grade"}
+    assert set(grades["call_id"]) == graded and len(graded) == len(ideas)   # every grade points at its logged call
+    for f in ["ideas.csv", "idea_reviews.csv", "idea_ranking.csv", "treatments.csv", "design.csv"]:
+        same = ["idea_id", "title"] if f == "ideas.csv" else None           # the grades change nothing else in the run
+        a, b = plain.read(f), run.read(f)
+        assert list(a.columns) == list(b.columns) and len(a) == len(b), f
+        if same:
+            assert a[same].equals(b[same]), f
+    before = len(seen)
+    assert len(ig.grade_run_ideas(run)) == len(ideas) and len(seen) == before      # nothing left to grade
+
+
+def test_a_run_goes_on_when_the_scorer_cannot_be_reached(monkeypatch, tmp_path, study_path, population_path, models_path):
+    with socket.socket() as s:                                                 # a port where nothing listens
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    monkeypatch.setenv("ZEUS_SCORER_URL", f"http://127.0.0.1:{port}/v1")
+    run = _whole_run(tmp_path, "unreachable", study_path, population_path, models_path, idea_grader="tk-idea-grader")
+    grades = run.read("idea_grades.csv")
+    assert set(grades["status"]) == {"failed"} and grades["grade"].isna().all() and grades["error"].notna().all()
+    assert run.path("analysis.csv").exists() and len(grades) == len(run.read("ideas.csv"))
+
+
+def test_the_paper_of_a_run_gets_its_prediction(service, tmp_path, study_path, models_path):
+    import zeus
+    seen = service
+    run = zeus.start_run(study_path, root=tmp_path, models=models_path)
+    with pytest.raises(RuntimeError, match="no paper"):
+        cp.predict_run_citations(run)
+    run.path("report.md").write_text(PAPER, encoding="utf-8")
+    t = cp.predict_run_citations(run)
+    assert list(t["paper_id"]) == ["report.md"] and t["status"][0] == "ok" and [x.strip() for x in seen] == [PAPER.strip()]
+    calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
+    assert [c["call_id"] for c in calls if c["stage"] == "citation_prediction"] == list(t["call_id"])
+    run.path("report.md").write_text(PAPER + " A second draft.", encoding="utf-8")
+    t = cp.predict_run_citations(run, "report.md")
+    assert len(t) == 1 and len(seen) == 2                                   # a new draft replaces the row

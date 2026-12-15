@@ -25,7 +25,8 @@ from .served_scorer import score_texts
 
 MOCK_CLASSES = [str(i) for i in range(30)] + ["30+"]
 COLUMNS = ["paper_id", "status", "predicted", "p_predicted", "expected", "p_cited", "words", "scorer", "error",
-           "classes", "p"]
+           "classes", "p", "call_id"]
+PAPER_FILES = ("paper.md", "report.md", "paper.tex", "report.tex", "paper.txt", "report.txt")
 _TEXT_FILES = (".md", ".txt", ".tex", ".markdown")
 
 
@@ -55,25 +56,27 @@ def _papers(papers) -> list[dict]:
     return out
 
 
-def predict_citations(papers, model: str = "tk-paper-scorer", out_dir=None, models=None, env_file=".env") -> pd.DataFrame:
+def predict_citations(papers, model: str = "tk-paper-scorer", out_dir=None, models=None, env_file=".env",
+                      run=None) -> pd.DataFrame:
     """Predict how well cited papers will be. One row per paper.
 
     papers   a text file (.md, .txt, .tex), a text, a list of either, a list of {"id", "text"},
              or a table with those columns. The full text of the paper, not its abstract
     model    the predictor's name in models.yaml; "mock" gives made-up predictions offline
     out_dir  where to write citation_predictions.csv and calls.jsonl
+    run      a Zeus run: the calls are logged in its calls.jsonl (see predict_run_citations)
 
     Columns: paper_id, status (ok / failed), predicted (the most likely class), p_predicted,
     expected (the mean of the classes' numbers, when they are numbers), p_cited (the chance of at
     least one citation, when the first class is 0), words, scorer, error, classes and p (the whole
-    distribution, as JSON). A failed call is never guessed."""
+    distribution, as JSON), call_id (the call in calls.jsonl). A failed call is never guessed."""
     items = _papers(papers)
     scores = score_texts(model, [x["text"] for x in items], "citation_prediction", MOCK_CLASSES, out_dir, models,
-                         env_file)
+                         env_file, run)
     rows = []
     for item, s in zip(items, scores):
         row = {"paper_id": item["paper_id"], "words": len(item["text"].split()), "scorer": s["scorer"],
-               "error": s["error"], "status": "failed" if s["p"] is None else "ok"}
+               "error": s["error"], "status": "failed" if s["p"] is None else "ok", "call_id": s.get("call_id")}
         if s["p"] is not None:
             p, classes = s["p"], s["classes"]
             top = max(range(len(p)), key=lambda i: p[i])
@@ -88,6 +91,31 @@ def predict_citations(papers, model: str = "tk-paper-scorer", out_dir=None, mode
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         table.to_csv(Path(out_dir) / "citation_predictions.csv", index=False)
     return table
+
+
+def predict_run_citations(run, paper=None, model: str = "tk-paper-scorer") -> pd.DataFrame:
+    """The citation predictor as a step on a run folder, for the stages that write the paper. Reads
+    the paper of the run (`paper`: a file name in the run folder or a path; by default the first of
+    paper.md, report.md, paper.tex, report.tex, paper.txt, report.txt that exists) and writes
+    citation_predictions.csv: one row per paper file, the columns of predict_citations(). A paper
+    that is scored again (a new draft under the same name) replaces its row. The calls are logged
+    in the run's calls.jsonl."""
+    if paper is None:
+        found = [run.path(n) for n in PAPER_FILES if run.path(n).exists()]
+        if not found:
+            raise RuntimeError(f"no paper in {run.dir}: looked for {', '.join(PAPER_FILES)}")
+        file = found[0]
+    else:
+        file = run.path(str(paper)) if run.path(str(paper)).exists() else Path(paper)
+        if not file.exists():
+            raise RuntimeError(f"no such paper: {paper}")
+    table = predict_citations(file, model=model, run=run)
+    table["paper_id"] = file.name
+    out = run.add("citation_predictions.csv", table, key=["paper_id"])
+    r = table.iloc[0]
+    print(f"citation predictor: {file.name}: " + (f"expected {r['expected']} citations in 12 months, "
+          f"cited at all {r['p_cited']}" if r["status"] == "ok" else f"failed: {r['error']}"))
+    return out
 
 
 def _number(label: str):

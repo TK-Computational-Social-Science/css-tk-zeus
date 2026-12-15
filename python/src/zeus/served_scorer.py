@@ -45,24 +45,27 @@ def parse_scores(content) -> dict:
 
 
 def score_texts(model: str, texts: list[str], stage: str, mock_classes: list[str], out_dir=None, models=None,
-                env_file=".env") -> list[dict]:
-    """One result per text: {"p", "classes", "scorer", "error"}. A failed call has p None and the
-    error; it is never guessed."""
+                env_file=".env", run=None) -> list[dict]:
+    """One result per text: {"p", "classes", "scorer", "error", "call_id"}. A failed call has p None
+    and the error; it is never guessed. With `run` (a Zeus run) the calls are logged in that run's
+    calls.jsonl, like every other call of the run, and count towards its limit of calls."""
     if model == "mock":
-        return [{**mock_scores(t, mock_classes), "error": None} for t in texts]
+        return [{**mock_scores(t, mock_classes), "error": None, "call_id": None} for t in texts]
     from .llm import AllCallsFailed, chat_many, resolve_model
     from .run import Run
-    load_dotenv(env_file)
-    cfg = models if isinstance(models, dict) else load_models(models)
+    if run is None:
+        load_dotenv(env_file)
+    cfg = run.models if run is not None else models if isinstance(models, dict) else load_models(models)
     resolve_model(cfg, model)                    # an unknown name is the caller's mistake: raise
 
-    def failed(error: str) -> dict:
-        return {"p": None, "classes": None, "scorer": None, "error": error}
+    def failed(error: str, call_id=None) -> dict:
+        return {"p": None, "classes": None, "scorer": None, "error": error, "call_id": call_id}
 
     with tempfile.TemporaryDirectory(prefix="zeus_scorer_") as tmp:
-        d = Path(out_dir) if out_dir else Path(tmp)
-        d.mkdir(parents=True, exist_ok=True)
-        log = Run(d, {"study_id": stage}, cfg, workers=4)
+        if run is None:
+            d = Path(out_dir) if out_dir else Path(tmp)
+            d.mkdir(parents=True, exist_ok=True)
+        log = run if run is not None else Run(d, {"study_id": stage}, cfg, workers=4)
         try:
             recs = chat_many(log, [dict(model=model, messages=[{"role": "user", "content": t}], stage=stage)
                                    for t in texts], raise_if_all_failed=False)
@@ -71,10 +74,10 @@ def score_texts(model: str, texts: list[str], stage: str, mock_classes: list[str
     out = []
     for r in recs:
         if r["status"] != "ok":
-            out.append(failed(str(r.get("error") or "the call failed")))
+            out.append(failed(str(r.get("error") or "the call failed"), r.get("call_id")))
             continue
         try:
-            out.append({**parse_scores(r["output"]), "error": None})
+            out.append({**parse_scores(r["output"]), "error": None, "call_id": r.get("call_id")})
         except ValueError as e:
-            out.append(failed(str(e)))
+            out.append(failed(str(e), r.get("call_id")))
     return out

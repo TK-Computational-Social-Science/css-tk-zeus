@@ -29,7 +29,7 @@ from .served_scorer import score_texts
 
 CLASSES = ["bad", "ok", "great"]
 COLUMNS = ["idea_id", "title", "status", "grade", "label", "expected_grade", "p_bad", "p_ok", "p_great",
-           "complete", "closest", "earlier", "scorer", "error"]
+           "complete", "closest", "earlier", "scorer", "error", "call_id"]
 _PARTS = (("Intuition", ("intuition",)), ("Mechanism", ("mechanism",)), ("Design", ("design", "description")))
 
 
@@ -58,7 +58,7 @@ def _ideas(ideas) -> list:
 
 
 def grade_ideas(ideas, model: str = "tk-idea-grader", study=None, memory_map=None, remember: bool = False,
-                max_rows: int = 3, out_dir=None, models=None, env_file=".env") -> pd.DataFrame:
+                max_rows: int = 3, out_dir=None, models=None, env_file=".env", run=None) -> pd.DataFrame:
     """Grade ideas with our idea grader. One row per idea.
 
     ideas       a table of ideas (ideas.csv of a run, or its path), a list of ideas, or one idea.
@@ -69,11 +69,13 @@ def grade_ideas(ideas, model: str = "tk-idea-grader", study=None, memory_map=Non
     memory_map  a map or a folder of maps: adds the closest papers and the earlier ideas alike
     remember    write the graded ideas into that map as notes of kind "idea"
     out_dir     where to write idea_grades.csv and calls.jsonl
+    run         a Zeus run: the calls are logged in its calls.jsonl (see grade_run_ideas)
 
     Columns: idea_id, title, status (ok / failed), grade (0 bad, 1 ok, 2 great), label,
     expected_grade (P(ok) + 2 P(great), 0 to 2), p_bad, p_ok, p_great, complete (the idea had all
     three parts: a grade of an incomplete idea is less reliable), closest (papers of the map),
-    earlier (notes of earlier ideas alike), scorer, error. A failed call is never guessed."""
+    earlier (notes of earlier ideas alike), scorer, error, call_id (the call in calls.jsonl).
+    A failed call is never guessed."""
     items = _ideas(ideas)
     if not items:
         raise ValueError("no ideas to grade")
@@ -92,12 +94,14 @@ def grade_ideas(ideas, model: str = "tk-idea-grader", study=None, memory_map=Non
         for r in rows:                           # before anything is remembered: what was there already
             r["closest"] = " ".join(find_evidence(where, study=study, idea=r["text"], max_rows=max_rows)["ref"])
             r["earlier"] = " ".join(recall(where, r["text"], kind="idea", max_rows=max_rows)["id"])
-    scores = score_texts(model, [r["text"] for r in rows], "idea_grade", CLASSES, out_dir, models, env_file)
+    scores = score_texts(model, [r["text"] for r in rows], "idea_grade", CLASSES, out_dir, models, env_file, run)
     for r, s in zip(rows, scores):
         p = s["p"]
         if p is not None and len(p) != len(CLASSES):
-            s = {"p": None, "scorer": s["scorer"], "error": f"the scorer returned {len(p)} classes, not bad / ok / great"}
+            s = {"p": None, "scorer": s["scorer"], "call_id": s.get("call_id"),
+                 "error": f"the scorer returned {len(p)} classes, not bad / ok / great"}
             p = None
+        r["call_id"] = s.get("call_id")
         if p is None:
             r.update(status="failed", grade=None, label=None, expected_grade=None, p_bad=None, p_ok=None,
                      p_great=None, scorer=s["scorer"], error=s["error"])
@@ -120,6 +124,31 @@ def grade_ideas(ideas, model: str = "tk-idea-grader", study=None, memory_map=Non
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         table.to_csv(Path(out_dir) / "idea_grades.csv", index=False)
     return table
+
+
+def grade_run_ideas(run, model: str = "tk-idea-grader", memory_map=None, remember: bool = False,
+                    max_rows: int = 3) -> pd.DataFrame:
+    """The idea grader as a step on a run folder. Reads ideas.csv, grades the ideas that have no
+    readable grade yet (after step 1 all of them, after step 2b the new ones) and writes
+    idea_grades.csv: one row per idea, the columns of grade_ideas(). The calls are logged in the
+    run's calls.jsonl. It changes no other file of the run: the reviewers' ranking stays theirs.
+    If the scorer cannot be reached the ideas get status "failed" and the run goes on."""
+    ideas = run.read("ideas.csv")
+    if not len(ideas):
+        raise RuntimeError("no ideas.csv yet: run generate_ideas first")
+    old = run.read("idea_grades.csv")
+    done = set(old.loc[old["status"] == "ok", "idea_id"].astype(str)) if len(old) else set()
+    new = ideas[~ideas["idea_id"].astype(str).isin(done)]
+    if not len(new):
+        return old
+    table = grade_ideas(new, model=model, study=run.study, memory_map=memory_map, remember=remember,
+                        max_rows=max_rows, run=run)
+    out = run.add("idea_grades.csv", table, key=["idea_id"])
+    ok = table[table["status"] == "ok"]
+    print(f"idea grader: {len(ok)} of {len(table)} ideas graded"
+          + (f" (bad {int((ok['grade'] == 0).sum())}, ok {int((ok['grade'] == 1).sum())}, "
+             f"great {int((ok['grade'] == 2).sum())})" if len(ok) else f": {table['error'].iloc[0]}"))
+    return out
 
 
 def _study_id(study) -> str:

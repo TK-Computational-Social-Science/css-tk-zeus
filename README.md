@@ -265,6 +265,14 @@ ranking). On 677 held-out papers the expected grade and the real citations corre
 not as a verdict on one idea. Most of its training papers are not experiments (22 experiments in
 the held-out set), and an idea without all three parts is marked `complete = False`.
 
+Inside a run the grader is an optional part of the pipeline: `run_zeus(..., idea_grader="tk-idea-grader")`
+grades the ideas of step 1 and the new ideas of step 2b, or call
+`zeus.idea_grader.grade_run_ideas(run)` yourself. It writes `idea_grades.csv` (one row per idea,
+with the `call_id` of the logged call) and changes no other file: the grades stand beside the
+reviewers' ranking and do not decide which ideas go on. If the grader cannot be reached the ideas
+get `status = failed` and the run goes on. Zeus ideas have a mechanism and a description but no
+intuition, so today every idea of a run is graded as `complete = False`.
+
 With `memory_map`, every idea also gets the closest papers of the map (`closest`) and the earlier
 ideas that resemble it (`earlier`); with `remember=True` the graded ideas are written into the map
 as notes, bad ones included, so a later run can ask what was already tried
@@ -281,11 +289,29 @@ pred = predict_citations("runs/my_run/paper.md")    # a text file, a text, or se
 ```
 
 One row per paper: the most likely class, the expected number, the chance of at least one
-citation, and the whole distribution. The classes come from the model that is served.
+citation, and the whole distribution. The classes come from the model that is served: 0, 1, ...
+29 and 30 or more citations by other scholarly works within 12 months.
+
+The model is a LoRA on Qwen 3.5 9B that reads the whole article (up to 24,576 tokens; a longer
+one is cut at the end). It was trained on anonymised articles without their reference lists,
+together with a prior for the journal and year of each article. A new paper has no journal, so
+the served model uses the share of each count among its 10,425 training papers as the prior. In
+that form, on 3,551 test articles, its expected count and the real count correlate at 0.61
+(Spearman; 0.68 with the journal known), and at 0.45 among the articles of one journal; it tells
+a cited from an uncited article with an AUC of 0.80. It errs by about 2 citations on average
+and is too low on average (2.1 expected against 2.7 real): read it as a ranking of drafts, not
+as a count.
+
+For the stages that write the paper, `zeus.citation_predictor.predict_run_citations(run)` reads
+the paper in the run folder (`paper.md`, `report.md`, ... or the file you name) and writes
+`citation_predictions.csv`; a new draft replaces its row. No step writes a paper yet, so nothing
+in `run_zeus()` calls it.
 
 Both modules send their texts to our scorer service (`tools/scorer_service.py`, which keeps the
-models loaded and answers in the OpenAI chat format). Put its address in `.env` as
-`ZEUS_SCORER_URL`; the names `tk-idea-grader` and `tk-paper-scorer` are in `models.yaml`. Calls are
+models loaded on our own graphics cards and answers in the OpenAI chat format). Put its address
+in `.env` as `ZEUS_SCORER_URL` and its key as `ZEUS_SCORER_KEY` (ask Gena for both); the names
+`tk-idea-grader` and `tk-paper-scorer` are in `models.yaml`. What each step reads and writes is in
+`contracts/examples/idea_grade.contract.yaml` and `citation_prediction.contract.yaml`. Calls are
 logged in `calls.jsonl` like every Zeus call, and a text scored once is not sent again. A call
 that fails gives `status = failed` with the error and no number. `model="mock"` gives made-up
 numbers offline: `python examples/scorers.py`.

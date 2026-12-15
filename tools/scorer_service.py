@@ -3,6 +3,7 @@
 
     python tools/scorer_service.py --mock                       # made-up scores, to try things out
     python tools/scorer_service.py --backend idea_backend.py    # the real models (see below)
+    python tools/scorer_service.py --backend idea_backend.py --backend paper_backend.py --host 0.0.0.0
 
     GET  /v1/models             the scorers that are served
     POST /v1/chat/completions   {"model": "<scorer>", "messages": [{"role": "user", "content": "<text>"}]}
@@ -11,8 +12,9 @@
 
 A backend is a Python file with a function load() that returns {name: score}. score(text) returns
 {"p": [probabilities], "classes": [labels], "scorer": "which model and checkpoint"} and raises
-ValueError for a text it cannot score. The models are loaded once, at the start, and texts are
-scored one at a time (one graphics card). This file needs only the standard library: whatever a
+ValueError for a text it cannot score. The models are loaded once, at the start; each scorer takes
+one text at a time, and two scorers (on two graphics cards) work side by side. Any other field of
+the result ("cut", "tokens", ...) is passed on. This file needs only the standard library: whatever a
 backend needs (torch, the model's own code) stays with the backend, next to the model.
 
 In Zeus: put ZEUS_SCORER_URL=http://<host>:<port>/v1 in .env; the scorers' names are in
@@ -46,7 +48,7 @@ def mock_scorer(classes: list[str]):
 
 
 def load_backend(path: str) -> dict:
-    spec = importlib.util.spec_from_file_location("scorer_backend", path)
+    spec = importlib.util.spec_from_file_location("scorer_backend_" + os.path.basename(path).split(".")[0], path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     scorers = module.load()
@@ -67,7 +69,7 @@ def _text(body: dict) -> str:
 
 
 def make_handler(scorers: dict, key: str = "", verbose: bool = False):
-    lock = threading.Lock()                              # one text at a time: the models share a card
+    locks = {name: threading.Lock() for name in scorers}  # one text at a time for each scorer
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -121,8 +123,8 @@ def make_handler(scorers: dict, key: str = "", verbose: bool = False):
                 return self._error(400, "no text to score (send it as the user message)")
             t0 = time.time()
             try:
-                with lock:
-                    result = scorers[name](text)
+                with locks[name]:
+                    result = dict(scorers[name](text))
             except ValueError as e:                      # the scorer refuses this text: trying again will not help
                 return self._error(422, str(e))
             except Exception as e:  # noqa: BLE001
@@ -145,7 +147,8 @@ def serve(scorers: dict, host: str = "127.0.0.1", port: int = 8077, key: str = "
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Serve our trained scorers in the OpenAI chat format.")
-    ap.add_argument("--backend", help="a Python file whose load() returns {name: score function}")
+    ap.add_argument("--backend", action="append", help="a Python file whose load() returns {name: score function}; "
+                    "give it once per file to serve several")
     ap.add_argument("--mock", action="store_true", help="made-up scores for idea-grader and paper-scorer")
     ap.add_argument("--host", default="127.0.0.1", help="address to listen on (default: this machine only)")
     ap.add_argument("--port", type=int, default=8077)
@@ -153,7 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if bool(a.backend) == bool(a.mock):
         ap.error("give either --backend FILE or --mock")
-    scorers = load_backend(a.backend) if a.backend else {n: mock_scorer(c) for n, c in MOCK_CLASSES.items()}
+    scorers = {n: mock_scorer(c) for n, c in MOCK_CLASSES.items()} if a.mock else {}
+    for path in a.backend or []:
+        scorers.update(load_backend(path))
     server = serve(scorers, a.host, a.port, os.environ.get("ZEUS_SCORER_KEY", ""), not a.quiet)
     print(f"SCORER_SERVICE_READY {', '.join(sorted(scorers))} at http://{a.host}:{server.server_address[1]}/v1",
           flush=True)
