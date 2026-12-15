@@ -1,0 +1,487 @@
+# Limitations and open questions stated by the papers
+
+Only what each paper says about itself; no gap here is inferred by a model.
+
+## C1
+
+Individual-level affective polarization is measured with party feeling thermometers or like-dislike scales, social distance, trait ratings and trust; these measures agree only moderately, and multiparty systems need spread- or distance-based indices over all parties rather than a two-party in-minus-out gap.
+
+- [E79] Kawecki (2022) (2022, panel): Increasing affective polarization might undermine Finland's consensus culture, though it may also have positive effects as a corrective to voter apathy.
+- [E38] Lawall et al. (2026) (2026, cross-sectional survey): The cross-sectional evidence cannot establish that anger causes stronger partisan loyalty or hostility, and using most- and least-liked parties has limited comparability to spread scores.
+- [E44] Bernaerts (2026) (2026, cross-sectional survey): Treating affective polarization as party dislike is an overly narrow operationalization because affective distance can take qualitatively different forms and party-centered measures can overlook opinion-based camps.
+- [E47] Kretchner et al. (2026) (2026, cross-national comparison): Comparative studies had not previously examined all four layers—components, targets, cleavages, and emotions—together in one design.
+- [E93] Hamanaka (2026) (2026, survey experiment): The study does not identify the causal effect of affective polarization and does not address situations in which democratic principles explicitly conflict with partisan interests.
+- [E185] Druckman et al. (2026) (2026, measurement validation): Research remains uncertain about how best to measure affective polarization, and future inquiry must align measures with specific research questions.
+- [E189] Versteegen et al. (2026) (2026, cross-sectional survey): Future research is needed to determine the democratic consequences of affectively unpolarized citizens, and measurement implications for unpolarized groups require further attention.
+- [E274] Kogel and Zinnatullin (2026) (2026, meta-analysis): The corpus is highly U.S.-centric, horizontal and vertical outcomes are rarely examined jointly, quasi-experimental studies are rare, and institutional and socioeconomic mechanisms receive comparatively little attention.
+- [E277] Iyengar et al. (2026) (2026, review or theory): The review highlights conceptual ambiguity, measurement challenges in multiparty systems, scarce evidence from the Global South, and the need to prioritize structural and elite-level explanations.
+- [E56] Eck et al. (2025) (2025, cross-sectional survey): Regional differences in the relationship are linked to the presence of a populist radical-right competitor, and the study focuses on horizontal rather than vertical affective polarization.
+- [E191] CAMPOS and FEDERICO (2026) (2025, measurement validation): Most existing measures rely on simple preexisting indices and may miss the complexity of affective polarization.
+- [E227] Shani et al. (2025) (2025, panel): The findings are described as ending with implications for adolescent political-identity development, but the supplied text gives no further stated limitation.
+- [E267] Kasper et al. (2025) (2025, measurement validation): Brief measures can produce problematic inferences, and validity varies with the number, size, and ideological diversity of selected parties.
+- [E170] Bergman and Fernández (2025) (2024, cross-sectional survey): Very few empirical studies exist on the range and depth of dislike and distrust towards political adversaries in the region and its impact on democratic quality.
+- [E41] HAHM et al. (2024) (2023, survey experiment): Party feeling thermometers may mismeasure citizen-level affective polarization because respondents often think about party elites rather than fellow citizens.
+- [E154] Garzia et al. (2023) (2023, cross-national comparison): Affective polarization among partisans follows country-specific trajectories rather than a common trend across established Western democracies.
+- [E217] TYLER and IYENGAR (2024) (2023, measurement validation): Relevant U.S. evidence has historically depended primarily on the ANES feeling-thermometer time series.
+- [E238] Röllicke (2023) (2023, review or theory): Existing research has conceptual ambiguities and should adopt a broader approach that distinguishes affective polarization from neighboring concepts and captures different constellations and degrees of affective polarization.
+- [E333] Wiezel and Wagner (2023) (2023, measurement validation): The provided abstract reports partial rather than full support for some hypotheses.
+- [E346] Han (2024) (2023, cross-sectional survey): The relationship between rising affective polarization and increasing prioritization of cultural issues is implied rather than directly established.
+- [E3] Kekkonen et al. (2022) (2022, panel): Results from Finland cannot be generalized to all multiparty systems; AP may manifest differently across cultural and political contexts, so measures should be context-suited.
+- [E72] Gidron et al. (2023) (2022, cross-national comparison): The study does not directly test individual ideological polarization or false polarization.
+- [E120] Torcal and Carty (2022) (2022, panel): In multiparty contexts, a single measure of affective polarization obscures its two distinct effects on political trust.
+- [E151] Anon. (2022) (2022, review or theory): Connections between affective polarization and dire political outcomes such as democratic backsliding and violence remain unclear.
+- [E260] Fuller et al. (2022) (2022, cross-national comparison): Prior empirical studies largely focused on radical-right parties and did not consider leftist populist parties or parties' varying degrees of populism.
+- [E94] Harteveld (2021) (2021, cross-sectional survey): Social-distance and thermometer measures agreed relatively poorly, with r = 0.33.
+- [E136] Reiljan and Ryan (2021) (2021, cross-sectional survey): The study describes individual-level foundations of affective polarization outside the United States as a research gap and distinguishes blocs and conflict dimensions to address the tripolar Swedish party system.
+- [E28] Knudsen (2021) (2020, cross-national comparison): Measuring affective polarization is more complex in multiparty systems and cannot be reduced to the distance between a single in-party and out-party.
+- [E34] Wagner (2020) (2020, cross-national comparison): Measuring affective polarization is more complex in multiparty systems and cannot be reduced to the affective distance between a single in-party and out-party.
+- [E85] Druckman and Levendusky (2019) (2019, measurement validation): Researchers must determine which measurement instrument matches their research question and explicitly account for whether respondents are thinking of voters, elites, or both.
+- [E129] Iyengar et al. (2019) (2019, review or theory): The consequences of affective polarization for political attitudes, behavior, and accountability remain insufficiently studied.
+- [E163] Ryan et al. (2026) (2026, cross-sectional survey): Less attention has been paid to how identity-based conflict relates to the structure of belief systems in multiparty systems.
+- [E213] Alam (2026) (2026, cross-sectional survey): The text proposes hatred as a potential target for intervention but does not report an intervention test.
+- [E248] Petherick et al. (2026) (2026, panel): Affective polarization is difficult to assess where partisan affiliation is weak, and negative identities, multiparty politics, and person-centric politics are common.
+- [E261] Bernaerts (2026) (2026, survey experiment): Conventional operationalizations of affective polarization have limited explanatory capacity and require theoretical reconsideration and empirical reoperationalization.
+- [E300] Arceneaux and Bakker (2026) (2026, field or lab experiment): The findings constrain strong versions of the hot-cognition thesis but do not rule out visceral affect under different conditions.
+- [E316] Kretchner et al. (2026) (2026, cross-sectional survey): The authors describe their work as an initial attempt to explore the discrete emotions underlying affective polarization.
+- [E19] Kiesel and Amlani (2025) (2025, measurement validation): The measure is not perfectly correlated with established affect measures.
+- [E165] Thornton (2025) (2025, panel): Raises the question of whether the recent surge in affective polarization is partly a survey-mode (internet self-administration) artifact.
+- [E288] Mehlhaff (2025) (2025, measurement validation): Understanding the causes and effects of mass polarization has been hindered by challenges in measurement and data availability.
+- [E290] Garzia and Ferreira da Silva (2025) (2025, cross-national comparison): Knowledge of longitudinal patterns in in-party and out-party affect was previously limited.
+- [E296] Lee and Rojas (2025) (2025, cross-sectional survey): Few prior studies have examined social media and affective polarization in multiparty systems outside the United States.
+- [E311] Stukal et al. (2025) (2025, cross-sectional survey): The authors note that prior empirical research directly comparing affective polarization in digital and traditional environments was scarce.
+- [E315] Marsh (2026) (2025, survey experiment): Evidence that Democrats blamed Republican victims was less consistent than the evidence concerning anti-vaccine victims.
+- [E57] Vanagt et al. (2024) (2024, cross-sectional survey): The perspective of radical-right supporters themselves has been largely neglected in prior work.
+- [E80] Wagner (2024) (2024, review or theory): Existing measures of affective polarization in multiparty systems (binary in-party minus out-party gap) are inadequate; better measures and theory are needed.
+- [E233] Andrews and Huang (2025) (2024, cross-national comparison): The literature has focused more on out-party dislike, leaving in-party favoritism as an overlooked contributor to the problematic implications of affective polarization.
+- [E247] Young and de‐Wit (2025) (2024, cross-sectional survey): The findings raise questions about the effect of party identities on affective polarization.
+- [E332] Martínez-España et al. (2024) (2024, text or behavioural data): The paper presents the application to Murcia as a case study and does not state comparative validation across other elections or settings.
+- [E103] Johnston (2023) (2023, cross-sectional survey): The feeling thermometer has a known item-functioning vulnerability; accounts of Canada's twentieth-century party system may not apply to the twenty-first century.
+- [E113] REILJAN et al. (2024) (2023, cross-national comparison): Comparative research commonly operationalizes affective polarization with party feeling thermometers or equivalent scales, and institutional findings from one setting may not transfer directly to others.
+- [E148] Comellas and Torcal (2023) (2023, cross-national comparison): In multiparty systems, affective polarization cannot be reduced to affective distance between a single in-party and out-party and is not merely a by-product of ideological polarization.
+- [E71] Renström et al. (2021) (2021, cross-sectional survey): Using every other party as an outgroup likely produces weaker effects because the composite includes ideologically similar parties.
+- [E81] Kekkonen and Ylä-Anttila (2021) (2021, cross-national comparison): Affective polarization has been applied mainly to the American two-party system, while measurement in multiparty systems remains limited.
+- [E240] Rudolph and Hetherington (2021) (2021, field or lab experiment): The differing dominant mechanisms in political and nonpolitical settings raise questions about how well social identity theory explains polarization in the political sphere.
+- [E84] Reiljan (2020) (2019, cross-national comparison): Relationships observed in the United States do not straightforwardly transfer to Europe because the association between ideological and affective polarization is conditional.
+- [E224] Abramowitz and Webster (2018) (2018, other): Little was previously known about the microfoundations driving negative partisanship.
+- [E67] Iyengar and Westwood (2015) (2015, field or lab experiment): Conventional surveys capture reported partisan affect but cannot establish how deeply in-group and out-group feelings are embedded.
+- [E78] Alam and Gill (2026) (2026, review or theory): Suggests possible future interventions inspired by the framework rather than testing them.
+- [E236] Vyšniauskas (2026) (2026, review or theory): Predominantly quantitative survey methods do not permit strong conclusions about causal relationships.
+- [E140] Garzón‐Velandia et al. (2024) (2024, text or behavioural data): The index was developed in response to the lack of linguistic measurement tools for psychological processes concerning political polarization.
+- [E164] Gidron and Sheffer (2024) (2024, panel): Little is known about the decline of partisan hostility in the aftermath of election campaigns and its comparative generalization beyond the Israeli case.
+- [E357] Bakker and Lelkes (2024) (2024, review or theory): Variation in the definition and operationalization of affective polarization causes conceptual slippage and imprecise tests of its causes and consequences.
+- [E145] Russo et al. (2023) (2023, measurement validation): The study focuses on a student population, and the text does not state how well the instruments generalize to broader populations.
+- [E342] Patkós (2023) (2022, measurement validation): Existing polarization indices mostly fail to adequately incorporate bimodality.
+- [E228] Bruns et al. (2026) (2026, other): Conceptual confusion remains over which forms of polarization are most important, how they relate, and which should be considered problematic.
+- [E249] Shoai (2025) (2025, meta-analysis): The review identifies challenges in terminology and methodological compatibility across approaches.
+
+## C2
+
+Affective polarization at the individual level rests on partisan social identity (strength of identification, sorting of social identities) more than on issue disagreement; ideological extremity and issue positions explain only part of it.
+
+- [E294] Yang (2026) (2026, review or theory): The article contends that prevailing research has overstated the emotional consequences of partisan identity and neglected intergroup conflict.
+- [E263] Goodwin et al. (2024) (2024, cross-sectional survey): Further research is needed into other political, social, and economic events that may have triggered the growth of affective polarization.
+- [E349] Béjar (2024) (2024, cross-sectional survey): Research analyzing the causes of affective polarization outside developed democracies, including Mexico, remains scarce.
+- [E99] Orr et al. (2023) (2023, review or theory): New research designs are needed to convincingly estimate the effects of party identity or loyalty independently of policy substance.
+- [E79] Kawecki (2022) (2022, panel): Increasing affective polarization might undermine Finland's consensus culture, though it may also have positive effects as a corrective to voter apathy.
+- [E128] Russo and Vanagt (2026) (2026, cross-national comparison): The authors argue that partisanship alone only partially captures political identity in multiparty contexts.
+- [E274] Kogel and Zinnatullin (2026) (2026, meta-analysis): The corpus is highly U.S.-centric, horizontal and vertical outcomes are rarely examined jointly, quasi-experimental studies are rare, and institutional and socioeconomic mechanisms receive comparatively little attention.
+- [E52] Kim and Kwon (2026) (2025, cross-sectional survey): The analysis is presented as a single-country Korean case, and prior empirical evidence on affective polarization's relationship with undemocratic attitudes remains mixed.
+- [E56] Eck et al. (2025) (2025, cross-sectional survey): Regional differences in the relationship are linked to the presence of a populist radical-right competitor, and the study focuses on horizontal rather than vertical affective polarization.
+- [E95] Turkenburg and van Erkel (2025) (2025, review or theory): Future research should pay particular attention to the operationalization of ideology and distinguish two-party from multiparty systems and actual from perceived ideological polarization.
+- [E256] Lee and Kang (2025) (2025, cross-sectional survey): Perceived ideological polarization has received little attention in prior research on affective polarization in South Korea.
+- [E327] Shah (2025) (2025, review or theory): The literature has gaps in conceptual clarity and mitigation strategies, particularly concerning entrenched partisanship.
+- [E134] Shi et al. (2024) (2024, review or theory): The abstract ends with the finding that the effects of need for closure and authoritarianism on partisan strength are likely incomplete, indicating that the reported review findings are partial.
+- [E346] Han (2024) (2023, cross-sectional survey): The relationship between rising affective polarization and increasing prioritization of cultural issues is implied rather than directly established.
+- [E259] Phillips (2022) (2022, panel): Sorting only partially explains period effects.
+- [E136] Reiljan and Ryan (2021) (2021, cross-sectional survey): The study describes individual-level foundations of affective polarization outside the United States as a research gap and distinguishes blocs and conflict dimensions to address the tripolar Swedish party system.
+- [E129] Iyengar et al. (2019) (2019, review or theory): The consequences of affective polarization for political attitudes, behavior, and accountability remain insufficiently studied.
+- [E5] Hjermitslev and Wagner (2026) (2026, survey experiment): Symbolic ideological identities are related to but not coterminous with issue positions.
+- [E73] Koo et al. (2026) (2026, cross-sectional survey): Affective polarization was not fully explained by partisan identity, ideological extremity or issue conflict; the study does not directly test false polarization or correcting misperceptions of out-party composition.
+- [E92] Torcal et al. (2026) (2026, survey experiment): Issue-based identities generated large social-distance effects in Portugal and Italy, showing that party and ideological labels do not exhaust the relevant identities.
+- [E200] Metzger (2026) (2026, cross-national comparison): Relatively little research has examined how different forms of partisan realignment shape affective polarization.
+- [E210] Ongis and Kidd (2026) (2026, field or lab experiment): Overall zero-sum endorsement was only weakly and inconsistently associated with affective polarization, and symmetric zero-sum endorsement was relatively rare.
+- [E31] Torcal et al. (2025) (2025, review or theory): The chapter identifies limitations and avenues for future research but does not specify them in the provided text.
+- [E97] Górska et al. (2025) (2025, cross-sectional survey): It remained unclear whether network heterogeneity operates through intergroup contact or represents a distinct source of depolarization.
+- [E102] Gidron et al. (2025) (2025, survey experiment): The study does not compare issue effects with partisan identity strength or social-identity sorting, and does not test whether party-system type moderates effects despite covering diverse democracies.
+- [E108] Norman and Green (2025) (2025, survey experiment): Mixed behavioral results suggest partisan animus between citizens at the community level may be more nuanced than often suggested.
+- [E133] Jang (2025) (2025, cross-sectional survey): The study notes that direct evidence on partisan sorting and affective polarization among Korean voters is rare.
+- [E222] Vera-Revilla et al. (2025) (2025, review or theory): Further research and interventions are needed to promote digital literacy, regulate platform algorithms, and foster unifying communication.
+- [E296] Lee and Rojas (2025) (2025, cross-sectional survey): Few prior studies have examined social media and affective polarization in multiparty systems outside the United States.
+- [E320] Metz and Plesz (2025) (2025, cross-sectional survey): Identity strength did not moderate negative perceptions of out-group leaders, indicating that rejection of an out-group leader may be foundational to group membership.
+- [E350] Hamrak (2025) (2025, survey experiment): The findings concern the emotional effects of election outcomes among the mass public and therefore do not resolve broader concerns about losers' consent.
+- [E352] Li (2025) (2025, cross-sectional survey): The dual-edged and context-dependent implications of political knowledge require further nuance in understanding its effects in contemporary democracies.
+- [E360] Turnbull-Dugarte and Wagner (2026) (2025, field or lab experiment): The proposed downstream solidification of antagonistic political identities is presented as a relevance of the findings rather than a directly tested consequence.
+- [E60] Tilley and Hobolt (2025) (2024, cross-sectional survey): The evidence is limited to Britain and examines personality correlates rather than establishing a causal source of affective polarization.
+- [E121] Schieferdecker et al. (2024) (2024, survey experiment): The paper raises questions about what deep political rifts not represented by established parties mean for democracy.
+- [E125] Nezi (2024) (2024, cross-sectional survey): The study notes that the relatively unexplored influence of policy preferences varies by party camp and that the index must accommodate multiparty-system structures.
+- [E169] Hrbková et al. (2025) (2024, measurement validation): A comprehensive survey tool addressing this form of polarization has been lacking, and the PAS needs to be examined across different political contexts and time points.
+- [E219] Coggins and Gruschow (2024) (2024, review or theory): Ideological affective polarization has received substantially less attention than partisan affective polarization, and its distinct consequences remain to be established.
+- [E247] Young and de‐Wit (2025) (2024, cross-sectional survey): The findings raise questions about the effect of party identities on affective polarization.
+- [E353] García-Sánchez et al. (2024) (2024, panel): The study did not find support for the hypothesized association between personal economic threats and affective polarization.
+- [E148] Comellas and Torcal (2023) (2023, cross-national comparison): In multiparty systems, affective polarization cannot be reduced to affective distance between a single in-party and out-party and is not merely a by-product of ideological polarization.
+- [E220] Lerman et al. (2024) (2023, text or behavioural data): The strength and prevalence of affective polarization on social media lack agreement in the literature, and the findings are presented as consistent across rather than tested across all diverse datasets.
+- [E232] Suzuki et al. (2025) (2023, cross-sectional survey): The associations depend on the competing political disagreement management style.
+- [E15] Guedes-Neto (2023) (2022, cross-national comparison): The effects of satisfaction with democracy are context-dependent rather than uniform across national settings.
+- [E147] Brown and Hohman (2022) (2022, cross-sectional survey): Study 1 used a convenience sample crowdsourced through Amazon Mechanical Turk.
+- [E71] Renström et al. (2021) (2021, cross-sectional survey): Using every other party as an outgroup likely produces weaker effects because the composite includes ideologically similar parties.
+- [E132] Dias and Lelkes (2022) (2021, survey experiment): Policy disagreement remains relevant even on issues unlinked to partisan identity, so the findings qualify rather than wholly reject the importance of substantive disagreement.
+- [E240] Rudolph and Hetherington (2021) (2021, field or lab experiment): The differing dominant mechanisms in political and nonpolitical settings raise questions about how well social identity theory explains polarization in the political sphere.
+- [E307] Bowes et al. (2020) (2020, cross-sectional survey): Future research is needed to determine whether intellectual humility is sufficient to protect against affective polarization in the presence of ideological extremity.
+- [E142] Lelkes (2018) (2018, review or theory): The evidence complicates any clear causal relationship because affective polarization may also increase sorting.
+- [E224] Abramowitz and Webster (2018) (2018, other): Little was previously known about the microfoundations driving negative partisanship.
+- [E348] Mason (2018) (2018, cross-sectional survey): The affective and social effects of identity-based and issue-based ideology had not been sufficiently explored.
+- [E23] Iyengar et al. (2012) (2012, text or behavioural data): Most Americans have difficulty correctly locating parties on issue scales, which helps explain why partisan identities have weak ideological foundations.
+- [E115] Singh (2026) (2026, other): Standard psychological, informational, and elite-driven accounts cannot accommodate the observed decoupling of elite polarization from mass affective hostility.
+- [E272] Revers and Coleman (2026) (2025, qualitative): The authors call for research across online and offline spaces, diverse social groups, and varying levels of relational involvement.
+- [E364] Hansson et al. (2026) (2025, survey experiment): Place-based tensions did not translate into systematic bias in evaluating political statements.
+- [E335] Balinhas (2026) (2024, panel): The evidence concerning the role of territorial-conflict salience is preliminary, and the reported relationships are not perfectly linear across ideological groups.
+- [E110] Han (2022) (2022, panel): The authors note education may have differing indirect effects on other political behaviors such as party support.
+- [E270] Ali and Altawil (2023) (2022, cross-sectional survey): Future research should combine survey and social-media data for more refined outcomes.
+- [E365] Kristóf (2024) (2024, cross-sectional survey): The findings were more nuanced than the expectation that party preference would dominate ideological position.
+- [E109] Törnberg (2022) (2022, review or theory): The model is presented as an alternative to the echo chamber hypothesis; the snippet is truncated and gives no empirical test or stated limitation.
+- [E336] RUCKELSHAUS (2022) (2022, review or theory): The article provides a conceptual framework and evaluation rather than a direct empirical test of whether political partisan identity mitigates polarization.
+- [E172] Mepham et al. (2025) (2025, panel): The authors propose applying the approach across different cultural and political contexts.
+- [E328] Jankowski et al. (2025) (2025, field or lab experiment): Partisan homogeneity improves cooperation in social dilemmas but does not extend to contexts of unethical collaboration.
+- [E190] Davis and Dunaway (2016) (2016, other): Evidence linking media fragmentation to partisan-ideological sorting is qualified.
+
+## C3
+
+Individual-level ideological and issue polarization (extremity, constraint, distance between partisans) is a distinct quantity from affect; mass publics are less polarized on issues than they perceive themselves to be (false polarization, misperceived out-party composition), and correcting the misperceptions lowers animosity.
+
+- [E99] Orr et al. (2023) (2023, review or theory): New research designs are needed to convincingly estimate the effects of party identity or loyalty independently of policy substance.
+- [E182] Kramon (2026) (2026, field or lab experiment): Deliberation's effects were limited when participants did not actively engage with out-group points of view.
+- [E95] Turkenburg and van Erkel (2025) (2025, review or theory): Future research should pay particular attention to the operationalization of ideology and distinguish two-party from multiparty systems and actual from perceived ideological polarization.
+- [E256] Lee and Kang (2025) (2025, cross-sectional survey): Perceived ideological polarization has received little attention in prior research on affective polarization in South Korea.
+- [E36] Voelkel et al. (2024) (2024, field or lab experiment): Single exposures produced mostly short-lived effects, and reductions in partisan animosity generally did not reduce antidemocratic attitudes.
+- [E238] Röllicke (2023) (2023, review or theory): Existing research has conceptual ambiguities and should adopt a broader approach that distinguishes affective polarization from neighboring concepts and captures different constellations and degrees of affective polarization.
+- [E72] Gidron et al. (2023) (2022, cross-national comparison): The study does not directly test individual ideological polarization or false polarization.
+- [E255] Nguyen et al. (2022) (2022, survey experiment): Increased anger may mobilize supporters but does little to persuade skeptical citizens and carries the cost of greater societal polarization.
+- [E259] Phillips (2022) (2022, panel): Sorting only partially explains period effects.
+- [E48] Druckman et al. (2022) (2021, survey experiment): Partisans do not have much animus toward the typical member of the other party, complicating understandings of good citizenship.
+- [E73] Koo et al. (2026) (2026, cross-sectional survey): Affective polarization was not fully explained by partisan identity, ideological extremity or issue conflict; the study does not directly test false polarization or correcting misperceptions of out-party composition.
+- [E106] Orr and Huber (2026) (2026, cross-sectional survey): Correcting out-party stereotypes alone may not reduce animosity because differential out-party stereotyping does not strongly predict animosity.
+- [E146] Jang and Baek (2026) (2026, cross-sectional survey): The article notes limitations without specifying them in the provided text.
+- [E163] Ryan et al. (2026) (2026, cross-sectional survey): Less attention has been paid to how identity-based conflict relates to the structure of belief systems in multiparty systems.
+- [E225] Foulon et al. (2026) (2026, survey experiment): Even opinion-based groups formed around new divides may shape how citizens interpret policy positions, raising concerns about democratic deliberation and agreement.
+- [E40] Stefanelli and Castanho Silva (2026) (2025, cross-national comparison): Direct evidence on whether populist individuals are more polarized than their mainstream counterparts has been limited, and the relationship varies substantially across countries.
+- [E222] Vera-Revilla et al. (2025) (2025, review or theory): Further research and interventions are needed to promote digital literacy, regulate platform algorithms, and foster unifying communication.
+- [E235] Kuhn and Marquis (2025) (2025, panel): The abstract reports an overall increase in political engagement and decrease in political trust if partners are polarized but truncates the statement before its complete implications can be determined.
+- [E315] Marsh (2026) (2025, survey experiment): Evidence that Democrats blamed Republican victims was less consistent than the evidence concerning anti-vaccine victims.
+- [E351] Lee (2025) (2025, cross-sectional survey): The findings indicate that affective and perceived polarization have distinct relationships with voting behaviors, calling for a more nuanced account of partisan audiences and political participation.
+- [E360] Turnbull-Dugarte and Wagner (2026) (2025, field or lab experiment): The proposed downstream solidification of antagonistic political identities is presented as a relevance of the findings rather than a directly tested consequence.
+- [E153] Rekker (2024) (2024, survey experiment): The complex relationship between factual beliefs and polarization remains unclear, and the authors identify measuring ideals and priming beliefs as promising avenues for future research.
+- [E169] Hrbková et al. (2025) (2024, measurement validation): A comprehensive survey tool addressing this form of polarization has been lacking, and the PAS needs to be examined across different political contexts and time points.
+- [E219] Coggins and Gruschow (2024) (2024, review or theory): Ideological affective polarization has received substantially less attention than partisan affective polarization, and its distinct consequences remain to be established.
+- [E234] Galais and Balinhas (2024) (2024, natural or quasi-experiment): Aggregate depolarization can coexist with individual-level polarization, indicating that short-term shocks and policies can produce divergent aggregate and individual dynamics.
+- [E354] Ploger (2024) (2024, survey experiment): Only some evidence of perceptual spillover was found, and the proposed top-down effect of media coverage remains an explanation rather than a demonstrated exclusive cause.
+- [E15] Guedes-Neto (2023) (2022, cross-national comparison): The effects of satisfaction with democracy are context-dependent rather than uniform across national settings.
+- [E194] Levendusky (2023) (2022, review or theory): Affective polarization has multiple causes, and no intervention is presented as a silver bullet for eliminating it.
+- [E197] Mernyk et al. (2022) (2021, field or lab experiment): The causes of support for partisan violence remain poorly understood.
+- [E307] Bowes et al. (2020) (2020, cross-sectional survey): Future research is needed to determine whether intellectual humility is sufficient to protect against affective polarization in the presence of ideological extremity.
+- [E84] Reiljan (2020) (2019, cross-national comparison): Relationships observed in the United States do not straightforwardly transfer to Europe because the association between ideological and affective polarization is conditional.
+- [E142] Lelkes (2018) (2018, review or theory): The evidence complicates any clear causal relationship because affective polarization may also increase sorting.
+- [E348] Mason (2018) (2018, cross-sectional survey): The affective and social effects of identity-based and issue-based ideology had not been sufficiently explored.
+- [E23] Iyengar et al. (2012) (2012, text or behavioural data): Most Americans have difficulty correctly locating parties on issue scales, which helps explain why partisan identities have weak ideological foundations.
+- [E211] Balinhas and Tileaga (2025) (2025, qualitative): The study shifts focus from cognitive processes to the interactional construction of polarized views in everyday argumentation.
+- [E43] Holliday et al. (2024) (2024, cross-sectional survey): The results indicate that affective polarization requires national rather than regional interventions.
+- [E347] Lees et al. (2024) (2024, panel): The relationship between meta-perceptions and its predictors depends on whether it is examined statically or dynamically and on contextual circumstances.
+- [E104] Guo et al. (2026) (2026, cross-national comparison): The network approach offers a scalable, context-adaptable tool, but cross-contextual comparison and consistent measurement across diverse settings remain methodological challenges.
+- [E55] Çakır (2025) (2025, panel): The evidence comes from one real-world sudden party polarization involving the UK Labour Party.
+- [E198] Wilson et al. (2020) (2020, review or theory): Social psychologists have traditionally focused more on intergroup processes than on macro-level societal processes contributing to polarization.
+- [E228] Bruns et al. (2026) (2026, other): Conceptual confusion remains over which forms of polarization are most important, how they relate, and which should be considered problematic.
+- [E337] Chen et al. (2025) (2025, measurement validation): Conventional belief network analysis struggles to represent political divisions that follow spatial left-right or liberal-conservative logic.
+- [E49] Torcal and Magalhães (2022) (2022, cross-national comparison): The paper operationalizes polarization ideologically rather than through affective evaluations and does not directly compare ideological and affective polarization or test corrections to misperceptions.
+
+## C4
+
+Discrete political emotions at the individual level (anger, anxiety or fear, enthusiasm, hope) have distinct antecedents and consequences; anger in particular strengthens partisan loyalty and hostility toward the out-party.
+
+- [E33] Thomson (2026) (2026, cross-sectional survey): Further research is warranted to determine whether affective polarization constitutes a threat or an asset for democracy.
+- [E38] Lawall et al. (2026) (2026, cross-sectional survey): The cross-sectional evidence cannot establish that anger causes stronger partisan loyalty or hostility, and using most- and least-liked parties has limited comparability to spread scores.
+- [E44] Bernaerts (2026) (2026, cross-sectional survey): Treating affective polarization as party dislike is an overly narrow operationalization because affective distance can take qualitatively different forms and party-centered measures can overlook opinion-based camps.
+- [E47] Kretchner et al. (2026) (2026, cross-national comparison): Comparative studies had not previously examined all four layers—components, targets, cleavages, and emotions—together in one design.
+- [E88] Lawall et al. (2026) (2026, survey experiment): The exploratory increase in affective polarization through in-party warmth and out-party coldness appeared in Study 1 but did not replicate in Study 2.
+- [E329] Lutscher et al. (2026) (2026, survey experiment): The deterrent effect of propaganda weakened during periods of high mobilization and contention.
+- [E218] Lall and Vilalta (2025) (2025, survey experiment): Treating anxiety as unidimensional obscures the distinct political effects of different socially contingent anxieties.
+- [E175] Versteegen (2024) (2024, qualitative): Future research should test how affective polarization correlates with single emotions and whether partisans strengthen polarization through how they discuss emotions.
+- [E255] Nguyen et al. (2022) (2022, survey experiment): Increased anger may mobilize supporters but does little to persuade skeptical citizens and carries the cost of greater societal polarization.
+- [E127] Valentino et al. (2011) (2011, field or lab experiment): The role of different emotions in mobilization remains an area of debate.
+- [E146] Jang and Baek (2026) (2026, cross-sectional survey): The article notes limitations without specifying them in the provided text.
+- [E177] Laufer et al. (2026) (2026, cross-sectional survey): The cross-sectional evidence cannot establish the direction of causality between affective polarization and its behavioral consequences.
+- [E213] Alam (2026) (2026, cross-sectional survey): The text proposes hatred as a potential target for intervention but does not report an intervention test.
+- [E225] Foulon et al. (2026) (2026, survey experiment): Even opinion-based groups formed around new divides may shape how citizens interpret policy positions, raising concerns about democratic deliberation and agreement.
+- [E231] Landesvatter and Bauer (2026) (2026, field or lab experiment): Granular emotional variation was limited to one notable effect involving happy language and paralinguistics.
+- [E250] Dametto et al. (2026) (2026, cross-sectional survey): Existing affective-polarization research has neglected shared emotions, intergroup emotional dynamics, opinion-based groups, and unidimensional measures.
+- [E300] Arceneaux and Bakker (2026) (2026, field or lab experiment): The findings constrain strong versions of the hot-cognition thesis but do not rule out visceral affect under different conditions.
+- [E316] Kretchner et al. (2026) (2026, cross-sectional survey): The authors describe their work as an initial attempt to explore the discrete emotions underlying affective polarization.
+- [E355] Pavetich and Stathi (2026) (2026, field or lab experiment): The study identifies perceived threat to social cohesion as a condition under which meta-humanization and moral-emotion processes operate.
+- [E45] Erdoğan and Uyan-Semerci (2025) (2025, field or lab experiment): The authors emphasize the need for strategies to rebuild trust, reduce hostility, and foster inclusive dialogue rooted in civic values.
+- [E83] Duche-Pérez et al. (2025) (2025, review or theory): The effects vary by party-system structure and context, the review emphasizes specific emotions less than broader group and structural dynamics, and cross-partisan dialogue has contextual limitations.
+- [E243] Aytaç et al. (2025) (2025, cross-sectional survey): Individual-level analyses of affective polarization in Turkey have been scarce.
+- [E315] Marsh (2026) (2025, survey experiment): Evidence that Democrats blamed Republican victims was less consistent than the evidence concerning anti-vaccine victims.
+- [E320] Metz and Plesz (2025) (2025, cross-sectional survey): Identity strength did not moderate negative perceptions of out-group leaders, indicating that rejection of an out-group leader may be foundational to group membership.
+- [E345] Crespo-Martínez et al. (2025) (2025, cross-sectional survey): Negative personalist framing can consolidate the adversary and harm the interests of the actors using it.
+- [E350] Hamrak (2025) (2025, survey experiment): The findings concern the emotional effects of election outcomes among the mass public and therefore do not resolve broader concerns about losers' consent.
+- [E20] Berntzen et al. (2024) (2024, panel): The abstract indicates that the specific nature of discrimination is relevant to explaining more severe norm-breaking escalation, but the full result is truncated.
+- [E272] Revers and Coleman (2026) (2025, qualitative): The authors call for research across online and offline spaces, diverse social groups, and varying levels of relational involvement.
+- [E140] Garzón‐Velandia et al. (2024) (2024, text or behavioural data): The index was developed in response to the lack of linguistic measurement tools for psychological processes concerning political polarization.
+- [E195] Erzeel et al. (2024) (2024, cross-sectional survey): The findings do not explain the existing gender differences in populist radical right voting.
+- [E357] Bakker and Lelkes (2024) (2024, review or theory): Variation in the definition and operationalization of affective polarization causes conceptual slippage and imprecise tests of its causes and consequences.
+- [E265] Wolkenstein (2023) (2023, review or theory): The affective dimension of resistance to democratic regressions remains relatively little studied, and the epistemic potential of anger and despair requires adequate theorization.
+
+## C5
+
+Survey measures of partisan affect and political emotion are sensitive to wording, scale format, question order and context, social desirability and expressive responding, so the measured distribution depends on the protocol.
+
+- [E185] Druckman et al. (2026) (2026, measurement validation): Research remains uncertain about how best to measure affective polarization, and future inquiry must align measures with specific research questions.
+- [E277] Iyengar et al. (2026) (2026, review or theory): The review highlights conceptual ambiguity, measurement challenges in multiparty systems, scarce evidence from the Global South, and the need to prioritize structural and elite-level explanations.
+- [E175] Versteegen (2024) (2024, qualitative): Future research should test how affective polarization correlates with single emotions and whether partisans strengthen polarization through how they discuss emotions.
+- [E217] TYLER and IYENGAR (2024) (2023, measurement validation): Relevant U.S. evidence has historically depended primarily on the ANES feeling-thermometer time series.
+- [E213] Alam (2026) (2026, cross-sectional survey): The text proposes hatred as a potential target for intervention but does not report an intervention test.
+- [E231] Landesvatter and Bauer (2026) (2026, field or lab experiment): Granular emotional variation was limited to one notable effect involving happy language and paralinguistics.
+- [E165] Thornton (2025) (2025, panel): Raises the question of whether the recent surge in affective polarization is partly a survey-mode (internet self-administration) artifact.
+- [E361] Lindholm et al. (2024) (2024, field or lab experiment): The facial expressions and self-reported emotions did not correlate, and the study is described as exploratory.
+- [E249] Shoai (2025) (2025, meta-analysis): The review identifies challenges in terminology and methodological compatibility across approaches.
+
+## C6
+
+The link between individual-level affective polarization and democratic attitudes or behaviour (support for norm violations, accountability) is weaker and more conditional than often assumed.
+
+- [E7] Muñoz et al. (2026) (2026, survey experiment): Translation into actual democratic backsliding depends on systemic and contextual conditions.
+- [E12] Harteveld et al. (2026) (2026, survey experiment): The sizes and patterns of downstream effects varied substantially across the nine national contexts, suggesting context-dependent consequences.
+- [E130] Tilley et al. (2026) (2026, field or lab experiment): Prior evidence was incomplete because studies often measured different outcomes or failed to compare in-partisan with out-partisan responses.
+- [E135] Irmak et al. (2026) (2026, cross-sectional survey): The study addresses the limited attention to affective polarization outside established democracies and tests whether tolerance for democratic violations is unique to incumbent partisans, which its findings challenge.
+- [E245] Kang and Kim (2026) (2026, panel): Limited attitude polarization was observed because both camps shared a baseline normative rejection of anti-democratic means.
+- [E37] Cox et al. (2026) (2025, field or lab experiment): The effects were short-term, and affective polarization's impact on democratic commitment in contexts other than the United States remains understudied.
+- [E275] Kołczyńska (2025) (2025, meta-analysis): The authors identify challenges and gaps in existing research on polarization and participation.
+- [E283] Ferreira da Silva (2026) (2025, panel): The implications of affective polarization for individual-level electoral behavior remain underexplored.
+- [E285] Lee et al. (2025) (2023, panel): Prior research lacked a clear causal order between affective polarization and political participation.
+- [E24] Jenke (2026) (2026, survey experiment): The study could not determine whether affective-polarization reductions affect democratic norm support because the treatments never meaningfully shifted affective polarization.
+- [E44] Bernaerts (2026) (2026, cross-sectional survey): Treating affective polarization as party dislike is an overly narrow operationalization because affective distance can take qualitatively different forms and party-centered measures can overlook opinion-based camps.
+- [E88] Lawall et al. (2026) (2026, survey experiment): The exploratory increase in affective polarization through in-party warmth and out-party coldness appeared in Study 1 but did not replicate in Study 2.
+- [E93] Hamanaka (2026) (2026, survey experiment): The study does not identify the causal effect of affective polarization and does not address situations in which democratic principles explicitly conflict with partisan interests.
+- [E155] Singh (2026) (2026, review or theory): Short-term individual-level interventions do not place affective-polarization change on the causal pathway to the structural conditions that reward antidemocratic strategies, and the field has not fully absorbed the methodological and prescriptive implications.
+- [E183] Aarslew (2026) (2026, survey experiment): Because affective reactions were measured immediately rather than as lasting attitudes or behavior, the experiments do not establish a robust downstream effect of affective polarization on democratic accountability.
+- [E189] Versteegen et al. (2026) (2026, cross-sectional survey): Future research is needed to determine the democratic consequences of affectively unpolarized citizens, and measurement implications for unpolarized groups require further attention.
+- [E276] Steur et al. (2026) (2026, survey experiment): The anti-democratic spite outcome showed a floor effect.
+- [E277] Iyengar et al. (2026) (2026, review or theory): The review highlights conceptual ambiguity, measurement challenges in multiparty systems, scarce evidence from the Global South, and the need to prioritize structural and elite-level explanations.
+- [E340] Kayser and Nalewajko (2026) (2026, survey experiment): The authors suggest that individuals may regard democracy as an instrumental rather than an intrinsic good because bias was substantially lower in national-security judgments.
+- [E52] Kim and Kwon (2026) (2025, cross-sectional survey): The analysis is presented as a single-country Korean case, and prior empirical evidence on affective polarization's relationship with undemocratic attitudes remains mixed.
+- [E119] Sychowiec (2025) (2025, cross-sectional survey): Prior research has focused more on acceptance of democratic norms than on overall satisfaction with the democratic system.
+- [E227] Shani et al. (2025) (2025, panel): The findings are described as ending with implications for adolescent political-identity development, but the supplied text gives no further stated limitation.
+- [E266] Lubej et al. (2026) (2025, meta-analysis): Further longitudinal and experimental research is needed, including research identifying the mechanisms linking affective polarization to political participation.
+- [E36] Voelkel et al. (2024) (2024, field or lab experiment): Single exposures produced mostly short-lived effects, and reductions in partisan animosity generally did not reduce antidemocratic attitudes.
+- [E54] Janssen and Turkenburg (2023) (2024, cross-sectional survey): Prior studies report mixed linear findings, and the authors argue that future studies should avoid assuming a linear relationship.
+- [E333] Wiezel and Wagner (2023) (2023, measurement validation): The provided abstract reports partial rather than full support for some hypotheses.
+- [E2] Voelkel et al. (2022) (2022, survey experiment): Calls into question the assumed causal effect of affective polarization on anti-democratic attitudes; suggests future efforts should target pro-democratic attitudes directly.
+- [E116] Hartman et al. (2022) (2022, review or theory): Challenges include intervention durability, scalability, self-fulfilling polarization, and interventions that backfire.
+- [E120] Torcal and Carty (2022) (2022, panel): In multiparty contexts, a single measure of affective polarization obscures its two distinct effects on political trust.
+- [E151] Anon. (2022) (2022, review or theory): Connections between affective polarization and dire political outcomes such as democratic backsliding and violence remain unclear.
+- [E363] Schmid et al. (2023) (2022, qualitative): The findings concern online Covid-19 debates on two German media outlets’ Facebook platforms.
+- [E1] Broockman et al. (2020) (2020, survey experiment): Raises doubt that reducing affective polarization would meaningfully bolster democratic norms or accountability.
+- [E129] Iyengar et al. (2019) (2019, review or theory): The consequences of affective polarization for political attitudes, behavior, and accountability remain insufficiently studied.
+- [E127] Valentino et al. (2011) (2011, field or lab experiment): The role of different emotions in mobilization remains an area of debate.
+- [E90] Borba et al. (2026) (2026, cross-sectional survey): Even respondents classified as not affectively polarized had only moderate tolerance, so low tolerance is not confined to the affectively polarized and does not form a simple dichotomy.
+- [E112] Castaldo et al. (2026) (2026, cross-sectional survey): Existing evidence on affective polarization and participation is sparse and inconsistent, and the effects of affective polarization across different groups of citizens remain unclear.
+- [E177] Laufer et al. (2026) (2026, cross-sectional survey): The cross-sectional evidence cannot establish the direction of causality between affective polarization and its behavioral consequences.
+- [E210] Ongis and Kidd (2026) (2026, field or lab experiment): Overall zero-sum endorsement was only weakly and inconsistently associated with affective polarization, and symmetric zero-sum endorsement was relatively rare.
+- [E212] Çömlekçi (2026) (2026, text or behavioural data): The distinction between uncivil comments aimed primarily at political elites and intolerant discourse targeting marginalized groups indicates that the latter poses a greater risk to democratic pluralism.
+- [E213] Alam (2026) (2026, cross-sectional survey): The text proposes hatred as a potential target for intervention but does not report an intervention test.
+- [E261] Bernaerts (2026) (2026, survey experiment): Conventional operationalizations of affective polarization have limited explanatory capacity and require theoretical reconsideration and empirical reoperationalization.
+- [E299] Vanagt J and Vanagt (2026) (2026, cross-national comparison): The provided abstract is truncated, so the findings of the final dissertation article are not fully stated.
+- [E13] McWagner and Kidd (2026) (2025, cross-sectional survey): Researchers should model the non-monotonic relationship and account for partisan differences in the level at which it shifts.
+- [E31] Torcal et al. (2025) (2025, review or theory): The chapter identifies limitations and avenues for future research but does not specify them in the provided text.
+- [E45] Erdoğan and Uyan-Semerci (2025) (2025, field or lab experiment): The authors emphasize the need for strategies to rebuild trust, reduce hostility, and foster inclusive dialogue rooted in civic values.
+- [E50] Gessler and Wunsch (2025) (2025, cross-sectional survey): The study did not fully analyze the interactive relationship between democratic backsliding and affective polarization.
+- [E77] Eck and Paulis (2025) (2025, cross-national comparison): Only indirect evidence on affective polarization and accountability; authors call for further research on its precise role in weakening accountability.
+- [E83] Duche-Pérez et al. (2025) (2025, review or theory): The effects vary by party-system structure and context, the review emphasizes specific emotions less than broader group and structural dynamics, and cross-partisan dialogue has contextual limitations.
+- [E101] Ankori-Karlinsky et al. (2026) (2025, field or lab experiment): Affective and democratic outcomes moved independently, and correcting animosity did not reduce support for anti-democratic practices; effect was no longer statistically significant after ~50 days.
+- [E107] Malka et al. (2026) (2025, cross-sectional survey): The paper notes the association between Republican favorability and anti-democratic orientation among Democrats was partly explained by cultural conservatism, implying countervailing orientations complicate affective-polarization accounts.
+- [E111] Palacios Brihuega et al. (2025) (2025, cross-sectional survey): The empirical relationship among polarization, populism, cultural backlash, and democratic support at the attitudinal level has received little attention.
+- [E138] Castaldo et al. (2025) (2025, cross-sectional survey): The connections between populism and affective polarization and their interaction in voting choices have been under-investigated.
+- [E215] Bol et al. (2026) (2025, survey experiment): Support for political violence was largely unrelated to affective polarization.
+- [E222] Vera-Revilla et al. (2025) (2025, review or theory): Further research and interventions are needed to promote digital literacy, regulate platform algorithms, and foster unifying communication.
+- [E235] Kuhn and Marquis (2025) (2025, panel): The abstract reports an overall increase in political engagement and decrease in political trust if partners are polarized but truncates the statement before its complete implications can be determined.
+- [E243] Aytaç et al. (2025) (2025, cross-sectional survey): Individual-level analyses of affective polarization in Turkey have been scarce.
+- [E313] Bein (2025) (2025, cross-national comparison): The article argues against explanations focused only on the immediate rejection of opponents and calls for a holistic account of national political culture.
+- [E345] Crespo-Martínez et al. (2025) (2025, cross-sectional survey): Negative personalist framing can consolidate the adversary and harm the interests of the actors using it.
+- [E350] Hamrak (2025) (2025, survey experiment): The findings concern the emotional effects of election outcomes among the mass public and therefore do not resolve broader concerns about losers' consent.
+- [E351] Lee (2025) (2025, cross-sectional survey): The findings indicate that affective and perceived polarization have distinct relationships with voting behaviors, calling for a more nuanced account of partisan audiences and political participation.
+- [E352] Li (2025) (2025, cross-sectional survey): The dual-edged and context-dependent implications of political knowledge require further nuance in understanding its effects in contemporary democracies.
+- [E10] Chang (2024) (2024, cross-sectional survey): Results show similarities with and differences from findings reported for Americans, with implications for South Korean democracy.
+- [E20] Berntzen et al. (2024) (2024, panel): The abstract indicates that the specific nature of discrimination is relevant to explaining more severe norm-breaking escalation, but the full result is truncated.
+- [E57] Vanagt et al. (2024) (2024, cross-sectional survey): The perspective of radical-right supporters themselves has been largely neglected in prior work.
+- [E121] Schieferdecker et al. (2024) (2024, survey experiment): The paper raises questions about what deep political rifts not represented by established parties mean for democracy.
+- [E149] Fölsch (2024) (2024, cross-sectional survey): The findings may not generalize to countries with more extensive referendum experience, and the cross-sectional data cannot rule out endogeneity or establish causality.
+- [E233] Andrews and Huang (2025) (2024, cross-national comparison): The literature has focused more on out-party dislike, leaving in-party favoritism as an overlooked contributor to the problematic implications of affective polarization.
+- [E14] Druckman et al. (2023) (2023, review or theory): Evidence is scant on whether affective polarization directly causes democratic backsliding in the United States.
+- [E59] Metin and Georgarakis (2023) (2023, survey experiment): Affective polarization did not translate into blanket partisan compliance, and its effect on support for norm violations was conditional on policy context.
+- [E216] Phillips (2024) (2023, panel): Existing research has not distinguished factors that spur participation from those that sustain it after participation begins.
+- [E237] Jenke (2024) (2023, survey experiment): The relationship is exacerbated rather than tempered by political sophistication, so education alone will not solve the issue.
+- [E239] Bettarelli and Van Haute (2022) (2022, panel): The negative relationship varies across coalition composition, particularly according to whether the voter's in-party is included.
+- [E67] Iyengar and Westwood (2015) (2015, field or lab experiment): Conventional surveys capture reported partisan affect but cannot establish how deeply in-group and out-group feelings are embedded.
+- [E51] Lubbers et al. (2025) (2025, review or theory): The role of social norms in mitigating polarization remains underexamined, and the issue identifies future research directions.
+- [E298] Panagopoulos and Wang (2025) (2025, cross-sectional survey): Models that exclude or minimize emotional influences on vote choice are incomplete or underspecified.
+- [E304] Gatto et al. (2025) (2025, cross-sectional survey): Further research is needed to investigate the heterogeneous effects of emerging political dynamics on marginalized groups.
+- [E265] Wolkenstein (2023) (2023, review or theory): The affective dimension of resistance to democratic regressions remains relatively little studied, and the epistemic potential of anger and despair requires adequate theorization.
+- [E270] Ali and Altawil (2023) (2022, cross-sectional survey): Future research should combine survey and social-media data for more refined outcomes.
+- [E66] Simonovits et al. (2022) (2022, survey experiment): The role of affective polarization as an influence requires further experimental testing rather than being established as a direct unconditional relationship.
+- [E160] Beramendi and Rodden (2022) (2022, review or theory): The cross-democracy evidence is described as preliminary.
+- [E168] Kesberg et al. (2025) (2025, field or lab experiment): Pilot (N = 42) was needed to establish that the threat and polarization manipulations were effective.
+- [E366] Hern (2025) (2025, other): The additional perception analysis covers only four countries experiencing autocratization.
+- [E49] Torcal and Magalhães (2022) (2022, cross-national comparison): The paper operationalizes polarization ideologically rather than through affective evaluations and does not directly compare ideological and affective polarization or test corrections to misperceptions.
+- [E328] Jankowski et al. (2025) (2025, field or lab experiment): Partisan homogeneity improves cooperation in social dilemmas but does not extend to contexts of unethical collaboration.
+
+## C7
+
+Individual-level affective and ideological polarization differ across countries and party systems (two-party and multiparty, established and new democracies); measures and drivers developed for the United States do not transfer directly.
+
+- [E12] Harteveld et al. (2026) (2026, survey experiment): The sizes and patterns of downstream effects varied substantially across the nine national contexts, suggesting context-dependent consequences.
+- [E135] Irmak et al. (2026) (2026, cross-sectional survey): The study addresses the limited attention to affective polarization outside established democracies and tests whether tolerance for democratic violations is unique to incumbent partisans, which its findings challenge.
+- [E37] Cox et al. (2026) (2025, field or lab experiment): The effects were short-term, and affective polarization's impact on democratic commitment in contexts other than the United States remains understudied.
+- [E283] Ferreira da Silva (2026) (2025, panel): The implications of affective polarization for individual-level electoral behavior remain underexplored.
+- [E349] Béjar (2024) (2024, cross-sectional survey): Research analyzing the causes of affective polarization outside developed democracies, including Mexico, remains scarce.
+- [E79] Kawecki (2022) (2022, panel): Increasing affective polarization might undermine Finland's consensus culture, though it may also have positive effects as a corrective to voter apathy.
+- [E33] Thomson (2026) (2026, cross-sectional survey): Further research is warranted to determine whether affective polarization constitutes a threat or an asset for democracy.
+- [E38] Lawall et al. (2026) (2026, cross-sectional survey): The cross-sectional evidence cannot establish that anger causes stronger partisan loyalty or hostility, and using most- and least-liked parties has limited comparability to spread scores.
+- [E47] Kretchner et al. (2026) (2026, cross-national comparison): Comparative studies had not previously examined all four layers—components, targets, cleavages, and emotions—together in one design.
+- [E128] Russo and Vanagt (2026) (2026, cross-national comparison): The authors argue that partisanship alone only partially captures political identity in multiparty contexts.
+- [E155] Singh (2026) (2026, review or theory): Short-term individual-level interventions do not place affective-polarization change on the causal pathway to the structural conditions that reward antidemocratic strategies, and the field has not fully absorbed the methodological and prescriptive implications.
+- [E166] Canalejo-Molero et al. (2026) (2026, survey experiment): Challenges the generalizability of US depolarization strategies to European multiparty contexts, where heterogeneous partisan alignments make shared ground harder to identify.
+- [E185] Druckman et al. (2026) (2026, measurement validation): Research remains uncertain about how best to measure affective polarization, and future inquiry must align measures with specific research questions.
+- [E203] Paksoy and Huddy (2026) (2026, field or lab experiment): Prior perspective-taking findings have been inconsistent and sometimes backfire, and prior studies have focused primarily on the two-party U.S. system rather than multiparty systems.
+- [E274] Kogel and Zinnatullin (2026) (2026, meta-analysis): The corpus is highly U.S.-centric, horizontal and vertical outcomes are rarely examined jointly, quasi-experimental studies are rare, and institutional and socioeconomic mechanisms receive comparatively little attention.
+- [E277] Iyengar et al. (2026) (2026, review or theory): The review highlights conceptual ambiguity, measurement challenges in multiparty systems, scarce evidence from the Global South, and the need to prioritize structural and elite-level explanations.
+- [E56] Eck et al. (2025) (2025, cross-sectional survey): Regional differences in the relationship are linked to the presence of a populist radical-right competitor, and the study focuses on horizontal rather than vertical affective polarization.
+- [E95] Turkenburg and van Erkel (2025) (2025, review or theory): Future research should pay particular attention to the operationalization of ideology and distinguish two-party from multiparty systems and actual from perceived ideological polarization.
+- [E267] Kasper et al. (2025) (2025, measurement validation): Brief measures can produce problematic inferences, and validity varies with the number, size, and ideological diversity of selected parties.
+- [E327] Shah (2025) (2025, review or theory): The literature has gaps in conceptual clarity and mitigation strategies, particularly concerning entrenched partisanship.
+- [E170] Bergman and Fernández (2025) (2024, cross-sectional survey): Very few empirical studies exist on the range and depth of dislike and distrust towards political adversaries in the region and its impact on democratic quality.
+- [E41] HAHM et al. (2024) (2023, survey experiment): Party feeling thermometers may mismeasure citizen-level affective polarization because respondents often think about party elites rather than fellow citizens.
+- [E154] Garzia et al. (2023) (2023, cross-national comparison): Affective polarization among partisans follows country-specific trajectories rather than a common trend across established Western democracies.
+- [E238] Röllicke (2023) (2023, review or theory): Existing research has conceptual ambiguities and should adopt a broader approach that distinguishes affective polarization from neighboring concepts and captures different constellations and degrees of affective polarization.
+- [E346] Han (2024) (2023, cross-sectional survey): The relationship between rising affective polarization and increasing prioritization of cultural issues is implied rather than directly established.
+- [E3] Kekkonen et al. (2022) (2022, panel): Results from Finland cannot be generalized to all multiparty systems; AP may manifest differently across cultural and political contexts, so measures should be context-suited.
+- [E72] Gidron et al. (2023) (2022, cross-national comparison): The study does not directly test individual ideological polarization or false polarization.
+- [E260] Fuller et al. (2022) (2022, cross-national comparison): Prior empirical studies largely focused on radical-right parties and did not consider leftist populist parties or parties' varying degrees of populism.
+- [E94] Harteveld (2021) (2021, cross-sectional survey): Social-distance and thermometer measures agreed relatively poorly, with r = 0.33.
+- [E136] Reiljan and Ryan (2021) (2021, cross-sectional survey): The study describes individual-level foundations of affective polarization outside the United States as a research gap and distinguishes blocs and conflict dimensions to address the tripolar Swedish party system.
+- [E28] Knudsen (2021) (2020, cross-national comparison): Measuring affective polarization is more complex in multiparty systems and cannot be reduced to the distance between a single in-party and out-party.
+- [E34] Wagner (2020) (2020, cross-national comparison): Measuring affective polarization is more complex in multiparty systems and cannot be reduced to the affective distance between a single in-party and out-party.
+- [E39] Torcal and Beck (2026) (2026, panel): Out-party discussions reduce animosity only in the relatively rare configuration of networks composed exclusively of political opponents.
+- [E92] Torcal et al. (2026) (2026, survey experiment): Issue-based identities generated large social-distance effects in Portugal and Italy, showing that party and ideological labels do not exhaust the relevant identities.
+- [E112] Castaldo et al. (2026) (2026, cross-sectional survey): Existing evidence on affective polarization and participation is sparse and inconsistent, and the effects of affective polarization across different groups of citizens remain unclear.
+- [E163] Ryan et al. (2026) (2026, cross-sectional survey): Less attention has been paid to how identity-based conflict relates to the structure of belief systems in multiparty systems.
+- [E200] Metzger (2026) (2026, cross-national comparison): Relatively little research has examined how different forms of partisan realignment shape affective polarization.
+- [E299] Vanagt J and Vanagt (2026) (2026, cross-national comparison): The provided abstract is truncated, so the findings of the final dissertation article are not fully stated.
+- [E318] Nai et al. (2027) (2026, survey experiment): The positive association between affective polarization and polarized pet preferences was not observed in all five countries.
+- [E31] Torcal et al. (2025) (2025, review or theory): The chapter identifies limitations and avenues for future research but does not specify them in the provided text.
+- [E40] Stefanelli and Castanho Silva (2026) (2025, cross-national comparison): Direct evidence on whether populist individuals are more polarized than their mainstream counterparts has been limited, and the relationship varies substantially across countries.
+- [E45] Erdoğan and Uyan-Semerci (2025) (2025, field or lab experiment): The authors emphasize the need for strategies to rebuild trust, reduce hostility, and foster inclusive dialogue rooted in civic values.
+- [E50] Gessler and Wunsch (2025) (2025, cross-sectional survey): The study did not fully analyze the interactive relationship between democratic backsliding and affective polarization.
+- [E77] Eck and Paulis (2025) (2025, cross-national comparison): Only indirect evidence on affective polarization and accountability; authors call for further research on its precise role in weakening accountability.
+- [E83] Duche-Pérez et al. (2025) (2025, review or theory): The effects vary by party-system structure and context, the review emphasizes specific emotions less than broader group and structural dynamics, and cross-partisan dialogue has contextual limitations.
+- [E102] Gidron et al. (2025) (2025, survey experiment): The study does not compare issue effects with partisan identity strength or social-identity sorting, and does not test whether party-system type moderates effects despite covering diverse democracies.
+- [E111] Palacios Brihuega et al. (2025) (2025, cross-sectional survey): The empirical relationship among polarization, populism, cultural backlash, and democratic support at the attitudinal level has received little attention.
+- [E133] Jang (2025) (2025, cross-sectional survey): The study notes that direct evidence on partisan sorting and affective polarization among Korean voters is rare.
+- [E138] Castaldo et al. (2025) (2025, cross-sectional survey): The connections between populism and affective polarization and their interaction in voting choices have been under-investigated.
+- [E141] Comellas Bonsfills and Torcal Loriente (2026) (2025, panel): Prior evidence had limited understanding of the dynamic relationship between radical-right party emergence and affective polarization.
+- [E243] Aytaç et al. (2025) (2025, cross-sectional survey): Individual-level analyses of affective polarization in Turkey have been scarce.
+- [E288] Mehlhaff (2025) (2025, measurement validation): Understanding the causes and effects of mass polarization has been hindered by challenges in measurement and data availability.
+- [E290] Garzia and Ferreira da Silva (2025) (2025, cross-national comparison): Knowledge of longitudinal patterns in in-party and out-party affect was previously limited.
+- [E296] Lee and Rojas (2025) (2025, cross-sectional survey): Few prior studies have examined social media and affective polarization in multiparty systems outside the United States.
+- [E311] Stukal et al. (2025) (2025, cross-sectional survey): The authors note that prior empirical research directly comparing affective polarization in digital and traditional environments was scarce.
+- [E313] Bein (2025) (2025, cross-national comparison): The article argues against explanations focused only on the immediate rejection of opponents and calls for a holistic account of national political culture.
+- [E10] Chang (2024) (2024, cross-sectional survey): Results show similarities with and differences from findings reported for Americans, with implications for South Korean democracy.
+- [E20] Berntzen et al. (2024) (2024, panel): The abstract indicates that the specific nature of discrimination is relevant to explaining more severe norm-breaking escalation, but the full result is truncated.
+- [E32] Santoso (2025) (2024, cross-sectional survey): The role of informal partisan cooperation beyond coalition arrangements has received little study.
+- [E57] Vanagt et al. (2024) (2024, cross-sectional survey): The perspective of radical-right supporters themselves has been largely neglected in prior work.
+- [E80] Wagner (2024) (2024, review or theory): Existing measures of affective polarization in multiparty systems (binary in-party minus out-party gap) are inadequate; better measures and theory are needed.
+- [E105] Gillissen et al. (2025) (2024, survey experiment): Affective polarization has a different structure in the Dutch multiparty system, requiring context-specific measures; magnitudes vary across contexts, so claims of wholly different cross-national drivers are too strong.
+- [E125] Nezi (2024) (2024, cross-sectional survey): The study notes that the relatively unexplored influence of policy preferences varies by party camp and that the index must accommodate multiparty-system structures.
+- [E144] Falkenberg et al. (2024) (2024, text or behavioural data): Existing studies had often been limited to a single country and one form of polarization.
+- [E233] Andrews and Huang (2025) (2024, cross-national comparison): The literature has focused more on out-party dislike, leaving in-party favoritism as an overlooked contributor to the problematic implications of affective polarization.
+- [E353] García-Sánchez et al. (2024) (2024, panel): The study did not find support for the hypothesized association between personal economic threats and affective polarization.
+- [E103] Johnston (2023) (2023, cross-sectional survey): The feeling thermometer has a known item-functioning vulnerability; accounts of Canada's twentieth-century party system may not apply to the twenty-first century.
+- [E113] REILJAN et al. (2024) (2023, cross-national comparison): Comparative research commonly operationalizes affective polarization with party feeling thermometers or equivalent scales, and institutional findings from one setting may not transfer directly to others.
+- [E148] Comellas and Torcal (2023) (2023, cross-national comparison): In multiparty systems, affective polarization cannot be reduced to affective distance between a single in-party and out-party and is not merely a by-product of ideological polarization.
+- [E15] Guedes-Neto (2023) (2022, cross-national comparison): The effects of satisfaction with democracy are context-dependent rather than uniform across national settings.
+- [E62] Segovia (2022) (2022, cross-sectional survey): The traditional two-party affective-polarization measure cannot be transferred directly to multiparty systems because respondents may like or dislike several parties simultaneously.
+- [E239] Bettarelli and Van Haute (2022) (2022, panel): The negative relationship varies across coalition composition, particularly according to whether the voter's in-party is included.
+- [E131] Gidron et al. (2020) (2020, cross-national comparison): Correlates that are difficult to detect when examining the American case in isolation are identified as a contribution of the comparative design.
+- [E84] Reiljan (2020) (2019, cross-national comparison): Relationships observed in the United States do not straightforwardly transfer to Europe because the association between ideological and affective polarization is conditional.
+- [E115] Singh (2026) (2026, other): Standard psychological, informational, and elite-driven accounts cannot accommodate the observed decoupling of elite polarization from mass affective hostility.
+- [E123] Lee et al. (2026) (2026, cross-national comparison): The study reports that perceived anomie may only partially explain the relationships with country-level instability.
+- [E74] Vanagt and Russo (2024) (2024, cross-sectional survey): Cross-sectional findings; future research should test whether they hold with longitudinal or experimental evidence.
+- [E164] Gidron and Sheffer (2024) (2024, panel): Little is known about the decline of partisan hostility in the aftermath of election campaigns and its comparative generalization beyond the Israeli case.
+- [E335] Balinhas (2026) (2024, panel): The evidence concerning the role of territorial-conflict salience is preliminary, and the reported relationships are not perfectly linear across ideological groups.
+- [E145] Russo et al. (2023) (2023, measurement validation): The study focuses on a student population, and the text does not state how well the instruments generalize to broader populations.
+- [E104] Guo et al. (2026) (2026, cross-national comparison): The network approach offers a scalable, context-adaptable tool, but cross-contextual comparison and consistent measurement across diverse settings remain methodological challenges.
+- [E9] Davis et al. (2025) (2024, cross-national comparison): Little prior theoretical and empirical work had linked populism and affective polarization.
+- [E342] Patkós (2023) (2022, measurement validation): Existing polarization indices mostly fail to adequately incorporate bimodality.
+- [E249] Shoai (2025) (2025, meta-analysis): The review identifies challenges in terminology and methodological compatibility across approaches.
+
+## C8
+
+Treatments and messages tested to reduce affective polarization (correcting misperceptions and meta-perceptions about the out-party, cross-party contact and conversation, appeals to a common national identity, cues of warmth between party elites, perspective-taking) lower animosity modestly and for a short time, and lowering animosity does not by itself change anti-democratic attitudes or political behaviour.
+
+- [E12] Harteveld et al. (2026) (2026, survey experiment): The sizes and patterns of downstream effects varied substantially across the nine national contexts, suggesting context-dependent consequences.
+- [E282] Lin et al. (2023) (2023, panel): Previous research reported inconsistent effects of dissimilar-perspective exposure on political polarization.
+- [E24] Jenke (2026) (2026, survey experiment): The study could not determine whether affective-polarization reductions affect democratic norm support because the treatments never meaningfully shifted affective polarization.
+- [E155] Singh (2026) (2026, review or theory): Short-term individual-level interventions do not place affective-polarization change on the causal pathway to the structural conditions that reward antidemocratic strategies, and the field has not fully absorbed the methodological and prescriptive implications.
+- [E166] Canalejo-Molero et al. (2026) (2026, survey experiment): Challenges the generalizability of US depolarization strategies to European multiparty contexts, where heterogeneous partisan alignments make shared ground harder to identify.
+- [E182] Kramon (2026) (2026, field or lab experiment): Deliberation's effects were limited when participants did not actively engage with out-group points of view.
+- [E203] Paksoy and Huddy (2026) (2026, field or lab experiment): Prior perspective-taking findings have been inconsistent and sometimes backfire, and prior studies have focused primarily on the two-party U.S. system rather than multiparty systems.
+- [E274] Kogel and Zinnatullin (2026) (2026, meta-analysis): The corpus is highly U.S.-centric, horizontal and vertical outcomes are rarely examined jointly, quasi-experimental studies are rare, and institutional and socioeconomic mechanisms receive comparatively little attention.
+- [E276] Steur et al. (2026) (2026, survey experiment): The anti-democratic spite outcome showed a floor effect.
+- [E277] Iyengar et al. (2026) (2026, review or theory): The review highlights conceptual ambiguity, measurement challenges in multiparty systems, scarce evidence from the Global South, and the need to prioritize structural and elite-level explanations.
+- [E11] Pedersen et al. (2026) (2025, survey experiment): The experiment assessed affective polarization immediately after treatment and did not test the persistence of the reductions; evidence on anti-democratic attitudes was inconclusive because the democratic-norms measure had very limited variation.
+- [E86] Holliday et al. (2025) (2025, meta-analysis): Existing interventions are not, on their own, a scalable solution for reducing societal-level conflict.
+- [E227] Shani et al. (2025) (2025, panel): The findings are described as ending with implications for adolescent political-identity development, but the supplied text gives no further stated limitation.
+- [E327] Shah (2025) (2025, review or theory): The literature has gaps in conceptual clarity and mitigation strategies, particularly concerning entrenched partisanship.
+- [E29] You and Lee (2024) (2024, field or lab experiment): The authors specify critical boundary conditions that deserve prioritized attention in future intervention research.
+- [E36] Voelkel et al. (2024) (2024, field or lab experiment): Single exposures produced mostly short-lived effects, and reductions in partisan animosity generally did not reduce antidemocratic attitudes.
+- [E221] Frederick et al. (2024) (2024, survey experiment): Future experiments should change the nature and extent of cross-party social interaction.
+- [E41] HAHM et al. (2024) (2023, survey experiment): Party feeling thermometers may mismeasure citizen-level affective polarization because respondents often think about party elites rather than fellow citizens.
+- [E42] Wagner and Praprotnik (2024) (2023, survey experiment): The study found only weak, statistically insignificant evidence that reduced ideological-distance perceptions mediated the decline in animosity.
+- [E2] Voelkel et al. (2022) (2022, survey experiment): Calls into question the assumed causal effect of affective polarization on anti-democratic attitudes; suggests future efforts should target pro-democratic attitudes directly.
+- [E116] Hartman et al. (2022) (2022, review or theory): Challenges include intervention durability, scalability, self-fulfilling polarization, and interventions that backfire.
+- [E151] Anon. (2022) (2022, review or theory): Connections between affective polarization and dire political outcomes such as democratic backsliding and violence remain unclear.
+- [E323] Mullinix and Lythgoe (2023) (2022, survey experiment): The tested population was an important but understudied subgroup of the broader American public.
+- [E48] Druckman et al. (2022) (2021, survey experiment): Partisans do not have much animus toward the typical member of the other party, complicating understandings of good citizenship.
+- [E162] Wojcieszak and Warner (2020) (2020, survey experiment): Results underscore differences between partisanship and other social group identities, implying limited generalizability of classic intergroup contact theory to partisanship.
+- [E129] Iyengar et al. (2019) (2019, review or theory): The consequences of affective polarization for political attitudes, behavior, and accountability remain insufficiently studied.
+- [E39] Torcal and Beck (2026) (2026, panel): Out-party discussions reduce animosity only in the relatively rare configuration of networks composed exclusively of political opponents.
+- [E137] Walder et al. (2026) (2026, field or lab experiment): The study does not directly test whether reduced animosity changes anti-democratic attitudes or political behavior.
+- [E201] Thurgood et al. (2026) (2026, field or lab experiment): It was unclear whether human-AI dialogues could reduce partisan animosity, and the study provides some rather than definitive evidence that outgroup facts improve effectiveness.
+- [E207] Calvo (2026) (2026, text or behavioural data): Prior research had rarely linked elite rhetoric toward radical-right parties with individual affective polarization toward them.
+- [E248] Petherick et al. (2026) (2026, panel): Affective polarization is difficult to assess where partisan affiliation is weak, and negative identities, multiparty politics, and person-centric politics are common.
+- [E318] Nai et al. (2027) (2026, survey experiment): The positive association between affective polarization and polarized pet preferences was not observed in all five countries.
+- [E355] Pavetich and Stathi (2026) (2026, field or lab experiment): The study identifies perceived threat to social cohesion as a condition under which meta-humanization and moral-emotion processes operate.
+- [E61] Smiley and Kaiser (2026) (2025, cross-sectional survey): The observational design cannot establish causality, and the study does not assess whether reduced animosity changes anti-democratic attitudes or political behavior.
+- [E83] Duche-Pérez et al. (2025) (2025, review or theory): The effects vary by party-system structure and context, the review emphasizes specific emotions less than broader group and structural dynamics, and cross-partisan dialogue has contextual limitations.
+- [E97] Górska et al. (2025) (2025, cross-sectional survey): It remained unclear whether network heterogeneity operates through intergroup contact or represents a distinct source of depolarization.
+- [E101] Ankori-Karlinsky et al. (2026) (2025, field or lab experiment): Affective and democratic outcomes moved independently, and correcting animosity did not reduce support for anti-democratic practices; effect was no longer statistically significant after ~50 days.
+- [E215] Bol et al. (2026) (2025, survey experiment): Support for political violence was largely unrelated to affective polarization.
+- [E222] Vera-Revilla et al. (2025) (2025, review or theory): Further research and interventions are needed to promote digital literacy, regulate platform algorithms, and foster unifying communication.
+- [E295] Blair et al. (2025) (2025, field or lab experiment): Facilitating sustained intergroup contact may be difficult in the United States.
+- [E98] Rubinstein and Bock (2024) (2024, field or lab experiment): The study did not test whether reduced animosity changed anti-democratic attitudes or political behavior, and it did not test whether effects persisted beyond a single experimental session.
+- [E105] Gillissen et al. (2025) (2024, survey experiment): Affective polarization has a different structure in the Dutch multiparty system, requiring context-specific measures; magnitudes vary across contexts, so claims of wholly different cross-national drivers are too strong.
+- [E234] Galais and Balinhas (2024) (2024, natural or quasi-experiment): Aggregate depolarization can coexist with individual-level polarization, indicating that short-term shocks and policies can produce divergent aggregate and individual dynamics.
+- [E100] HOBOLT et al. (2024) (2023, field or lab experiment): The study measured affective and policy polarization immediately after one discussion and did not test whether the effects persisted over time.
+- [E232] Suzuki et al. (2025) (2023, cross-sectional survey): The associations depend on the competing political disagreement management style.
+- [E194] Levendusky (2023) (2022, review or theory): Affective polarization has multiple causes, and no intervention is presented as a silver bullet for eliminating it.
+- [E21] Voelkel et al. (2021) (2021, field or lab experiment): The study provides evidence for only a subset of depolarization methods, so it does not directly establish whether common-national-identity appeals or perspective-taking have the same effects.
+- [E197] Mernyk et al. (2022) (2021, field or lab experiment): The causes of support for partisan violence remain poorly understood.
+- [E78] Alam and Gill (2026) (2026, review or theory): Suggests possible future interventions inspired by the framework rather than testing them.
+- [E236] Vyšniauskas (2026) (2026, review or theory): Predominantly quantitative survey methods do not permit strong conclusions about causal relationships.
+- [E293] Yeung and Xu (2026) (2025, survey experiment): The findings show the limits of external threats in uniting Americans and challenge the expectation that such threats will further polarize the public.
+- [E214] Aruguete and Calvo (2024) (2024, survey experiment): The study does not state whether the sharing increase translates into greater exposure to or acceptance of the corrections.
+
+## -
+
+no claim tagged
+
+- [E339] Robinson and Dassonneville (2026) (2026, natural or quasi-experiment): The evidence comes from the British case, and the authors present the proposed mechanism as a possible explanation for within-country variation rather than establishing it across countries.
+- [E338] Fasching et al. (2024) (2024, panel): The findings contradict the prevailing expectation that political tensions return to pre-election levels after elections pass.
+- [E114] Skytte (2021) (2020, field or lab experiment): Typical research designs have not been well suited to disentangling issue polarization from incivility.

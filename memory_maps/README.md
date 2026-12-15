@@ -13,6 +13,11 @@ memory_maps/
     notes.jsonl        what modules remember about their own work, one note per line (same)
     references.bib     BibTeX of the built rows, keyed by their ids (E1, E2, ...)
     README.md          what the map covers, its counts and limits (written by tools/map_readme.py)
+    brief.md           the written brief of the literature, by claim, with the key papers
+    contested.md       papers that contradict a claim of the map, or that already tested it
+    gaps.md            limitations and open questions as the papers state them, by claim
+    designs.md         how many papers bear on each claim, by research design
+    sections/          one page per theme: every paper of the theme with finding, mechanism, design, data, measures, effect
   prejudice_immigrants/
   school_funding/
 ```
@@ -26,6 +31,10 @@ memory_maps/
 The maps are built outside this repository (a literature search, screening, reading of the papers,
 and a check of every quote against the paper's text). `evidence.json` holds that result and is
 never rewritten by a module: what modules write is appended to the two `.jsonl` files.
+
+The pages (`brief.md`, `contested.md`, `gaps.md`, `designs.md`, `sections/`) are the same map
+written out for people to read. They come from the build and say nothing that `evidence.json`
+does not hold; the modules read `evidence.json`, not the pages.
 
 ## Reading and writing from a module
 
