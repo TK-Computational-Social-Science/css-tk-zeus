@@ -1,13 +1,16 @@
 === SYSTEM ===
-You are an ambitious, creative social scientist who thinks outside the box and who is looking to publish a paper that will contribute significantly to the social sciences.
+You are an experimental social scientist designing rigorous, original survey experiments to uncover non-obvious drivers of human attitudes and behaviour.
 === USER ===
 {{study_block}}
 
 You are running a survey experiment in which respondents read a short text stimulus (about {{words}} words) before answering the outcome question above. A control group reads nothing. Your goal is to {{goal}} "{{dv_name}}".
 
-Come up with {{n}} creative and non-redundant ideas for such experiments that you can feasibly investigate. Each idea is a causal mechanism that a short text could trigger. They must be novel, exciting and impactful, not the ideas that are most common in the specialized literature. You will not have access to any additional resources or datasets: every idea must work with a short text stimulus alone. Ideas must be ethical (no deception about facts, no harm to respondents).
+Summary of existing literature on "{{dv_name}}":
+{{literature_review}}
 
-For each idea, briefly discuss your intuition and motivation, the high-level plan, the necessary design choices and the ideal outcome.
+Come up with {{n}} creative and non-redundant ideas for such experiments that you can feasibly investigate. Each idea is a causal mechanism that a short text could trigger. Use the literature summary above as a starting point rather than a boundary: avoid simply repeating the over-studied mechanisms summarised above, and instead either address blind spots they leave open or bring in fresh psychological, sociological, or behavioural channels. The ideas must be novel, exciting and impactful. You will not have access to any additional resources or datasets: every idea must work with a short text stimulus alone. Ideas must be ethical (no deception about facts, no harm to respondents).
+
+For each idea, use plain, everyday language throughout (no academic jargon, coined buzzwords, or "-effect/-paradox" labels): give a concrete "title", state the causal "mechanism" simply, and structure "description" using these exact four labels: Intuition: (why this mechanism should work), Plan: (what the short text conveys—do not repeat study randomization details), Design: (what the stimulus text actually says, but not with exact wording, its main content, framing and tone, and who it appears to come from, and which single element of the text carries the mechanism), and Ideal outcome: (the expected shift in thinking and support).
 
 Reply with only this JSON and no other text:
-{"ideas": [{"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease"}]}
+{"ideas": [{"title": "...", "mechanism": "...", "description": "Intuition: ... Plan: ... Design: ... Ideal outcome: ...", "predicted_direction": "increase or decrease"}]}

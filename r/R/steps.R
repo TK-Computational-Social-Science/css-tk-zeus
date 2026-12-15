@@ -18,6 +18,17 @@ base_values <- function(run) {
        words = round(mean(w)), min_words = w[1], max_words = w[2])
 }
 
+#' The run's literature summary (literature_review.md in the run folder), or a placeholder.
+literature_review <- function(run) {
+  p <- run_path(run, LITERATURE_FILE)
+  text <- if (file.exists(p)) trimws(paste(readLines(p, encoding = "UTF-8", warn = FALSE), collapse = "\n")) else ""
+  if (!nzchar(text)) {
+    warning("no ", LITERATURE_FILE, " in the run folder: the idea prompt says no summary is available")
+    return(NO_LITERATURE)
+  }
+  text
+}
+
 idea_text <- function(row) {
   paste0("Title: ", row$title, "\nMechanism: ", row$mechanism, "\n", row$description,
          "\nPredicted direction: ", row$predicted_direction)
@@ -38,10 +49,11 @@ ok_json <- function(rec) if (identical(rec$status, "ok")) extract_json(rec$outpu
 #' Each model proposes n ideas (per batch). Writes ideas.csv.
 generate_ideas <- function(run, models, n = 10, batches = 1, temperature = NULL) {
   base <- base_values(run)
+  lit <- literature_review(run)
   grid <- expand.grid(b = seq_len(batches) - 1, model = models, stringsAsFactors = FALSE)
   jobs <- lapply(seq_len(nrow(grid)), function(i) list(
     model = grid$model[i], stage = "ideas", replicate = grid$b[i], temperature = temperature,
-    messages = make_messages(run, "idea_generation", c(base, list(n = n))),
+    messages = make_messages(run, "idea_generation", c(base, list(n = n, literature_review = lit))),
     hint = list(n = n, words = run$study$treatment_words)))
   recs <- chat_many(run, jobs)
   rows <- list()

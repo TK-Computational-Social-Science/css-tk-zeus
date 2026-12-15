@@ -13,10 +13,11 @@ def run_zeus(study, population, generators: list[str], reviewers: list[str], res
              root="runs", run_dir=None, n_ideas: int = 10, review_replicates: int = 5,
              iterate_attempts: int = 3, top_k: int = 3, n_per_idea: int = 3, n_personas: int = 600,
              design: str = "within", seed: int = 1, max_calls: int | None = None, models=None,
-             prompts_dir=None, workers: int = 8):
+             prompts_dir=None, workers: int = 8, literature=None):
     """From a study file to analysis and figures. Pass run_dir to resume a run (logged calls are reused)."""
     run = (open_run(run_dir, models, prompts_dir, max_calls, workers) if run_dir else
-           start_run(study, root, models=models, prompts_dir=prompts_dir, max_calls=max_calls, workers=workers))
+           start_run(study, root, models=models, prompts_dir=prompts_dir, max_calls=max_calls, workers=workers,
+                     literature=literature))
     print(f"run folder: {run.dir}")
     generate_ideas(run, generators, n=n_ideas)
     review_ideas(run, reviewers, replicates=review_replicates)

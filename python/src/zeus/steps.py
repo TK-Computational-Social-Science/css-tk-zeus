@@ -8,7 +8,7 @@ from itertools import product
 
 import pandas as pd
 
-from .config import fill, read_prompt, study_block
+from .config import LITERATURE_FILE, NO_LITERATURE, fill, read_prompt, study_block
 from .llm import chat_many
 from .parsing import as_bool, extract_json, num, parse_answer
 from .population import render_persona
@@ -32,6 +32,15 @@ def _base(run) -> dict:
                 words=round((lo + hi) / 2), min_words=lo, max_words=hi)
 
 
+def literature_review(run) -> str:
+    """The run's literature summary (literature_review.md in the run folder), or a placeholder."""
+    p = run.dir / LITERATURE_FILE
+    text = p.read_text(encoding="utf-8").strip() if p.exists() else ""
+    if not text:
+        warnings.warn(f"no {LITERATURE_FILE} in the run folder: the idea prompt says no summary is available")
+    return text or NO_LITERATURE
+
+
 def idea_text(row) -> str:
     return (f"Title: {row['title']}\nMechanism: {row['mechanism']}\n{row['description']}\n"
             f"Predicted direction: {row['predicted_direction']}")
@@ -53,10 +62,11 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
     """Each model proposes n ideas (per batch). Writes ideas.csv."""
     models = [models] if isinstance(models, str) else list(models)
     base = _base(run)
+    lit = literature_review(run)
     jobs, meta = [], []
     for model, b in product(models, range(batches)):
         jobs.append(dict(model=model, stage="ideas", replicate=b, temperature=temperature,
-                         messages=_messages(run, "idea_generation", n=n, **base),
+                         messages=_messages(run, "idea_generation", n=n, literature_review=lit, **base),
                          hint={"n": n, "words": run.study["treatment_words"]}))
         meta.append((model, b))
     rows = []

@@ -5,7 +5,7 @@ target and a survey question. From there Zeus runs the whole chain:
 
 | step | what happens | R / Python function | writes |
 |---|---|---|---|
-| 0 | research input and survey question | `start_run("study.yaml")` | `study.yaml` |
+| 0 | research input and survey question: a topic name or a study file | `start_run("affective_polarization")` | `study.yaml`, `literature_review.md` |
 | 1 | idea generation with several models | `generate_ideas()` | `ideas.csv` |
 | 2 | repeated peer review of the ideas, ranking | `review_ideas()` | `idea_reviews.csv`, `idea_ranking.csv` |
 | 2b | new ideas, learning from the accepted and rejected ones (with reviewer criticism) | `iterate_ideas()` | adds to the three files above |
@@ -143,6 +143,29 @@ persona:                          # how a sampled person is described (optional)
   format: interview               # or list
   questions: {age: What is your age in years?, party: ...}
 ```
+
+### Topics
+
+A run can start from one of three topics by name, instead of a path:
+
+| topic | DV | goal | study file |
+|---|---|---|---|
+| `phoneless_schools` | Support for phoneless schools | increase | `examples/phoneless_schools/study.yaml` |
+| `affective_polarization` | Affective polarization (dislike and distrust of the supporters of the least-liked party) | decrease | `examples/affective_polarization/study.yaml` |
+| `prejudice_immigrants` | Prejudice towards immigrants | decrease | `examples/prejudice_immigrants/study.yaml` |
+
+```r
+run <- start_run("affective_polarization")    # or a path: start_run("my/study.yaml")
+```
+
+Any other name stops with the list of topics. The topic study files are written out in full
+(every key, defaults included, no comments), the form `start_run()` saves in a run folder. After
+editing one, run `python tools/sync_prompts.py`: it copies `examples/<topic>/` into both packages.
+
+**Literature summary.** The idea-generation prompt has a `{{literature_review}}` block. It is
+filled from `literature_review.md` in the run folder, which `start_run()` copies from
+`start_run(..., literature = "file.md")` or, by default, from the `literature_review.md` next to
+the study file. Without one the prompt says that no summary is available, and a warning is shown.
 
 `analysis.csv` has `diff` (arm minus control, in answer codes) and `effect_toward_goal`, which
 is `diff` signed by `reverse_coded` and `goal`: positive means the arm moved the DV toward the goal.

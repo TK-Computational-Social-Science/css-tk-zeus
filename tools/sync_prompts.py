@@ -1,4 +1,4 @@
-"""Copy prompts/ and models.yaml into the R and Python packages (run after editing them).
+"""Copy prompts/, models.yaml and the topic study files into the R and Python packages (run after editing them).
 
     python tools/sync_prompts.py          # copy
     python tools/sync_prompts.py --check  # exit 1 if a copy differs (used by the tests)
@@ -10,12 +10,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [ROOT / "python" / "src" / "zeus", ROOT / "r" / "inst"]
+# The topics a run can start from by name; the same list as TOPICS in python/src/zeus/config.py
+# and r/R/config.R. examples/<topic>/ is copied to studies/<topic>/ in each package.
+TOPICS = ["phoneless_schools", "affective_polarization", "prejudice_immigrants"]
 
 
 def main() -> int:
     check = "--check" in sys.argv
     files = [(p, Path("prompts") / p.name) for p in sorted((ROOT / "prompts").glob("*.txt"))]
     files.append((ROOT / "models.yaml", Path("models.yaml")))
+    for topic in TOPICS:
+        for name in ["study.yaml", "literature_review.md"]:
+            src = ROOT / "examples" / topic / name
+            if src.exists():
+                files.append((src, Path("studies") / topic / name))
     bad = []
     for t in TARGETS:
         for src, rel in files:

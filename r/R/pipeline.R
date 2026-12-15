@@ -2,9 +2,10 @@
 run_zeus <- function(study, population, generators, reviewers, respondents, root = "runs", run_dir = NULL,
                      n_ideas = 10, review_replicates = 5, iterate_attempts = 3, top_k = 3, n_per_idea = 3,
                      n_personas = 600, design = "within", seed = 1, max_calls = NULL, models = NULL,
-                     prompts_dir = NULL, workers = 8) {
+                     prompts_dir = NULL, workers = 8, literature = NULL) {
   run <- if (!is.null(run_dir)) open_run(run_dir, models, prompts_dir, max_calls, workers)
-         else start_run(study, root, models = models, prompts_dir = prompts_dir, max_calls = max_calls, workers = workers)
+         else start_run(study, root, models = models, prompts_dir = prompts_dir, max_calls = max_calls, workers = workers,
+                        literature = literature)
   message("run folder: ", run$dir)
   generate_ideas(run, generators, n = n_ideas)
   review_ideas(run, reviewers, replicates = review_replicates)
