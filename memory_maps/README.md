@@ -11,8 +11,17 @@ memory_maps/
     evidence.json      the built map: a header and one row per paper
     added.jsonl        papers that modules added later, one per line (appears with the first one)
     notes.jsonl        what modules remember about their own work, one note per line (same)
-    README.md          what the map covers and how it was built
+    references.bib     BibTeX of the built rows, keyed by their ids (E1, E2, ...)
+    README.md          what the map covers, its counts and limits (written by tools/map_readme.py)
+  prejudice_immigrants/
+  school_funding/
 ```
+
+| map | what it covers | the example study it serves |
+|---|---|---|
+| `polarization_affect` | affective and ideological polarization, partisan identity and political emotions of individuals | `examples/affective_polarization` |
+| `prejudice_immigrants` | prejudice towards immigrants and its reduction | `examples/prejudice_immigrants` |
+| `school_funding` | public support for public school funding | `examples/school_funding` |
 
 The maps are built outside this repository (a literature search, screening, reading of the papers,
 and a check of every quote against the paper's text). `evidence.json` holds that result and is
@@ -38,7 +47,7 @@ remember(m$path, "idea", idea_text, source = "idea_review", grade = 0)
 | function | what it does |
 |---|---|
 | `list_memory_maps(path)` | the maps in a folder: name, domain, number of papers, when built |
-| `which_map(path, question, study, idea)` | the map that covers the topic best, its coverage (0 to 1) and whether that counts as covered |
+| `which_map(path, question, study, idea)` | the map that covers the topic best, its coverage (0 to 1), whether that counts as covered, and for a study the number of papers on its dependent variable (`on_topic`) |
 | `find_evidence(map, question, study, idea)` | the rows closest to the topic, best first, with their score |
 | `load_memory_map(map)` | the whole map (header, built rows and added rows); refuses a broken map |
 | `add_evidence(map, rows, source)` | adds papers. A row needs a title and a finding; it gets the next id (`E377`). A paper whose DOI or title is already in the map is skipped. If any row is unusable, nothing is written. |
@@ -106,12 +115,15 @@ What you give decides the kind of review:
 | a study and an idea | the short review of that idea: its predictor (concepts, definitions), how it moves the dependent variable (mechanism), and whether experiments on it exist. To read after ideas are drafted, before they are reviewed. |
 | a question | the entries closest to the question, as a short review. |
 
-1. **Which map.** `memory_map` is one map or a folder of maps. With a folder, the map that knows
-   the topic best is used. One review uses one map.
+1. **Which map.** `memory_map` is one map or a folder of maps. With a folder, the map whose papers
+   use the topic's words most is taken (the topic is the question, or the name of the study's
+   dependent variable; a word counts more the rarer it is across the maps). One review uses one map.
 2. **Is the topic covered.** Coverage is the share of the topic's words that the map's papers use,
-   weighted by how telling each word is. At 0.7 and above the topic counts as covered, from 0.4
-   as partly covered (the review carries a caution). Below 0.4 no review is written: the answer
-   says the map does not cover the topic (`status = "not_covered"`).
+   weighted by how telling each word is. For a study the map must also be *about* its dependent
+   variable: fewer than ten papers that use the words of the DV's name together (five or three in
+   small maps) lower the coverage in proportion. At 0.7 and above the topic counts as covered,
+   from 0.4 as partly covered (the review carries a caution). Below 0.4 no review is written: the
+   answer says the map does not cover the topic (`status = "not_covered"`).
 3. **Which rows.** Rows are matched to the topic by their words (BM25 over title, finding,
    mechanism, measures, effect, limitation, data, design and quote). The best `max_rows` are
    used; in the full review of a dependent variable, also the `rows_per_claim` most relevant rows
@@ -131,15 +143,21 @@ whether cited), `cited`, `references`, `coverage`, `covered`, `map`, `model`, `c
 `out_dir` it is also written to `literature_review.md`, `literature_rows.csv` and
 `literature_review.json`.
 
-R and Python give the same text for the same call (a test compares them on
-`examples/literature_review/`).
+The Python package is the reference. The R functions give the same text for the same call on one
+map (a test compares them on `examples/literature_review/`), but they still use the earlier rule
+for the two things above: they pick the map that knows most of the topic's words, and they do not
+ask that a map be about the study's dependent variable. With several maps in a folder, use Python.
 
 ## Limits
 
 - Rows are matched by words, not by meaning. A paper that uses other words for the same thing can
   be missed; ask with the field's own terms.
 - Coverage is judged from the question or the study, not from an idea's text (idea texts share
-  too many words with any social-science map to tell).
+  too many words with any social-science map to tell). An idea given alone is matched to a map by
+  its own words, which is weak: give the study with it.
+- A dependent variable that is named in other words than the map's papers use ("hostility towards
+  refugees" against a map on "prejudice towards immigrants") is not recognised as covered. Ask it
+  as a question, or pass `min_coverage = 0` to get the closest entries anyway.
 - `role` says how a paper stands to the *map's* claims, not to your question.
 - Most rows were read from the abstract (`full_text` says which were read in full).
 - A review can only be as complete as the map's search. A map lists what was found and checked;

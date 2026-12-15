@@ -41,6 +41,7 @@ FIELD_WEIGHTS = (("title", 2), ("finding", 2), ("mechanism", 1), ("measures", 1)
                  ("limitation_or_gap", 1), ("data", 1), ("design", 1), ("quote", 1))
 K1, B = 1.2, 0.75                 # BM25
 COVERED, PARTLY = 0.7, 0.4        # coverage at or above: "covered", "partly"; below PARTLY: "not covered"
+ON_TOPIC = 0.75                   # a paper is on a topic when it uses this share of the topic's words (by weight)
 GOAL_WORDS = {"decrease": "decrease reduce lower weaken mitigate",
               "increase": "increase raise boost strengthen improve"}
 ROW_COLUMNS = ["part", "ref", "score", "cited", "role", "claims", "design", "year", "short", "title", "venue",
@@ -214,6 +215,22 @@ def _coverage(ix: dict, terms: dict[str, float]):
     return round(known / total, 4) if total else None
 
 
+def _on_topic(ix: dict, terms: dict[str, float]) -> int:
+    """How many papers of the map use the topic's words together: at least three quarters of their
+    weight, a word weighing more the rarer it is in the map (a word no paper uses weighs most)."""
+    n = ix["n"]
+    w = {t: terms[t] * _idf(n, ix["df"].get(t, 0)) for t in sorted(terms)}
+    total = sum(w.values())
+    if not total:
+        return 0
+    return sum(1 for tf in ix["tf"] if sum(v for t, v in w.items() if t in tf) >= ON_TOPIC * total - 1e-9)
+
+
+def _enough(n: int) -> int:
+    """Papers on a dependent variable that make a map "about" it (fewer in small maps)."""
+    return 3 if n < 50 else 5 if n < 150 else 10
+
+
 def _usable_rows(doc: dict, min_relevance: int) -> list[dict]:
     return [r for r in doc["evidence"] if (3 if r.get("relevance") is None else r["relevance"]) >= min_relevance]
 
@@ -277,18 +294,22 @@ def _topic(question, study, idea) -> dict:
         lines.append(f"Definition: {definition}")
     if item:
         lines.append(f"Survey question: {item}")
-    topic_terms: dict[str, float] = {}          # judged for coverage: the topic in the caller's own words
+    topic_terms: dict[str, float] = {}          # judged for coverage: the question and the name of the DV
     _add_terms(topic_terms, q, 1.0)
     _add_terms(topic_terms, dv, 1.0)
-    _add_terms(topic_terms, definition, 0.5)
-    terms = dict(topic_terms)                    # used to match rows: the topic plus what sharpens it
+    dv_terms: dict[str, float] = {}             # a study without a question: the map must be about its DV
+    if dv and not q:
+        _add_terms(dv_terms, dv, 1.0)
+    terms = dict(topic_terms)                    # used to match rows and to rank maps: all that sharpens the topic
+    _add_terms(terms, definition, 0.5)
     _add_terms(terms, asked, 1.0)
     _add_terms(terms, idea_txt, 1.0)
     _add_terms(terms, GOAL_WORDS.get(goal, ""), 0.5)
     _add_terms(terms, item, 0.5)
     name = re.sub(r"^Title:\s*", "", idea_txt.split("\n")[0])[:120]
     return {"title": name or q or dv, "lines": lines, "idea": idea_txt,
-            "question": q, "dv": dv, "asked": asked, "terms": terms, "topic_terms": topic_terms}
+            "question": q, "dv": dv, "asked": asked, "terms": terms, "topic_terms": topic_terms,
+            "dv_terms": dv_terms}
 
 
 def _num(x) -> float:
@@ -331,33 +352,53 @@ def _covered(coverage):
 
 
 def _best_map(memory_map, topic: dict, min_relevance: int) -> dict:
-    """Of one map or a folder of maps, the one that knows the topic's words best, with its index."""
+    """Of one map or a folder of maps, the one whose papers use the topic's words most, with its index
+    and how well it covers the topic.
+
+    Rank (several maps): the share of a map's papers that use each word of the topic (the question
+    or the name of the DV; the idea if there is nothing else), averaged over the words, a word
+    counting more the rarer it is across all the maps compared.
+    Coverage (the chosen map): the share of the topic's words (the question, the name of the DV)
+    that the map knows. For a study without a question the map must also be about its dependent
+    variable: coverage is capped by the number of papers that use the words of the DV's name
+    together, as a share of the ten (five, three in small maps) that make a map about it."""
     paths = _map_paths(memory_map)
     if not paths:
         raise FileNotFoundError(f"no memory map at {memory_map} (a map is a folder with evidence.json)")
-    best, compared = None, {}
+    maps = []
     for p in paths:
         doc = load_memory_map(p)
         rows = _usable_rows(doc, min_relevance)
-        ix = _index(rows)
-        cov = _coverage(ix, topic["topic_terms"])
-        rank = cov if cov is not None else _coverage(ix, topic["terms"])
-        compared[doc["name"]] = rank
-        if best is None or (rank or 0) > (best["rank"] or 0):
-            best = {"doc": doc, "rows": rows, "ix": ix, "coverage": cov, "rank": rank}
-    best.update(covered=_covered(best["coverage"]), compared=compared, n_maps=len(paths))
+        maps.append({"doc": doc, "rows": rows, "ix": _index(rows)})
+    words = topic["topic_terms"] or topic["terms"]            # the question or the DV; an idea only if alone
+    n_all = sum(m["ix"]["n"] for m in maps)
+    tell = {t: words[t] * _idf(n_all, sum(m["ix"]["df"].get(t, 0) for m in maps)) for t in sorted(words)}
+    total = sum(tell.values())
+    for m in maps:
+        n, df = m["ix"]["n"], m["ix"]["df"]
+        m["rank"] = round(sum(v * df.get(t, 0) / n for t, v in tell.items()) / total, 4) if n and total else 0.0
+    best = max(maps, key=lambda m: m["rank"])                 # the first of equals: the paths are sorted
+    coverage, on_topic = _coverage(best["ix"], topic["topic_terms"]), None
+    if coverage is not None and topic["dv_terms"]:
+        on_topic = _on_topic(best["ix"], topic["dv_terms"])
+        coverage = round(min(coverage, on_topic / _enough(best["ix"]["n"])), 4)
+    best.update(coverage=coverage, on_topic=on_topic, covered=_covered(coverage),
+                compared={m["doc"]["name"]: m["rank"] for m in maps}, n_maps=len(maps))
     return best
 
 
 def which_map(memory_map="memory_maps", question=None, study=None, idea=None, min_relevance: int = 2) -> dict:
     """The map that covers a question, a study or an idea best, and how well.
 
-    Coverage is the share of the topic's words that the map's papers use, weighted by how telling
-    each word is: "covered" from 0.7, "partly" from 0.4, else "not covered". It is judged from the
-    question or the study; with an idea alone it is None."""
+    Among several maps, the one whose papers use the topic's words most is taken ("compared" gives
+    that share for each map). Coverage is the share of the topic's words that the map knows,
+    weighted by how telling each word is: "covered" from 0.7, "partly" from 0.4, else "not covered".
+    For a study without a question the map must also be about its dependent variable: "on_topic"
+    is the number of papers that use the words of the DV's name together, and fewer than ten
+    (five, three in small maps) lower the coverage in proportion. With an idea alone coverage is None."""
     best = _best_map(memory_map, _topic(question, study, idea), min_relevance)
     return {"map": best["doc"]["name"], "path": best["doc"]["path"], "coverage": best["coverage"],
-            "covered": best["covered"], "compared": best["compared"]}
+            "covered": best["covered"], "on_topic": best["on_topic"], "compared": best["compared"]}
 
 
 # --- writing ---------------------------------------------------------------------------------------

@@ -176,10 +176,16 @@ def _headline(topic) -> str:
     return ("Literature review of an idea: " if topic["idea"] else "Literature review: ") + topic["title"]
 
 
-def _not_covered(doc: dict, topic: dict, coverage: float) -> str:
+def _not_covered(doc: dict, topic: dict, coverage: float, on_topic=None) -> str:
     L = [f"# {_headline(topic)}", ""] + topic["lines"] + [""]
-    L += [f"{_map_label(doc)[:1].upper()}{_map_label(doc)[1:]} does not cover this topic: its papers know only "
-          f"{round(100 * coverage)}% of the topic's words, weighted by how telling each word is. No review was "
+    label = _map_label(doc)
+    if on_topic is not None and on_topic < 3:
+        why = (f"{'none' if not on_topic else 'only ' + str(on_topic)} of its papers "
+               f"use{'s' if on_topic == 1 else ''} the words of this dependent variable's name together")
+    else:
+        why = (f"its papers know only {round(100 * coverage)}% of the topic's words, weighted by how telling "
+               "each word is")
+    L += [f"{label[:1].upper()}{label[1:]} does not cover this topic: {why}. No review was "
           "written, because it would stretch papers about something else.", ""]
     claims = doc.get("claims") or {}
     if claims:
@@ -326,7 +332,7 @@ def literature_review(question=None, memory_map="memory_maps", study=None, idea=
     cited, references, coverage, covered, map, model, checks, files."""
     load_dotenv(env_file)
     topic = _topic(question, study, idea)
-    best = _best_map(memory_map, topic, min_relevance)     # several maps: the one that knows the topic's words best
+    best = _best_map(memory_map, topic, min_relevance)     # several maps: the one whose papers use the topic's words most
     doc, rows, ix, coverage, covered = best["doc"], best["rows"], best["ix"], best["coverage"], best["covered"]
     compared, n_maps = best["compared"], best["n_maps"]
     kind = "idea" if topic["idea"] else "depvar" if topic["dv"] and not topic["question"] else "question"
@@ -350,7 +356,7 @@ def literature_review(question=None, memory_map="memory_maps", study=None, idea=
     cited: set = set()                            # (part, ref)
     used_model = None
     if not parts[0]["picked"] or (coverage is not None and coverage < min_coverage):
-        status, text = "not_covered", _not_covered(doc, topic, coverage or 0.0)
+        status, text = "not_covered", _not_covered(doc, topic, coverage or 0.0, best["on_topic"])
     else:
         status, written = "digest", {}
         if model or writer:

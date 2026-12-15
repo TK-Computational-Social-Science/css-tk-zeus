@@ -190,7 +190,7 @@
    "expect": {
     "status": "digest",
     "kind": "idea",
-    "coverage": 0.7422,
+    "coverage": 1.0,
     "covered": "covered",
     "parts": [
      "idea",
@@ -275,7 +275,7 @@
    "expect": {
     "status": "digest",
     "kind": "depvar",
-    "coverage": 0.7422,
+    "coverage": 1.0,
     "covered": "covered",
     "parts": [
      "tested",

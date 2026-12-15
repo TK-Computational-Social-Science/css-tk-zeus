@@ -165,15 +165,24 @@ def test_the_maps_in_the_repository_can_be_used():
 
 def test_the_example_studies_load_and_are_reviewed_from_the_map_that_covers_them():
     import zeus
-    for name in ("affective_polarization", "prejudice_immigrants", "school_funding"):
+    own = {"affective_polarization": "polarization_affect", "prejudice_immigrants": "prejudice_immigrants",
+           "school_funding": "school_funding"}
+    for name, its_map in own.items():
         f = ROOT / "examples" / name / "study.yaml"
         assert zeus.load_study(f)["study_id"] == name
         rev = lit.literature_review(study=f, memory_map=MAPS)
-        own = name if (MAPS / name).is_dir() else {"affective_polarization": "polarization_affect"}.get(name)
-        if own:                                                                # the study has a map of its own
-            assert (rev["map"], rev["kind"], rev["covered"]) == (own, "depvar", "covered"), name
-        else:                                                                  # no map yet: never a full review
-            assert rev["kind"] == "question" and rev["status"] in ("digest", "not_covered"), name
+        assert (rev["map"], rev["kind"], rev["covered"], rev["status"]) == (its_map, "depvar", "covered", "digest"), name
+        ranks = rev["checks"]["maps_compared"]
+        assert set(ranks) == set(own.values()) and ranks[its_map] > 3 * max(v for k, v in ranks.items() if k != its_map)
+        for other in set(own.values()) - {its_map}:                             # and no other map passes for it
+            alone = lit.literature_review(study=f, memory_map=MAPS / other)
+            assert alone["status"] == "not_covered" and alone["cited"] == [], (name, other)
+    phones = lit.literature_review(study=ROOT / "examples" / "phoneless_schools" / "study.yaml", memory_map=MAPS)
+    assert phones["status"] == "not_covered" and "does not cover this topic" in phones["text"]
+    idea = "Tell respondents how much is spent per pupil in their district before asking about school taxes."
+    rev = lit.literature_review(study=ROOT / "examples" / "affective_polarization" / "study.yaml", idea=idea,
+                                memory_map=MAPS)
+    assert (rev["map"], rev["kind"]) == ("polarization_affect", "idea")       # the study decides the map, not the idea
 
 
 def test_command_line(capsys):

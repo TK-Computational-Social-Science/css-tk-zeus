@@ -237,7 +237,8 @@ Without a model the answer is the evidence digest: the papers' own findings, gro
 its id. With `model = "tk-gemma"` (any name from `models.yaml`) the model writes the prose from
 the chosen rows only. Every id and number it uses is checked against the map, and the reference
 list always comes from the map. If the map does not cover the topic, the answer says so and no
-review is written. R and Python give the same text for the same call.
+review is written. Python is the reference; the R functions lag behind it in how a map is chosen
+(see `memory_maps/README.md`).
 
 Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
 `python examples/literature_review.py` or `Rscript examples/literature_review.R`.
@@ -298,7 +299,7 @@ examples/           study files, synthetic population, run_r.R, run_python.py, l
 memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py
+tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py, map_readme.py
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 

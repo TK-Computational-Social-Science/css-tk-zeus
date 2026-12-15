@@ -101,6 +101,21 @@ def test_which_map_and_the_command_line(a_map, capsys):
     assert mm.which_map(maps, question="How do carbon taxes affect household energy use?")["covered"] == "not covered"
     w = mm.which_map(ROOT / "memory_maps", study=ROOT / "examples" / "affective_polarization" / "study.yaml")
     assert (w["map"], w["covered"]) == ("polarization_affect", "covered") and w["path"].endswith("polarization_affect")
+    assert w["on_topic"] >= 10 and max(w["compared"], key=w["compared"].get) == "polarization_affect"
+    repo = ROOT / "memory_maps"
+    for question, its_map in (("Does perspective taking reduce hostility towards refugees?", "prejudice_immigrants"),
+                              ("Does anger increase hostility towards the other party?", "polarization_affect"),
+                              ("How does information about current spending change support for education spending?",
+                               "school_funding")):
+        got = mm.which_map(repo, question=question)
+        assert (got["map"], got["covered"], got["on_topic"]) == (its_map, "covered", None), question
+    # a study's map must be about its dependent variable: words known here and there are not enough
+    known = mm.which_map(repo / "prejudice_immigrants", study={"dv_name": "Affective polarization"})
+    assert known["on_topic"] < 3 and known["covered"] == "not covered"
+    few = mm.which_map(repo, study={"dv_name": "Trust in government"})
+    assert 3 <= few["on_topic"] < 10 and few["covered"] == "partly" and few["coverage"] == few["on_topic"] / 10
+    assert mm.which_map(repo, question="Do octopuses dream?")["coverage"] == 0
+    assert mm.which_map(repo, idea="Remind partisans of a shared national identity.")["coverage"] is None
     assert mm.main(["--map", str(maps)]) == 0 and "map_excerpt" in capsys.readouterr().out
     assert mm.main(["--map", str(maps), "--find", "Does anger make partisans hostile?", "--rows", "3"]) == 0
     assert "coverage" in capsys.readouterr().out
