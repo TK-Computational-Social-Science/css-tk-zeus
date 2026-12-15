@@ -185,10 +185,10 @@ def test_command_line(capsys):
 
 
 def test_no_step_of_the_pipeline_uses_the_component():
-    """It is a separate component: nothing in the pipeline may import or call it."""
+    """They are separate modules: nothing in the pipeline may import or call them."""
     word = re.compile(r"literature|memory_map", re.I)
     for f in sorted((ROOT / "python" / "src" / "zeus").glob("*.py")) + sorted((ROOT / "r" / "R").glob("*.R")):
-        if f.stem == "literature":
+        if f.stem in ("literature", "memory_map"):
             continue
         code = f.read_text(encoding="utf-8")
         assert not word.search(code), f"{f.relative_to(ROOT)} mentions the literature component"

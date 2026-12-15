@@ -1,4 +1,4 @@
-"""The answers of the literature component on the example map, shared by the R and Python tests.
+"""The answers of the memory map and the literature component on the example map, shared by the R and Python tests.
 
     python tools/literature_parity.py          # write examples/literature_review/parity.json
     python tools/literature_parity.py --check  # exit 1 if the Python package no longer gives them
@@ -51,6 +51,54 @@ CHECKS = ["rows_given", "parts_fallback", "unknown_citations", "uncited_paragrap
           "dropped_reference_list"]
 
 
+# The memory map as a store: what two modules add to a copy of the example map, and what is read back.
+MEMORY = {
+    "rows": [   # a new paper; a paper already in the map by its DOI; one already in it by its title
+        {"title": "A made-up test paper on correcting misperceptions of out-party voters",
+         "finding": "Showing voters the real views of the other party's supporters lowered partisan animosity.",
+         "design": "survey experiment", "year": 2026, "doi": "10.0000/zeus.test.1", "role": "threat", "claims": ["C3"]},
+        {"title": "Another title for a paper that is in the map", "finding": "x",
+         "doi": "https://doi.org/10.1038/S41562-022-01466-9"},
+        {"title": "(Mis)estimating affective polarization!", "finding": "x"},
+    ],
+    "notes": [
+        {"kind": "idea", "text": "Show voters the true distribution of opinions among the other party's supporters.",
+         "source": "idea_review", "fields": {"study_id": "affective_polarization", "grade": 2, "refs": ["E184", "E75"]}},
+        {"kind": "idea", "text": "Ask voters to read a text about the evolutionary biology of cephalopods.",
+         "source": "idea_review", "fields": {"study_id": "affective_polarization", "grade": 0}},
+        {"kind": "result", "text": "Correcting misperceptions of the other party's supporters: no effect on warmth.",
+         "source": "analysis", "fields": {"study_id": "affective_polarization", "effect": -0.02}},
+    ],
+    "query": "correcting misperceptions about supporters of the other party",
+}
+
+
+def memory_answers() -> dict:
+    import shutil
+    import tempfile
+
+    from zeus import memory_map as mm
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp) / "map_excerpt"
+        shutil.copytree(HERE / "map_excerpt", d)
+        before = len(mm.load_memory_map(d)["evidence"])
+        added = mm.add_evidence(d, MEMORY["rows"], source="parity")
+        again = mm.add_evidence(d, MEMORY["rows"], source="parity")
+        for n in MEMORY["notes"]:
+            mm.remember(d, n["kind"], n["text"], n["source"], **n["fields"])
+        found = mm.find_evidence(d, question=MEMORY["query"], max_rows=5)
+        hits = mm.recall(d, MEMORY["query"])
+        which = mm.which_map(d, question=MEMORY["query"])
+        return {"papers_before": before, "papers_after": len(mm.load_memory_map(d)["evidence"]),
+                "added": added["added"], "skipped": [x["title"] for x in added["skipped"]],
+                "added_again": again["added"], "found": list(found["ref"]),
+                "found_scores": [float(x) for x in found["score"]],
+                "recall": list(hits["id"]), "recall_scores": [float(x) for x in hits["score"]],
+                "newest_ideas": list(mm.recall(d, kind="idea")["id"]),
+                "bad_ideas": list(mm.recall(d, kind="idea", grade=0)["id"]),
+                "which": {k: which[k] for k in ("map", "coverage", "covered")}}
+
+
 def sha(s: str) -> str:
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
@@ -73,6 +121,7 @@ def answers() -> dict:
             "parts": list(rows["part"]), "refs": list(rows["ref"]), "scores": [float(x) for x in rows["score"]],
             "cited": rev["cited"], "checks": {k: rev["checks"][k] for k in CHECKS},
             "prompts_sha256": prompts, "text_sha256": sha(rev["text"])}})
+    out["memory"] = {**MEMORY, "expect": memory_answers()}
     return out
 
 

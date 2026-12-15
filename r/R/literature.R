@@ -17,318 +17,32 @@
 # by the model.
 #
 # On purpose this is not a step: steps.R and pipeline.R do not call it, and it reads and writes no
-# file of a run (a test keeps it that way). The Python package has the same function with the same
+# file of a run (a test keeps it that way). It reads the maps through memory_map.R, the store that
+# other modules read and write too. The Python package has the same function with the same
 # arguments and the same answer (python/src/zeus/literature.py); keep the two in step.
-
-LIT_ROLES <- c(support = "supports", threat = "already tests", contradict = "goes against",
-               background = "is context for")
-# how much each field of a row counts when rows are matched to the topic
-LIT_FIELDS <- c(title = 2, finding = 2, mechanism = 1, measures = 1, effect = 1, limitation_or_gap = 1,
-                data = 1, design = 1, quote = 1)
-LIT_K1 <- 1.2; LIT_B <- 0.75                 # BM25
-LIT_COVERED <- 0.7; LIT_PARTLY <- 0.4        # coverage at or above: "covered", "partly"; below: "not covered"
-LIT_GOAL_WORDS <- c(decrease = "decrease reduce lower weaken mitigate",
-                    increase = "increase raise boost strengthen improve")
-LIT_ROW_COLUMNS <- c("part", "ref", "score", "cited", "role", "claims", "design", "year", "short", "title",
-                     "venue", "doi", "finding", "effect", "limitation_or_gap", "cite")
-LIT_STOPWORDS <- strsplit(paste(
-  "a about above after again against all also am among an and any are as at be because been before",
-  "being below between both but by can could did do does doing down during each either et few for",
-  "from further had has have having he her here hers him his how however i if in into is it its",
-  "itself just less may me might more most must my no nor not now of off often on once one only or",
-  "other our out over own per same shall she should so some such than that the their theirs them then",
-  "there therefore these they this those through thus to too toward towards two under until up upon",
-  "us very via was we were what when where whether which while who whom whose why will with within",
-  "without would you your yours",
-  "al article articles author authors finding findings find finds found paper papers result results",
-  "show shows showed shown study studies suggest suggests suggested examine examines examined",
-  "investigate investigates investigated using use used uses based new well many much likely effect",
-  "effects"), " ", fixed = TRUE)[[1]]
-
-# --- words ---------------------------------------------------------------------------------------
-
-# Any field of a row or a study as text; nothing and NA are empty.
-lit_txt <- function(x) {
-  x <- unlist(x)
-  x <- x[!is.na(x)]
-  if (!length(x)) return("")
-  paste(as.character(x), collapse = " ")
-}
-
-lit_trim <- function(x) trimws(lit_txt(x))
-
-# A crude stem: plural, -ing, -ed, -ly and a final e are cut, then the first six letters are kept.
-lit_stem <- function(w) {
-  n <- nchar(w)
-  ies <- n > 4 & endsWith(w, "ies")
-  es <- !ies & n > 4 & (endsWith(w, "sses") | endsWith(w, "xes") | endsWith(w, "zes") |
-                         endsWith(w, "ches") | endsWith(w, "shes"))
-  s <- !ies & !es & n > 4 & endsWith(w, "s") & !endsWith(w, "ss") & !endsWith(w, "us") & !endsWith(w, "is")
-  w <- ifelse(ies, paste0(substr(w, 1, n - 3), "y"), ifelse(es, substr(w, 1, n - 2), ifelse(s, substr(w, 1, n - 1), w)))
-  n <- nchar(w)
-  ing <- n > 5 & endsWith(w, "ing")
-  ed <- !ing & n > 4 & endsWith(w, "ed")
-  ly <- !ing & !ed & n > 5 & endsWith(w, "ly")
-  w <- ifelse(ing, substr(w, 1, n - 3), ifelse(ed | ly, substr(w, 1, n - 2), w))
-  n <- nchar(w)
-  w <- ifelse(n > 4 & endsWith(w, "e"), substr(w, 1, n - 1), w)
-  substr(w, 1, 6)
-}
-
-# The stems of a text's words (ASCII letters only), without stopwords. Same in Python.
-lit_tokens <- function(text) {
-  x <- chartr("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", lit_txt(text))
-  w <- regmatches(x, gregexpr("[a-z]+", x, useBytes = TRUE))[[1]]
-  w <- w[nchar(w) > 1 & !(w %in% LIT_STOPWORDS)]
-  if (!length(w)) return(character())
-  lit_stem(w)
-}
-
-# --- the map -------------------------------------------------------------------------------------
-
-#' What is wrong with a memory map; an empty character vector means it can be used.
-check_memory_map <- function(doc) {
-  if (!is.list(doc) || !is.list(doc[["evidence"]]) || !length(doc[["evidence"]])) return("no 'evidence' list")
-  claims <- names(doc[["claims"]])
-  bad <- character(); seen <- character()
-  for (i in seq_along(doc[["evidence"]])) {
-    r <- doc[["evidence"]][[i]]
-    ref <- if (is.list(r)) lit_txt(r[["ref"]]) else ""
-    where <- if (nzchar(ref)) ref else paste("row", i)
-    if (!grepl("^E[0-9]+$", ref)) { bad <- c(bad, paste0(where, ": ref must look like E12")); next }
-    if (ref %in% seen) bad <- c(bad, paste0(where, ": ref used twice"))
-    seen <- c(seen, ref)
-    if (!nzchar(lit_trim(r[["finding"]]))) bad <- c(bad, paste0(where, ": no finding"))
-    if (!nzchar(lit_trim(r[["title"]]))) bad <- c(bad, paste0(where, ": no title"))
-    if (!(lit_txt(r[["role"]]) %in% names(LIT_ROLES)))
-      bad <- c(bad, paste0(where, ": role must be one of ", paste(names(LIT_ROLES), collapse = ", ")))
-    unknown <- setdiff(unlist(r[["claims"]]), claims)
-    if (length(unknown)) bad <- c(bad, paste0(where, ": claims not in the map: ", paste(unknown, collapse = ", ")))
-  }
-  bad
-}
-
-#' Read a memory map: a folder with evidence.json, or that file. Stops if it cannot be used.
-load_memory_map <- function(path) {
-  f <- if (dir.exists(path)) file.path(path, "evidence.json") else path
-  if (!file.exists(f) || dir.exists(f)) stop("no memory map at ", path, " (a map is a folder with evidence.json)")
-  doc <- jsonlite::fromJSON(f, simplifyVector = FALSE)
-  bad <- check_memory_map(doc)
-  if (length(bad)) {
-    more <- if (length(bad) > 5) sprintf(" (and %d more)", length(bad) - 5) else ""
-    stop(f, " is not a usable memory map: ", paste(utils::head(bad, 5), collapse = "; "), more)
-  }
-  doc[["name"]] <- basename(dirname(normalizePath(f)))
-  doc
-}
-
-# The map at this path, or the maps in this folder of maps (by name).
-lit_map_paths <- function(path) {
-  if ((file.exists(path) && !dir.exists(path)) || file.exists(file.path(path, "evidence.json"))) return(path)
-  if (!dir.exists(path)) return(character())
-  d <- list.dirs(path, full.names = FALSE, recursive = FALSE)
-  d <- sort(d[file.exists(file.path(path, d, "evidence.json"))], method = "radix")
-  file.path(path, d)
-}
-
-#' The memory maps in a folder: name, domain, number of papers, when built.
-list_memory_maps <- function(path = "memory_maps") {
-  rows <- lapply(lit_map_paths(path), function(p) {
-    doc <- load_memory_map(p)
-    data.frame(name = doc[["name"]], domain = lit_txt(doc[["domain"]]), papers = length(doc[["evidence"]]),
-               built = lit_txt(doc[["built"]]), path = p, stringsAsFactors = FALSE)
-  })
-  if (!length(rows)) return(data.frame(name = character(), domain = character(), papers = integer(),
-                                       built = character(), path = character(), stringsAsFactors = FALSE))
-  do.call(rbind, rows)
-}
-
-# --- matching rows to a topic ----------------------------------------------------------------------
-
-lit_index <- function(rows) {
-  tf <- lapply(rows, function(r) {
-    toks <- character(); w <- numeric()
-    for (f in names(LIT_FIELDS)) {
-      t <- lit_tokens(r[[f]])
-      toks <- c(toks, t); w <- c(w, rep(LIT_FIELDS[[f]], length(t)))
-    }
-    if (!length(toks)) return(numeric())
-    vapply(split(w, toks), sum, 0)
-  })
-  df <- c(table(unlist(lapply(tf, names))))
-  dl <- vapply(tf, sum, 0)
-  list(tf = tf, df = df, dl = dl, avgdl = if (length(dl)) sum(dl) / length(dl) else 0, n = length(rows))
-}
-
-lit_df <- function(ix, t) {
-  d <- ix$df[t]
-  d[is.na(d)] <- 0
-  unname(d)
-}
-
-lit_idf <- function(n, df) log(1 + (n - df + 0.5) / (df + 0.5))
-
-# BM25 score of every row for weighted query terms (terms taken in sorted order, as in Python).
-lit_scores <- function(ix, terms) {
-  ts <- sort(names(terms), method = "radix")
-  if (!length(ts)) return(rep(0, ix$n))
-  w <- unname(terms[ts]); idf <- lit_idf(ix$n, lit_df(ix, ts))
-  vapply(seq_len(ix$n), function(i) {
-    f <- unname(ix$tf[[i]][ts])
-    hit <- !is.na(f)
-    if (!any(hit)) return(0)
-    f <- f[hit]
-    part <- w[hit] * idf[hit] * f * (LIT_K1 + 1) / (f + LIT_K1 * (1 - LIT_B + LIT_B * ix$dl[i] / ix$avgdl))
-    round(Reduce(`+`, part, 0), 6)        # added one by one, as Python does, so both give the same number
-  }, 0)
-}
-
-# Share of the topic's words, weighted by how telling they are, that the map knows. A word counts
-# as known when it occurs in at least 3 rows (2 in maps under 150 rows, 1 under 50). NULL if there
-# are no topic words.
-lit_coverage <- function(ix, terms) {
-  ts <- sort(names(terms), method = "radix")
-  if (!length(ts)) return(NULL)
-  min_df <- if (ix$n < 50) 1 else if (ix$n < 150) 2 else 3
-  df <- lit_df(ix, ts)
-  w <- unname(terms[ts]) * lit_idf(ix$n, df)
-  total <- Reduce(`+`, w, 0)
-  known <- Reduce(`+`, w[df >= min_df], 0)
-  if (total > 0) round(known / total, 4) else NULL
-}
-
-lit_usable_rows <- function(doc, min_relevance) {
-  Filter(function(r) (if (is.null(r[["relevance"]])) 3 else r[["relevance"]]) >= min_relevance, doc[["evidence"]])
-}
-
-lit_add_terms <- function(terms, text, weight) {
-  for (t in unique(lit_tokens(text))) if (is.na(terms[t]) || terms[[t]] < weight) terms[[t]] <- weight
-  terms
-}
-
-lit_read_study <- function(study) {
-  if (is.null(study)) return(list())
-  s <- if (is.list(study)) study else yaml::read_yaml(study)
-  if (!nzchar(lit_trim(s[["dv_name"]]))) stop("the study needs a dv_name")
-  s
-}
-
-# An idea as text: a string as it is, or the fields of a row of ideas.csv (or of any list).
-lit_idea_text <- function(idea) {
-  if (is.null(idea)) return("")
-  if (is.list(idea)) {
-    parts <- character()
-    for (k in c("title", "intuition", "mechanism", "description", "design")) {
-      v <- lit_trim(idea[[k]])
-      if (nzchar(v)) parts <- c(parts, paste0(toupper(substr(k, 1, 1)), substr(k, 2, nchar(k)), ": ", v))
-    }
-    return(paste(parts, collapse = "\n"))
-  }
-  trimws(paste(as.character(idea), collapse = "\n"))
-}
-
-# The topic as shown to the reader, and the weighted words used to match rows and to judge coverage.
-lit_topic <- function(question, study, idea) {
-  s <- lit_read_study(study)
-  q <- lit_trim(question)
-  idea_txt <- lit_idea_text(idea)
-  if (!nzchar(q) && !length(s) && !nzchar(idea_txt)) stop("give a question, a study or an idea")
-  dv <- lit_trim(s[["dv_name"]])
-  goal <- tolower(lit_trim(s[["goal"]]))
-  has_goal <- goal %in% names(LIT_GOAL_WORDS)
-  definition <- lit_trim(s[["concept_definition"]])
-  item <- lit_trim(s[["survey_question"]])
-  asked <- q
-  if (!nzchar(q) && nzchar(dv))
-    asked <- paste0("Which treatments, messages or interventions ", if (has_goal) goal else "change", " ", dv,
-                    ", and what did the studies that tested them find?")
-  lines <- character()
-  if (nzchar(asked) && (nzchar(q) || !nzchar(idea_txt)))        # an idea is its own question
-    lines <- c(lines, paste0("Question: ", asked))
-  if (nzchar(dv)) lines <- c(lines, paste0("Dependent variable: ", dv,
-                                           if (has_goal) paste0(" (the study wants to ", goal, " it)") else ""))
-  if (nzchar(definition)) lines <- c(lines, paste0("Definition: ", definition))
-  if (nzchar(item)) lines <- c(lines, paste0("Survey question: ", item))
-  topic_terms <- numeric()                     # judged for coverage: the topic in the caller's own words
-  topic_terms <- lit_add_terms(topic_terms, q, 1.0)
-  topic_terms <- lit_add_terms(topic_terms, dv, 1.0)
-  topic_terms <- lit_add_terms(topic_terms, definition, 0.5)
-  terms <- topic_terms                         # used to match rows: the topic plus what sharpens it
-  terms <- lit_add_terms(terms, asked, 1.0)
-  terms <- lit_add_terms(terms, idea_txt, 1.0)
-  terms <- lit_add_terms(terms, if (has_goal) LIT_GOAL_WORDS[[goal]] else "", 0.5)
-  terms <- lit_add_terms(terms, item, 0.5)
-  name <- if (nzchar(idea_txt)) substr(sub("^Title:\\s*", "", strsplit(idea_txt, "\n", fixed = TRUE)[[1]][1]), 1, 120) else ""
-  title <- if (nzchar(name)) name else if (nzchar(q)) q else dv
-  list(title = title, lines = lines, idea = idea_txt, question = q, dv = dv, asked = asked, terms = terms,
-       topic_terms = topic_terms)
-}
-
-lit_num <- function(x) {
-  v <- suppressWarnings(as.numeric(if (is.null(x)) NA else x[[1]]))
-  if (is.na(v)) 0 else v
-}
-
-# The rows closest to the topic, best first: a list of rows and their scores.
-lit_pick <- function(rows, scores, max_rows) {
-  idx <- which(scores > 0)
-  idx <- utils::head(idx[order(-scores[idx], idx)], max_rows)
-  list(rows = rows[idx], scores = scores[idx])
-}
-
-#' The rows of one map closest to a question, a study or an idea, best first, with their score.
-find_evidence <- function(memory_map, question = NULL, study = NULL, idea = NULL, max_rows = 40, min_relevance = 2) {
-  doc <- if (is.list(memory_map)) memory_map else load_memory_map(memory_map)
-  topic <- lit_topic(question, study, idea)
-  rows <- lit_usable_rows(doc, min_relevance)
-  picked <- lit_pick(rows, lit_scores(lit_index(rows), topic$terms), max_rows)
-  lit_rows_table(list(list(key = "evidence", picked = picked)), character())
-}
 
 # Which entries go into which part of the review. A question or an idea has one part: the entries
 # closest to it. The full review of a dependent variable has a part on the treatments that were
 # tested, and one part per claim of the map with that claim's most relevant and most cited entries.
 lit_parts <- function(doc, rows, scores, topic, kind, max_rows, rows_per_claim) {
-  closest <- lit_pick(rows, scores, max_rows)
+  closest <- mm_pick(rows, scores, max_rows)
   if (kind != "depvar")
     return(list(list(key = kind, heading = NULL, theme = NULL, group = "design", picked = closest,
                      prompt = if (kind == "idea") "literature_idea" else "literature_question")))
   parts <- list(list(key = "tested", heading = "Treatments and interventions that were tested", theme = topic$asked,
                      group = "design", picked = closest, prompt = "literature_depvar"))
-  rel <- vapply(rows, function(r) lit_num(r[["relevance"]]), 0)
-  cit <- vapply(rows, function(r) lit_num(r[["citations"]]), 0)
+  rel <- vapply(rows, function(r) mm_num(r[["relevance"]]), 0)
+  cit <- vapply(rows, function(r) mm_num(r[["citations"]]), 0)
   for (c in names(doc[["claims"]])) {
     mine <- which(vapply(rows, function(r) c %in% unlist(r[["claims"]]), TRUE))
     if (!length(mine)) next
     mine <- utils::head(mine[order(-rel[mine], -cit[mine], mine)], rows_per_claim)
-    title <- lit_trim(doc[["claim_titles"]][[c]])
+    title <- mm_trim(doc[["claim_titles"]][[c]])
     parts[[length(parts) + 1]] <- list(key = c, heading = if (nzchar(title)) title else paste("Claim", c),
-                                       theme = lit_txt(doc[["claims"]][[c]]), group = "role",
+                                       theme = mm_txt(doc[["claims"]][[c]]), group = "role",
                                        picked = list(rows = rows[mine], scores = scores[mine]), prompt = "literature_depvar")
   }
   parts
-}
-
-lit_rows_table <- function(parts, cited) {
-  out <- list()
-  for (part in parts) {
-    for (i in seq_along(part$picked$rows)) {
-      r <- part$picked$rows[[i]]
-      row <- lapply(stats::setNames(LIT_ROW_COLUMNS, LIT_ROW_COLUMNS), function(k) lit_txt(r[[k]]))
-      row$part <- part$key
-      row$score <- part$picked$scores[i]
-      row$cited <- paste(part$key, r[["ref"]]) %in% cited
-      row$year <- if (is.null(r[["year"]])) NA_integer_ else as.integer(r[["year"]])
-      row$claims <- paste(unlist(r[["claims"]]), collapse = " ")
-      out[[length(out) + 1]] <- as.data.frame(row, stringsAsFactors = FALSE)
-    }
-  }
-  if (!length(out)) {
-    empty <- as.data.frame(stats::setNames(replicate(length(LIT_ROW_COLUMNS), character(), simplify = FALSE),
-                                           LIT_ROW_COLUMNS), stringsAsFactors = FALSE)
-    return(empty)
-  }
-  do.call(rbind, out)
 }
 
 # --- texts -----------------------------------------------------------------------------------------
@@ -339,14 +53,14 @@ lit_dot <- function(s) {
 }
 
 lit_who <- function(r) {
-  short <- lit_trim(r[["short"]])
-  if (nzchar(short)) short else paste0(substr(lit_txt(r[["title"]]), 1, 60), " (", lit_txt(r[["year"]]), ")")
+  short <- mm_trim(r[["short"]])
+  if (nzchar(short)) short else paste0(substr(mm_txt(r[["title"]]), 1, 60), " (", mm_txt(r[["year"]]), ")")
 }
 
 lit_ref_num <- function(ref) as.integer(substring(ref, 2))
 
 lit_design <- function(r) {
-  d <- lit_trim(r[["design"]])
+  d <- mm_trim(r[["design"]])
   if (nzchar(d)) d else "design not given"
 }
 
@@ -356,7 +70,7 @@ lit_claims_of <- function(r) paste(unlist(r[["claims"]]), collapse = ", ")
 lit_stands <- function(r) {
   if (r[["role"]] == "background") return("context")
   cl <- lit_claims_of(r)
-  paste(LIT_ROLES[[r[["role"]]]], if (nzchar(cl)) cl else "the map's claims")
+  paste(MM_ROLES[[r[["role"]]]], if (nzchar(cl)) cl else "the map's claims")
 }
 
 lit_cap <- function(s) paste0(toupper(substr(s, 1, 1)), substr(s, 2, nchar(s)))
@@ -366,7 +80,7 @@ lit_claims_block <- function(doc, rows) {
   for (c in names(doc[["claims"]])) {
     n <- sum(vapply(rows, function(r) c %in% unlist(r[["claims"]]), TRUE))
     if (n) lines <- c(lines, sprintf("- %s (%d %s): %s", c, n, if (n == 1) "entry" else "entries",
-                                     lit_txt(doc[["claims"]][[c]])))
+                                     mm_txt(doc[["claims"]][[c]])))
   }
   lines
 }
@@ -376,15 +90,15 @@ lit_evidence_block <- function(rows) {
   labels <- c(design = "Design", data = "Data", finding = "Finding", mechanism = "Mechanism", measures = "Measures",
               effect = "Effect", limitation_or_gap = "Limitation or open question")
   out <- vapply(rows, function(r) {
-    venue <- lit_trim(r[["venue"]])
-    lines <- paste0("[", r[["ref"]], "] ", lit_who(r), ". ", lit_dot(lit_txt(r[["title"]])),
+    venue <- mm_trim(r[["venue"]])
+    lines <- paste0("[", r[["ref"]], "] ", lit_who(r), ". ", lit_dot(mm_txt(r[["title"]])),
                     if (nzchar(venue)) paste0(" ", lit_dot(venue)) else "")
     for (k in names(labels)) {
-      v <- lit_trim(r[[k]])
+      v <- mm_trim(r[[k]])
       if (nzchar(v)) lines <- c(lines, paste0("  ", labels[[k]], ": ", v))
     }
     cl <- lit_claims_of(r)
-    lines <- c(lines, paste0("  Role: ", LIT_ROLES[[r[["role"]]]], " ",
+    lines <- c(lines, paste0("  Role: ", MM_ROLES[[r[["role"]]]], " ",
                              if (nzchar(cl)) paste0("claim ", cl, ".") else "the map's claims."))
     paste(lines, collapse = "\n")
   }, "")
@@ -396,18 +110,18 @@ lit_references <- function(by_ref, refs) {
   refs <- refs[order(lit_ref_num(refs))]
   vapply(refs, function(ref) {
     r <- by_ref[[ref]]
-    cite <- gsub("([.?!])\\s+\\.", "\\1", lit_trim(r[["cite"]]), perl = TRUE)   # no venue leaves ". ." in a reference
+    cite <- gsub("([.?!])\\s+\\.", "\\1", mm_trim(r[["cite"]]), perl = TRUE)   # no venue leaves ". ." in a reference
     if (!nzchar(cite)) {
-      doi <- lit_trim(r[["doi"]])
-      cite <- paste0(lit_who(r), " ", lit_dot(lit_txt(r[["title"]])), if (nzchar(doi)) paste0(" https://doi.org/", doi) else "")
+      doi <- mm_trim(r[["doi"]])
+      cite <- paste0(lit_who(r), " ", lit_dot(mm_txt(r[["title"]])), if (nzchar(doi)) paste0(" https://doi.org/", doi) else "")
     }
     paste0("[", ref, "] ", cite)
   }, "", USE.NAMES = FALSE)
 }
 
 lit_map_label <- function(doc) {
-  built <- substr(lit_txt(doc[["domain_built"]] %||% doc[["built"]]), 1, 10)
-  domain <- lit_txt(doc[["domain"]])
+  built <- substr(mm_txt(doc[["domain_built"]] %||% doc[["built"]]), 1, 10)
+  domain <- mm_txt(doc[["domain"]])
   paste0("the memory map \"", if (nzchar(domain)) domain else doc[["name"]], "\" (", length(doc[["evidence"]]),
          " papers", if (nzchar(built)) paste0(", built ", built) else "", ")")
 }
@@ -423,17 +137,17 @@ lit_part_digest <- function(doc, part, level) {
       rs <- Filter(function(r) r[["role"]] == role, rows)
       if (!length(rs)) next
       L <- c(L, sprintf("%s %s (%d)", level, labels[[role]], length(rs)), "")
-      L <- c(L, vapply(rs, function(r) paste0("- ", lit_dot(lit_txt(r[["finding"]])), " *", lit_design(r), ".* [",
+      L <- c(L, vapply(rs, function(r) paste0("- ", lit_dot(mm_txt(r[["finding"]])), " *", lit_design(r), ".* [",
                                                r[["ref"]], "] ", lit_who(r)), ""), "")
     }
     return(L)
   }
-  known <- vapply(doc[["designs"]] %||% list(), lit_txt, "")
+  known <- vapply(doc[["designs"]] %||% list(), mm_txt, "")
   found <- unique(vapply(rows, lit_design, ""))
   for (d in c(known[known %in% found], sort(setdiff(found, known), method = "radix"))) {
     rs <- Filter(function(r) lit_design(r) == d, rows)
     L <- c(L, sprintf("%s %s (%d)", level, lit_cap(d), length(rs)), "")
-    L <- c(L, vapply(rs, function(r) paste0("- ", lit_dot(lit_txt(r[["finding"]])), " [", r[["ref"]], "] ",
+    L <- c(L, vapply(rs, function(r) paste0("- ", lit_dot(mm_txt(r[["finding"]])), " [", r[["ref"]], "] ",
                                              lit_who(r), "; ", lit_stands(r), "."), ""), "")
   }
   L
@@ -443,7 +157,7 @@ lit_part_digest <- function(doc, part, level) {
 lit_gaps <- function(parts, limit = 15) {
   seen <- character(); L <- character()
   for (part in parts) for (r in part$picked$rows) {
-    gap <- lit_trim(r[["limitation_or_gap"]])
+    gap <- mm_trim(r[["limitation_or_gap"]])
     if (nzchar(gap) && !(r[["ref"]] %in% seen) && length(L) < limit) {
       seen <- c(seen, r[["ref"]])
       L <- c(L, paste0("- ", lit_dot(gap), " [", r[["ref"]], "] ", lit_who(r)))
@@ -462,7 +176,7 @@ lit_not_covered <- function(doc, topic, coverage) {
                    "written, because it would stretch papers about something else."), "")
   claims <- doc[["claims"]]
   if (length(claims))
-    L <- c(L, "The map covers:", "", paste0("- ", names(claims), ": ", vapply(claims, lit_txt, "")), "")
+    L <- c(L, "The map covers:", "", paste0("- ", names(claims), ": ", vapply(claims, mm_txt, "")), "")
   paste0(paste(L, collapse = "\n"))
 }
 
@@ -485,7 +199,7 @@ lit_norm_number <- function(x) {
 
 lit_row_numbers <- function(r) {
   text <- paste(vapply(c("title", "year", "finding", "mechanism", "data", "measures", "effect", "limitation_or_gap",
-                         "quote"), function(k) lit_txt(r[[k]]), ""), collapse = " ")
+                         "quote"), function(k) mm_txt(r[[k]]), ""), collapse = " ")
   unique(lit_norm_number(lit_find(LIT_NUMBER, text)))
 }
 
@@ -495,7 +209,7 @@ lit_row_numbers <- function(r) {
 # without an id, numbers the cited entries do not contain.
 lit_check_review <- function(text, rows, headings = TRUE) {
   by <- stats::setNames(rows, vapply(rows, function(r) r[["ref"]], ""))
-  text <- trimws(gsub("(?is)<think>.*?</think>", "", lit_txt(text), perl = TRUE))
+  text <- trimws(gsub("(?is)<think>.*?</think>", "", mm_txt(text), perl = TRUE))
   text <- trimws(gsub("^```[a-z]*\n|\n```$", "", text, perl = TRUE))
   cut <- regexpr("(?im)^#+\\s*(references|reference list|bibliography)\\b.*$", text, perl = TRUE)
   dropped <- cut[1] > 0
@@ -546,7 +260,7 @@ lit_messages <- function(doc, topic, part, prompts_dir, max_words) {
   p <- read_prompt(part$prompt, prompts_dir)
   rows <- part$picked$rows
   claims <- lit_claims_block(doc, rows)
-  domain <- lit_txt(doc[["domain"]])
+  domain <- mm_txt(doc[["domain"]])
   values <- list(topic = if (length(topic$lines)) paste(topic$lines, collapse = "\n") else topic$title,
                  idea = topic$idea, theme = part$theme %||% "", n_rows = length(rows),
                  map_name = if (nzchar(domain)) domain else doc[["name"]], n_total = length(doc[["evidence"]]),
@@ -573,7 +287,7 @@ lit_ask <- function(model, jobs, out_dir, models, temperature, max_tokens) {
   if (is.character(recs)) return(lapply(jobs, function(j) list(answer = NULL, error = recs)))
   lapply(recs, function(r) {
     if (identical(r$status, "ok")) list(answer = r$output, error = NULL)
-    else list(answer = NULL, error = if (nzchar(lit_txt(r$error))) lit_txt(r$error) else "the call failed")
+    else list(answer = NULL, error = if (nzchar(mm_txt(r$error))) mm_txt(r$error) else "the call failed")
   })
 }
 
@@ -602,23 +316,12 @@ lit_ask <- function(model, jobs, out_dir, models, temperature, max_tokens) {
 literature_review <- function(question = NULL, memory_map = "memory_maps", study = NULL, idea = NULL, model = NULL,
                               writer = NULL, max_rows = 40, rows_per_claim = 15, max_words = 900, out_dir = NULL,
                               models = NULL, prompts_dir = NULL, temperature = 0.2, max_tokens = NULL,
-                              min_coverage = LIT_PARTLY, min_relevance = 2, env_file = ".env") {
+                              min_coverage = MM_PARTLY, min_relevance = 2, env_file = ".env") {
   load_dotenv(env_file)
-  topic <- lit_topic(question, study, idea)
-  paths <- lit_map_paths(memory_map)
-  if (!length(paths)) stop("no memory map at ", memory_map, " (a map is a folder with evidence.json)")
-  best <- NULL; compared <- list()
-  for (p in paths) {                           # several maps: the one that knows the topic's words best
-    doc <- load_memory_map(p)
-    rows <- lit_usable_rows(doc, min_relevance)
-    ix <- lit_index(rows)
-    cov <- lit_coverage(ix, topic$topic_terms)
-    rank <- cov %||% lit_coverage(ix, topic$terms)
-    compared[[doc[["name"]]]] <- rank
-    if (is.null(best) || (rank %||% 0) > (best$rank %||% 0)) best <- list(doc = doc, rows = rows, ix = ix, cov = cov, rank = rank)
-  }
-  doc <- best$doc; rows <- best$rows; ix <- best$ix; coverage <- best$cov
-  covered <- if (is.null(coverage)) NULL else if (coverage >= LIT_COVERED) "covered" else if (coverage >= LIT_PARTLY) "partly" else "not covered"
+  topic <- mm_topic(question, study, idea)
+  best <- mm_best_map(memory_map, topic, min_relevance)   # several maps: the one that knows the topic's words best
+  doc <- best$doc; rows <- best$rows; ix <- best$ix; coverage <- best$coverage; covered <- best$covered
+  compared <- best$compared; n_maps <- best$n_maps
   kind <- if (nzchar(topic$idea)) "idea" else if (nzchar(topic$dv) && !nzchar(topic$question)) "depvar" else "question"
   notes <- character()
   if (kind == "depvar" && !identical(covered, "covered")) {
@@ -628,11 +331,11 @@ literature_review <- function(question = NULL, memory_map = "memory_maps", study
   if (identical(covered, "partly"))
     notes <- c(notes, sprintf("Caution: the map covers this topic only partly (coverage %.2f); expect gaps.", coverage))
   if (is.null(coverage)) notes <- c(notes, "Coverage was not judged: give a question or a study to have it judged.")
-  parts <- lit_parts(doc, rows, lit_scores(ix, topic$terms), topic, kind, max_rows, rows_per_claim)
+  parts <- lit_parts(doc, rows, mm_scores(ix, topic$terms), topic, kind, max_rows, rows_per_claim)
   by_ref <- list()
   for (part in parts) for (r in part$picked$rows) by_ref[[r[["ref"]]]] <- r
   checks <- list(rows_given = sum(vapply(parts, function(p) length(p$picked$rows), 0L)),
-                 maps_compared = if (length(paths) > 1) compared else NULL, model_error = NULL,
+                 maps_compared = if (n_maps > 1) compared else NULL, model_error = NULL,
                  parts_fallback = character(), unknown_citations = character(), uncited_paragraphs = character(),
                  unsupported_numbers = character(), dropped_reference_list = FALSE)
   title <- c(paste0("# ", lit_headline(topic)), "", topic$lines, "")
@@ -652,7 +355,7 @@ literature_review <- function(question = NULL, memory_map = "memory_maps", study
                  else lit_ask(model, jobs, out_dir, models, temperature, max_tokens)
       for (i in seq_along(parts)) {
         part <- parts[[i]]; a <- answers[[i]]
-        found <- if (!is.null(a$answer) && nzchar(lit_txt(a$answer)))
+        found <- if (!is.null(a$answer) && nzchar(mm_txt(a$answer)))
           lit_check_review(a$answer, part$picked$rows, headings = is.null(part$heading)) else NULL
         need <- min(if (is.null(part$heading)) 3 else 2, length(part$picked$rows))
         if (!is.null(found) && length(found$cited) >= need) {
@@ -717,10 +420,10 @@ literature_review <- function(question = NULL, memory_map = "memory_maps", study
   }
   refs <- unique(sub("^\\S+ ", "", cited))
   refs <- refs[order(lit_ref_num(refs))]
-  table <- lit_rows_table(parts, cited)
+  table <- mm_rows_table(parts, cited)
   out <- list(status = status, kind = kind,
               topic = if (length(topic$lines)) paste(topic$lines, collapse = "\n") else topic$title,
-              map = doc[["name"]], domain = lit_txt(doc[["domain"]]), coverage = coverage, covered = covered,
+              map = doc[["name"]], domain = mm_txt(doc[["domain"]]), coverage = coverage, covered = covered,
               model = if (status == "ok") used_model else NULL, text = text, rows = table, cited = refs,
               references = lit_references(by_ref, refs), checks = checks, files = list())
   if (!is.null(out_dir)) {

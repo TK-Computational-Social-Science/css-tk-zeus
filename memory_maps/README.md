@@ -1,18 +1,53 @@
 # Memory maps
 
-A memory map is what the literature component reads: one folder per research area, with one
-checked row per published paper. `literature_review()` answers from these rows and from nothing
-else. No step of Zeus reads this folder.
+A memory map is a store of checked literature on one research area: one folder, with one checked
+row per published paper, plus what modules add to it later. Any module can read from a map and
+write to it (`zeus.memory_map` in Python, the same functions in R). The literature component
+(`literature_review()`) is one such reader. No step of Zeus reads this folder.
 
 ```
 memory_maps/
   polarization_affect/
-    evidence.json      the map: a header and one row per paper
+    evidence.json      the built map: a header and one row per paper
+    added.jsonl        papers that modules added later, one per line (appears with the first one)
+    notes.jsonl        what modules remember about their own work, one note per line (same)
     README.md          what the map covers and how it was built
 ```
 
 The maps are built outside this repository (a literature search, screening, reading of the papers,
-and a check of every quote against the paper's text). This folder holds the result.
+and a check of every quote against the paper's text). `evidence.json` holds that result and is
+never rewritten by a module: what modules write is appended to the two `.jsonl` files.
+
+## Reading and writing from a module
+
+```python
+from zeus.memory_map import which_map, find_evidence, add_evidence, remember, recall
+
+m = which_map("memory_maps", study="examples/affective_polarization/study.yaml")   # which map, how well covered
+rows = find_evidence(m["path"], idea=idea, max_rows=10)                # the papers closest to an idea
+add_evidence(m["path"], {"title": "...", "finding": "...", "doi": "..."}, source="my_module")
+remember(m["path"], "idea", idea_text, source="idea_review", study_id="affective_polarization", grade=0)
+recall(m["path"], idea_text, kind="idea")                              # was something like this tried before?
+```
+```r
+m <- which_map("memory_maps", study = "examples/affective_polarization/study.yaml")
+rows <- find_evidence(m$path, idea = idea, max_rows = 10)
+remember(m$path, "idea", idea_text, source = "idea_review", grade = 0)
+```
+
+| function | what it does |
+|---|---|
+| `list_memory_maps(path)` | the maps in a folder: name, domain, number of papers, when built |
+| `which_map(path, question, study, idea)` | the map that covers the topic best, its coverage (0 to 1) and whether that counts as covered |
+| `find_evidence(map, question, study, idea)` | the rows closest to the topic, best first, with their score |
+| `load_memory_map(map)` | the whole map (header, built rows and added rows); refuses a broken map |
+| `add_evidence(map, rows, source)` | adds papers. A row needs a title and a finding; it gets the next id (`E377`). A paper whose DOI or title is already in the map is skipped. If any row is unusable, nothing is written. |
+| `remember(map, kind, text, source, ...)` | writes a note: an idea and its grade, a result, a review. `kind` is a short word, `text` is what `recall` matches on, other fields are kept as given. |
+| `recall(map, query, kind, ...)` | the notes closest to a text (or the newest first), filtered by kind and by any field |
+
+Several modules can write at the same time: each write takes the map's lock (a `.lock` folder that
+exists only during the write) and appends whole lines. Every added row and every note carries who
+wrote it (`added_by` / `source`) and when.
 
 ## What is in `evidence.json`
 
@@ -44,10 +79,14 @@ One row per paper:
 | `quote` | a sentence found in the paper's abstract or text that carries the finding |
 | `full_text` | whether the row was read from the full text (otherwise from the abstract) |
 
-A map that breaks these rules is refused when it is read (a row without a finding, an id used
-twice, a claim the header does not define). A test reads every map in this folder.
+A row in `added.jsonl` has the same fields, plus `added` and `added_by`. A map that breaks these
+rules is refused when it is read (a row without a finding, an id used twice, a claim the header
+does not define). A test reads every map in this folder.
 
-## How a review is made
+A note in `notes.jsonl`: `id` (`N1`, `N2`, ...), `kind`, `time`, `source`, `text`, and whatever
+other fields the module gave.
+
+## How a literature review is made from a map
 
 ```python
 from zeus.literature import literature_review

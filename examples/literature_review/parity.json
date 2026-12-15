@@ -622,5 +622,109 @@
     "text_sha256": "d86b7491212888f21d7cd8867744fd6b225f33a13d51b84d39ed540597d97e8a"
    }
   }
- ]
+ ],
+ "memory": {
+  "rows": [
+   {
+    "title": "A made-up test paper on correcting misperceptions of out-party voters",
+    "finding": "Showing voters the real views of the other party's supporters lowered partisan animosity.",
+    "design": "survey experiment",
+    "year": 2026,
+    "doi": "10.0000/zeus.test.1",
+    "role": "threat",
+    "claims": [
+     "C3"
+    ]
+   },
+   {
+    "title": "Another title for a paper that is in the map",
+    "finding": "x",
+    "doi": "https://doi.org/10.1038/S41562-022-01466-9"
+   },
+   {
+    "title": "(Mis)estimating affective polarization!",
+    "finding": "x"
+   }
+  ],
+  "notes": [
+   {
+    "kind": "idea",
+    "text": "Show voters the true distribution of opinions among the other party's supporters.",
+    "source": "idea_review",
+    "fields": {
+     "study_id": "affective_polarization",
+     "grade": 2,
+     "refs": [
+      "E184",
+      "E75"
+     ]
+    }
+   },
+   {
+    "kind": "idea",
+    "text": "Ask voters to read a text about the evolutionary biology of cephalopods.",
+    "source": "idea_review",
+    "fields": {
+     "study_id": "affective_polarization",
+     "grade": 0
+    }
+   },
+   {
+    "kind": "result",
+    "text": "Correcting misperceptions of the other party's supporters: no effect on warmth.",
+    "source": "analysis",
+    "fields": {
+     "study_id": "affective_polarization",
+     "effect": -0.02
+    }
+   }
+  ],
+  "query": "correcting misperceptions about supporters of the other party",
+  "expect": {
+   "papers_before": 34,
+   "papers_after": 35,
+   "added": [
+    "E349"
+   ],
+   "skipped": [
+    "Another title for a paper that is in the map",
+    "(Mis)estimating affective polarization!"
+   ],
+   "added_again": [],
+   "found": [
+    "E349",
+    "E184",
+    "E21",
+    "E75",
+    "E239"
+   ],
+   "found_scores": [
+    8.352905,
+    6.525565,
+    6.237426,
+    6.181469,
+    4.917768
+   ],
+   "recall": [
+    "N3",
+    "N1"
+   ],
+   "recall_scores": [
+    3.113983,
+    0.940007
+   ],
+   "newest_ideas": [
+    "N2",
+    "N1"
+   ],
+   "bad_ideas": [
+    "N2"
+   ],
+   "which": {
+    "map": "map_excerpt",
+    "coverage": 1.0,
+    "covered": "covered"
+   }
+  }
+ }
 }

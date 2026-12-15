@@ -199,11 +199,17 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
 (`n_failed` in `arm_summary.csv`).
 
-## Literature review from a memory map (separate component)
+## Memory map and literature review (separate modules)
 
-`literature_review()` answers with a literature review written from a memory map: a folder with
-one checked row per published paper (`memory_maps/`). It is a component of its own. No step
-calls it and it reads or writes no file of a run; call it when you want a review.
+Two modules that stand apart from the steps. No step calls them and they read or write no file
+of a run; call them when you want them.
+
+**Memory map** (`zeus.memory_map`; the same functions in R): a store of checked literature, one
+folder per research area in `memory_maps/`, with one checked row per published paper. Any module
+can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,
+`remember` for notes such as an idea and its grade or a result). See `memory_maps/README.md`.
+
+**Literature review** (`literature_review()`): answers with a review written from a memory map.
 
 ```python
 from zeus.literature import literature_review
@@ -241,8 +247,8 @@ Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.*
-memory_maps/        literature maps read by literature_review() only (no step reads them)
+examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.*, memory_map.*
+memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
 tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py

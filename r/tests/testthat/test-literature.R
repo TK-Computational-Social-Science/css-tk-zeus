@@ -10,10 +10,10 @@ chr_list <- function(x) as.character(unlist(x))
 QUESTION <- "Does correcting misperceptions about supporters of the other party reduce partisan animosity?"
 
 test_that("words are stemmed as in Python", {
-  expect_equal(zeus:::lit_tokens(parity$tokens$text), chr_list(parity$tokens$stems))
-  expect_equal(zeus:::lit_tokens("Polarization, polarisation and POLARIZING voters"), c("polari", "polari", "polari", "voter"))
-  expect_length(zeus:::lit_tokens(NULL), 0)
-  expect_length(zeus:::lit_tokens("the of and"), 0)
+  expect_equal(zeus:::mm_tokens(parity$tokens$text), chr_list(parity$tokens$stems))
+  expect_equal(zeus:::mm_tokens("Polarization, polarisation and POLARIZING voters"), c("polari", "polari", "polari", "voter"))
+  expect_length(zeus:::mm_tokens(NULL), 0)
+  expect_length(zeus:::mm_tokens("the of and"), 0)
 })
 
 test_that("reviews are the same as in Python", {
@@ -108,7 +108,7 @@ test_that("the maps in the repository can be used", {
 
 test_that("no step of the pipeline uses the component", {
   for (f in list.files(file.path(lit_root, "r", "R"), pattern = "[.]R$", full.names = TRUE)) {
-    if (basename(f) == "literature.R") next
+    if (basename(f) %in% c("literature.R", "memory_map.R")) next
     code <- paste(readLines(f, warn = FALSE), collapse = "\n")
     expect_false(grepl("literature|memory_map", code, ignore.case = TRUE), info = basename(f))
   }

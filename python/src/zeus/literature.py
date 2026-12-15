@@ -17,7 +17,8 @@ numbers it uses are checked against the map, and the reference list is added fro
 by the model.
 
 On purpose this is not a step: steps.py and pipeline.py do not import it, and it reads and
-writes no file of a run (a test keeps it that way). From the command line:
+writes no file of a run (a test keeps it that way). It reads the maps through zeus/memory_map.py,
+the store that other modules read and write too. From the command line:
     python -m zeus.literature --study study.yaml --map memory_maps [--model tk-qwen] [--out DIR]
 The R package has the same function with the same arguments and the same answer.
 """
@@ -25,294 +26,19 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import re
 import sys
 import tempfile
 from pathlib import Path
 
 import pandas as pd
-import yaml
 
 from .config import fill, load_dotenv, load_models, read_prompt
-
-ROLES = {"support": "supports", "threat": "already tests", "contradict": "goes against",
-         "background": "is context for"}
-# how much each field of a row counts when rows are matched to the topic
-FIELD_WEIGHTS = (("title", 2), ("finding", 2), ("mechanism", 1), ("measures", 1), ("effect", 1),
-                 ("limitation_or_gap", 1), ("data", 1), ("design", 1), ("quote", 1))
-K1, B = 1.2, 0.75                 # BM25
-COVERED, PARTLY = 0.7, 0.4        # coverage at or above: "covered", "partly"; below PARTLY: "not covered"
-GOAL_WORDS = {"decrease": "decrease reduce lower weaken mitigate",
-              "increase": "increase raise boost strengthen improve"}
-ROW_COLUMNS = ["part", "ref", "score", "cited", "role", "claims", "design", "year", "short", "title", "venue",
-               "doi", "finding", "effect", "limitation_or_gap", "cite"]
-STOPWORDS = frozenset("""
-a about above after again against all also am among an and any are as at be because been before
-being below between both but by can could did do does doing down during each either et few for
-from further had has have having he her here hers him his how however i if in into is it its
-itself just less may me might more most must my no nor not now of off often on once one only or
-other our out over own per same shall she should so some such than that the their theirs them then
-there therefore these they this those through thus to too toward towards two under until up upon
-us very via was we were what when where whether which while who whom whose why will with within
-without would you your yours
-al article articles author authors finding findings find finds found paper papers result results
-show shows showed shown study studies suggest suggests suggested examine examines examined
-investigate investigates investigated using use used uses based new well many much likely effect
-effects
-""".split())
-_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+from .memory_map import (PARTLY, ROLES, _best_map, _num, _pick, _rows_table, _scores, _topic, _txt,  # noqa: F401
+                         check_memory_map, find_evidence, list_memory_maps, load_memory_map, tokens)
 
 
-# --- words ---------------------------------------------------------------------------------------
-
-def _txt(x) -> str:
-    """Any field of a row or a study as text; nothing and NaN are empty."""
-    if x is None or (isinstance(x, float) and x != x):
-        return ""
-    if isinstance(x, (list, tuple)):
-        return " ".join(_txt(v) for v in x)
-    return str(x)
-
-
-def stem(w: str) -> str:
-    """A crude stem: plural, -ing, -ed, -ly and a final e are cut, then the first six letters are kept."""
-    if len(w) > 4 and w.endswith("ies"):
-        w = w[:-3] + "y"
-    elif len(w) > 4 and w.endswith(("sses", "xes", "zes", "ches", "shes")):
-        w = w[:-2]
-    elif len(w) > 4 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
-        w = w[:-1]
-    if len(w) > 5 and w.endswith("ing"):
-        w = w[:-3]
-    elif len(w) > 4 and w.endswith("ed"):
-        w = w[:-2]
-    elif len(w) > 5 and w.endswith("ly"):
-        w = w[:-2]
-    if len(w) > 4 and w.endswith("e"):
-        w = w[:-1]
-    return w[:6]
-
-
-def tokens(text) -> list[str]:
-    """The stems of a text's words (ASCII letters only), without stopwords. Same in R."""
-    words = re.findall(r"[a-z]+", _txt(text).translate(_LOWER))
-    return [stem(w) for w in words if len(w) > 1 and w not in STOPWORDS]
-
-
-# --- the map -------------------------------------------------------------------------------------
-
-def check_memory_map(doc) -> list[str]:
-    """What is wrong with a memory map; an empty list means it can be used."""
-    if not isinstance(doc, dict) or not isinstance(doc.get("evidence"), list) or not doc["evidence"]:
-        return ["no 'evidence' list"]
-    claims = doc.get("claims") or {}
-    bad, seen = [], set()
-    for i, r in enumerate(doc["evidence"]):
-        ref = _txt(r.get("ref")) if isinstance(r, dict) else ""
-        where = ref or f"row {i + 1}"
-        if not re.fullmatch(r"E\d+", ref):
-            bad.append(f"{where}: ref must look like E12")
-            continue
-        if ref in seen:
-            bad.append(f"{where}: ref used twice")
-        seen.add(ref)
-        if not _txt(r.get("finding")).strip():
-            bad.append(f"{where}: no finding")
-        if not _txt(r.get("title")).strip():
-            bad.append(f"{where}: no title")
-        if r.get("role") not in ROLES:
-            bad.append(f"{where}: role must be one of {', '.join(ROLES)}")
-        unknown = [c for c in (r.get("claims") or []) if c not in claims]
-        if unknown:
-            bad.append(f"{where}: claims not in the map: {', '.join(unknown)}")
-    return bad
-
-
-def load_memory_map(path) -> dict:
-    """Read a memory map: a folder with evidence.json, or that file. Raises if it cannot be used."""
-    p = Path(path)
-    f = p / "evidence.json" if p.is_dir() else p
-    if not f.is_file():
-        raise FileNotFoundError(f"no memory map at {p} (a map is a folder with evidence.json)")
-    doc = json.loads(f.read_text(encoding="utf-8"))
-    bad = check_memory_map(doc)
-    if bad:
-        more = f" (and {len(bad) - 5} more)" if len(bad) > 5 else ""
-        raise ValueError(f"{f} is not a usable memory map: " + "; ".join(bad[:5]) + more)
-    doc["name"] = f.resolve().parent.name
-    return doc
-
-
-def _map_paths(path) -> list[Path]:
-    """The map at this path, or the maps in this folder of maps (by name)."""
-    p = Path(path)
-    if p.is_file() or (p / "evidence.json").is_file():
-        return [p]
-    if p.is_dir():
-        return sorted((d for d in p.iterdir() if (d / "evidence.json").is_file()), key=lambda d: d.name)
-    return []
-
-
-def list_memory_maps(path="memory_maps") -> pd.DataFrame:
-    """The memory maps in a folder: name, domain, number of papers, when built."""
-    rows = []
-    for p in _map_paths(path):
-        doc = load_memory_map(p)
-        rows.append({"name": doc["name"], "domain": _txt(doc.get("domain")), "papers": len(doc["evidence"]),
-                     "built": _txt(doc.get("built")), "path": str(p)})
-    return pd.DataFrame(rows, columns=["name", "domain", "papers", "built", "path"])
-
-
-# --- matching rows to a topic ----------------------------------------------------------------------
-
-def _index(rows: list[dict]) -> dict:
-    tf, df = [], {}
-    for r in rows:
-        c: dict[str, int] = {}
-        for field, w in FIELD_WEIGHTS:
-            for t in tokens(r.get(field)):
-                c[t] = c.get(t, 0) + w
-        tf.append(c)
-        for t in c:
-            df[t] = df.get(t, 0) + 1
-    dl = [sum(c.values()) for c in tf]
-    return {"tf": tf, "df": df, "dl": dl, "avgdl": sum(dl) / len(dl) if dl else 0.0, "n": len(rows)}
-
-
-def _idf(n: int, df: int) -> float:
-    return math.log(1 + (n - df + 0.5) / (df + 0.5))
-
-
-def _scores(ix: dict, terms: dict[str, float]) -> list[float]:
-    """BM25 score of every row for weighted query terms (terms taken in sorted order, as in R)."""
-    out = []
-    for c, dl in zip(ix["tf"], ix["dl"]):
-        s = 0.0
-        for t in sorted(terms):
-            f = c.get(t, 0)
-            if f:
-                s += terms[t] * _idf(ix["n"], ix["df"][t]) * f * (K1 + 1) / (f + K1 * (1 - B + B * dl / ix["avgdl"]))
-        out.append(round(s, 6))
-    return out
-
-
-def _coverage(ix: dict, terms: dict[str, float]):
-    """Share of the topic's words, weighted by how telling they are, that the map knows.
-
-    A word counts as known when it occurs in at least 3 rows (2 in maps under 150 rows, 1 under 50).
-    None if there are no topic words."""
-    n = ix["n"]
-    min_df = 1 if n < 50 else 2 if n < 150 else 3
-    total = known = 0.0
-    for t in sorted(terms):
-        df = ix["df"].get(t, 0)
-        w = terms[t] * _idf(n, df)
-        total += w
-        if df >= min_df:
-            known += w
-    return round(known / total, 4) if total else None
-
-
-def _usable_rows(doc: dict, min_relevance: int) -> list[dict]:
-    return [r for r in doc["evidence"] if (3 if r.get("relevance") is None else r["relevance"]) >= min_relevance]
-
-
-def _add_terms(terms: dict[str, float], text, weight: float) -> None:
-    for t in tokens(text):
-        if terms.get(t, 0) < weight:
-            terms[t] = weight
-
-
-def _read_study(study) -> dict:
-    if study is None:
-        return {}
-    if hasattr(study, "keys"):
-        s = dict(study)
-    else:
-        with open(study, encoding="utf-8") as f:
-            s = yaml.safe_load(f) or {}
-    if not _txt(s.get("dv_name")).strip():
-        raise ValueError("the study needs a dv_name")
-    return s
-
-
-def _idea_text(idea) -> str:
-    """An idea as text: a string as it is, or the fields of a row of ideas.csv (or of any dict)."""
-    if idea is None:
-        return ""
-    if hasattr(idea, "keys"):
-        d = dict(idea)
-        parts = []
-        for k in ("title", "intuition", "mechanism", "description", "design"):
-            v = _txt(d.get(k)).strip()
-            if v:
-                parts.append(f"{k.capitalize()}: {v}")
-        return "\n".join(parts)
-    return str(idea).strip()
-
-
-def _topic(question, study, idea) -> dict:
-    """The topic as shown to the reader, and the weighted words used to match rows and to judge coverage."""
-    s = _read_study(study)
-    q = _txt(question).strip()
-    idea_txt = _idea_text(idea)
-    if not (q or s or idea_txt):
-        raise ValueError("give a question, a study or an idea")
-    dv = _txt(s.get("dv_name")).strip()
-    goal = _txt(s.get("goal")).strip().lower()
-    definition = _txt(s.get("concept_definition")).strip()
-    item = _txt(s.get("survey_question")).strip()
-    asked = q
-    if not q and dv:
-        verb = goal if goal in GOAL_WORDS else "change"
-        asked = (f"Which treatments, messages or interventions {verb} {dv}, "
-                 "and what did the studies that tested them find?")
-    lines = []
-    if asked and (q or not idea_txt):           # an idea is its own question
-        lines.append(f"Question: {asked}")
-    if dv:
-        lines.append(f"Dependent variable: {dv}" + (f" (the study wants to {goal} it)" if goal in GOAL_WORDS else ""))
-    if definition:
-        lines.append(f"Definition: {definition}")
-    if item:
-        lines.append(f"Survey question: {item}")
-    topic_terms: dict[str, float] = {}          # judged for coverage: the topic in the caller's own words
-    _add_terms(topic_terms, q, 1.0)
-    _add_terms(topic_terms, dv, 1.0)
-    _add_terms(topic_terms, definition, 0.5)
-    terms = dict(topic_terms)                    # used to match rows: the topic plus what sharpens it
-    _add_terms(terms, asked, 1.0)
-    _add_terms(terms, idea_txt, 1.0)
-    _add_terms(terms, GOAL_WORDS.get(goal, ""), 0.5)
-    _add_terms(terms, item, 0.5)
-    name = re.sub(r"^Title:\s*", "", idea_txt.split("\n")[0])[:120]
-    return {"title": name or q or dv, "lines": lines, "idea": idea_txt,
-            "question": q, "dv": dv, "asked": asked, "terms": terms, "topic_terms": topic_terms}
-
-
-def _num(x) -> float:
-    try:
-        return float(x)
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def _pick(rows: list[dict], scores: list[float], max_rows: int) -> list[tuple[dict, float]]:
-    """The rows closest to the topic, best first."""
-    order = sorted((i for i in range(len(rows)) if scores[i] > 0), key=lambda i: (-scores[i], i))
-    return [(rows[i], scores[i]) for i in order[:max_rows]]
-
-
-def find_evidence(memory_map, question=None, study=None, idea=None, max_rows: int = 40,
-                  min_relevance: int = 2) -> pd.DataFrame:
-    """The rows of one map closest to a question, a study or an idea, best first, with their score."""
-    doc = memory_map if isinstance(memory_map, dict) else load_memory_map(memory_map)
-    topic = _topic(question, study, idea)
-    rows = _usable_rows(doc, min_relevance)
-    picked = _pick(rows, _scores(_index(rows), topic["terms"]), max_rows)
-    return _rows_table([{"key": "evidence", "picked": picked}], set())
-
+# --- which entries go where ---------------------------------------------------------------------------
 
 def _parts(doc: dict, rows: list[dict], scores: list[float], topic: dict, kind: str, max_rows: int,
            rows_per_claim: int) -> list[dict]:
@@ -336,17 +62,6 @@ def _parts(doc: dict, rows: list[dict], scores: list[float], topic: dict, kind: 
                           "group": "role", "picked": [(rows[i], scores[i]) for i in mine[:rows_per_claim]],
                           "prompt": "literature_depvar"})
     return parts
-
-
-def _rows_table(parts: list[dict], cited: set) -> pd.DataFrame:
-    out = []
-    for part in parts:
-        for r, score in part["picked"]:
-            row = {k: _txt(r.get(k)) for k in ROW_COLUMNS}
-            row.update(part=part["key"], score=score, cited=(part["key"], r["ref"]) in cited,
-                       year=r.get("year"), claims=" ".join(r.get("claims") or []))
-            out.append(row)
-    return pd.DataFrame(out, columns=ROW_COLUMNS)
 
 
 # --- texts -----------------------------------------------------------------------------------------
@@ -611,22 +326,9 @@ def literature_review(question=None, memory_map="memory_maps", study=None, idea=
     cited, references, coverage, covered, map, model, checks, files."""
     load_dotenv(env_file)
     topic = _topic(question, study, idea)
-    paths = _map_paths(memory_map)
-    if not paths:
-        raise FileNotFoundError(f"no memory map at {memory_map} (a map is a folder with evidence.json)")
-    best, compared = None, {}
-    for p in paths:                               # several maps: the one that knows the topic's words best
-        doc = load_memory_map(p)
-        rows = _usable_rows(doc, min_relevance)
-        ix = _index(rows)
-        cov = _coverage(ix, topic["topic_terms"])
-        rank = cov if cov is not None else _coverage(ix, topic["terms"])
-        compared[doc["name"]] = rank
-        if best is None or (rank or 0) > (best[4] or 0):
-            best = (doc, rows, ix, cov, rank)
-    doc, rows, ix, coverage, _ = best
-    covered = None if coverage is None else ("covered" if coverage >= COVERED else
-                                             "partly" if coverage >= PARTLY else "not covered")
+    best = _best_map(memory_map, topic, min_relevance)     # several maps: the one that knows the topic's words best
+    doc, rows, ix, coverage, covered = best["doc"], best["rows"], best["ix"], best["coverage"], best["covered"]
+    compared, n_maps = best["compared"], best["n_maps"]
     kind = "idea" if topic["idea"] else "depvar" if topic["dv"] and not topic["question"] else "question"
     notes = []
     if kind == "depvar" and covered != "covered":
@@ -639,7 +341,7 @@ def literature_review(question=None, memory_map="memory_maps", study=None, idea=
     parts = _parts(doc, rows, _scores(ix, topic["terms"]), topic, kind, max_rows, rows_per_claim)
     by_ref = {r["ref"]: r for part in parts for r, _ in part["picked"]}
     checks = {"rows_given": sum(len(part["picked"]) for part in parts),
-              "maps_compared": compared if len(paths) > 1 else None, "model_error": None, "parts_fallback": [],
+              "maps_compared": compared if n_maps > 1 else None, "model_error": None, "parts_fallback": [],
               "unknown_citations": [], "uncited_paragraphs": [], "unsupported_numbers": [],
               "dropped_reference_list": False}
     title = [f"# {_headline(topic)}", ""] + topic["lines"] + [""]
