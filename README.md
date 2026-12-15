@@ -199,15 +199,53 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
 (`n_failed` in `arm_summary.csv`).
 
+## Literature review from a memory map (separate component)
+
+`literature_review()` answers with a literature review written from a memory map: a folder with
+one checked row per published paper (`memory_maps/`). It is a component of its own. No step
+calls it and it reads or writes no file of a run; call it when you want a review.
+
+```python
+from zeus.literature import literature_review
+
+rev = literature_review(study="examples/literature_review/study.yaml")           # the dependent variable
+rev = literature_review(study="examples/literature_review/study.yaml", idea=idea)  # one idea
+rev = literature_review("Does contact with the other side reduce partisan animosity?")  # a question
+print(rev["text"])
+```
+```r
+rev <- literature_review(study = "examples/literature_review/study.yaml")
+cat(rev$text)
+```
+```
+python -m zeus.literature --study examples/literature_review/study.yaml --out runs/review
+```
+
+| you give | you get |
+|---|---|
+| a study | the full review of its dependent variable: the treatments tested on it, then one part per claim of the map |
+| a study and an idea | the review of that idea: its predictor, the predictor's effect on the dependent variable, where the idea stands |
+| a question | the entries closest to the question, as a short review |
+
+Without a model the answer is the evidence digest: the papers' own findings, grouped, each with
+its id. With `model = "tk-gemma"` (any name from `models.yaml`) the model writes the prose from
+the chosen rows only. Every id and number it uses is checked against the map, and the reference
+list always comes from the map. If the map does not cover the topic, the answer says so and no
+review is written. R and Python give the same text for the same call.
+
+Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
+`python examples/literature_review.py` or `Rscript examples/literature_review.R`.
+
 ## Repository layout
 
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study file, synthetic population, run_r.R, run_python.py
+examples/           study file, synthetic population, run_r.R, run_python.py, literature_review.*
+memory_maps/        literature maps read by literature_review() only (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py
+tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 
