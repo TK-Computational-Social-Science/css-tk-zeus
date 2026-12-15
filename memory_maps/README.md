@@ -47,11 +47,6 @@ add_evidence(m["path"], {"title": "...", "finding": "...", "doi": "..."}, source
 remember(m["path"], "idea", idea_text, source="idea_review", study_id="affective_polarization", grade=0)
 recall(m["path"], idea_text, kind="idea")                              # was something like this tried before?
 ```
-```r
-m <- which_map("memory_maps", study = "examples/affective_polarization/study.yaml")
-rows <- find_evidence(m$path, idea = idea, max_rows = 10)
-remember(m$path, "idea", idea_text, source = "idea_review", grade = 0)
-```
 
 | function | what it does |
 |---|---|
@@ -112,9 +107,6 @@ text, with `idea_id`, `title`, `study_id`, `grade` (0, 1, 2), `label` (bad, ok, 
 ```python
 from zeus.literature import literature_review
 ```
-```r
-library(zeus)   # literature_review()
-```
 
 What you give decides the kind of review:
 
@@ -142,7 +134,7 @@ What you give decides the kind of review:
    writes prose from the chosen rows only. The calls are logged in `calls.jsonl` like every
    Zeus call.
 5. **What is checked.** An id that is not among the given rows is taken out of the text. A
-   number that the cited rows do not contain is listed in `checks$unsupported_numbers`.
+   number that the cited rows do not contain is listed in `checks["unsupported_numbers"]`.
    Paragraphs without an id are counted. A reference list written by the model is dropped: the
    list always comes from the map. A text that cites fewer than three rows is not used, and the
    digest is returned instead (`status = "digest_fallback"`).

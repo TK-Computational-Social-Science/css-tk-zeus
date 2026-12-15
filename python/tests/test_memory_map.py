@@ -19,7 +19,7 @@ def a_map(tmp_path):
     return tmp_path / "map_excerpt"
 
 
-def test_the_store_gives_the_answers_shared_with_r(a_map):
+def test_the_store_gives_the_recorded_answers(a_map):
     e = PARITY["expect"]
     added = mm.add_evidence(a_map, PARITY["rows"], source="parity")
     assert added["added"] == e["added"] and [x["title"] for x in added["skipped"]] == e["skipped"]

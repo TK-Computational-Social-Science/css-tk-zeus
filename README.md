@@ -203,8 +203,10 @@ A failed answer is never guessed: it gets `status = failed` and is left out of t
 
 ## Memory map, literature review and our own scorers (separate modules)
 
-Four modules that stand apart from the steps. No step calls them and they read or write no file
-of a run; call them when you want them.
+Four modules that stand apart from the steps: no step imports or calls them, and each can be used
+on its own. The memory map and the literature review touch no file of a run. The two scorers can
+also be pointed at a run folder, and `run_zeus()` calls the idea grader between the steps when it
+is asked to (off by default; see below).
 
 **Memory map** (`zeus.memory_map`, Python): a store of checked literature, one
 folder per research area in `memory_maps/`, with one checked row per published paper. Any module
@@ -220,10 +222,6 @@ rev = literature_review(study="examples/affective_polarization/study.yaml")     
 rev = literature_review(study="examples/affective_polarization/study.yaml", idea=idea)  # one idea
 rev = literature_review("Does contact with the other side reduce partisan animosity?")  # a question
 print(rev["text"])
-```
-```r
-rev <- literature_review(study = "examples/affective_polarization/study.yaml")
-cat(rev$text)
 ```
 ```
 python -m zeus.literature --study examples/affective_polarization/study.yaml --out runs/review

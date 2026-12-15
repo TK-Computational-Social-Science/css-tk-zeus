@@ -94,7 +94,7 @@ def stem(w: str) -> str:
 
 
 def tokens(text) -> list[str]:
-    """The stems of a text's words (ASCII letters only), without stopwords. Same in R."""
+    """The stems of a text's words (ASCII letters only), without stopwords."""
     words = re.findall(r"[a-z]+", _txt(text).translate(_LOWER))
     return [stem(w) for w in words if len(w) > 1 and w not in STOPWORDS]
 
@@ -186,7 +186,7 @@ def _idf(n: int, df: int) -> float:
 
 
 def _scores(ix: dict, terms: dict[str, float]) -> list[float]:
-    """BM25 score of every row for weighted query terms (terms taken in sorted order, as in R)."""
+    """BM25 score of every row for weighted query terms (terms taken in sorted order)."""
     out = []
     for c, dl in zip(ix["tf"], ix["dl"]):
         s = 0.0
