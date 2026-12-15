@@ -98,7 +98,7 @@ also leave the differences between 0.72, 0.73 and 0.77 within chance.
   by a panel. Twenty ideas for one study is a first check, not a measurement.
 - GLM 5.3 reasons at length before it answers: a call for ten ideas took 10,000 to 16,000 tokens
   and two to seven minutes. Give it room (`max_tokens` in `models.yaml`) and time.
-- The study file has since got a long definition of the concept with its literature (15 December,
-  afternoon). The ideas were written and reviewed with the first, one-paragraph definition; the
+- The study file has since got a fuller definition of the concept, three paragraphs with its sources
+  cited (15 December, afternoon). The ideas were written and reviewed with the first, one-paragraph definition; the
   survey question, the answer options and the goal are the same. The grader does not read the
   definition.

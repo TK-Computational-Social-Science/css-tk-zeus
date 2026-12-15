@@ -24,6 +24,28 @@ def _messages(run, prompt: str, **values) -> list[dict]:
             {"role": "user", "content": fill(user_t, **values)}]
 
 
+EVIDENCE_BEFORE = "Reply with only this JSON"
+EVIDENCE_TEXT = """What earlier studies found. Each line is one published paper, with its number in square brackets:
+
+{evidence}
+
+Use this evidence. Build on mechanisms that worked, do not repeat a treatment that was already tested or that failed, and aim at what the papers left open. In "mechanism", name the papers an idea rests on by their number in square brackets, for example [E12]. Use only numbers from the list above, and do not credit a paper with something it does not report.
+
+"""
+
+
+def _with_evidence(messages: list[dict], evidence: str | None) -> list[dict]:
+    """The messages with a block of evidence in front of the instruction for the reply. Without evidence the
+    messages are returned as they are, so a run without it sends the same prompt as before."""
+    if not evidence or not str(evidence).strip():
+        return messages
+    block = EVIDENCE_TEXT.format(evidence=str(evidence).strip())
+    user = messages[-1]["content"]
+    at = user.rfind(EVIDENCE_BEFORE)
+    user = user[:at] + block + user[at:] if at >= 0 else user.rstrip() + "\n\n" + block.rstrip()
+    return messages[:-1] + [dict(messages[-1], content=user)]
+
+
 def _base(run) -> dict:
     s = run.study
     lo, hi = s["treatment_words"]
@@ -53,14 +75,17 @@ def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> di
 # --- 1. ideas ---------------------------------------------------------------------------------
 
 def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
-                   temperature: float | None = None) -> pd.DataFrame:
-    """Each model proposes n ideas (per batch). Writes ideas.csv."""
+                   temperature: float | None = None, evidence: str | None = None) -> pd.DataFrame:
+    """Each model proposes n ideas (per batch). Writes ideas.csv.
+
+    evidence: a text with what earlier studies found, one paper per line with its number in square brackets.
+    When given, the generator reads it before it writes and names the papers an idea rests on."""
     models = [models] if isinstance(models, str) else list(models)
     base = _base(run)
     jobs, meta = [], []
     for model, b in product(models, range(batches)):
         jobs.append(dict(model=model, stage="ideas", replicate=b, temperature=temperature,
-                         messages=_messages(run, "idea_generation", n=n, **base),
+                         messages=_with_evidence(_messages(run, "idea_generation", n=n, **base), evidence),
                          hint={"n": n, "words": run.study["treatment_words"]}))
         meta.append((model, b))
     rows = []
@@ -171,7 +196,7 @@ def _feedback(run, ranking: pd.DataFrame) -> tuple[str, str]:
 
 def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
                   max_attempts: int = 3, n_accepted: int = 1, temperature: float | None = None,
-                  accept_share: float = 0.5) -> pd.DataFrame:
+                  accept_share: float = 0.5, evidence: str | None = None) -> pd.DataFrame:
     """Generate one new idea at a time, showing the model the accepted and the rejected ideas
     (with the reviewers' criticism), review it, and repeat until `n_accepted` new ideas are
     accepted or `max_attempts` is reached (the loop of S00 - Hackathon - 2025.R)."""
@@ -186,8 +211,8 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
         rnd = int(ideas["round"].max()) + 1
         rec = chat_many(run, [dict(model=model, stage="idea_iteration", replicate=attempt - 1,
                                    temperature=temperature, hint={"words": run.study["treatment_words"]},
-                                   messages=_messages(run, "idea_iteration", accepted_ideas=accepted,
-                                                      rejected_ideas=rejected, **base))],
+                                   messages=_with_evidence(_messages(run, "idea_iteration", accepted_ideas=accepted,
+                                                                     rejected_ideas=rejected, **base), evidence))],
                         raise_if_all_failed=False)[0]
         obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
         if not isinstance(obj, dict):

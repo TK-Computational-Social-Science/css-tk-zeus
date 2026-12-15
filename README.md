@@ -183,6 +183,37 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 - The control and treatment prompts are identical except for the stimulus block. In the 2025
   script only the control offered "not sure". A test checks this.
 
+**The memory map in idea generation** (`zeus.idea_evidence`). Without it the generator of ideas
+sees only the study file. With `run_zeus(..., memory_map="memory_maps")` it also reads what earlier
+studies found:
+
+- The 30 papers of the map closest to the study (`evidence_rows`) are put into the idea prompt of
+  steps 1 and 2b, one line per paper: its number, authors and year, the design, the finding, the
+  size of the effect and what it left open. The generator is told to build on what worked, not to
+  repeat what was tested or failed, to aim at what was left open, and to name the papers an idea
+  rests on by their number, like `[E36]`.
+- `idea_evidence_shown.csv` in the run folder has the papers that were shown, with their full
+  references and links. `idea_evidence.csv` has one row per paper named by an idea; a number that
+  was not shown is kept with `known = False`, so a made-up reference is seen.
+- No other step sees the papers, and no prompt file changes: without `memory_map` the idea prompt
+  is the same text as before. If no map covers the study, the run warns and goes on without.
+
+```python
+run = zeus.run_zeus("examples/affective_polarization/study.yaml", "examples/population_synthetic_us.csv",
+                    generators=["tk-glm"], reviewers=["tk-gemma", "tk-qwen"], respondents=["tk-mistral"],
+                    memory_map="memory_maps", idea_grader="tk-idea-grader")
+# or one step at a time:
+from zeus.idea_evidence import evidence_for_run, link_idea_evidence
+evidence = evidence_for_run(run, "memory_maps")            # writes idea_evidence_shown.csv
+zeus.generate_ideas(run, ["tk-glm"], n=10, evidence=evidence)
+link_idea_evidence(run)                                    # writes idea_evidence.csv
+```
+
+First live check (15 December 2026, GLM 5.3, affective polarization, six ideas each way, graded by
+the idea grader): with the map, four of six ideas were graded great and the mean expected grade was
+1.28; without it, one of six and 1.11. All six ideas written with the map named papers (15
+mentions of 11 papers, none made up). Six ideas each way is a first look, not a measurement.
+
 ## Files of a run
 
 | file | one row per | main columns |
@@ -190,6 +221,7 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 | `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `intuition`, `mechanism`, `description`, `predicted_direction` |
 | `idea_reviews.csv` | review | `idea_id`, `reviewer`, `replicate`, scores, `overall`, `confidence`, `score` (= overall x confidence), `ethics_concern`, `decision`, `weaknesses` |
 | `idea_ranking.csv` | idea | `n_reviews`, `n_accept`, `mean_score`, `ethics_flags`, `rank`, `status` (accepted = majority accept, no ethics flag) |
+| `idea_evidence_shown.csv`, `idea_evidence.csv` | paper shown / paper named by an idea | only with `memory_map`: `ref`, `short`, `finding`, `effect`, `left_open`, `cite`, `doi`; `idea_id`, `ref`, `known` |
 | `treatments.csv` | text | `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words` |
 | `treatment_reviews.csv`, `treatment_ranking.csv` | review / text | as for ideas |
 | `design.csv` | arm in the experiment | `arm_id`, `role` (best / worst / placebo / control), `text` |
@@ -205,9 +237,10 @@ A failed answer is never guessed: it gets `status = failed` and is left out of t
 ## Memory map, literature review and our own scorers (separate modules)
 
 Four modules that stand apart from the steps: no step imports or calls them, and each can be used
-on its own. The memory map and the literature review touch no file of a run. The two scorers can
-also be pointed at a run folder, and `run_zeus()` calls the idea grader between the steps when it
-is asked to (off by default; see below).
+on its own. The literature review touches no file of a run. The two scorers can also be pointed
+at a run folder. `run_zeus()` has two options that use these modules, both off unless you ask:
+`idea_grader=` (the idea grader grades the ideas between the steps) and `memory_map=` (the
+generator of ideas is shown the papers of the memory map closest to the study). See below.
 
 **Memory map** (`zeus.memory_map`, Python): a store of checked literature, one
 folder per research area in `memory_maps/`, with one checked row per published paper. Any module
