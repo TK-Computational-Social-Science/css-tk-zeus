@@ -17,7 +17,7 @@ REPORT_TEMPLATE = "templates/report.tex.template"
 FIELDS = ["research_idea_title", "introduction_text", "theory_text", "methods_text"]
 
 
-def write_report_fields(
+def query_report_fields(
     run: Run,
     research_idea_id: str,
     model: str,
@@ -58,9 +58,6 @@ def write_report_fields(
     ValueError
         If the answer is still malformed after the last retry.
     """
-    if max_retries <= 0:
-        raise ValueError("There has to be at least one attempt.")
-
     for attempt in range(max_retries + 1):
         # The attempt number is the replicate, so a retry is not served from the cache.
         model_call = chat(
@@ -155,7 +152,7 @@ def generate_report(
     prompt = Template(prompt_template, undefined=StrictUndefined).render(**prompt_inputs)
 
     # Ask the model for the text fields.
-    template_data = write_report_fields(
+    template_data = query_report_fields(
         run, research_idea_id, model, prompt, temperature, max_tokens, max_retries
     )
     template_data["research_idea_id"] = research_idea_id
@@ -166,6 +163,7 @@ def generate_report(
     report_tex = Template(report_template, undefined=StrictUndefined).render(data=template_data)
 
     # Write the report and, if missing, an empty bibliography.
+    # TODO: Change report location to where it should go.
     reports_dir = run.path("reports")
     reports_dir.mkdir(exist_ok=True)
 
@@ -175,6 +173,7 @@ def generate_report(
     # Never overwrite a bibliography that has been filled in.
     bib_path = reports_dir / f"{research_idea_id}.bib"
 
+    # TODO: Get bib files from elsewhere. Merge.
     if not bib_path.exists():
         bib_path.write_text("% References for this report\n", encoding="utf-8")
 
