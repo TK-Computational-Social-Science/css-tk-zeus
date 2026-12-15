@@ -1,0 +1,39 @@
+{# Inputs about the research idea go here (to be added), e.g. {{ research_idea }} #}
+
+You are an expert social scientist writing a registered report for a survey experiment.
+Write the sections of the report for the research idea described above.
+
+Write in formal academic English. The text of each section is inserted into a LaTeX document,
+so write valid LaTeX: use \textit{...} for emphasis, escape special characters (\%, \&, \_, \#, \$),
+and do not include section headings, \section commands, or a preamble. Cite sources with
+\parencite{key} or \textcite{key} only when a source is given in the inputs above; never invent references.
+
+Produce the following fields:
+
+1. research_idea_title: A concise, informative title for the study. Plain text, no LaTeX commands.
+
+2. introduction_text: The introduction.
+   - Why do this? Explain the societal or scientific relevance of the topic.
+   - What? State the research question clearly.
+
+3. theory_text: The theoretical framework.
+   - Concepts: define the key concepts.
+   - Mechanism: explain how and why the concepts are expected to relate to each other,
+     covering both the independent and the dependent variable.
+   - Hypothesis: state exactly ONE testable hypothesis that follows from the mechanism.
+
+4. methods_text: The methods.
+   - Describe the survey experiment setting.
+   - Describe the intervention and explain why it is a good representation or trigger of the concept.
+   - Describe the control condition.
+
+Return only a JSON object with exactly these keys, and no other text:
+
+{
+  "research_idea_title": "...",
+  "introduction_text": "...",
+  "theory_text": "...",
+  "methods_text": "..."
+}
+
+All values must be strings. Remember to escape backslashes in the JSON (write \\textit, not \textit).

@@ -1,0 +1,213 @@
+"""Registered reports: an LLM writes the text fields, a LaTeX template makes the report."""
+
+from __future__ import annotations
+
+from jinja2 import StrictUndefined, Template
+
+from .config import PACKAGE_DIR
+from .llm import chat
+from .parsing import extract_json
+from .run import Run
+from .steps import idea_text
+
+PROMPT_FILE = "prompts/report_writing.txt"
+REPORT_TEMPLATE = "templates/report.tex.template"
+
+# Fields the model must return; they are the `data.*` names used in the LaTeX template.
+FIELDS = ["research_idea_title", "introduction_text", "theory_text", "methods_text"]
+
+
+def write_report_fields(
+    run: Run,
+    research_idea_id: str,
+    model: str,
+    prompt: str,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+    max_retries: int = 2,
+) -> dict[str, str]:
+    """Ask the model for the text fields of a report, retrying on malformed answers.
+
+    Parameters
+    ----------
+    run : Run
+        The run that logs the model calls.
+    research_idea_id : str
+        Identifier of the research idea, used in error messages.
+    model : str
+        Model that writes the text (short name from models.yaml or 'provider:model id').
+    prompt : str
+        The complete prompt.
+    temperature : float, optional
+        Sampling temperature. Defaults to the model's setting in models.yaml.
+    max_tokens : int, optional
+        Maximum answer length. Defaults to the model's setting in models.yaml.
+    max_retries : int, default 2
+        How many times to ask again when the answer is not a JSON object with the
+        required string fields. 0 means a single attempt.
+
+    Returns
+    -------
+    dict of str to str
+        The stripped text for each name in `FIELDS`.
+
+    Raises
+    ------
+    RuntimeError
+        If a model call fails. Failed calls are not retried.
+    ValueError
+        If the answer is still malformed after the last retry.
+    """
+    if max_retries <= 0:
+        raise ValueError("There has to be at least one attempt.")
+
+    for attempt in range(max_retries + 1):
+        # The attempt number is the replicate, so a retry is not served from the cache.
+        model_call = chat(
+            run,
+            model,
+            [{"role": "user", "content": prompt}],
+            stage="report_writing",
+            replicate=attempt,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+
+        if model_call["status"] != "ok":
+            raise RuntimeError(
+                f"report writing failed for '{research_idea_id}': {model_call['error']}"
+            )
+
+        answer = extract_json(model_call["output"])
+        is_valid = isinstance(answer, dict) and all(
+            isinstance(answer.get(field), str) for field in FIELDS
+        )
+
+        if is_valid:
+            return {field: answer[field].strip() for field in FIELDS}
+
+    raise ValueError(
+        f"the answer for '{research_idea_id}' is not a JSON object with the "
+        f"string fields {FIELDS} after {max_retries + 1} attempts; "
+        f"see calls.jsonl {model_call['call_id']}"
+    )
+
+
+def generate_report(
+    run: Run,
+    research_idea_id: str,
+    model: str,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+    max_retries: int = 2,
+) -> str:
+    """Generate a registered report from template for a research idea.
+
+    Writes from LaTeX template for a LaTeX file with idea id as filename, plus matching .bib bibliography.
+
+    Parameters
+    ----------
+    run : Run
+        The run (see `zeus.start_run` / `zeus.open_run`) that holds the idea in ideas.csv.
+    research_idea_id : str
+        Identifier of the research idea to generate a report for.
+    model : str
+        Model that writes the report (short name from models.yaml or 'provider:model id').
+    temperature : float, optional
+        Sampling temperature. Defaults to the model's setting in models.yaml.
+    max_tokens : int, optional
+        Maximum answer length. Defaults to the model's setting in models.yaml.
+    max_retries : int, default 2
+        How many times to ask the model again when its answer is malformed.
+
+    Returns
+    -------
+    str
+        Path of the written .tex file.
+
+    Raises
+    ------
+    KeyError
+        If the idea is not in ideas.csv.
+    RuntimeError
+        If the model call fails.
+    ValueError
+        If the answer is still malformed after `max_retries` retries.
+    """
+    # Find the idea.
+    all_ideas = run.read("ideas.csv")
+    matching_ideas = all_ideas[all_ideas["idea_id"] == research_idea_id]
+
+    if matching_ideas.empty:
+        raise KeyError(f"idea '{research_idea_id}' not found in ideas.csv")
+
+    idea = matching_ideas.iloc[0]
+
+    # Inputs for the prompt.
+    # TODO: Add all the extra fields: litreview DV, litreview mechanism, bib files, treatment
+    prompt_inputs = {
+        "research_idea": idea_text(idea),
+        # "reviews": ...,
+    }
+
+    # Build the prompt.
+    prompt_template = (PACKAGE_DIR / PROMPT_FILE).read_text(encoding="utf-8")
+    prompt = Template(prompt_template, undefined=StrictUndefined).render(**prompt_inputs)
+
+    # Ask the model for the text fields.
+    template_data = write_report_fields(
+        run, research_idea_id, model, prompt, temperature, max_tokens, max_retries
+    )
+    template_data["research_idea_id"] = research_idea_id
+
+    # Fill the LaTeX template.
+    report_template = (PACKAGE_DIR / REPORT_TEMPLATE).read_text(encoding="utf-8")
+
+    report_tex = Template(report_template, undefined=StrictUndefined).render(data=template_data)
+
+    # Write the report and, if missing, an empty bibliography.
+    reports_dir = run.path("reports")
+    reports_dir.mkdir(exist_ok=True)
+
+    tex_path = reports_dir / f"{research_idea_id}.tex"
+    tex_path.write_text(report_tex, encoding="utf-8")
+
+    # Never overwrite a bibliography that has been filled in.
+    bib_path = reports_dir / f"{research_idea_id}.bib"
+
+    if not bib_path.exists():
+        bib_path.write_text("% References for this report\n", encoding="utf-8")
+
+    return str(tex_path)
+
+
+def generate_reports(
+    run: Run,
+    model: str,
+    ideas: list[str] | None = None,
+    **kwargs: float | None,
+) -> list[str]:
+    """Generate registered reports for all ideas. Iteratively calls `generate_report`.
+
+    Parameters
+    ----------
+    run : Run
+        The run that holds the ideas in ideas.csv.
+    model : str
+        Model that writes the reports (short name from models.yaml or 'provider:model id').
+    ideas : list of str, optional
+        Identifiers of the ideas to write reports for. Defaults to all ideas in ideas.csv.
+    **kwargs
+        Passed on to `generate_report` (`temperature`, `max_tokens`, `max_retries`).
+
+    Returns
+    -------
+    list of str
+        Paths of the written .tex files, in the order of the ideas.
+    """
+    # TODO: Kick out rejected ideas.
+
+    if ideas is None:
+        ideas = list(run.read("ideas.csv")["idea_id"])
+
+    return [generate_report(run, idea_id, model, **kwargs) for idea_id in ideas]

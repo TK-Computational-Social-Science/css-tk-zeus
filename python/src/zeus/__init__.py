@@ -19,6 +19,7 @@ from .llm import chat, list_models, check_models
 from .steps import (generate_ideas, review_ideas, rank_reviews, iterate_ideas, generate_treatments,
                     review_treatments, select_design, simulate_responses)
 from .population import load_population, sample_personas, render_persona
+from .report_writing import generate_reports
 from .stats import analyze
 from .plots import plot_results
 from .pipeline import run_zeus
