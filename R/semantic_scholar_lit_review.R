@@ -12,8 +12,16 @@ suppressPackageStartupMessages({
 if (!file.exists(".key"))
   stop("Semantic Scholar API key not found: put it in a file named .key in the project folder ",
        "(plain text, only the key), and run from the project folder.", call. = FALSE)
-S2_KEY   <- trimws(readLines(".key", warn = FALSE)[1])
+# The key is the first line that is not empty and not a # comment.
+read_key_file <- function(path) {
+  l <- trimws(readLines(path, warn = FALSE))
+  l <- l[nzchar(l) & !startsWith(l, "#")]
+  if (length(l)) l[1] else ""
+}
+S2_KEY   <- read_key_file(".key")
 if (!nzchar(S2_KEY)) stop("The .key file is empty.", call. = FALSE)
+if (startsWith(S2_KEY, "EXAMPLE-"))
+  stop(".key still holds the example placeholder: replace it with your Semantic Scholar API key.", call. = FALSE)
 S2_GRAPH <- "https://api.semanticscholar.org/graph/v1"
 S2_REC   <- "https://api.semanticscholar.org/recommendations/v1"
 S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalIds,url,openAccessPdf,s2FieldsOfStudy"

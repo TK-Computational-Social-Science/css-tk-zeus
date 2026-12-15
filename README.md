@@ -18,15 +18,60 @@ Requirements: R with the packages `httr`, `jsonlite`, `dplyr`, `purrr`, `tibble`
 install.packages(c("httr", "jsonlite", "dplyr", "purrr", "tibble", "tidyr"))
 ```
 
-Credentials, in the project folder (all are git-ignored and never printed):
+### API keys
 
-| File | Contents |
-|---|---|
-| `.key` | Semantic Scholar API key (plain text, only the key) |
-| `.env` | An OpenAI-compatible language model: `link=<base URL>`, `key=<API key>`, optional `model=<name>` (default `glm-5.3`) |
-| `.anthropic_key` | Alternative to `.env`: an Anthropic API key, to use Claude |
+You need two keys: one for **Semantic Scholar** (the searches) and one for a **language model**
+(search terms, coding of studies, discussion). Each goes in its own file in the project folder.
+Example files with placeholder values are included; copy them and put in your own keys:
 
-`python3 test_key.py` checks that the Semantic Scholar key works.
+```
+cp .key.example .key     # Semantic Scholar
+cp .env.example .env     # language model
+```
+
+The real files (`.key`, `.env`, `.anthropic_key`) are git-ignored and never printed by the code.
+Never commit them. The example keys (`EXAMPLE-not-a-real-key-…`) are placeholders; the code refuses
+to run with them.
+
+**1. Semantic Scholar — `.key`**
+
+- Get a free API key: <https://www.semanticscholar.org/product/api#api-key-form>
+  (documentation: <https://api.semanticscholar.org/api-docs/>).
+- `.key` holds just the key. Lines starting with `#` are ignored, as in `.key.example`:
+  ```
+  EXAMPLE-not-a-real-key-replace-with-your-own
+  ```
+
+**2. Language model — `.env`** (recommended: GLM 5.3 on GenAI4Science)
+
+- We recommend **GLM 5.3** (`glm-5.3`) on **HUN-REN GenAI4Science**, the research LLM service of
+  the HUN-REN AI4Science programme. It is the setup this workflow was built and tested with.
+  - Request access: <https://science-cloud.hu/en/genai4science-request-access>
+  - Portal (your API key is under Settings > Account): <https://genai.science-cloud.hu>
+  - API documentation: <https://doc.genai.science-cloud.hu/api/>
+- `.env`, as in `.env.example`:
+  ```
+  link=https://genai.science-cloud.hu/api/
+  key=EXAMPLE-not-a-real-key-replace-with-your-own
+  model=glm-5.3
+  ```
+- Any other OpenAI-compatible endpoint works too, if it supports JSON-schema output
+  (`response_format` type `json_schema`): for example OpenAI (`https://api.openai.com/v1`),
+  Google Gemini (`https://generativelanguage.googleapis.com/v1beta/openai`) or OpenRouter
+  (`https://openrouter.ai/api/v1`), each with that provider's key and model name. `.env.example`
+  lists them. Other models have not been tested with this workflow.
+- Alternatively, Anthropic's Claude: with no `.env`, the workflow uses a Claude key from
+  `.anthropic_key` (see `.anthropic_key.example`; keys from <https://console.anthropic.com>).
+
+### Check the setup
+
+```
+Rscript check_setup.R
+```
+
+checks both keys without printing them: that Semantic Scholar accepts your key, and that the language
+model endpoint answers, offers your model, and returns JSON-schema output.
+(`python3 test_key.py` checks only the Semantic Scholar key.)
 
 ## Inputs
 
@@ -96,7 +141,9 @@ checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 | `R/step1_concept.R`, `R/step2_predictor.R`, `R/step3_link.R` | The steps |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |
 | `R/llm.R` | Language-model client (OpenAI-compatible or Claude), JSON-schema output, caching |
-| `test_key.py` | Checks the Semantic Scholar key |
+| `check_setup.R` | Checks both API keys |
+| `test_key.py` | Checks the Semantic Scholar key only |
+| `.key.example`, `.env.example`, `.anthropic_key.example` | Example credential files (placeholders) |
 
 ## Caveats
 

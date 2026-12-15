@@ -25,6 +25,8 @@ CLAUDE_MODEL <- "claude-opus-5-5"
 }
 .ENV <- .read_env()
 USE_OPENAI <- nzchar(.ENV$link %||% "") && nzchar(.ENV$key %||% "")
+if (USE_OPENAI && startsWith(.ENV$key, "EXAMPLE-"))
+  stop(".env still holds the example key: replace key= with your own API key.", call. = FALSE)
 LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE_MODEL
 
 # ---- OpenAI-compatible chat completions with a JSON schema
@@ -56,7 +58,10 @@ LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE
 # ---- Anthropic Messages API (raw HTTP; R has no official Anthropic SDK)
 .claude_auth <- function() {
   if (file.exists(".anthropic_key")) {
-    k <- trimws(readLines(".anthropic_key", warn = FALSE)[1])
+    l <- trimws(readLines(".anthropic_key", warn = FALSE))
+    k <- c(l[nzchar(l) & !startsWith(l, "#")], "")[1]          # first non-comment line
+    if (startsWith(k, "EXAMPLE-"))
+      stop(".anthropic_key still holds the example key: replace it with your own.", call. = FALSE)
     if (nzchar(k)) return(add_headers(`x-api-key` = k))
   }
   k <- Sys.getenv("ANTHROPIC_API_KEY")

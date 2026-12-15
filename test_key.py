@@ -10,9 +10,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-key = (Path(__file__).resolve().parent / ".key").read_text().strip()
-if not key:
-    sys.exit("FAIL: .key is empty")
+# The key is the first line that is not empty and not a # comment (see .key.example).
+lines = (Path(__file__).resolve().parent / ".key").read_text().splitlines()
+key = next((l.strip() for l in lines if l.strip() and not l.strip().startswith("#")), "")
+if not key or key.startswith("EXAMPLE-"):
+    sys.exit("FAIL: .key is empty or still holds the example key")
 
 # Single-paper lookup: much less throttled than /paper/search.
 url = "https://api.semanticscholar.org/graph/v1/paper/DOI:10.48550/arXiv.1706.03762?fields=title"
