@@ -331,8 +331,10 @@ in `run_zeus()` calls it.
 
 Both modules send their texts to our scorer service (`tools/scorer_service.py`, which keeps the
 models loaded on our own graphics cards and answers in the OpenAI chat format). Put its address
-in `.env` as `ZEUS_SCORER_URL` and its key as `ZEUS_SCORER_KEY` (ask Gena for both); the names
-`tk-idea-grader` and `tk-paper-scorer` are in `models.yaml`. What each step reads and writes is in
+in `.env` as `ZEUS_SCORER_URL` and its key as `ZEUS_SCORER_KEY` (ask Gena for both). How the two
+models are loaded, started and checked against their trainers' numbers is in
+`tools/scorer_backends/README.md`. The names `tk-idea-grader` and `tk-paper-scorer` are in
+`models.yaml`. What each step reads and writes is in
 `contracts/examples/idea_grade.contract.yaml` and `citation_prediction.contract.yaml`. Calls are
 logged in `calls.jsonl` like every Zeus call, and a text scored once is not sent again. A call
 that fails gives `status = failed` with the error and no number. `model="mock"` gives made-up
@@ -347,7 +349,8 @@ examples/           study files, synthetic population, run_r.R, run_python.py, l
 memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py, map_readme.py, make_idea_test_set.py
+tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py, map_readme.py, make_idea_test_set.py,
+                    scorer_backends/ (the two served models: how they are loaded, started and checked)
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 
