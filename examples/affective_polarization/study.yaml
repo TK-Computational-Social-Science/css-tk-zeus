@@ -33,3 +33,21 @@ goal: decrease
 
 # Length of the treatment texts in words
 treatment_words: [80, 120]
+
+# How a sampled person is described to the respondent model (the same as in the Zeus example: it fits
+# examples/population_synthetic_us.csv).
+# columns: which columns of the population file to use (default: all except id/weight).
+# format: "list" (age: 34, ...) or "interview" (Interviewer: ... You: ..., as in the 2025 R script).
+# questions: the interviewer's question per column (only for format: interview).
+persona:
+  id_column: id
+  weight_column: weight
+  format: interview
+  questions:
+    gender: What is your gender?
+    age: What is your age in years?
+    race: What race do you consider yourself to be?
+    education: What is the highest level of education you have completed?
+    income: What was the total income of your family in the past 12 months, in dollars?
+    party: In politics today, do you consider yourself a Republican, a Democrat, or an Independent?
+    region: In which region of the United States do you live?
