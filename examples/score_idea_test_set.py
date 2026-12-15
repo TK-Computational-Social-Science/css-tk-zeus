@@ -2,9 +2,9 @@
 
     python examples/score_idea_test_set.py                                 # offline: mock reviewers, made-up scores
     python examples/score_idea_test_set.py --reviewers tk-gemma tk-qwen    # real reviewers (names from models.yaml)
-    python examples/score_idea_test_set.py --reviewers gpt-oss-120b --replicates 3 --set scicloud-glm
+    python examples/score_idea_test_set.py --reviewers gpt-oss-120b --replicates 3
 
-Starts a run from the study.yaml that lies next to the ideas, writes the ideas of the set(s) into the run as
+Starts a run from the study.yaml that lies next to the ideas, writes the ideas of the set into the run as
 ideas.csv and runs step 2 (review_ideas) on them. Prints the reviewers' mean score per idea and the rank correlation
 between that score and the intended quality (1 = horrible ... 10 = brilliant). The run folder is kept, with every
 review in idea_reviews.csv and the comparison in test_set_scores.csv.
@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--study", default="affective_polarization", help="the folder in examples/idea_test_set")
-    ap.add_argument("--set", nargs="*", help="which sets (folders named after the model that wrote them); default: all")
+    ap.add_argument("--set", nargs="*", help="which sets, if there are several (a set is named after the model that wrote it); default: all")
     ap.add_argument("--reviewers", nargs="+", default=["mock-b", "mock-c"])
     ap.add_argument("--replicates", type=int, default=2)
     ap.add_argument("--root", default="runs")

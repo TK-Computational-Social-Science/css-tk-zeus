@@ -3,14 +3,15 @@
     python tools/make_idea_test_set.py examples/affective_polarization/study.yaml            # write the set
     python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --grade    # and grade it
 
-One call to a model (GLM 5.3 through Bifrost by default) writes n ideas for the study. Idea 1 is meant to be
+One call to a model (GLM 5.3 by default) writes n ideas for the study. Idea 1 is meant to be
 horrible and idea n brilliant, with even steps between. Every idea has the columns of ideas.csv (title, intuition,
 mechanism, description, predicted_direction) and two more: intended_quality (1 ... n) and flaw (what is wrong with
 it, or what makes it strong). All ideas are written in the same style and at the same length, so that only the
 content tells how good an idea is.
 
-Written to <out>/<study_id>/<model>/ideas.csv, with the call in calls.jsonl: one folder per model that wrote a
-set. With --grade every set of the study is also graded by our idea grader, with the design of the study written
+Written to <out>/<study_id>/<name>/ideas.csv, with the call in calls.jsonl. The name of a set is the model that
+wrote it, not the address it was served from: GLM 5.3 is "glm-5.3" whether the call went to our Sparks (tk-glm)
+or to the science cloud (scicloud-glm). A further call with the same name adds its ideas to the set. With --grade every set of the study is also graded by our idea grader, with the design of the study written
 out as inside a run, into grades.csv, and the rank correlation between intended quality and expected grade is
 printed. All sets of a study are also written as one page to read, <out>/<study_id>/ideas.md (--page writes it
 again from what is there). The sets are made by a model: read them before you rely on them.
@@ -53,10 +54,19 @@ Reply with only this JSON and no other text:
 {{"ideas": [{{"intended_quality": 1, "title": "...", "intuition": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease", "flaw": "..."}}]}}"""
 
 
-def make(study_path, model: str = "tk-glm", n: int = 10, out="examples/idea_test_set", models=None) -> pd.DataFrame:
+SET_NAMES = {"tk-glm": "glm-5.3", "scicloud-glm": "glm-5.3"}       # one model served at two addresses: one set
+
+
+def make(study_path, model: str = "tk-glm", n: int = 10, out="examples/idea_test_set", models=None,
+         name: str | None = None) -> pd.DataFrame:
+    """Write n ideas of rising quality with one call to `model`, into the set `name` (default: the model that
+    wrote them). Ideas that are already in the set stay; the new ones are added with the next numbers."""
     study = load_study(study_path)
-    d = Path(out) / study["study_id"] / model.replace(":", "_").replace("/", "_")
+    name = (name or SET_NAMES.get(model, model)).replace(":", "_").replace("/", "_")
+    d = Path(out) / study["study_id"] / name
     d.mkdir(parents=True, exist_ok=True)
+    before = pd.read_csv(d / "ideas.csv") if (d / "ideas.csv").is_file() else None
+    first = 0 if before is None else len(before)
     lo, hi = study["treatment_words"]
     user = USER.format(study_block=study_block(study), words=round((lo + hi) / 2), goal=study["goal"],
                        dv_name=study["dv_name"], n=n)
@@ -69,7 +79,7 @@ def make(study_path, model: str = "tk-glm", n: int = 10, out="examples/idea_test
         raise RuntimeError(f"the model did not return {n} ideas (call {rec['call_id']} in {d / 'calls.jsonl'})")
     rows = []
     for i, it in enumerate(ideas, 1):
-        row = {"idea_id": f"T{i:02d}", "intended_quality": int(it.get("intended_quality", i)), "model": model}
+        row = {"idea_id": f"T{first + i:02d}", "intended_quality": int(it.get("intended_quality", i)), "model": name}
         row.update({f: str(it.get(f, "")).strip() for f in FIELDS})
         row["call_id"] = rec["call_id"]
         if not all(row[f] for f in FIELDS):
@@ -78,8 +88,10 @@ def make(study_path, model: str = "tk-glm", n: int = 10, out="examples/idea_test
     table = pd.DataFrame(rows).sort_values("intended_quality").reset_index(drop=True)
     if list(table["intended_quality"]) != list(range(1, n + 1)):
         raise RuntimeError(f"intended_quality is not 1 ... {n}: {list(table['intended_quality'])}")
+    if before is not None:
+        table = pd.concat([before, table]).sort_values(["intended_quality", "idea_id"]).reset_index(drop=True)
     table.to_csv(d / "ideas.csv", index=False)
-    print(f"{n} ideas by {model} -> {d / 'ideas.csv'}")
+    print(f"{n} ideas by {model} -> {d / 'ideas.csv'} ({len(table)} in the set)")
     return table
 
 
@@ -101,14 +113,14 @@ def page(study_path, out="examples/idea_test_set") -> Path:
     lines = [f"# Test ideas from horrible to brilliant: {study['dv_name']}", "",
              f"Study `{study['study_id']}`: {study['goal']} \"{study['dv_name']}\". Outcome question: "
              f"\"{study['survey_question']}\"", "",
-             "Each model below was asked for ideas that rise in even steps from horrible (1) to brilliant, all in the "
-             "same style and at the same length. \"Flaw or strength\" is the writing model's own note; the idea "
+             "The model was asked, ten ideas at a time, for ideas that rise in even steps from horrible (1) to "
+             "brilliant (10), all in the same style and at the same length, so a set of twenty has two ideas of each quality. \"Flaw or strength\" is the writing model's own note; the idea "
              "grader never sees it. The grade is bad / ok / great, with the expected grade from 0 to 2. "
-             "The same ideas as tables: `<model>/ideas.csv` and `<model>/grades.csv`.", ""]
+             "The same ideas as tables: `<set>/ideas.csv` and `<set>/grades.csv`.", ""]
     for p in sorted(base.glob("*/ideas.csv")):
         ideas = pd.read_csv(p)
         g = pd.read_csv(p.parent / "grades.csv").set_index("idea_id") if (p.parent / "grades.csv").is_file() else None
-        lines += [f"## Written by `{p.parent.name}`", "", "| intended quality | idea | grade |", "|---|---|---|"]
+        lines += [f"## Written by {p.parent.name}", "", "| intended quality | idea | grade |", "|---|---|---|"]
         for _, r in ideas.iterrows():
             lines.append(f"| {r['intended_quality']} | {r['title']} | {_grade_text(g, r['idea_id'])} |")
         if g is not None and (g["status"] == "ok").sum() >= 3:
@@ -155,6 +167,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("study")
     ap.add_argument("--model", default="tk-glm", help="the model that writes the ideas (a name from models.yaml)")
+    ap.add_argument("--name", help="the name of the set (default: the model that writes it; GLM 5.3 is glm-5.3 at either address)")
     ap.add_argument("--n", type=int, default=10)
     ap.add_argument("--out", default=str(ROOT / "examples" / "idea_test_set"))
     ap.add_argument("--grade", nargs="?", const="tk-idea-grader", help="also grade the set (default grader: tk-idea-grader)")
@@ -167,7 +180,7 @@ def main() -> int:
         page(a.study, a.out)
         return 0
     if not a.only_grade:
-        make(a.study, a.model, a.n, a.out, a.models)
+        make(a.study, a.model, a.n, a.out, a.models, a.name)
     if a.grade or a.only_grade:
         grade(a.study, a.grade or "tk-idea-grader", a.out, a.models)
     else:

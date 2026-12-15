@@ -68,13 +68,13 @@ models:
     model: vllm/mistralai/Mistral-Small-4-119B-2603-NVFP4
     temperature: 1.0
     max_concurrency: 16
-  tk-glm:               # GLM 5.3 Flash (on two Sparks since 15 December 2026): idea and treatment generation
+  tk-glm:               # GLM 5.3 on our Sparks: idea and treatment generation. The same model as scicloud-glm below
     provider: bifrost
     model: vllm/local-inference-lab/GLM-5.3-Flash-NVFP4-Spark
     temperature: 1.0
     max_tokens: 16000     # it reasons before it answers, at about 28 tokens a second; the gateway stops at 600 s
     max_concurrency: 4
-  scicloud-glm:         # GLM 5.3 on HUN-REN's science cloud (50 requests a minute for one key)
+  scicloud-glm:         # GLM 5.3 on HUN-REN's science cloud (50 requests a minute for one key). The same model as tk-glm
     provider: scicloud
     model: glm-5.3
     temperature: 1.0

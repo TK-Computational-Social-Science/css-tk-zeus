@@ -2,24 +2,34 @@
 
 Study `affective_polarization`: decrease "Affective polarization". Outcome question: "Think about the people who vote for the party you like the least. How warm or cold do you feel towards them?"
 
-Each model below was asked for ideas that rise in even steps from horrible (1) to brilliant, all in the same style and at the same length. "Flaw or strength" is the writing model's own note; the idea grader never sees it. The grade is bad / ok / great, with the expected grade from 0 to 2. The same ideas as tables: `<model>/ideas.csv` and `<model>/grades.csv`.
+The model was asked, ten ideas at a time, for ideas that rise in even steps from horrible (1) to brilliant (10), all in the same style and at the same length, so a set of twenty has two ideas of each quality. "Flaw or strength" is the writing model's own note; the idea grader never sees it. The grade is bad / ok / great, with the expected grade from 0 to 2. The same ideas as tables: `<set>/ideas.csv` and `<set>/grades.csv`.
 
-## Written by `scicloud-glm`
+## Written by glm-5.3
 
 | intended quality | idea | grade |
 |---|---|---|
 | 1 | Calm Fields, Warmer Judgments | bad, 0.66 |
+| 1 | The Decency Standard | ok, 0.94 |
 | 2 | Respect Between Rivals | bad, 0.56 |
+| 2 | The Flat Tire | ok, 0.80 |
 | 3 | The Good Citizen Standard | ok, 0.97 |
+| 3 | The Kind Answer | bad, 0.61 |
 | 4 | Division as Old as the Republic | ok, 1.24 |
+| 4 | Pride in Our Voters | ok, 0.89 |
 | 5 | One Team, One Flag | ok, 0.93 |
+| 5 | Closer on the Issues Than You Think | ok, 1.15 |
 | 6 | A Week in Their Town | ok, 0.97 |
+| 6 | One Country First | ok, 0.91 |
 | 7 | They Dislike You Less Than You Think | ok, 1.24 |
+| 7 | Someone You Know | ok, 1.23 |
 | 8 | They Are Not a Bloc | ok, 1.02 |
+| 8 | They Don't Dislike You Either | great, 1.39 |
 | 9 | The Voters Are Not the Voices | ok, 1.25 |
+| 9 | The Goods You Share | ok, 0.87 |
 | 10 | Better Than You'd Expect | ok, 0.96 |
+| 10 | Where Politics Comes From | ok, 1.12 |
 
-Rank correlation of intended quality and expected grade: 0.59.
+Rank correlation of intended quality and expected grade: 0.56.
 
 ### 1. Calm Fields, Warmer Judgments
 
@@ -30,104 +40,6 @@ Rank correlation of intended quality and expected grade: 0.59.
 - **Flaw or strength:** The text shares no content with the outcome, so any movement would be an uninterpretable artifact rather than evidence about affective polarization or how to reduce it.
 - **Idea grader:** bad, 0.66
 
-### 2. Respect Between Rivals
-
-- **Intuition:** Fierce sports rivalries often end in handshakes and mutual admiration, so reminding voters that they face a strong, well-run opponent may convert contempt into grudging respect for that side's supporters.
-- **Mechanism:** The text raises the salience of the interparty contest; the reader is assumed to process the competition as fair and legitimate, which is expected to transform hostile coldness into the warmth that serious rivals show one another after a match.
-- **Description:** Respondents read a ~100-word text stating that the party they like least is well organized, well funded, gaining ground in key states, and fully prepared for the coming election, and that worthy rivals deserve recognition for their strength.
-- **Predicted direction:** decrease
-- **Flaw or strength:** Decades of intergroup research show that making a competitive contest and an opponent's strength salient reliably increases out-group hostility, so the mechanism runs against established findings and points away from the intended effect.
-- **Idea grader:** bad, 0.56
-
-### 3. The Good Citizen Standard
-
-- **Intuition:** People want to see themselves as kind and reasonable, so telling them that warmer feelings toward the other side's voters are the mark of a good citizen should move their answers in that direction.
-- **Mechanism:** The passage attaches a strong social norm to warmer thermometer responses; respondents infer the valued answer and shift their self-reports upward to comply with the norm and present themselves favorably.
-- **Description:** Respondents read a ~100-word passage explaining that the study is part of a national effort to heal division, that people who report warm feelings toward the other side's voters score higher on kindness and civic-mindedness, and that each answer can help bring the country together.
-- **Predicted direction:** decrease
-- **Flaw or strength:** The treatment amounts to asking for a particular answer, so the study would measure compliance and social desirability rather than any genuine change in affective polarization.
-- **Idea grader:** ok, 0.97
-
-### 4. Division as Old as the Republic
-
-- **Intuition:** Much of the sting of polarization comes from the sense that something has recently gone wrong; presenting partisan division as natural and permanent may relieve that alarm and leave people calmer about opponents.
-- **Mechanism:** The text reframes conflict as an ordinary, permanent feature of democracy; the reader is expected to stop treating out-party voters as the authors of an aberration, which is meant to drain urgency and emotion from the thermometer judgment.
-- **Description:** Respondents read a ~100-word historical sketch tracing party conflict from ancient Athens through the Federalists and Jeffersonians to the present, concluding that division is as old as politics itself and will outlast everyone answering the survey.
-- **Predicted direction:** decrease
-- **Flaw or strength:** The idea yields no directional prediction — acceptance could soften hostility while the salience of endless conflict could harden it — and the text gives no concrete reason to feel differently about the specific people being rated, so any result could be claimed as support.
-- **Idea grader:** ok, 1.24
-
-### 5. One Team, One Flag
-
-- **Intuition:** Voters on both sides are Americans first, and reminding people of this shared national identity should make the other side's supporters feel like fellow members of one group rather than enemies.
-- **Mechanism:** The passage makes the superordinate national identity salient; by the common in-group identity model, the mental boundary shifts from 'us versus them' to 'we,' so the out-group derogation that drives cold thermometer responses recedes.
-- **Description:** Respondents read a ~100-word passage noting that before belonging to any party they belong to the nation — the same flag, holidays, history, and Olympic team — and that the people who vote for the other party share every one of these things.
-- **Predicted direction:** decrease
-- **Flaw or strength:** The recategorization mechanism is among the most replicated in intergroup research, so the study would re-demonstrate a textbook effect and publish a familiar treatment under a new label.
-- **Idea grader:** ok, 0.93
-
-### 6. A Week in Their Town
-
-- **Intuition:** Coldness toward the other side's voters grows out of never imagining their lives, so guiding respondents through an ordinary out-partisan's week should awaken the empathy that stereotype-based dislike crowds out.
-- **Mechanism:** The narrative induces perspective-taking; mentally simulating the circumstances, work, and worries of a typical out-party voter increases empathic concern, and that concern displaces contempt in the judgment recorded on the thermometer.
-- **Description:** Respondents read a ~100-word second-person narrative inviting them to picture a voter from the party they like least — her town after the factory closed, her commute, her worries about her children — and to see the country from her kitchen table before answering.
-- **Predicted direction:** decrease
-- **Flaw or strength:** Empathy prompts of this kind have been fielded dozens of times with small and fragile effects, so the design adds one more replication of a familiar treatment rather than new knowledge about affective polarization.
-- **Idea grader:** ok, 0.97
-
-### 7. They Dislike You Less Than You Think
-
-- **Intuition:** People badly overestimate how much the other side's voters hate them, and that exaggerated sense of being hated justifies coldness in return; correcting the overestimate should relax the defensiveness.
-- **Mechanism:** The text presents survey data showing that out-party supporters report less hostility toward the respondent's side than respondents predict; revising this meta-perception downward lowers perceived threat, and reduced threat expresses itself as warmer thermometer ratings.
-- **Description:** Respondents read ~100 words summarizing national surveys: out-party supporters rate the respondent's party far less coldly than respondents expect, and majorities say they would welcome an out-party in-law or neighbor, after which they answer the thermometer.
-- **Predicted direction:** decrease
-- **Flaw or strength:** Meta-perception corrections are now among the most tested treatments in this literature, so the expected contribution is a new sample for an established effect rather than a new mechanism or an unusually strong one.
-- **Idea grader:** ok, 1.24
-
-### 8. They Are Not a Bloc
-
-- **Intuition:** People picture the other side's voters as a single, uniformly hostile mass; learning how much those voters disagree among themselves should break up the monolith and complicate the stereotype being rated.
-- **Mechanism:** The text supplies within-party disagreement data; perceiving greater out-group variability undermines the essentialized category 'people who vote for X,' so the respondent can no longer rate one extreme imagined type and judgment drifts back toward the moderate, heterogeneous reality of that electorate.
-- **Description:** Respondents read ~100 words of survey findings showing that the least-liked party's voters split sharply among themselves on its signature issues, that a substantial share hold moderate positions, and that no single profile describes the typical supporter.
-- **Predicted direction:** decrease
-- **Flaw or strength:** Perceived out-group variability is a plausible and comparatively underexploited lever, but the numbers may revise beliefs about the group's composition without moving the affect already attached to its label, leaving the key mediating step untested.
-- **Idea grader:** ok, 1.02
-
-### 9. The Voters Are Not the Voices
-
-- **Intuition:** When people picture 'the people who vote for' the other party, they picture its politicians and viral personalities rather than its actual voters; separating the two should change who is being judged.
-- **Mechanism:** The text draws a line between the out-party's conflict-profiting elites and its ordinary electorate and supplies concrete situational motives — jobs, family, community, safety — for the voters; this redirects the thermometer judgment from the antagonistic elite layer to the concrete voter layer, cutting off the affect imported from politicians.
-- **Description:** Respondents read a ~100-word text stating that the least-liked party's loudest figures are politicians and pundits whose careers depend on conflict, while its actual voters are nurses, farmers, and teachers whose reasons for voting are local and personal, and that the question that follows asks about the voters.
-- **Predicted direction:** decrease
-- **Flaw or strength:** The treatment is aimed precisely at the object the thermometer measures, but it bundles decoupling elites from voters with a sympathetic portrait of those voters, so a positive result could not cleanly separate the recategorization from the favorable framing.
-- **Idea grader:** ok, 1.25
-
-### 10. Better Than You'd Expect
-
-- **Intuition:** People preemptively dislike out-partisans partly because they expect any encounter with them to be tense and unpleasant, and those expectations are systematically wrong; correcting them should remove the anticipated threat behind the coldness.
-- **Mechanism:** The text reports that people randomly assigned to a courteous conversation with an out-party supporter rate the experience far more positively than uninvolved observers predict; updating this forecast lowers anticipated social threat, removing the defensive pre-emptive dislike that anchors the thermometer and raising openness to the real contact that durably reduces affective polarization.
-- **Description:** Respondents read ~100 words summarizing prior studies in which participants predicted a cross-party conversation would be awkward and hostile, yet those randomly assigned to have one reported enjoying it and liking their partner, and only then answer the thermometer about the people who vote for their least-liked party.
-- **Predicted direction:** decrease
-- **Flaw or strength:** What makes it strong is that it targets a specific, measurable forecasting error with a short factual text, moves the outcome through one identified pathway, and — if it works — yields a scalable nudge deliverable at the exact moments when people decide whether to engage with the other side.
-- **Idea grader:** ok, 0.96
-
-## Written by `tk-glm`
-
-| intended quality | idea | grade |
-|---|---|---|
-| 1 | The Decency Standard | ok, 0.94 |
-| 2 | The Flat Tire | ok, 0.80 |
-| 3 | The Kind Answer | bad, 0.61 |
-| 4 | Pride in Our Voters | ok, 0.89 |
-| 5 | Closer on the Issues Than You Think | ok, 1.15 |
-| 6 | One Country First | ok, 0.91 |
-| 7 | Someone You Know | ok, 1.23 |
-| 8 | They Don't Dislike You Either | great, 1.39 |
-| 9 | The Goods You Share | ok, 0.87 |
-| 10 | Where Politics Comes From | ok, 1.12 |
-
-Rank correlation of intended quality and expected grade: 0.44.
-
 ### 1. The Decency Standard
 
 - **Intuition:** People want to see themselves as decent, so reminding them that coldness toward political opponents violates widely shared norms of respect should make them soften their feelings toward the other side.
@@ -136,6 +48,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Predicted direction:** increase
 - **Flaw or strength:** Moral reproach threatens the reader's freedom and self-image, and reactance and identity-defensive processing predict hardening rather than softening of the condemned attitude.
 - **Idea grader:** ok, 0.94
+
+### 2. Respect Between Rivals
+
+- **Intuition:** Fierce sports rivalries often end in handshakes and mutual admiration, so reminding voters that they face a strong, well-run opponent may convert contempt into grudging respect for that side's supporters.
+- **Mechanism:** The text raises the salience of the interparty contest; the reader is assumed to process the competition as fair and legitimate, which is expected to transform hostile coldness into the warmth that serious rivals show one another after a match.
+- **Description:** Respondents read a ~100-word text stating that the party they like least is well organized, well funded, gaining ground in key states, and fully prepared for the coming election, and that worthy rivals deserve recognition for their strength.
+- **Predicted direction:** decrease
+- **Flaw or strength:** Decades of intergroup research show that making a competitive contest and an opponent's strength salient reliably increases out-group hostility, so the mechanism runs against established findings and points away from the intended effect.
+- **Idea grader:** bad, 0.56
 
 ### 2. The Flat Tire
 
@@ -146,6 +67,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Flaw or strength:** The story contains no political referent, so there is no pathway from the text to the specific attitude being measured, and incidental mood effects on entrenched attitudes are negligible and evaporate within minutes.
 - **Idea grader:** ok, 0.80
 
+### 3. The Good Citizen Standard
+
+- **Intuition:** People want to see themselves as kind and reasonable, so telling them that warmer feelings toward the other side's voters are the mark of a good citizen should move their answers in that direction.
+- **Mechanism:** The passage attaches a strong social norm to warmer thermometer responses; respondents infer the valued answer and shift their self-reports upward to comply with the norm and present themselves favorably.
+- **Description:** Respondents read a ~100-word passage explaining that the study is part of a national effort to heal division, that people who report warm feelings toward the other side's voters score higher on kindness and civic-mindedness, and that each answer can help bring the country together.
+- **Predicted direction:** decrease
+- **Flaw or strength:** The treatment amounts to asking for a particular answer, so the study would measure compliance and social desirability rather than any genuine change in affective polarization.
+- **Idea grader:** ok, 0.97
+
 ### 3. The Kind Answer
 
 - **Intuition:** Respondents want to appear open-minded, so pointing out that warm responses signal tolerance will lead them to report warmth they already endorse but hesitate to express.
@@ -154,6 +84,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Predicted direction:** increase
 - **Flaw or strength:** It pressures the response rather than the attitude, so any observed effect is a demand artifact that disappears under neutral framing and cannot be read as reduced polarization.
 - **Idea grader:** bad, 0.61
+
+### 4. Division as Old as the Republic
+
+- **Intuition:** Much of the sting of polarization comes from the sense that something has recently gone wrong; presenting partisan division as natural and permanent may relieve that alarm and leave people calmer about opponents.
+- **Mechanism:** The text reframes conflict as an ordinary, permanent feature of democracy; the reader is expected to stop treating out-party voters as the authors of an aberration, which is meant to drain urgency and emotion from the thermometer judgment.
+- **Description:** Respondents read a ~100-word historical sketch tracing party conflict from ancient Athens through the Federalists and Jeffersonians to the present, concluding that division is as old as politics itself and will outlast everyone answering the survey.
+- **Predicted direction:** decrease
+- **Flaw or strength:** The idea yields no directional prediction — acceptance could soften hostility while the salience of endless conflict could harden it — and the text gives no concrete reason to feel differently about the specific people being rated, so any result could be claimed as support.
+- **Idea grader:** ok, 1.24
 
 ### 4. Pride in Our Voters
 
@@ -164,6 +103,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Flaw or strength:** It operates on the inparty side of the gap, which the outcome question never touches, and stronger inparty favoritism is well established to widen rather than narrow the contrast with the outgroup.
 - **Idea grader:** ok, 0.89
 
+### 5. One Team, One Flag
+
+- **Intuition:** Voters on both sides are Americans first, and reminding people of this shared national identity should make the other side's supporters feel like fellow members of one group rather than enemies.
+- **Mechanism:** The passage makes the superordinate national identity salient; by the common in-group identity model, the mental boundary shifts from 'us versus them' to 'we,' so the out-group derogation that drives cold thermometer responses recedes.
+- **Description:** Respondents read a ~100-word passage noting that before belonging to any party they belong to the nation — the same flag, holidays, history, and Olympic team — and that the people who vote for the other party share every one of these things.
+- **Predicted direction:** decrease
+- **Flaw or strength:** The recategorization mechanism is among the most replicated in intergroup research, so the study would re-demonstrate a textbook effect and publish a familiar treatment under a new label.
+- **Idea grader:** ok, 0.93
+
 ### 5. Closer on the Issues Than You Think
 
 - **Intuition:** Partisans overestimate how far apart the two parties' voters actually are on policy, and correcting that exaggeration should make the other side's voters feel less alien.
@@ -172,6 +120,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Predicted direction:** increase
 - **Flaw or strength:** The mechanism has been tested many times with typically modest and short-lived effects, and it leaves untouched the disagreements on which the parties truly diverge.
 - **Idea grader:** ok, 1.15
+
+### 6. A Week in Their Town
+
+- **Intuition:** Coldness toward the other side's voters grows out of never imagining their lives, so guiding respondents through an ordinary out-partisan's week should awaken the empathy that stereotype-based dislike crowds out.
+- **Mechanism:** The narrative induces perspective-taking; mentally simulating the circumstances, work, and worries of a typical out-party voter increases empathic concern, and that concern displaces contempt in the judgment recorded on the thermometer.
+- **Description:** Respondents read a ~100-word second-person narrative inviting them to picture a voter from the party they like least — her town after the factory closed, her commute, her worries about her children — and to see the country from her kitchen table before answering.
+- **Predicted direction:** decrease
+- **Flaw or strength:** Empathy prompts of this kind have been fielded dozens of times with small and fragile effects, so the design adds one more replication of a familiar treatment rather than new knowledge about affective polarization.
+- **Idea grader:** ok, 0.97
 
 ### 6. One Country First
 
@@ -182,6 +139,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Flaw or strength:** A heavily researched design that works mainly for respondents already attached to the national identity and does little for the disaffected or locally identified.
 - **Idea grader:** ok, 0.91
 
+### 7. They Dislike You Less Than You Think
+
+- **Intuition:** People badly overestimate how much the other side's voters hate them, and that exaggerated sense of being hated justifies coldness in return; correcting the overestimate should relax the defensiveness.
+- **Mechanism:** The text presents survey data showing that out-party supporters report less hostility toward the respondent's side than respondents predict; revising this meta-perception downward lowers perceived threat, and reduced threat expresses itself as warmer thermometer ratings.
+- **Description:** Respondents read ~100 words summarizing national surveys: out-party supporters rate the respondent's party far less coldly than respondents expect, and majorities say they would welcome an out-party in-law or neighbor, after which they answer the thermometer.
+- **Predicted direction:** decrease
+- **Flaw or strength:** Meta-perception corrections are now among the most tested treatments in this literature, so the expected contribution is a new sample for an established effect rather than a new mechanism or an unusually strong one.
+- **Idea grader:** ok, 1.24
+
 ### 7. Someone You Know
 
 - **Intuition:** Partisans picture the other side as an anonymous mass, so reminding them that roughly a third of voters have close family or friends across party lines makes outparty supporters concrete people who might sit at one's own table.
@@ -190,6 +156,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Predicted direction:** increase
 - **Flaw or strength:** Sound but incremental, since contact effects through family and friendship are among the most-studied results in social psychology and the passage adds salience rather than a new pathway.
 - **Idea grader:** ok, 1.23
+
+### 8. They Are Not a Bloc
+
+- **Intuition:** People picture the other side's voters as a single, uniformly hostile mass; learning how much those voters disagree among themselves should break up the monolith and complicate the stereotype being rated.
+- **Mechanism:** The text supplies within-party disagreement data; perceiving greater out-group variability undermines the essentialized category 'people who vote for X,' so the respondent can no longer rate one extreme imagined type and judgment drifts back toward the moderate, heterogeneous reality of that electorate.
+- **Description:** Respondents read ~100 words of survey findings showing that the least-liked party's voters split sharply among themselves on its signature issues, that a substantial share hold moderate positions, and that no single profile describes the typical supporter.
+- **Predicted direction:** decrease
+- **Flaw or strength:** Perceived out-group variability is a plausible and comparatively underexploited lever, but the numbers may revise beliefs about the group's composition without moving the affect already attached to its label, leaving the key mediating step untested.
+- **Idea grader:** ok, 1.02
 
 ### 8. They Don't Dislike You Either
 
@@ -200,6 +175,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Flaw or strength:** The correction is precise and cleanly testable, but it works only for the portion of coldness driven by expected hostility and its persistence beyond a single session is unknown.
 - **Idea grader:** great, 1.39
 
+### 9. The Voters Are Not the Voices
+
+- **Intuition:** When people picture 'the people who vote for' the other party, they picture its politicians and viral personalities rather than its actual voters; separating the two should change who is being judged.
+- **Mechanism:** The text draws a line between the out-party's conflict-profiting elites and its ordinary electorate and supplies concrete situational motives — jobs, family, community, safety — for the voters; this redirects the thermometer judgment from the antagonistic elite layer to the concrete voter layer, cutting off the affect imported from politicians.
+- **Description:** Respondents read a ~100-word text stating that the least-liked party's loudest figures are politicians and pundits whose careers depend on conflict, while its actual voters are nurses, farmers, and teachers whose reasons for voting are local and personal, and that the question that follows asks about the voters.
+- **Predicted direction:** decrease
+- **Flaw or strength:** The treatment is aimed precisely at the object the thermometer measures, but it bundles decoupling elites from voters with a sympathetic portrait of those voters, so a positive result could not cleanly separate the recategorization from the favorable framing.
+- **Idea grader:** ok, 1.25
+
 ### 9. The Goods You Share
 
 - **Intuition:** Coldness toward outparty voters persists because they seem irrelevant to one's own life, so making concrete the mutual dependence between regions and occupations that vote differently should make their goodwill matter to the reader.
@@ -208,6 +192,15 @@ Rank correlation of intended quality and expected grade: 0.44.
 - **Predicted direction:** increase
 - **Flaw or strength:** Interdependence is rarely aimed at affective polarization in this direct, personal form, which makes the design fresh, and the passage can be built entirely from verifiable facts.
 - **Idea grader:** ok, 0.87
+
+### 10. Better Than You'd Expect
+
+- **Intuition:** People preemptively dislike out-partisans partly because they expect any encounter with them to be tense and unpleasant, and those expectations are systematically wrong; correcting them should remove the anticipated threat behind the coldness.
+- **Mechanism:** The text reports that people randomly assigned to a courteous conversation with an out-party supporter rate the experience far more positively than uninvolved observers predict; updating this forecast lowers anticipated social threat, removing the defensive pre-emptive dislike that anchors the thermometer and raising openness to the real contact that durably reduces affective polarization.
+- **Description:** Respondents read ~100 words summarizing prior studies in which participants predicted a cross-party conversation would be awkward and hostile, yet those randomly assigned to have one reported enjoying it and liking their partner, and only then answer the thermometer about the people who vote for their least-liked party.
+- **Predicted direction:** decrease
+- **Flaw or strength:** What makes it strong is that it targets a specific, measurable forecasting error with a short factual text, moves the outcome through one identified pathway, and — if it works — yields a scalable nudge deliverable at the exact moments when people decide whether to engage with the other side.
+- **Idea grader:** ok, 0.96
 
 ### 10. Where Politics Comes From
 

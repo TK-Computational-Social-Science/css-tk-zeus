@@ -290,14 +290,14 @@ def test_the_paper_of_a_run_gets_its_prediction(service, tmp_path, study_path, m
 # --- the test set of ideas of known quality ----------------------------------------------------------------------
 
 def test_the_idea_test_set_is_whole_and_is_put_to_the_grader_as_inside_a_run():
-    """examples/idea_test_set/<study>/<model>/ideas.csv: ten ideas from horrible (1) to brilliant (10), every field filled,
+    """examples/idea_test_set/<study>/<set>/ideas.csv: ideas from horrible (1) to brilliant (10), as many of each quality, every field filled,
     none of them saying how good it is; and the design the grader is given for them is the study's own."""
     from zeus.config import load_study
     sets = sorted((ROOT / "examples" / "idea_test_set").glob("*/*/ideas.csv"))
     assert sets, "no test set of ideas"
     for path in sets:
         t = pd.read_csv(path)
-        assert list(t["intended_quality"]) == list(range(1, len(t) + 1)) and len(t) >= 10, path
+        assert len(t) >= 10 and sorted(t["intended_quality"]) == sorted(list(range(1, 11)) * (len(t) // 10)), path
         for col in ["idea_id", "title", "intuition", "mechanism", "description", "predicted_direction", "flaw", "call_id"]:
             assert t[col].notna().all() and t[col].astype(str).str.strip().str.len().gt(0).all(), (path, col)
         assert t["idea_id"].is_unique and set(t["predicted_direction"]) <= {"increase", "decrease"}, path

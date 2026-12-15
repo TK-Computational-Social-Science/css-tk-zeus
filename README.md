@@ -72,9 +72,10 @@ python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> mus
 ```
 
 `models.yaml` has short names for the TK models: `tk-mistral` (fast, many requests at once: good
-for reviews and respondents), `tk-glm` (GLM 5.3 on our Sparks, for generating ideas and treatments), `tk-qwen` (Qwen 3.6 27B),
-`tk-gemma` (Gemma 4 26B). `scicloud-glm` is GLM 5.3 on HUN-REN's science cloud, with your own key
-(`SCICLOUD_API_KEY`).
+for reviews and respondents), `tk-glm` (GLM 5.3, for generating ideas and treatments), `tk-qwen` (Qwen 3.6 27B),
+`tk-gemma` (Gemma 4 26B). GLM 5.3 has two addresses, and they are the same model for every purpose:
+`tk-glm` reaches it on our Sparks and `scicloud-glm` on HUN-REN's science cloud, with your own key
+(`SCICLOUD_API_KEY`). What it writes is labelled `glm-5.3` either way.
 `tk-deepseek` is kept for when DeepSeek is served again. Model names on the servers change; when
 one is replaced:
 
@@ -290,8 +291,8 @@ work), a `mechanism` and a `description`, the three parts the grader was trained
 ideas of a run are graded as complete. The R pipeline has neither: it reads the same idea prompt
 and drops the intuition.
 
-A test set of ideas of known quality is in `examples/idea_test_set/`: ten ideas written to order
-from horrible to brilliant, by each of two GLM 5.3 servers, for the affective polarization study
+A test set of ideas of known quality is in `examples/idea_test_set/`: twenty ideas written to order
+by GLM 5.3, from horrible to brilliant and two of each quality, for the affective polarization study
 (`tools/make_idea_test_set.py` writes such a set for any study). On these twenty ideas the
 grader's expected grade follows the intended quality at 0.56 (rank correlation): it puts the weak
 ideas below the rest but hardly tells the ordinary from the best. See the README there.

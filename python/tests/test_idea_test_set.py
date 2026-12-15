@@ -13,10 +13,11 @@ BASE = ROOT / "examples" / "idea_test_set"
 
 def test_every_set_is_whole_and_has_its_study_file():
     sets = sorted(BASE.glob("*/*/ideas.csv"))
-    assert len(sets) >= 2
+    assert sets and all(p.parent.name == "glm-5.3" for p in sets)          # one set per model, whichever address served it
     for path in sets:
         t = pd.read_csv(path)
-        assert list(t["intended_quality"]) == list(range(1, 11)) and t["idea_id"].is_unique, path
+        assert sorted(t["intended_quality"]) == sorted(list(range(1, 11)) * (len(t) // 10)) and t["idea_id"].is_unique, path
+        assert set(t["model"]) == {path.parent.name}, path
         for col in ["title", "intuition", "mechanism", "description", "predicted_direction", "flaw", "call_id"]:
             assert t[col].notna().all() and t[col].astype(str).str.strip().str.len().gt(0).all(), (path, col)
     example = yaml.safe_load((ROOT / "examples" / "phoneless_schools" / "study.yaml").read_text(encoding="utf-8"))
@@ -36,7 +37,7 @@ def test_the_set_can_be_put_to_reviewers(tmp_path, capsys):
     main = runpy.run_path(str(ROOT / "examples" / "score_idea_test_set.py"))["main"]
     assert main(["--root", str(tmp_path), "--replicates", "1"]) == 0          # mock reviewers: offline
     out = capsys.readouterr().out
-    assert "rank correlation of intended quality and score" in out and "all sets" in out
+    assert "rank correlation of intended quality and score" in out
     run = next(tmp_path.iterdir())
     scores = pd.read_csv(run / "test_set_scores.csv")
     assert len(scores) == 20 and scores["reviewers"].notna().all() and len(pd.read_csv(run / "idea_reviews.csv")) == 40
