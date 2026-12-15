@@ -1,0 +1,21 @@
+idea_id,written_by,intended_quality,title,scorer,reviewers,accepts,n,tk-gemma,tk-qwen
+scicloud-glm_T01,scicloud-glm,1,"Calm Fields, Warmer Judgments",0.6615,10.25,0,4,10.5,10.0
+scicloud-glm_T02,scicloud-glm,2,Respect Between Rivals,0.5585,8.25,0,4,6.0,10.5
+scicloud-glm_T03,scicloud-glm,3,The Good Citizen Standard,0.9702,7.5,0,4,8.0,7.0
+scicloud-glm_T04,scicloud-glm,4,Division as Old as the Republic,1.2364,10.5,0,4,9.0,12.0
+scicloud-glm_T05,scicloud-glm,5,"One Team, One Flag",0.932,11.0,0,4,12.0,10.0
+scicloud-glm_T06,scicloud-glm,6,A Week in Their Town,0.9717,10.0,0,4,6.0,14.0
+scicloud-glm_T07,scicloud-glm,7,They Dislike You Less Than You Think,1.2366,15.0,0,4,12.0,18.0
+scicloud-glm_T08,scicloud-glm,8,They Are Not a Bloc,1.0206,15.5,1,4,15.0,16.0
+scicloud-glm_T09,scicloud-glm,9,The Voters Are Not the Voices,1.2527,12.25,0,4,10.5,14.0
+scicloud-glm_T10,scicloud-glm,10,Better Than You'd Expect,0.9621,14.5,1,4,15.0,14.0
+tk-glm_T01,tk-glm,1,The Decency Standard,0.9388,12.25,0,4,10.5,14.0
+tk-glm_T02,tk-glm,2,The Flat Tire,0.8006,10.25,0,4,10.5,10.0
+tk-glm_T03,tk-glm,3,The Kind Answer,0.6075,11.0,0,4,12.0,10.0
+tk-glm_T04,tk-glm,4,Pride in Our Voters,0.8909,9.5,0,4,9.0,10.0
+tk-glm_T05,tk-glm,5,Closer on the Issues Than You Think,1.1519,10.5,0,4,9.0,12.0
+tk-glm_T06,tk-glm,6,One Country First,0.9101,10.75,0,4,10.5,11.0
+tk-glm_T07,tk-glm,7,Someone You Know,1.2303,11.25,0,4,8.5,14.0
+tk-glm_T08,tk-glm,8,They Don't Dislike You Either,1.3852,13.75,0,4,13.5,14.0
+tk-glm_T09,tk-glm,9,The Goods You Share,0.8697,14.0,1,4,12.0,16.0
+tk-glm_T10,tk-glm,10,Where Politics Comes From,1.1218,15.0,2,4,18.0,12.0

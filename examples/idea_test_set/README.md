@@ -9,6 +9,7 @@ the idea grader and the reviewers can tell them apart.
 examples/idea_test_set/
   affective_polarization/        the study the ideas are for (examples/affective_polarization/study.yaml)
     ideas.md                     all sets as one page to read: every idea in full with its grade
+    reviewers_and_grader.csv     the reviewers' scores and the grader's grade of every idea, side by side
     scicloud-glm/                one folder per model that wrote a set
     tk-glm/
       ideas.csv                  idea_id, intended_quality (1 ... 10), model, title, intuition, mechanism, description,
@@ -56,6 +57,39 @@ What this says: the grader puts the weak ideas below the rest, but it hardly tel
 ideas from the best ones, and its grades stay close together (one "great" among twenty). It
 graded a demand effect and a moral reproach as ok. Use it to sift out the worst, not to pick the
 winner.
+
+## The reviewers of step 2 on the same ideas (15 December 2026)
+
+The twenty ideas were also put to the reviewers of step 2 (`tk-gemma` and `tk-qwen`, two reviews
+each per idea, 80 reviews), as inside a run. `affective_polarization/reviewers_and_grader.csv` has
+both judgements per idea.
+
+Rank correlation with the intended quality:
+
+| who judges | science cloud set | Sparks set | all twenty |
+|---|---|---|---|
+| the idea grader alone | 0.59 | 0.44 | 0.56 |
+| the two reviewers alone | 0.76 | 0.65 | 0.72 |
+| both, the grader's share 0.25 | 0.81 | 0.73 | 0.77 |
+| both, the grader's share 0.5 (the default of `run_zeus`) | 0.75 | 0.64 | 0.73 |
+| both, the grader's share 0.75 | 0.72 | 0.57 | 0.67 |
+
+| intended quality | reviewers' mean score (overall 1 to 10 times confidence 1 to 5) | accept votes | grader's mean expected grade |
+|---|---|---|---|
+| 1 to 3 | 9.9 | 0 of 24 | 0.76 |
+| 4 to 7 | 11.1 | 0 of 32 | 1.07 |
+| 8 to 10 | 14.2 | 5 of 24 | 1.10 |
+
+What this says: the reviewers follow the intended quality better than the grader, and they tell
+the best ideas from the ordinary ones, which the grader does not. The grader adds a little when
+its share is small and takes away when its share is large. The reviewers and the grader agree
+with each other at 0.44, the two reviewers with each other at 0.33. The reviewers accepted none of
+the twenty ideas, the best ones included (75 of 80 reviews say reject).
+
+Read this with care: the ideas and their intended quality come from a language model, and the
+reviewers are language models too, so part of their agreement is shared taste. The grader was
+trained on what published papers were cited for, which is a different yardstick. Twenty ideas
+also leave the differences between 0.72, 0.73 and 0.77 within chance.
 
 ## Limits
 
