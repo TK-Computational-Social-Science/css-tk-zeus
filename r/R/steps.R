@@ -1,6 +1,6 @@
 # Steps 1-5 of the Zeus Protocol. Each step writes a CSV in the run folder (see README).
 
-IDEA_SCORES <- c("originality", "quality", "promise", "soundness", "contribution")
+IDEA_SCORES <- c("originality", "quality", "promise", "soundness", "contribution", "testability")
 TREAT_SCORES <- c("alignment", "external_validity", "internal_validity", "originality",
                   "contribution", "soundness")
 
@@ -14,13 +14,30 @@ base_values <- function(run) {
   s <- run$study
   w <- s$treatment_words
   list(study_block = study_block(s), dv_name = s$dv_name, goal = s$goal,
+       n_options = length(s$response_options),
        concept_definition = s$concept_definition, survey_question = s$survey_question,
        words = round(mean(w)), min_words = w[1], max_words = w[2])
 }
 
+fmt_num <- function(x) {
+  x <- suppressWarnings(as.numeric(x %||% NA))
+  if (!length(x) || is.na(x[1])) "" else as.character(signif(x[1], 6))
+}
+
+# The idea as reviewers and later steps see it. The prediction lines appear only if the idea has
+# them (ideas from older runs do not).
 idea_text <- function(row) {
-  paste0("Title: ", row$title, "\nMechanism: ", row$mechanism, "\n", row$description,
-         "\nPredicted direction: ", row$predicted_direction)
+  txt <- paste0("Title: ", row$title, "\nMechanism: ", row$mechanism, "\n", row$description,
+                "\nPredicted direction: ", row$predicted_direction)
+  eff <- fmt_num(row$predicted_effect); mx <- fmt_num(row$max_effect)
+  if (nzchar(eff) || nzchar(mx)) {
+    txt <- paste0(txt, "\nPredicted effect: ", if (nzchar(eff)) eff else "?",
+                  " answer-scale points toward the goal (at most ", if (nzchar(mx)) mx else "?", ")")
+    why <- row$effect_reasoning
+    if (!is.null(why) && length(why) && !is.na(why[1]) && nzchar(trimws(why[1])))
+      txt <- paste0(txt, "\nWhy: ", trimws(why[1]))
+  }
+  txt
 }
 
 idea_row <- function(obj, idea_id, rnd, model, call_id) {
@@ -28,6 +45,8 @@ idea_row <- function(obj, idea_id, rnd, model, call_id) {
              title = trimws(chr(obj$title)), mechanism = trimws(chr(obj$mechanism)),
              description = trimws(chr(obj$description)),
              predicted_direction = tolower(trimws(chr(obj$predicted_direction))),
+             predicted_effect = abs(num(obj$predicted_effect)), max_effect = abs(num(obj$max_effect)),
+             effect_reasoning = trimws(chr(obj$effect_reasoning)),
              call_id = call_id, stringsAsFactors = FALSE)
 }
 
@@ -346,4 +365,61 @@ simulate_responses <- function(run, models, design = "within", seed = 1, tempera
   add_rows(run, "responses.csv", rows, c("persona_id", "arm_id", "model"))
   message(sprintf("responses: %d ok, %d failed -> responses.csv", sum(rows$status == "ok"), sum(rows$status == "failed")))
   invisible(rows)
+}
+
+# --- 5a. room to move: is the experiment able to show anything? -------------------------------
+
+#' Before the full silicon sample: ask the first n personas the survey question without a stimulus
+#' (the control arm) and check whether the treatments have room to move the answers (Dienes 2019).
+#' "floor" = expected SE of an arm-vs-control difference >= room_to_move / 2 (no result could be
+#' evidence either way); "exceeds_room" = the idea predicts a larger shift than the room left.
+#' The calls are the ones simulate_responses() makes for the control arm, so they are reused for
+#' free later. Writes room_check.csv (one row per model and arm).
+check_room <- function(run, models, n = 50, design = "within", temperature = NULL) {
+  personas <- read_table(run, "personas.csv"); arms <- read_table(run, "design.csv")
+  if (!nrow(personas) || !nrow(arms)) stop("need personas.csv (sample_personas) and design.csv (select_design)")
+  n <- min(n, nrow(personas))
+  texts <- vapply(seq_len(n), function(i) render_persona(personas[i, , drop = FALSE], run$study), "")
+  k <- length(run$study$response_options)
+  jobs <- list()
+  for (m in models) for (p in seq_len(n))
+    jobs[[length(jobs) + 1]] <- list(model = m, stage = "respondent", replicate = p, temperature = temperature,
+      hint = list(n_options = k), messages = respondent_messages(run, texts[p], ""))
+  recs <- chat_many(run, jobs)
+  sign <- goal_sign(run$study)
+  ideas <- read_table(run, "ideas.csv")
+  n_total <- nrow(personas); n_arms <- nrow(arms)
+  rows <- list()
+  for (j in seq_along(models)) {
+    rs <- recs[((j - 1) * n + 1):(j * n)]
+    x <- unlist(lapply(rs, function(r) if (identical(r$status, "ok")) parse_answer(r$output, run$study$response_options) else NA))
+    x <- as.numeric(x[!is.na(x)])
+    mean_c <- if (length(x)) mean(x) else NA_real_; s <- sd1(x)
+    room <- room_to_move(mean_c, sign, k)
+    per_arm <- if (design == "within") n_total else max(1, n_total %/% n_arms)
+    se <- if (is.na(s)) NA_real_ else s * sqrt(2 / per_arm)
+    for (i in seq_len(nrow(arms))) {
+      if (arms$role[i] == "control") next
+      idea <- if ("idea_id" %in% names(arms)) arms$idea_id[i] else NA
+      hit <- !is.na(idea) && nrow(ideas) && idea %in% ideas$idea_id
+      get <- function(col) if (hit && col %in% names(ideas)) suppressWarnings(as.numeric(ideas[[col]][ideas$idea_id == idea][1])) else NA_real_
+      pe <- get("predicted_effect"); mx <- get("max_effect")
+      flags <- character()
+      if (!is.na(se) && !is.na(room) && se >= room / 2) flags <- c(flags, "floor")
+      if (!is.na(room) && any(c(pe, mx) > room, na.rm = TRUE)) flags <- c(flags, "exceeds_room")
+      rows[[length(rows) + 1]] <- data.frame(model = models[j], arm_id = arms$arm_id[i], role = arms$role[i],
+        idea_id = idea, n_pilot = length(x), mean_control = mean_c, sd_control = s, room_to_move = room,
+        n_per_arm = per_arm, expected_se = se, predicted_effect = pe, max_effect = mx,
+        flags = paste(flags, collapse = " "), stringsAsFactors = FALSE)
+    }
+  }
+  out <- do.call(rbind, rows) %||% data.frame()
+  write_table(run, "room_check.csv", out)
+  for (m in unique(out$model)) {
+    g <- out[out$model == m, ]
+    message(sprintf("room check %s: control mean %.2f on 1-%d (n=%d), room to move %.2f, expected SE %.3f; %d arm(s) floor, %d predict more than the room",
+                    m, g$mean_control[1], k, g$n_pilot[1], g$room_to_move[1], g$expected_se[1],
+                    sum(grepl("floor", g$flags)), sum(grepl("exceeds_room", g$flags))))
+  }
+  invisible(out)
 }

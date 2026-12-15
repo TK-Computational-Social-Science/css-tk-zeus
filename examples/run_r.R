@@ -35,6 +35,7 @@ select_design(run)                                                     # 4b. bes
 # 5. silicon sample. Replace the file with the census-based population once it is chosen.
 population <- load_population(file.path(here, "population_synthetic_us.csv"))
 sample_personas(run, population, n = 600, seed = 1)
+check_room(run, models = respondents)                                  # 5a. room to move (calls reused)
 simulate_responses(run, models = respondents, design = "within")
 
 analyze(run)                                                           # 6. statistics

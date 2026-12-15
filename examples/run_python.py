@@ -37,6 +37,7 @@ zeus.select_design(run)                                              # 4b. best/
 # 5. silicon sample. Replace the file with the census-based population once it is chosen.
 population = zeus.load_population(HERE / "population_synthetic_us.csv")
 zeus.sample_personas(run, population, n=600, seed=1)
+zeus.check_room(run, models=respondents)                             # 5a. room to move (calls reused)
 zeus.simulate_responses(run, models=respondents, design="within")
 
 zeus.analyze(run)                                                    # 6. statistics

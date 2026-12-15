@@ -21,5 +21,11 @@ Come up with the next creative idea that is completely independent from the prev
 
 Briefly discuss your intuition and motivation, the high-level plan, the necessary design choices and the ideal outcome.
 
+Also say what the idea predicts, in points of the answer scale above (codes 1 to {{n_options}}). Think in raw scale points, not in standardized effect sizes:
+- predicted_effect: how far the mean answer of the people who read your text should move away from the control group's mean, toward the goal.
+- max_effect: the largest shift your mechanism could plausibly produce. Remember the room to move: if the control group already answers near the end of the scale in the direction of the goal, no text can move them much further.
+- effect_reasoning: one sentence on where these numbers come from (for example the room to move, or the size of a similar known effect).
+A precise prediction that the experiment could clearly prove wrong is better than a vague, safe one.
+
 Reply with only this JSON and no other text:
-{"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease"}
+{"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease", "predicted_effect": 0.0, "max_effect": 0.0, "effect_reasoning": "..."}

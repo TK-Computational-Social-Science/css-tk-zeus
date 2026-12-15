@@ -271,14 +271,16 @@ mock_answer <- function(stage, key, hint) {
     }
     idea <- function(i) list(title = sprintf("Mock idea %s-%d", substr(key, 1, 4), i),
                              mechanism = txt(8, 15), description = txt(30, 50),
-                             predicted_direction = "increase")
+                             predicted_direction = "increase",
+                             predicted_effect = round(stats::runif(1, 0.1, 0.6), 2),
+                             max_effect = round(stats::runif(1, 0.6, 1.5), 2), effect_reasoning = txt(6, 12))
     j <- function(x) as.character(jsonlite::toJSON(x, auto_unbox = TRUE))
     switch(stage,
       ideas = j(list(ideas = lapply(seq_len(hint$n %||% 10), idea))),
       idea_iteration = j(idea(1)),
       idea_review = , treatment_review = {
         overall <- sample(2:9, 1)
-        fields <- if (stage == "idea_review") c("originality", "quality", "promise", "soundness", "contribution")
+        fields <- if (stage == "idea_review") c("originality", "quality", "promise", "soundness", "contribution", "testability")
                   else c("alignment", "external_validity", "internal_validity", "originality", "contribution", "soundness")
         r <- list(summary = txt(10, 20), strengths = txt(5, 10), weaknesses = txt(5, 10),
                   overall = overall, confidence = sample(2:5, 1), ethics_concern = stats::runif(1) < 0.03,

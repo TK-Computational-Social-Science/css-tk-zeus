@@ -13,8 +13,9 @@ target and a survey question. From there Zeus runs the whole chain:
 | 4 | peer review of the treatments, ranking | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
 | 4b | selection: best and worst treatment per idea, placebo, control | `select_design()` | `design.csv` |
 | 5 | silicon sample, e.g. 600 people from a census-based population file | `load_population()`, `sample_personas()` | `personas.csv` |
+| 5a | room to move: can the arms show anything at all? (a few control answers, reused later) | `check_room()` | `room_check.csv` |
 | 5b | silicon respondents answer in the control and treatment groups | `simulate_responses()` | `responses.csv` |
-| 6 | basic statistics: each arm vs control, t-test, Holm, CI, Cohen's d | `analyze()` | `analysis.csv`, `arm_summary.csv` |
+| 6 | basic statistics: each arm vs control, t-test, Holm, CI, Cohen's d, Bayes factor | `analyze()` | `analysis.csv`, `arm_summary.csv` |
 | 6b | figures | `plot_results()` | `plots/*.png` |
 | all | every model call, with the exact prompt and answer | (automatic) | `calls.jsonl` |
 
@@ -109,6 +110,7 @@ generate_treatments(run, model = "gemini-flash", top_k = 3, n_per_idea = 3)
 review_treatments(run, reviewers = c("gemini-pro", "gpt-oss-20b"), replicates = 5)
 select_design(run)
 sample_personas(run, load_population("my_census_file.csv"), n = 600)
+check_room(run, models = "gpt-oss-20b")                 # free: its calls are reused below
 simulate_responses(run, models = "gpt-oss-20b", design = "within")
 analyze(run)
 plot_results(run)
@@ -147,6 +149,50 @@ persona:                          # how a sampled person is described (optional)
 `analysis.csv` has `diff` (arm minus control, in answer codes) and `effect_toward_goal`, which
 is `diff` signed by `reverse_coded` and `goal`: positive means the arm moved the DV toward the goal.
 
+## What does an idea predict? (Dienes 2019)
+
+A theory can only be tested if it says how large an effect it expects, in the units of the
+measure, and how large the effect could be at most (Z. Dienes, 2019, "How do I know what my theory
+predicts?", *Advances in Methods and Practices in Psychological Science* 2(4), 364-377). Zeus uses
+the paper in three places.
+
+**Ideas state a prediction.** Each idea gives `predicted_effect` and `max_effect` in answer-scale
+points toward the goal, and `effect_reasoning`, one sentence on where the numbers come from. The
+reviewers see them and rate `testability` (1-4): is there a usable, risky prediction, and is it
+reasonable given the room the answers have to move?
+
+**Room to move, before the sample.** The control group's mean can move at most to the end of the
+scale in the direction of the goal. `check_room()` asks the first `n` personas (default 50) the
+question without a stimulus and writes `room_check.csv` with the room to move and the expected
+standard error of an arm-vs-control difference in the full sample. Flags:
+
+- `floor`: the expected standard error is at least half the room to move. No result can then be
+  evidence either way (a floor or ceiling effect): change the question, the goal or the sample
+  size before running the experiment.
+- `exceeds_room`: the idea predicts a larger shift than the room left.
+
+Its calls are the ones `simulate_responses()` makes for the control arm, so they are reused at
+no cost.
+
+**Bayes factors next to the t-tests.** A non-significant t-test does not say whether an arm does
+nothing or whether the data are too weak to tell. For every arm `analyze()` adds:
+
+| column | meaning |
+|---|---|
+| `room_to_move` | distance from the control mean to the end of the scale, toward the goal |
+| `h1_scale` | `room_to_move / 2`: H1 is a half-normal distribution (mode 0, this standard deviation) on `effect_toward_goal` |
+| `bf`, `log10_bf` | Bayes factor of H1 ("the arm moves the answers toward the goal") against H0 ("no effect"), normal likelihood |
+| `bf_conclusion` | `H1` (bf > 3), `H0` (bf < 1/3: evidence that the arm does nothing) or `insensitive` |
+| `rr_low`, `rr_high` | robustness region: the H1 scales (searched up to twice the room to move) that give the same conclusion; `0` and `inf` mean the region reaches the end of the search |
+| `idea_max_effect`, `bf_idea` | the Bayes factor again, with the idea's own prediction as H1: scale = `max_effect / 2` |
+
+The threshold is `analyze(run, bf_threshold = 3)`. The calculation reproduces the worked examples
+of the paper (tests in both languages). Two cautions: the room to move uses the control mean of
+the same data, which Dienes accepts because it bounds the effect without being the tested
+difference; and silicon samples are large, so even tiny effects reach `H1`. Read the size of the
+effect (`effect_toward_goal`, in answer points), not only the conclusion. For the placebo,
+`H0` is the expected result.
+
 ## The population (silicon sample)
 
 The data source is not fixed. `load_population()` takes any table, one row per person:
@@ -184,16 +230,17 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 
 | file | one row per | main columns |
 |---|---|---|
-| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `mechanism`, `description`, `predicted_direction` |
+| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `mechanism`, `description`, `predicted_direction`, `predicted_effect`, `max_effect`, `effect_reasoning` |
 | `idea_reviews.csv` | review | `idea_id`, `reviewer`, `replicate`, scores, `overall`, `confidence`, `score` (= overall x confidence), `ethics_concern`, `decision`, `weaknesses` |
 | `idea_ranking.csv` | idea | `n_reviews`, `n_accept`, `mean_score`, `ethics_flags`, `rank`, `status` (accepted = majority accept, no ethics flag) |
 | `treatments.csv` | text | `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words` |
 | `treatment_reviews.csv`, `treatment_ranking.csv` | review / text | as for ideas |
 | `design.csv` | arm in the experiment | `arm_id`, `role` (best / worst / placebo / control), `text` |
 | `personas.csv` | sampled person | `persona_id` + the population columns |
+| `room_check.csv` | model x arm | `n_pilot`, `mean_control`, `sd_control`, `room_to_move`, `n_per_arm`, `expected_se`, `predicted_effect`, `max_effect`, `flags` (floor / exceeds_room) |
 | `responses.csv` | answer | `persona_id`, `arm_id`, `role`, `model`, `design`, `code`, `status` (ok / failed), `raw` |
 | `arm_summary.csv` | model x arm | `n`, `n_failed`, `mean`, `sd`, `ci_low`, `ci_high` |
-| `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `review_score` |
+| `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `room_to_move`, `h1_scale`, `bf`, `log10_bf`, `bf_conclusion`, `rr_low`, `rr_high`, `idea_max_effect`, `bf_idea`, `review_score` |
 | `calls.jsonl` | model call | `call_id` (cited by the CSVs), stage, model, messages, output, status, error, tokens |
 
 A failed answer is never guessed: it gets `status = failed` and is left out of the statistics

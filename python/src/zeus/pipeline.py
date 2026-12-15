@@ -6,7 +6,7 @@ from .plots import plot_results
 from .run import open_run, start_run
 from .stats import analyze
 from .steps import (generate_ideas, generate_treatments, iterate_ideas, review_ideas,
-                    review_treatments, select_design, simulate_responses)
+                    review_treatments, select_design, simulate_responses, check_room)
 
 
 def run_zeus(study, population, generators: list[str], reviewers: list[str], respondents: list[str],
@@ -26,6 +26,7 @@ def run_zeus(study, population, generators: list[str], reviewers: list[str], res
     review_treatments(run, reviewers, replicates=review_replicates)
     select_design(run)
     sample_personas(run, population, n=n_personas, seed=seed)
+    check_room(run, respondents, design=design)
     simulate_responses(run, respondents, design=design, seed=seed)
     analyze(run)
     plot_results(run)

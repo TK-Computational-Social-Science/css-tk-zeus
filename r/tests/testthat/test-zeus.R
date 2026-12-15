@@ -62,6 +62,12 @@ test_that("the full pipeline runs offline and resumes for free", {
   expect_equal(nrow(read_table(run, "responses.csv")), 40 * nrow(d))
   expect_equal(nrow(an), nrow(d) - 1)
   expect_true(all(an$effect_toward_goal == -an$diff))   # reverse coded, goal increase
+  expect_true(all(c("room_to_move", "h1_scale", "bf", "bf_conclusion", "rr_low", "rr_high", "bf_idea") %in% names(an)))
+  expect_true(all(an$h1_scale == an$room_to_move / 2) && all(!is.na(an$bf)))
+  expect_true(all(an$bf_conclusion %in% c("H1", "H0", "insensitive")))
+  ideas <- read_table(run, "ideas.csv")
+  expect_true(all(!is.na(ideas$predicted_effect)) && all(!is.na(ideas$max_effect)))
+  expect_true("testability" %in% names(read_table(run, "idea_reviews.csv")))
 
   run2 <- open_run(file.path(tmp, "t"), models = models_path, workers = 1)
   suppressMessages({generate_ideas(run2, c("mock-a", "mock-b"), n = 4); simulate_responses(run2, "mock-c")})
@@ -83,4 +89,32 @@ test_that("identical personas answer independently (no shared cached answer)", {
   r <- read_table(run, "responses.csv")
   expect_equal(run$new_calls, 60)
   expect_true(all(tapply(r$call_id, r$arm_id, function(x) length(unique(x))) == 30))
+})
+
+# Shared with python/tests/test_stats.py: examples worked in Dienes (2019).
+test_that("Bayes factors reproduce Dienes (2019)", {
+  ex <- rbind(c(-0.05, 0.11, 0.58, 0.13), c(114, 21, 56, 2.86e5), c(0.59, 0.26, 1.25, 4.74),
+              c(0.03, 0.02, 0.17, 0.66), c(-5.7, 7.4, 8.5, 0.43), c(2, 7.8, 5, 0.94))
+  for (i in seq_len(nrow(ex)))
+    expect_equal(exp(zeus:::log_bf_half_normal(ex[i, 1], ex[i, 2], ex[i, 3])), ex[i, 4], tolerance = 0.05)
+  rr <- zeus:::robustness_region(0.59, 0.26, 1.25, 2.5)
+  expect_true(rr[1] >= 0.15 && rr[1] <= 0.18 && rr[2] >= 2.1 && rr[2] <= 2.2)
+  expect_equal(zeus:::robustness_region(-0.05, 0.11, 0.58, 1.15)[2], Inf)
+  expect_equal(zeus:::bf_conclusion(zeus:::log_bf_half_normal(2, 7.8, 5)), "insensitive")
+  expect_equal(zeus:::room_to_move(1.6, -1, 4), 0.6)
+})
+
+test_that("the room check reuses its calls in the full sample", {
+  skip_if_not(file.exists(study_path), "repository files not found")
+  tmp <- tempfile(); dir.create(tmp)
+  run <- start_run(study_path, root = tmp, run_id = "room", models = models_path, workers = 1)
+  zeus:::write_table(run, "design.csv", data.frame(arm_id = c("t1", "control"), role = c("best", "control"),
+    idea_id = c("i1", NA), text = c("Some treatment text.", ""), stringsAsFactors = FALSE))
+  suppressMessages({
+    sample_personas(run, load_population(pop_path), n = 30)
+    rc <- check_room(run, "mock-c", n = 10)
+    simulate_responses(run, "mock-c")
+  })
+  expect_equal(nrow(rc), 1); expect_equal(rc$n_pilot, 10)
+  expect_equal(run$new_calls, 60 - 10 + 10)   # 10 pilot calls, then 50 new ones
 })

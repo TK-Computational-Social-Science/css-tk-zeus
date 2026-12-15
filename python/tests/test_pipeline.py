@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -50,6 +51,39 @@ def test_full_pipeline_mock(tmp_path, study_path, population_path, models_path):
     assert len(r) == 40 * len(d)
     an = run.read("analysis.csv")
     assert len(an) == len(d) - 1 and (an["test"] == "paired t-test").all()
+    # Bayes factors next to the t-tests; mock answers are random, so the effects are noise
+    assert {"room_to_move", "h1_scale", "bf", "bf_conclusion", "rr_low", "rr_high", "bf_idea"} <= set(an.columns)
+    assert (an["h1_scale"] == an["room_to_move"] / 2).all() and an["bf"].notna().all()
+    assert set(an["bf_conclusion"]) <= {"H1", "H0", "insensitive"}
+    assert an.loc[an["role"] == "best", "bf_idea"].notna().all()   # the idea's own max_effect
+    # ideas carry a prediction in answer-scale points; reviewers rate testability
+    assert ideas[["predicted_effect", "max_effect"]].notna().all().all()
+    assert "testability" in run.read("idea_reviews.csv").columns
+
+
+def test_idea_text_shows_the_prediction_only_if_there_is_one():
+    from zeus.steps import idea_text
+    old = pd.Series({"title": "T", "mechanism": "M", "description": "D", "predicted_direction": "increase"})
+    assert "Predicted effect" not in idea_text(old)
+    new = pd.Series({**old.to_dict(), "predicted_effect": 0.3, "max_effect": 1.0,
+                     "effect_reasoning": "room to move"})
+    assert idea_text(new).endswith("Predicted effect: 0.3 answer-scale points toward the goal (at most 1)\nWhy: room to move")
+
+
+def test_room_check_reuses_its_calls_in_the_sample(tmp_path, study_path, population_path, models_path):
+    run = zeus.start_run(study_path, root=tmp_path, run_id="t", models=models_path)
+    zeus.generate_ideas(run, ["mock-a"], n=3)
+    zeus.review_ideas(run, ["mock-b"], replicates=2)
+    zeus.generate_treatments(run, "mock-a", top_k=2, n_per_idea=2)
+    zeus.review_treatments(run, ["mock-b"], replicates=2)
+    zeus.select_design(run)
+    zeus.sample_personas(run, zeus.load_population(population_path), n=30, seed=1)
+    rc = zeus.check_room(run, ["mock-c"], n=10)
+    assert len(rc) == len(run.read("design.csv")) - 1 and (rc["n_pilot"] == 10).all()
+    assert rc["room_to_move"].between(0, 3).all() and run.path("room_check.csv").exists()
+    before = run.new_calls
+    zeus.simulate_responses(run, ["mock-c"])
+    assert run.new_calls - before == 30 * len(run.read("design.csv")) - 10   # control of 10 personas reused
 
 
 def test_arms_differ_only_by_stimulus(tmp_path, study_path, population_path, models_path):
@@ -129,8 +163,11 @@ def test_r_and_python_share_runs(tmp_path, study_path, population_path, models_p
     zeus.simulate_responses(run, ["mock-c"])
     assert run.new_calls == 0                               # identical prompts, persona texts, keys
     py_an = zeus.analyze(run)
-    cols = ["diff", "ci_low", "ci_high", "t", "df", "p", "p_holm", "cohens_d"]
+    cols = ["diff", "ci_low", "ci_high", "t", "df", "p", "p_holm", "cohens_d",
+            "room_to_move", "h1_scale", "log10_bf", "rr_low", "bf_idea"]
     assert (r_an[cols] - py_an[cols]).abs().max().max() < 1e-9
+    assert np.allclose(r_an["rr_high"].astype(float), py_an["rr_high"].astype(float), rtol=0, atol=1e-9)
+    assert list(r_an["bf_conclusion"]) == list(py_an["bf_conclusion"])
 
 
 def test_identical_personas_answer_independently(tmp_path, study_path, models_path):

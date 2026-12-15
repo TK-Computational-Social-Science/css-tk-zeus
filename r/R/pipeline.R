@@ -14,6 +14,7 @@ run_zeus <- function(study, population, generators, reviewers, respondents, root
   review_treatments(run, reviewers, replicates = review_replicates)
   select_design(run)
   sample_personas(run, population, n = n_personas, seed = seed)
+  check_room(run, respondents, design = design)
   simulate_responses(run, respondents, design = design, seed = seed)
   analyze(run)
   plot_results(run)
