@@ -199,15 +199,55 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
 (`n_failed` in `arm_summary.csv`).
 
+## Memory maps and the literature review (separate modules)
+
+Two modules that stand apart from the steps: no step imports or calls them, they touch no file
+of a run, and a test keeps it so. Call them when you want them. Both are Python only.
+
+**Memory map** (`zeus.memory_map`, Python): a store of checked literature, one
+folder per research area in `memory_maps/`, with one checked row per published paper. Any module
+can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,
+`remember` for notes such as an idea and its grade or a result). See `memory_maps/README.md`.
+
+**Literature review** (`literature_review()`): answers with a review written from a memory map.
+
+```python
+from zeus.literature import literature_review
+
+rev = literature_review(study="examples/affective_polarization/study.yaml")           # the dependent variable
+rev = literature_review(study="examples/affective_polarization/study.yaml", idea=idea)  # one idea
+rev = literature_review("Does contact with the other side reduce partisan animosity?")  # a question
+print(rev["text"])
+```
+```
+python -m zeus.literature --study examples/affective_polarization/study.yaml --out runs/review
+```
+
+| you give | you get |
+|---|---|
+| a study | the full review of its dependent variable: the treatments tested on it, then one part per claim of the map |
+| a study and an idea | the short review of that idea: its predictor (concepts, definitions), how it moves the dependent variable, the experiments so far |
+| a question | the entries closest to the question, as a short review |
+
+Without a model the answer is the evidence digest: the papers' own findings, grouped, each with
+its id. With `model = "tk-gemma"` (any name from `models.yaml`) the model writes the prose from
+the chosen rows only. Every id and number it uses is checked against the map, and the reference
+list always comes from the map. If the map does not cover the topic, the answer says so and no
+review is written.
+
+Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
+`python examples/literature_review.py`.
+
 ## Repository layout
 
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study file, synthetic population, run_r.R, run_python.py
+examples/           study file, synthetic population, run_r.R, run_python.py, literature_review.py, memory_map.py
+memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py
+tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, map_readme.py
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 
