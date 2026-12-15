@@ -1,0 +1,21 @@
+idea_id,intended_quality,title,scorer,reviewers,accepts,n,tk-gemma,tk-qwen
+T01,1,"Calm Fields, Warmer Judgments",0.6638,12.25,0,4,10.5,14.0
+T11,1,The Decency Standard,1.1286,16.5,1,4,15.0,18.0
+T02,2,Respect Between Rivals,0.8918,12.0,0,4,12.0,12.0
+T12,2,The Flat Tire,0.7754,10.0,0,4,12.0,8.0
+T03,3,The Good Citizen Standard,0.9832,12.6667,0,3,16.0,11.0
+T13,3,The Kind Answer,1.0747,17.0,2,4,24.0,10.0
+T04,4,Division as Old as the Republic,0.8723,18.5,2,4,25.0,12.0
+T14,4,Pride in Our Voters,1.2603,17.5,2,4,23.0,12.0
+T05,5,"One Team, One Flag",1.166,18.25,2,4,22.5,14.0
+T15,5,Closer on the Issues Than You Think,1.4472,20.0,2,4,28.0,12.0
+T06,6,A Week in Their Town,1.3089,15.25,1,4,16.5,14.0
+T16,6,One Country First,1.1532,13.5,1,4,15.0,12.0
+T07,7,They Dislike You Less Than You Think,1.2464,18.75,3,4,19.5,18.0
+T17,7,Someone You Know,1.1624,17.5,2,4,21.0,14.0
+T08,8,They Are Not a Bloc,0.9755,20.25,2,4,24.5,16.0
+T18,8,They Don't Dislike You Either,1.1985,23.0,2,4,30.0,16.0
+T09,9,The Voters Are Not the Voices,0.9443,15.0,2,4,16.5,13.5
+T19,9,The Goods You Share,0.8326,19.25,2,4,24.5,14.0
+T10,10,Better Than You'd Expect,1.2141,14.5,1,4,15.0,14.0
+T20,10,Where Politics Comes From,1.2134,18.5,2,4,21.0,16.0

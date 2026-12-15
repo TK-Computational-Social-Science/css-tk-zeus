@@ -11,6 +11,7 @@ examples/idea_test_set/
     study.yaml                   the study the ideas were written for (a copy of examples/affective_polarization/study.yaml)
     ideas.md                     the set as one page to read: every idea in full with its grade
     reviewers_and_grader.csv     the reviewers' scores and the grader's grade of every idea, side by side
+    reviewers_and_grader_long.csv  the same for the long forms
     glm-5.3/                     the set, named after the model that wrote it
       ideas.csv                  idea_id, intended_quality (1 ... 10), model, title, intuition, mechanism, description,
                                  predicted_direction, flaw (what is wrong with it, or what makes it strong), call_id
@@ -30,6 +31,7 @@ python tools/make_idea_test_set.py examples/affective_polarization/study.yaml   
 python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --only-grade  # grade the set
 python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --model scicloud-glm --expand memory_maps   # write the long forms
 python examples/score_idea_test_set.py --reviewers tk-gemma tk-qwen --long                  # put the long forms to reviewers
+python examples/score_idea_test_set.py --reviewers tk-gemma tk-qwen --long --run-id NAME    # the same run again: only the calls that failed are sent
 ```
 
 How the set is made: one call asks GLM 5.3 for ten ideas that rise in even steps, bad in
@@ -134,7 +136,44 @@ intended quality less well (0.35 against 0.56; the two orders agree with each ot
 The grader was trained on short ideas, so a long form is outside what it has seen: inside a run
 it gets the short form, and it should stay so. Twenty ideas is a first check.
 
-The reviewers of step 2 have not been put to the long forms yet (the second command above).
+### The reviewers of step 2 on the long forms
+
+The same two reviewers (`tk-gemma`, `tk-qwen`), two reviews each per idea, as on the short set:
+80 reviews, 79 readable. `affective_polarization/reviewers_and_grader_long.csv` has every idea.
+
+| | short form | long form |
+|---|---|---|
+| rank correlation with the intended quality: the two reviewers | 0.72 | 0.51 |
+| Gemma alone | 0.55 | 0.39 |
+| Qwen alone | 0.65 | 0.44 |
+| the idea grader alone | 0.56 | 0.35 |
+| reviewers and grader, the grader's share 0.25 | 0.77 | 0.48 |
+| reviewers and grader, the grader's share 0.5 | 0.73 | 0.41 |
+| mean score (overall 1 to 10 times confidence 1 to 5): Gemma | 10.9 | 19.6 |
+| mean score: Qwen | 12.4 | 13.5 |
+| accept votes: Gemma | 5 of 40 | 28 of 39 |
+| accept votes: Qwen | 0 of 40 | 1 of 40 |
+| the two reviewers' orders agree at | 0.33 | 0.12 |
+
+| intended quality | reviewers' mean score, short | long | accept votes, short | long |
+|---|---|---|---|---|
+| 1 to 3 | 9.9 | 13.4 | 0 of 24 | 3 of 23 |
+| 4 to 7 | 11.1 | 17.4 | 0 of 32 | 15 of 32 |
+| 8 to 10 | 14.2 | 18.4 | 5 of 24 | 11 of 24 |
+
+What this says: length and literature raise every judge's opinion of an idea, and they raise it
+most for the ordinary ideas, so the judges tell the ideas apart less well. Gemma is moved the
+most: its mean score nearly doubles, it accepts 14 of 16 reviews of the ordinary ideas (none in
+the short form), and its order of the long forms hardly resembles its order of the short ones
+(0.25). Qwen is moved little: its scores rise by one point, it still accepts almost nothing, and
+its two orders agree at 0.71. The weakest ideas stay at the bottom for both. On the long forms
+the grader adds nothing to the reviewers at any share.
+
+Two readings are possible and twenty ideas cannot separate them: the judges reward length and
+citations as such, or the writing out itself made the ideas more alike (each got a literature
+paragraph and a careful design, the weak ones too). For a run this means: if ideas are to be
+long, the reviewers' acceptance rule has to be set again (Gemma's accept no longer says much),
+and the grader has to be trained on long ideas before it is used on them.
 
 ## Limits
 

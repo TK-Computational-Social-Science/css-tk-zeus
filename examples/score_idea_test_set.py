@@ -30,6 +30,8 @@ def main(argv=None) -> int:
     ap.add_argument("--replicates", type=int, default=2)
     ap.add_argument("--long", action="store_true", help="the ideas written out at length (<set>/long/ideas.csv) instead of the set itself")
     ap.add_argument("--root", default="runs")
+    ap.add_argument("--run-id", help="continue an earlier run of this script (its folder name under --root): "
+                                     "the reviews it has are reused, the calls that failed are sent again")
     ap.add_argument("--models", default=str(HERE.parent / "models.yaml"))
     a = ap.parse_args(argv)
     base = HERE / "idea_test_set" / a.study
@@ -38,7 +40,7 @@ def main(argv=None) -> int:
     if not sets:
         print(f"no set of ideas in {base}", file=sys.stderr)
         return 2
-    run = zeus.start_run(base / "study.yaml", root=a.root, run_id=f"idea_test_set_{'long_' if a.long else ''}{time.strftime('%Y%m%d-%H%M%S')}",
+    run = zeus.start_run(base / "study.yaml", root=a.root, run_id=a.run_id or f"idea_test_set_{'long_' if a.long else ''}{time.strftime('%Y%m%d-%H%M%S')}",
                          models=a.models, max_calls=20000)
     ideas, known = [], []
     for p in sets:
