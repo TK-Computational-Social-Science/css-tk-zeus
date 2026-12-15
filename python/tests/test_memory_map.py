@@ -1,5 +1,6 @@
 """The memory map: a store of checked literature that modules read from and write to."""
 import json
+import re
 import shutil
 import threading
 
@@ -122,17 +123,18 @@ def test_which_map_and_the_command_line(a_map, capsys):
 
 
 def test_a_long_definition_is_matched_by_its_first_paragraph():
-    """The study files explain their concept at length and list references. The rows found for a study are
-    those of the paragraph that names the concept, so the papers that define it do not push out the papers
-    that tested a treatment."""
+    """The study files explain their concept in three paragraphs and cite their sources in the text. The rows
+    found for a study are those of the paragraph that names the concept, so the papers that define it do
+    not push out the papers that tested a treatment."""
     import yaml
     for name, own in [("affective_polarization", "polarization_affect"), ("prejudice_immigrants", "prejudice_immigrants"),
                       ("school_funding", "school_funding")]:
         study = yaml.safe_load((ROOT / "examples" / name / "study.yaml").read_text(encoding="utf-8"))
         text = study["concept_definition"]
-        assert len(text.split()) >= 300 and text.count("https://doi.org/") >= 5 and "\nReferences:\n" in text, name
+        assert text.count("\n") == 2 and 150 <= len(text.split()) <= 400, name            # three paragraphs
+        assert "https://" not in text and "References" not in text, name                   # cited in the text, no list
+        assert len(re.findall(r"\([^()]*\b(?:19|20)\d{2}\)", text)) >= 5, name
         first = text.split("\n")[0]
-        assert "(" in first and "References" not in first
         short = dict(study, concept_definition=first)
         long_rows = mm.find_evidence(ROOT / "memory_maps" / own, study=study, max_rows=25)
         assert list(long_rows["ref"]) == list(mm.find_evidence(ROOT / "memory_maps" / own, study=short, max_rows=25)["ref"])

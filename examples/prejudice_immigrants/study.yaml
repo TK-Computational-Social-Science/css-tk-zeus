@@ -21,70 +21,32 @@ response_options:
 # immigrant neighbours = least prejudice).
 reverse_coded: yes
 
-# D. Conceptual definition: what the concept is, where it comes from, how it shows and what it is not,
-# with the literature it rests on (references and their links at the end of the text).
+# D. Conceptual definition, in three paragraphs: what the concept is; where it comes from and how it shows;
+# what it is not, and what this study measures. The sources are cited in the text.
 concept_definition: >-
   Prejudice towards immigrants is a negative attitude towards immigrants as a group, and towards
   individual people because they belong to that group. In the classic formulation, prejudice is an
   antipathy based on a faulty and inflexible generalization: it is held in advance of experience
   with the person concerned and resists evidence that contradicts it (Allport 1954).
 
-  Like other attitudes it has three parts. The affective part is negative feeling: dislike, unease,
-  fear, resentment or contempt, or simply the absence of the sympathy and warmth that people feel
-  for their own group. The cognitive part is negative stereotypes: beliefs that immigrants as a
-  category commit crime, take jobs, burden public services, refuse to adapt, or are less capable or
-  less honest than natives. The behavioural part is a wish for social distance and readiness to
-  discriminate: reluctance to have immigrants as neighbours, colleagues, friends or relatives by
-  marriage, and willingness to treat them worse in hiring, renting or everyday encounters.
+  It has three parts. The first is negative feeling: dislike, unease, fear, resentment or contempt.
+  The second is negative stereotypes: beliefs that immigrants as a category commit crime, take jobs,
+  burden public services or refuse to adapt. The third is a wish for social distance and readiness
+  to discriminate: reluctance to have immigrants as neighbours, colleagues, friends or relatives by
+  marriage. Research traces the attitude to perceived threat, to jobs, housing and safety on the one
+  hand and to culture and way of life on the other (Stephan and Stephan 2000), and concern for the
+  country as a whole weighs more in it than personal economic interest (Hainmueller and Hiscox 2007;
+  Hainmueller and Hopkins 2014). It can be blatant, as open rejection, or subtle, as the
+  exaggeration of cultural differences and the withholding of positive feelings (Pettigrew and
+  Meertens 1995), and it is usually stronger towards groups seen as culturally distant (Hainmueller
+  and Hiscox 2010; Gu and Crawford 2025).
 
-  Research commonly traces the attitude to perceived threat (Stephan and Stephan 2000). Realistic
-  threat concerns the material interests and safety of the native group: jobs, wages, housing,
-  welfare and crime. Symbolic threat concerns its culture: language, religion, values and way of
-  life. Both are perceptions of what immigrants do to the country as a whole and need not match a
-  person's own experience: concern for the nation and its culture weighs more than personal economic
-  interest (Hainmueller and Hiscox 2007; Hainmueller and Hopkins 2014).
-
-  Prejudice can be blatant, as open rejection and belief in the inferiority of the other group, or
-  subtle, as the defence of traditional values, the exaggeration of cultural differences and the
-  withholding of positive feelings (Pettigrew and Meertens 1995). It is not equally strong towards
-  all immigrants: it varies with their origin, religion, skin colour, skills, legal status and
-  reason for coming, and is usually stronger towards groups seen as culturally distant (Hainmueller
-  and Hiscox 2010; Hainmueller and Hopkins 2014; Gu and Crawford 2025).
-
-  Prejudice towards immigrants is related to opinions on immigration policy but distinct from them.
-  A person can want fewer arrivals or stricter rules without antipathy towards the immigrants who
+  Prejudice towards immigrants is related to opinions on immigration policy but distinct from them:
+  a person can want fewer arrivals or stricter rules without antipathy towards the immigrants who
   live in the country, and can accept immigration in the abstract while avoiding immigrants in
-  person. It is an attitude towards people, not towards a policy. Because it is an attitude towards
-  a whole group, experience with individual members can change it: contact between groups typically
-  reduces it (Pettigrew and Tropp 2006). This study measures it as social distance: how a person
-  would feel if a family of recent immigrants moved into the home next door.
-
-  References:
-
-  Allport GW (1954) The Nature of Prejudice. Reading, MA: Addison-Wesley.
-
-  Gu C and Crawford C (2025) Hierarchical Social Distance: Social Attitudes Toward Ethnic and
-  Immigrant Groups in a Midwestern City. Sociological Inquiry 95, 662-688.
-  https://doi.org/10.1111/soin.12639
-
-  Hainmueller J and Hiscox MJ (2007) Educated Preferences: Explaining Attitudes Toward Immigration
-  in Europe. International Organization 61, 399-442. https://doi.org/10.1017/s0020818307070142
-
-  Hainmueller J and Hiscox MJ (2010) Attitudes toward Highly Skilled and Low-skilled Immigration:
-  Evidence from a Survey Experiment. American Political Science Review 104, 61-84.
-  https://doi.org/10.1017/s0003055409990372
-
-  Hainmueller J and Hopkins DJ (2014) Public Attitudes Toward Immigration. Annual Review of
-  Political Science 17, 225-249. https://doi.org/10.1146/annurev-polisci-102512-194818
-
-  Pettigrew TF and Meertens RW (1995) Subtle and blatant prejudice in western Europe. European
-  Journal of Social Psychology 25, 57-75. https://doi.org/10.1002/ejsp.2420250106
-
-  Pettigrew TF and Tropp LR (2006) A meta-analytic test of intergroup contact theory. Journal of
-  Personality and Social Psychology 90, 751-783. https://doi.org/10.1037/0022-3514.90.5.751
-
-  Stephan WG and Stephan CW (2000) An integrated threat theory of prejudice. In Oskamp S (ed.)
-  Reducing Prejudice and Discrimination. Mahwah, NJ: Lawrence Erlbaum, 23-45.
+  person. It is an attitude towards people, not towards a policy, and contact with members of the
+  group typically reduces it (Pettigrew and Tropp 2006). This study measures it as social distance:
+  how a person would feel if a family of recent immigrants moved into the home next door.
 
 # E. Goal: increase or decrease the DV
 goal: decrease
