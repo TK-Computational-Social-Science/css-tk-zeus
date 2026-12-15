@@ -46,7 +46,8 @@ def _parts(doc: dict, rows: list[dict], scores: list[float], topic: dict, kind: 
 
     A question or an idea has one part: the entries closest to it. The full review of a dependent variable
     has a part on the treatments that were tested, and one part per claim of the map with that claim's
-    most relevant and most cited entries."""
+    most relevant and most cited entries. A claim of the map that is itself titled "Treatments tested ..."
+    is not given a second part: the first part is that review."""
     closest = _pick(rows, scores, max_rows)
     if kind != "depvar":
         return [{"key": kind, "heading": None, "theme": None, "group": "design", "picked": closest,
@@ -55,6 +56,8 @@ def _parts(doc: dict, rows: list[dict], scores: list[float], topic: dict, kind: 
               "group": "design", "picked": closest, "prompt": "literature_depvar"}]
     titles = doc.get("claim_titles") or {}
     for c, text in (doc.get("claims") or {}).items():
+        if re.match(r"\s*treatments?\s+tested", _txt(titles.get(c)), re.I):
+            continue
         mine = [i for i, r in enumerate(rows) if c in (r.get("claims") or [])]
         mine.sort(key=lambda i: (-_num(rows[i].get("relevance")), -_num(rows[i].get("citations")), i))
         if mine:

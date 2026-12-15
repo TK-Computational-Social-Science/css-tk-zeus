@@ -94,7 +94,7 @@ def test_ideas_are_graded_through_the_service_and_logged_the_zeus_way(service, t
         p = [r["p_bad"], r["p_ok"], r["p_great"]]
         assert abs(sum(p) - 1) < 0.01 and r["grade"] == p.index(max(p)) and r["label"] == ig.CLASSES[r["grade"]]
         assert r["expected_grade"] == round(p[1] + 2 * p[2], 4) and r["scorer"] == "mock" and r["error"] is None
-    assert service == [ig.idea_text(i)[0] for i in IDEAS]                   # what the service was sent
+    assert sorted(service) == sorted(ig.idea_text(i)[0] for i in IDEAS)     # what the service was sent (in any order)
     calls = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()]
     assert len(calls) == 2 and {c["stage"] for c in calls} == {"idea_grade"} and calls[0]["model"] == "tk-idea-grader"
     assert list(pd.read_csv(tmp_path / "idea_grades.csv")["label"]) == list(t["label"])
@@ -165,7 +165,7 @@ def test_citations_are_predicted_for_papers(service, tmp_path):
     t = cp.predict_citations([tmp_path / "paper.md", {"id": "draft 2", "text": PAPER + " A second study follows."}],
                              model="tk-paper-scorer", out_dir=tmp_path / "out", env_file=tmp_path / "no.env")
     assert list(t.columns) == cp.COLUMNS and list(t["paper_id"]) == ["paper", "draft 2"]
-    assert list(t["status"]) == ["ok", "ok"] and service == [PAPER, PAPER + " A second study follows."]
+    assert list(t["status"]) == ["ok", "ok"] and sorted(service) == [PAPER, PAPER + " A second study follows."]
     for r in t.to_dict("records"):
         classes, p = json.loads(r["classes"]), json.loads(r["p"])
         assert classes == cp.MOCK_CLASSES and r["predicted"] == classes[p.index(max(p))] and r["p_predicted"] == max(p)

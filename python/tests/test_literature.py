@@ -172,6 +172,9 @@ def test_the_example_studies_load_and_are_reviewed_from_the_map_that_covers_them
         assert zeus.load_study(f)["study_id"] == name
         rev = lit.literature_review(study=f, memory_map=MAPS)
         assert (rev["map"], rev["kind"], rev["covered"], rev["status"]) == (its_map, "depvar", "covered", "digest"), name
+        heads = re.findall(r"(?m)^## (.+)$", rev["text"])                        # the treatments are reviewed once
+        assert heads[0] == "Treatments and interventions that were tested" and len(heads) == len(set(heads))
+        assert sum(h.lower().startswith("treatment") for h in heads) == 1, heads
         ranks = rev["checks"]["maps_compared"]
         assert set(ranks) == set(own.values()) and ranks[its_map] > 3 * max(v for k, v in ranks.items() if k != its_map)
         for other in set(own.values()) - {its_map}:                             # and no other map passes for it
