@@ -1,0 +1,15 @@
+{
+  "concept": "affective political polarization",
+  "definition": "Affective political polarization is a development of hatred towards people who support parties one dislikes.",
+  "desired_direction": "decrease",
+  "survey_item": {
+    "question": "I believe that people who support political parties I dislike are a threat to the country.",
+    "response_options": [
+      { "label": "Strongly disagree", "score": 1 },
+      { "label": "Disagree", "score": 2 },
+      { "label": "Neither agree nor disagree", "score": 3 },
+      { "label": "Agree", "score": 4 },
+      { "label": "Strongly agree", "score": 5 }
+    ]
+  }
+}
