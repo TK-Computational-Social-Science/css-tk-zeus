@@ -22,11 +22,83 @@ response_options:
 # other side = least affective polarization).
 reverse_coded: yes
 
-# D. Conceptual definition
+# D. Conceptual definition: what the concept is, where it comes from, how it shows and what it is not,
+# with the literature it rests on (references and their links at the end of the text).
 concept_definition: >-
-  Affective polarization is the gap between how warmly people feel about supporters of their own
-  party and how coldly they feel about supporters of opposing parties: dislike and distrust of
-  political opponents as people, beyond disagreement over policy.
+  Affective polarization is the tendency of people who identify with a political party to dislike
+  and distrust the supporters of opposing parties while feeling warmly towards their own side
+  (Iyengar, Sood and Lelkes 2012; Iyengar et al. 2019). It is usually expressed as the gap between
+  the positive feelings people have for their own party and its supporters and the negative feelings
+  they have for the other side. This study targets the second part: the negative feelings towards
+  opponents.
+
+  The concept comes from the social identity account of partisanship (Iyengar, Sood and Lelkes
+  2012). Attachment to a party works as a group identity, much like religion, ethnicity or support
+  for a sports team: once people see politics as "us" and "them", they favour their own group and
+  feel animosity towards the other one, whether or not the two groups disagree much on substance.
+  The animosity is stronger where a person's party lines up with their ideological identity and with
+  other group identities such as religion, race or region (Mason 2015).
+
+  Affective polarization is therefore distinct from ideological polarization, the distance between
+  the policy positions of the two sides. Citizens can come to dislike opponents more without moving
+  further apart on issues (Mason 2015), and can disagree sharply on issues without disliking each
+  other. It is also not the same as the strength of a person's own party attachment, as polarization
+  among politicians, or as support for breaking democratic rules or for political violence: these
+  are separate things, and whether they move with it is disputed (Kingzette et al. 2021; Broockman,
+  Kalla and Westwood 2023).
+
+  It shows in three ways (Druckman and Levendusky 2019). The first is feeling: people rate the other
+  side as cold on a feeling thermometer and report anger, fear or contempt towards it. The second is
+  beliefs about character: opponents are seen as closed-minded, dishonest, selfish, immoral or
+  unintelligent, and as a danger to the country. The third is social distance: reluctance to have
+  opponents as friends, neighbours, colleagues or relatives by marriage, less trust in them, and
+  readiness to treat them less favourably in everyday decisions (Iyengar and Westwood 2015).
+
+  The target matters. People are usually colder towards the other side's politicians and party than
+  towards its ordinary voters, and questions about "the other party" bring the politicians to mind
+  (Druckman and Levendusky 2019); this study is about the voters. Where more than two parties
+  compete, affective polarization does not run along a single divide: people feel differently
+  towards each party, often warmly towards more than one, and the sharpest hostility is usually
+  reserved for one party or bloc (Reiljan 2020; Wagner 2021; Kekkonen and Ylä-Anttila 2021). This is
+  why the survey question asks about the people who vote for the party the respondent likes least.
+
+  References:
+
+  Broockman DE, Kalla JL and Westwood SJ (2023) Does Affective Polarization Undermine Democratic
+  Norms or Accountability? Maybe Not. American Journal of Political Science 67, 808-828.
+  https://doi.org/10.1111/ajps.12719
+
+  Druckman JN and Levendusky MS (2019) What Do We Measure When We Measure Affective Polarization?
+  Public Opinion Quarterly 83, 114-122. https://doi.org/10.1093/poq/nfz003
+
+  Iyengar S, Lelkes Y, Levendusky M, Malhotra N and Westwood SJ (2019) The Origins and Consequences
+  of Affective Polarization in the United States. Annual Review of Political Science 22, 129-146.
+  https://doi.org/10.1146/annurev-polisci-051117-073034
+
+  Iyengar S, Sood G and Lelkes Y (2012) Affect, Not Ideology: A Social Identity Perspective on
+  Polarization. Public Opinion Quarterly 76, 405-431. https://doi.org/10.1093/poq/nfs038
+
+  Iyengar S and Westwood SJ (2015) Fear and Loathing across Party Lines: New Evidence on Group
+  Polarization. American Journal of Political Science 59, 690-707.
+  https://doi.org/10.1111/ajps.12152
+
+  Kekkonen A and Ylä-Anttila T (2021) Affective blocs: Understanding affective polarization in
+  multiparty systems. Electoral Studies 72, 102367. https://doi.org/10.1016/j.electstud.2021.102367
+
+  Kingzette J, Druckman JN, Klar S, Krupnikov Y, Levendusky M and Ryan JB (2021) How Affective
+  Polarization Undermines Support for Democratic Norms. Public Opinion Quarterly 85, 663-677.
+  https://doi.org/10.1093/poq/nfab029
+
+  Mason L (2015) "I Disrespectfully Agree": The Differential Effects of Partisan Sorting on Social
+  and Issue Polarization. American Journal of Political Science 59, 128-145.
+  https://doi.org/10.1111/ajps.12089
+
+  Reiljan A (2020) 'Fear and loathing across party lines' (also) in Europe: Affective polarisation
+  in European party systems. European Journal of Political Research 59, 376-396.
+  https://doi.org/10.1111/1475-6765.12351
+
+  Wagner M (2021) Affective polarization in multiparty systems. Electoral Studies 69, 102199.
+  https://doi.org/10.1016/j.electstud.2020.102199
 
 # E. Goal: increase or decrease the DV
 goal: decrease

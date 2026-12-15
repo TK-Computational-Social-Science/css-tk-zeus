@@ -269,6 +269,19 @@ def _idea_text(idea) -> str:
     return str(idea).strip()
 
 
+def _core(definition: str) -> str:
+    """The part of a concept definition that names the concept: its first paragraph. A long definition
+    goes on to say where the concept comes from and what it is not, and lists its references; matched
+    in full it would put the papers that define the concept in front of the papers that tested a
+    treatment."""
+    return definition.strip().split("\n")[0].strip()
+
+
+def _no_citations(text: str) -> str:
+    """Text without its citations in brackets, such as (Iyengar et al. 2019): names of authors are not words of the topic."""
+    return re.sub(r"\([^()]*\b(?:1[89]|20)\d{2}[a-z]?[^()]*\)", " ", text)
+
+
 def _topic(question, study, idea) -> dict:
     """The topic as shown to the reader, and the weighted words used to match rows and to judge coverage."""
     s = _read_study(study)
@@ -278,7 +291,7 @@ def _topic(question, study, idea) -> dict:
         raise ValueError("give a question, a study or an idea")
     dv = _txt(s.get("dv_name")).strip()
     goal = _txt(s.get("goal")).strip().lower()
-    definition = _txt(s.get("concept_definition")).strip()
+    definition = _core(_txt(s.get("concept_definition")))
     item = _txt(s.get("survey_question")).strip()
     asked = q
     if not q and dv:
@@ -301,7 +314,7 @@ def _topic(question, study, idea) -> dict:
     if dv and not q:
         _add_terms(dv_terms, dv, 1.0)
     terms = dict(topic_terms)                    # used to match rows and to rank maps: all that sharpens the topic
-    _add_terms(terms, definition, 0.5)
+    _add_terms(terms, _no_citations(definition), 0.5)
     _add_terms(terms, asked, 1.0)
     _add_terms(terms, idea_txt, 1.0)
     _add_terms(terms, GOAL_WORDS.get(goal, ""), 0.5)

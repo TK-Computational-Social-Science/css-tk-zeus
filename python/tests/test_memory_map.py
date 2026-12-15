@@ -119,3 +119,22 @@ def test_which_map_and_the_command_line(a_map, capsys):
     assert mm.main(["--map", str(maps)]) == 0 and "map_excerpt" in capsys.readouterr().out
     assert mm.main(["--map", str(maps), "--find", "Does anger make partisans hostile?", "--rows", "3"]) == 0
     assert "coverage" in capsys.readouterr().out
+
+
+def test_a_long_definition_is_matched_by_its_first_paragraph():
+    """The study files explain their concept at length and list references. The rows found for a study are
+    those of the paragraph that names the concept, so the papers that define it do not push out the papers
+    that tested a treatment."""
+    import yaml
+    for name, own in [("affective_polarization", "polarization_affect"), ("prejudice_immigrants", "prejudice_immigrants"),
+                      ("school_funding", "school_funding")]:
+        study = yaml.safe_load((ROOT / "examples" / name / "study.yaml").read_text(encoding="utf-8"))
+        text = study["concept_definition"]
+        assert len(text.split()) >= 300 and text.count("https://doi.org/") >= 5 and "\nReferences:\n" in text, name
+        first = text.split("\n")[0]
+        assert "(" in first and "References" not in first
+        short = dict(study, concept_definition=first)
+        long_rows = mm.find_evidence(ROOT / "memory_maps" / own, study=study, max_rows=25)
+        assert list(long_rows["ref"]) == list(mm.find_evidence(ROOT / "memory_maps" / own, study=short, max_rows=25)["ref"])
+        assert mm.which_map(ROOT / "memory_maps", study=study)["map"] == own
+    assert "iyengar" not in mm.tokens(mm._no_citations("dislike of opponents (Iyengar, Sood and Lelkes 2012; Iyengar et al. 2019)."))
