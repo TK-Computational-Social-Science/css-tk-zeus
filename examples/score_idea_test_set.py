@@ -55,7 +55,7 @@ def main(argv=None) -> int:
     pd.set_option("display.width", 220)
     print(t.drop(columns=["idea_id"]).round(2).to_string(index=False))
     for name, d in [(s.parent.name, t[t["written_by"] == s.parent.name]) for s in sets] + ([("all sets", t)] if len(sets) > 1 else []):
-        rho = {c: round(d["intended_quality"].corr(d[c], method="spearman"), 2) for c in ["reviewers"] + list(a.reviewers) if c in d}
+        rho = {c: round(float(d["intended_quality"].corr(d[c], method="spearman")), 2) for c in ["reviewers"] + list(a.reviewers) if c in d}
         print(f"{name}: rank correlation of intended quality and score: {rho}")
     print("run folder:", run.dir)
     return 0
