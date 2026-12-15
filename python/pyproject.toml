@@ -24,7 +24,7 @@ dev = ["pytest>=7.4"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-zeus = ["prompts/*.txt", "models.yaml"]
+zeus = ["prompts/*.txt", "models.yaml", "idea_scoring/evidence_based/prompts/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
