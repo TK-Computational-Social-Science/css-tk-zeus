@@ -1,0 +1,117 @@
+# Contract: step 2a, idea review (as Zeus does it today)
+#
+# A contract is the promise a step makes to the steps around it:
+#   what it READS (inputs), what it WRITES (outputs), what is always true of
+#   those files (rules), and how anyone can check that (checks).
+# Nothing in it says HOW the step works inside: a team can replace the
+# reviewer prompt, the model, or the whole implementation, and the pipeline
+# keeps working as long as the contract holds.
+
+contract: idea_review
+version: "0.2"                 # bump the minor version for new optional columns,
+                               # the major version for anything that breaks a reader
+step: "2a"
+owner: Zeus core               # who answers questions about this contract
+status: implemented            # draft | implemented | deprecated
+implemented_by:
+  python: zeus.review_ideas(run, reviewers, replicates = 5)
+  r: review_ideas(run, reviewers, replicates = 5)
+
+purpose: >-
+  Every reviewer model reviews every idea several times with the same scoring
+  sheet. The reviews are aggregated into one ranking that the next steps
+  (2b iteration, 3 treatments) use to pick ideas.
+
+# ---------------------------------------------------------------------------
+inputs:
+  - file: study.yaml
+    from_step: "0"
+    uses: [dv_name, goal, survey_question, response_options, concept_definition]
+
+  - file: ideas.csv
+    from_step: "1"             # or 2b, which appends rows to the same file
+    key: [idea_id]             # unique per row
+    columns:
+      idea_id:             {type: string, required: true, pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"}
+      title:               {type: string, required: true, non_empty: true}
+      mechanism:           {type: string, required: true, non_empty: true}
+      description:         {type: string, required: true}
+      predicted_direction: {type: string, required: true, allowed: [increase, decrease]}
+      predicted_effect:    {type: number, required: false, min: 0, unit: answer-scale points toward the goal}
+      max_effect:          {type: number, required: false, min: 0, unit: answer-scale points toward the goal}
+      model:               {type: string, required: true, note: generator model, used by skip_self}
+      call_id:             {type: string, required: true, note: points into calls.jsonl}
+
+parameters:
+  reviewers:     {type: "list of model names", required: true, note: "names from models.yaml"}
+  replicates:    {type: integer, default: 5, min: 1}
+  accept_share:  {type: number, default: 0.5, note: "accepted = more than this share of readable reviews say accept"}
+  skip_self:     {type: boolean, default: false, note: "a model does not review its own ideas"}
+
+# ---------------------------------------------------------------------------
+outputs:
+  - file: idea_reviews.csv
+    key: [idea_id, reviewer, replicate]     # re-running replaces rows with the same key
+    one_row_per: one review call
+    columns:
+      idea_id:        {type: string, required: true, references: ideas.csv/idea_id}
+      reviewer:       {type: string, required: true}
+      replicate:      {type: integer, required: true, min: 1}
+      originality:    {type: number, required: true, range: [1, 4], nullable: true}
+      quality:        {type: number, required: true, range: [1, 4], nullable: true}
+      promise:        {type: number, required: true, range: [1, 4], nullable: true}
+      soundness:      {type: number, required: true, range: [1, 4], nullable: true}
+      contribution:   {type: number, required: true, range: [1, 4], nullable: true}
+      testability:    {type: number, required: false, range: [1, 4], nullable: true, since: "0.3"}
+      overall:        {type: number, required: true, range: [1, 10], nullable: true}
+      confidence:     {type: number, required: true, range: [1, 5], nullable: true}
+      score:          {type: number, required: true, nullable: true, note: "overall x confidence, computed in code, never by the model"}
+      ethics_concern: {type: boolean, required: true}
+      decision:       {type: string, required: true, allowed: [accept, reject, unreadable]}
+      weaknesses:     {type: string, required: true, note: "fed back to the generator in 2b"}
+      call_id:        {type: string, required: true, references: calls.jsonl/call_id}
+
+  - file: idea_ranking.csv
+    key: [idea_id]
+    one_row_per: idea
+    columns:
+      idea_id:      {type: string, required: true, references: ideas.csv/idea_id}
+      n_reviews:    {type: integer, required: true, min: 0}
+      n_accept:     {type: integer, required: true, min: 0}
+      mean_score:   {type: number, required: true, nullable: true}
+      ethics_flags: {type: integer, required: true, min: 0}
+      rank:         {type: integer, required: true, min: 1}
+      status:       {type: string, required: true, allowed: [accepted, rejected]}
+
+  - file: calls.jsonl
+    note: "one line per model call (append-only); every call_id in the CSVs must be here"
+
+# ---------------------------------------------------------------------------
+rules:   # always true when the step has finished; each one is checkable
+  - id: R1
+    text: "Every idea in ideas.csv that was selected for review has n_reviews + unreadable reviews = len(reviewers) x replicates (minus own ideas if skip_self)."
+  - id: R2
+    text: "An unreadable answer is never guessed: decision = unreadable and all scores empty."
+  - id: R3
+    text: "score = overall x confidence for every readable review."
+  - id: R4
+    text: "rank is 1..n without gaps; accepted ideas come before rejected ones."
+  - id: R5
+    text: "An idea with an ethics flag is never accepted."
+  - id: R6
+    text: "Every call_id in idea_reviews.csv exists in calls.jsonl (provenance)."
+  - id: R7
+    text: "Re-running the step with the same inputs makes no new model calls (answers come from calls.jsonl)."
+
+checks:
+  automatic: "python check_contract.py examples/idea_review.contract.yaml example_run/"
+  tests: "python/tests/test_pipeline.py, r/tests/testthat/test-zeus.R"
+
+# ---------------------------------------------------------------------------
+example_rows:
+  idea_reviews.csv: |
+    idea_id,reviewer,replicate,originality,quality,promise,soundness,contribution,testability,overall,confidence,score,ethics_concern,decision,weaknesses,call_id
+    mock-a_r0_1,mock-b,1,4,1,2,1,2,3,5,2,10,False,accept,"The mechanism is vague ...",2725655afa653a14
+  idea_ranking.csv: |
+    idea_id,n_reviews,n_accept,mean_score,mean_overall,ethics_flags,rank,status
+    mock-b_r0_3,4,3,21.75,5.5,0,1,accepted

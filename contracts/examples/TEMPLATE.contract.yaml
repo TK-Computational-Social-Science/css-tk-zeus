@@ -1,0 +1,44 @@
+# Contract template: copy this file, fill in every <...>, delete what does not apply.
+# Teams send us the "purpose", "inputs" and "what you need" parts; we write the
+# rest together with them.
+
+contract: <short_name>             # e.g. novelty_check
+version: "0.1"
+step: "<0 | 1 | 2a | 2b | 3 | ...>"
+owner: <team or person>
+status: draft
+implemented_by:
+  python: <function call, once it exists>
+  r: <function call, once it exists>
+
+purpose: >-
+  <Two or three sentences: what the step does and which later step uses its result.>
+
+inputs:                            # files written by earlier steps; name only the columns you read
+  - file: <ideas.csv>
+    from_step: "<1>"
+    key: [<idea_id>]
+    columns:
+      <column>: {type: <string | number | integer | boolean>, required: <true | false>}
+
+parameters:                        # settings the user can change when calling the step
+  <name>: {type: <...>, default: <...>, note: <...>}
+
+outputs:                           # files this step writes; every column a later step may read
+  - file: <new_file.csv>
+    key: [<columns that make a row unique>]
+    one_row_per: <what one row is>
+    columns:
+      <column>: {type: <...>, required: <true | false>, note: <meaning, unit>}
+      call_id: {type: string, required: true, references: calls.jsonl/call_id}   # if a model produced the row
+
+rules:                             # what is always true when the step has finished; each must be checkable
+  - id: <X1>
+    text: "<e.g. every idea in the input has exactly one row in the output>"
+  - id: <X2>
+    text: "An unreadable model answer is never guessed: it is stored as empty / unreadable."
+  - id: <X3>
+    text: "Every call_id exists in calls.jsonl."
+
+open_questions:
+  - "<what we still have to decide>"

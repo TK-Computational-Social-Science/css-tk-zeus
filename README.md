@@ -208,6 +208,7 @@ examples/           study file, synthetic population, run_r.R, run_python.py
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
 tools/              sync_prompts.py, make_synthetic_population.py
+contracts/          draft contracts of the steps: examples, template, check_contract.py
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 

@@ -1,0 +1,84 @@
+# Contract: step 2a-B, pairwise comparison with Bradley-Terry scores (NEW, draft)
+#
+# This is what a contract looks like BEFORE the code exists. A team sends us
+# its input (here: "we want to compare ideas in pairs and rank them"); we
+# write the contract; the team (or we) implement against it. The inputs are
+# the same files Zeus already writes, and the outputs are new files that the
+# next steps can read without knowing how they were made.
+
+contract: pairwise_bt
+version: "0.1"
+step: "2a"
+owner: TBD (hackathon team)
+status: draft
+implemented_by:
+  python: zeus.compare_pairs(run, judges, max_pairs_per_item = None)   # proposed name
+  r: compare_pairs(run, judges)                                        # proposed name
+
+purpose: >-
+  A judge model sees two items (ideas, or treatment texts in step 3) and says
+  which one is better for the study's goal. Each pair is asked in both orders.
+  A Bradley-Terry model fitted to the wins gives one score per item.
+
+inputs:
+  - file: study.yaml
+    from_step: "0"
+    uses: [dv_name, goal, survey_question, response_options]
+  - file: ideas.csv            # step 2a; for step 3 the same contract reads treatments.csv
+    from_step: "1"
+    key: [idea_id]
+    columns:
+      idea_id: {type: string, required: true}
+      title: {type: string, required: true}
+      mechanism: {type: string, required: true}
+      description: {type: string, required: true}
+      predicted_direction: {type: string, required: true, allowed: [increase, decrease]}
+
+parameters:
+  judges: {type: "list of model names", required: true}
+  both_orders: {type: boolean, default: true, note: "models prefer one position; never switch this off for the final ranking"}
+  max_pairs_per_item: {type: integer, default: null, note: "null = all n(n-1)/2 pairs; otherwise a random subset per item (seeded)"}
+  seed: {type: integer, default: 1}
+
+outputs:
+  - file: pairwise_comparisons.csv
+    key: [item_a, item_b, order, judge, replicate]
+    one_row_per: one judge call
+    columns:
+      item_a: {type: string, required: true, references: ideas.csv/idea_id, note: "shown first"}
+      item_b: {type: string, required: true, references: ideas.csv/idea_id, note: "shown second"}
+      order: {type: string, required: true, allowed: [ab, ba], note: "ab = first time the pair is asked, ba = swapped"}
+      judge: {type: string, required: true}
+      replicate: {type: integer, required: true, min: 1}
+      winner: {type: string, required: true, nullable: true, note: "item_a, item_b, or empty if unreadable (never guessed)"}
+      reason: {type: string, required: false}
+      call_id: {type: string, required: true, references: calls.jsonl/call_id}
+
+  - file: bt_scores.csv
+    key: [item_id, judge]
+    one_row_per: item x judge (plus judge = "all" for the pooled fit)
+    columns:
+      item_id: {type: string, required: true, references: ideas.csv/idea_id}
+      judge: {type: string, required: true}
+      bt_score: {type: number, required: true, note: "log-strength, centred: mean over items = 0"}
+      se: {type: number, required: false}
+      n_comparisons: {type: integer, required: true, min: 0}
+      n_order_inconsistent: {type: integer, required: true, min: 0, note: "pairs where the winner changed when the order was swapped"}
+      rank: {type: integer, required: true, min: 1}
+
+rules:
+  - id: P1
+    text: "If both_orders, every (item_a, item_b, judge, replicate) with order ab has a row with order ba and the items swapped."
+  - id: P2
+    text: "winner is item_a, item_b or empty; an unreadable answer is never guessed."
+  - id: P3
+    text: "bt_scores.csv is computed by code from pairwise_comparisons.csv alone: refitting it needs no model call."
+  - id: P4
+    text: "Every item in the input appears in bt_scores.csv (with n_comparisons = 0 if it was never compared)."
+  - id: P5
+    text: "Every call_id exists in calls.jsonl."
+
+open_questions:     # what we still have to decide with the team
+  - "Ties: allow 'equal' as an answer, or force a choice?"
+  - "Which Bradley-Terry fit (plain MLE, or with a small prior so items that always win stay finite)?"
+  - "Does the judge see the reviewers' scores from 2a-A, or only the two items?"
