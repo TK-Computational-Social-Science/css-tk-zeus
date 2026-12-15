@@ -41,3 +41,36 @@ def test_the_set_can_be_put_to_reviewers(tmp_path, capsys):
     run = next(tmp_path.iterdir())
     scores = pd.read_csv(run / "test_set_scores.csv")
     assert len(scores) == 20 and scores["reviewers"].notna().all() and len(pd.read_csv(run / "idea_reviews.csv")) == 40
+
+
+def test_the_long_form_is_the_same_set_written_out():
+    """Beside a set, in long/, the same ideas written out at length with the papers of the memory map they name."""
+    longs = sorted(BASE.glob("*/*/long/ideas.csv"))
+    assert longs
+    for path in longs:
+        long, short = pd.read_csv(path).fillna(""), pd.read_csv(path.parent.parent / "ideas.csv")
+        assert list(long.columns) == list(short.columns) + ["map_entries", "made_up_numbers", "literature"], path
+        both = long.merge(short, on="idea_id", suffixes=("", "_short"))
+        assert len(both) == len(long) and long["idea_id"].is_unique
+        for same in ["intended_quality", "title", "predicted_direction", "flaw"]:       # the same idea, not a new one
+            assert (both[same] == both[same + "_short"]).all(), (path, same)
+        words = lambda t, s="": t[[f + s for f in ("intuition", "mechanism", "description")]].astype(str).apply(
+            lambda c: c.str.split().str.len()).sum(axis=1)
+        assert (words(both) >= 4 * words(both, "_short")).all(), path
+        shown = set(pd.read_csv(path.parent / "evidence_shown.csv")["ref"])
+        for _, r in long.iterrows():                    # every idea names papers that were shown, and only those
+            named = r["map_entries"].split()
+            assert named and set(named) <= shown and not r["made_up_numbers"], (path, r["idea_id"])
+            assert len([x for x in r["literature"].split("\n") if x.strip()]) == len(named), (path, r["idea_id"])
+        calls = {__import__("json").loads(line)["call_id"] for line in (path.parent / "calls.jsonl").open(encoding="utf-8")}
+        assert set(long["call_id"]) <= calls, path
+    assert (BASE / longs[0].parent.parent.parent.name / "ideas_long.md").is_file()
+
+
+def test_the_long_form_can_be_put_to_reviewers(tmp_path, capsys):
+    main = runpy.run_path(str(ROOT / "examples" / "score_idea_test_set.py"))["main"]
+    assert main(["--root", str(tmp_path), "--replicates", "1", "--long"]) == 0
+    run = next(tmp_path.iterdir())
+    assert "_long_" in run.name and len(pd.read_csv(run / "test_set_scores.csv")) == 20
+    ideas = pd.read_csv(run / "ideas.csv")
+    assert ideas["description"].str.split().str.len().min() > 150           # the long text is what the reviewers read

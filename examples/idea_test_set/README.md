@@ -16,12 +16,20 @@ examples/idea_test_set/
                                  predicted_direction, flaw (what is wrong with it, or what makes it strong), call_id
       grades.csv                 the idea grader's grade of each idea
       calls.jsonl                the logged calls that wrote the ideas
+      long/                      the same ideas written out at length, with the papers of the memory map they name
+        ideas.csv                the columns of the set, and map_entries, made_up_numbers, literature (references with links)
+        grades.csv               the idea grader's grade of each long form
+        evidence_shown.csv       the 30 papers of the memory map that the writer was shown
+        calls.jsonl              the logged calls, one per idea
+    ideas_long.md                the long forms as one page to read
 ```
 
 ```bash
 python examples/score_idea_test_set.py --reviewers tk-gemma tk-qwen                         # put the ideas to reviewers
 python tools/make_idea_test_set.py examples/affective_polarization/study.yaml               # ten more ideas into the set
 python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --only-grade  # grade the set
+python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --model scicloud-glm --expand memory_maps   # write the long forms
+python examples/score_idea_test_set.py --reviewers tk-gemma tk-qwen --long                  # put the long forms to reviewers
 ```
 
 How the set is made: one call asks GLM 5.3 for ten ideas that rise in even steps, bad in
@@ -91,6 +99,42 @@ Read this with care: the ideas and their intended quality come from a language m
 reviewers are language models too, so part of their agreement is shared taste. The grader was
 trained on what published papers were cited for, which is a different yardstick. Twenty ideas
 also leave the differences between 0.72, 0.73 and 0.77 within chance.
+
+## The same ideas written out at length (15 December 2026)
+
+**To read them: [affective_polarization/ideas_long.md](affective_polarization/ideas_long.md).**
+
+`glm-5.3/long/` has the twenty ideas again, each written out by GLM 5.3 at six times the length
+(622 to 693 words, against 98 to 140): why it should work, the causal pathway, the text, the
+comparison groups and the hypotheses. The writer was shown the 30 papers of the memory map
+closest to the study and told to keep every idea the same idea at the same quality, flaws
+included. The set itself is not changed by this.
+
+- Every idea names papers of the map, 4 to 12 of them (7 on average, 24 different papers in
+  all), and none names a paper that was not shown. Two ideas were checked by hand against the
+  rows of the map, 18 mentions: 16 say what the row says, 2 say a little more than it does
+  ("decay within weeks" for "short-lived"; "repeated treatments" for "three brief treatments").
+- The weak ideas keep their flaw. The idea that pressures the answer and not the attitude still
+  does so in its long form, and says so; it is now also set against eight papers.
+
+The idea grader on both forms:
+
+| | short form | long form |
+|---|---|---|
+| rank correlation with the intended quality | 0.56 | 0.35 |
+| mean expected grade, intended quality 1 to 3 | 0.76 | 0.92 |
+| mean expected grade, intended quality 4 to 7 | 1.07 | 1.20 |
+| mean expected grade, intended quality 8 to 10 | 1.10 | 1.06 |
+| graded bad / ok / great | 3 / 16 / 1 | 1 / 17 / 2 |
+
+What this says: written out at length and set among the literature, a weak idea looks better to
+the grader. Two of the three ideas it graded bad in the short form it grades ok in the long
+form, the weak and middling ideas rise and the best do not, and the order it gives follows the
+intended quality less well (0.35 against 0.56; the two orders agree with each other at 0.39).
+The grader was trained on short ideas, so a long form is outside what it has seen: inside a run
+it gets the short form, and it should stay so. Twenty ideas is a first check.
+
+The reviewers of step 2 have not been put to the long forms yet (the second command above).
 
 ## Limits
 

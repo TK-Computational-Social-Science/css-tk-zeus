@@ -26,7 +26,14 @@ from .memory_map import find_evidence, which_map
 
 SHOWN = ["ref", "short", "year", "design", "finding", "effect", "left_open", "cite", "doi", "score", "map"]
 LINKED = ["idea_id", "ref", "known", "short", "cite", "doi"]
-_REF = re.compile(r"\[(E\d+)\]")
+_REF = re.compile(r"\[\s*(E\d+(?:\s*[;,]\s*E\d+)*)\s*\]")
+
+
+def named_refs(text: str) -> list[str]:
+    """The paper numbers a text names in square brackets, once each, in order of first mention.
+    One bracket may hold several: [E12] and [E12; E36] are both read."""
+    found = [ref for group in _REF.findall(str(text)) for ref in re.findall(r"E\d+", group)]
+    return list(dict.fromkeys(found))
 
 
 def _cut(text, n: int) -> str:
@@ -83,7 +90,7 @@ def link_idea_evidence(run) -> pd.DataFrame:
     rows = []
     for idea in ideas.to_dict("records"):
         text = " ".join(str(idea.get(k) or "") for k in ("intuition", "mechanism", "description"))
-        for ref in dict.fromkeys(_REF.findall(text)):                     # in order of first mention, once each
+        for ref in named_refs(text):
             s = by_ref.get(ref)
             rows.append({"idea_id": idea["idea_id"], "ref": ref, "known": s is not None,
                          "short": s["short"] if s else "", "cite": s["cite"] if s else "", "doi": s["doi"] if s else ""})

@@ -69,3 +69,9 @@ def test_a_run_with_a_memory_map_shows_the_papers_to_the_idea_steps_only(tmp_pat
     assert {c["stage"] for c in idea_calls} == {"ideas", "idea_iteration"}
     assert all(f"[{shown['ref'][0]}] " in c["messages"][-1]["content"] for c in idea_calls)
     assert not any("What earlier studies found" in json.dumps(c["messages"]) for c in calls if c not in idea_calls)
+
+
+def test_several_numbers_in_one_bracket_are_all_read():
+    text = "as in [E12], unlike the short-lived effects [E86; E277] and [ E3 ,E12 ]; not E5, [12] or [see E7]"
+    assert ie.named_refs(text) == ["E12", "E86", "E277", "E3"]
+    assert ie.named_refs("") == [] and ie.named_refs(None) == []
