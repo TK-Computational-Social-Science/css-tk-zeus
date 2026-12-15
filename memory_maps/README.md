@@ -61,7 +61,7 @@ What you give decides the kind of review:
 | you give | you get |
 |---|---|
 | a study | the full review of its dependent variable: the treatments that were tested on it, then one part per claim of the map. To read before ideas are drafted. |
-| a study and an idea | the review of that idea: its predictor, the predictor's effect on the dependent variable, where the idea stands (new, tested, contradicted). |
+| a study and an idea | the short review of that idea: its predictor (concepts, definitions), how it moves the dependent variable (mechanism), and whether experiments on it exist. To read after ideas are drafted, before they are reviewed. |
 | a question | the entries closest to the question, as a short review. |
 
 1. **Which map.** `memory_map` is one map or a folder of maps. With a folder, the map that knows

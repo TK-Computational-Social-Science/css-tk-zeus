@@ -20,7 +20,7 @@ print(list_memory_maps(maps)[, c("name", "domain", "papers", "built")], row.name
 # the full review of each study's dependent variable, to read before ideas are drafted
 calls <- lapply(stats::setNames(studies, studies), function(name) list(study = file.path(here, name, "study.yaml")))
 calls <- c(calls, list(
-  idea = list(study = file.path(here, "affective_polarization", "study.yaml"), idea = idea),   # one idea: its predictor, its effect
+  idea = list(study = file.path(here, "affective_polarization", "study.yaml"), idea = idea),   # one idea, in short
   question = list(question = "Does anger make partisans more hostile to the other party?"),
   not_covered = list(study = file.path(here, "phoneless_schools", "study.yaml"))                # a topic no map covers
 ))

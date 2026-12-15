@@ -69,13 +69,13 @@ def test_a_study_alone_gets_the_full_review_of_its_dependent_variable():
 def test_an_idea_gets_its_own_review_with_the_model_text_checked():
     c = case("idea")
     text = ("## The predictor\nMisperceptions of the other side are common [E239].\n\n"
-            "## The predictor and the outcome\nCorrecting them lowered animosity [E184] and in three "
-            "interventions [E75].\n\n## Where the idea stands\nThe idea repeats a tested treatment [E184, E75].\n")
+            "## How the predictor moves the dependent variable\nAn accurate picture lowers animosity [E184].\n\n"
+            "## Experiments so far\nTwo experiments tested the correction [E184, E75].\n")
     seen = []
     rev = lit.literature_review(memory_map=EXCERPT, writer=lambda m: seen.append(m) or text, **c["args"])
     assert (rev["status"], rev["kind"]) == ("ok", "idea")
     assert rev["cited"] == ["E75", "E184", "E239"]
-    assert "## The predictor and the outcome" in rev["text"] and "Idea under review:" in rev["text"]
+    assert "## Experiments so far" in rev["text"] and "Idea under review:" in rev["text"]
     user = seen[0][1]["content"]
     assert "Seeing the other side's real views" in user and "[E184]" in user and "{{" not in user
     assert set(rev["rows"].loc[rev["rows"]["cited"], "ref"]) == {"E75", "E184", "E239"}

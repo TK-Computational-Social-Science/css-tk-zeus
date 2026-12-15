@@ -224,7 +224,7 @@ python -m zeus.literature --study examples/affective_polarization/study.yaml --o
 | you give | you get |
 |---|---|
 | a study | the full review of its dependent variable: the treatments tested on it, then one part per claim of the map |
-| a study and an idea | the review of that idea: its predictor, the predictor's effect on the dependent variable, where the idea stands |
+| a study and an idea | the short review of that idea: its predictor (concepts, definitions), how it moves the dependent variable, the experiments so far |
 | a question | the entries closest to the question, as a short review |
 
 Without a model the answer is the evidence digest: the papers' own findings, grouped, each with

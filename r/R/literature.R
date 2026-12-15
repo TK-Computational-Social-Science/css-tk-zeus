@@ -7,8 +7,8 @@
 #
 #   literature_review(study = "study.yaml")                # the dependent variable: its full
 #                                                          # review, to read before ideas are drafted
-#   literature_review(study = "study.yaml", idea = idea)   # one idea: its predictor, the predictor's
-#                                                          # effect on the dependent variable, where it stands
+#   literature_review(study = "study.yaml", idea = idea)   # one idea, in short: its predictor, how it moves
+#                                                          # the dependent variable, the experiments so far
 #   literature_review("Does contact reduce animosity?")    # a question: the entries closest to it
 #
 # Without a model the answer is the evidence digest: the papers' own findings, grouped. With
@@ -588,7 +588,7 @@ lit_ask <- function(model, jobs, out_dir, models, temperature, max_tokens) {
 #'   With a study alone the answer is the full review of that variable: the treatments tested on
 #'   it, then one part per claim of the map
 #' @param idea a research idea (text, or a row of ideas.csv): the review covers its predictor, the
-#'   predictor's effect on the dependent variable, and where the idea stands
+#'   predictor (concepts, definitions), how it moves the dependent variable, and the experiments so far
 #' @param model a model name as everywhere in Zeus; NULL gives the evidence digest, with no model
 #' @param writer instead of a model: a function that takes the messages of one call and returns the text
 #' @param max_rows entries closest to the topic that are used
@@ -646,7 +646,7 @@ literature_review <- function(question = NULL, memory_map = "memory_maps", study
     status <- "digest"; written <- list()
     if (!is.null(model) || !is.null(writer)) {
       used_model <- model %||% "the writer function"
-      words <- if (kind != "depvar") max_words else max(150, max_words %/% 3)
+      words <- if (kind == "question") max_words else max(150, max_words %/% 3)   # an idea review is short
       jobs <- lapply(parts, function(part) lit_messages(doc, topic, part, prompts_dir, words))
       answers <- if (!is.null(writer)) lapply(jobs, function(m) list(answer = writer(m), error = NULL))
                  else lit_ask(model, jobs, out_dir, models, temperature, max_tokens)

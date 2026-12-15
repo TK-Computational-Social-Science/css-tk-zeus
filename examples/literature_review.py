@@ -25,7 +25,7 @@ print(list_memory_maps(MAPS)[["name", "domain", "papers", "built"]].to_string(in
 # the full review of each study's dependent variable, to read before ideas are drafted
 calls = {name: dict(study=HERE / name / "study.yaml") for name in STUDIES}
 calls.update({
-    "idea": dict(study=HERE / "affective_polarization" / "study.yaml", idea=IDEA),   # one idea: its predictor, its effect
+    "idea": dict(study=HERE / "affective_polarization" / "study.yaml", idea=IDEA),   # one idea, in short
     "question": dict(question="Does anger make partisans more hostile to the other party?"),
     "not_covered": dict(study=HERE / "phoneless_schools" / "study.yaml"),            # a topic no map covers
 })

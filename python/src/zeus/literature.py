@@ -7,8 +7,8 @@ statement cites its rows as [E12]. What you give it decides the kind of review:
 
     literature_review(study="study.yaml")                 # the dependent variable: its full
                                                           # review, to read before ideas are drafted
-    literature_review(study="study.yaml", idea=idea)      # one idea: its predictor, the predictor's
-                                                          # effect on the dependent variable, where it stands
+    literature_review(study="study.yaml", idea=idea)      # one idea, in short: its predictor, how it moves
+                                                          # the dependent variable, the experiments so far
     literature_review("Does contact reduce animosity?")   # a question: the entries closest to it
 
 Without a model the answer is the evidence digest: the papers' own findings, grouped. With
@@ -598,7 +598,7 @@ def literature_review(question=None, memory_map="memory_maps", study=None, idea=
                 study alone the answer is the full review of that variable: the treatments tested on it,
                 then one part per claim of the map
     idea        a research idea (text, or a row of ideas.csv): the review covers its predictor, the
-                predictor's effect on the dependent variable, and where the idea stands
+                predictor (concepts, definitions), how it moves the dependent variable, and the experiments so far
     model       a model name as everywhere in Zeus; None gives the evidence digest, with no model
     writer      instead of a model: a function that takes the messages of one call and returns the text
     max_rows    entries closest to the topic that are used; rows_per_claim: entries per claim in the
@@ -653,7 +653,7 @@ def literature_review(question=None, memory_map="memory_maps", study=None, idea=
         status, written = "digest", {}
         if model or writer:
             used_model = model or "the writer function"
-            words = max_words if kind != "depvar" else max(150, max_words // 3)
+            words = max_words if kind == "question" else max(150, max_words // 3)   # an idea review is short
             jobs = [_messages(doc, topic, part, prompts_dir, words) for part in parts]
             answers = ([(writer(m), None) for m in jobs] if writer else
                        _ask(model, jobs, out_dir, models, temperature, max_tokens))
