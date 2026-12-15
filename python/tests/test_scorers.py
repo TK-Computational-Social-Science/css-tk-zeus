@@ -201,26 +201,61 @@ def _whole_run(tmp_path, name, study_path, population_path, models_path, **more)
                          n_per_idea=2, n_personas=20, models=models_path, **more)
 
 
-def test_a_run_grades_its_ideas_at_steps_1_and_2b(service, tmp_path, study_path, population_path, models_path):
+def test_a_run_grades_its_ideas_and_the_grades_count_in_their_order(service, tmp_path, study_path, population_path,
+                                                                    models_path):
+    from zeus.steps import rank_reviews
     seen = service
     plain = _whole_run(tmp_path / "plain", "plain", study_path, population_path, models_path)
     assert not plain.path("idea_grades.csv").exists() and not seen          # not asked for: nothing changes
+    assert "rank_reviewers" not in plain.read("idea_ranking.csv").columns
     run = _whole_run(tmp_path / "graded", "graded", study_path, population_path, models_path,
                      idea_grader="tk-idea-grader")
-    ideas, grades = run.read("ideas.csv"), run.read("idea_grades.csv")
+    ideas, grades, ranking = run.read("ideas.csv"), run.read("idea_grades.csv"), run.read("idea_ranking.csv")
     assert (ideas["round"] > 0).any() and list(grades["idea_id"]) == list(ideas["idea_id"])   # steps 1 and 2b, once each
     assert len(seen) == len(ideas) and set(grades["status"]) == {"ok"} and set(grades["grade"]) <= {0, 1, 2}
+    assert grades["complete"].all() and ideas["intuition"].str.len().gt(0).all()       # ideas now come with an intuition
+    assert all(t.startswith("Intuition: ") and "\nMechanism: " in t and "\nDesign: " in t for t in seen)
     calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
     graded = {c["call_id"] for c in calls if c["stage"] == "idea_grade"}
     assert set(grades["call_id"]) == graded and len(graded) == len(ideas)   # every grade points at its logged call
-    for f in ["ideas.csv", "idea_reviews.csv", "idea_ranking.csv", "treatments.csv", "design.csv"]:
-        same = ["idea_id", "title"] if f == "ideas.csv" else None           # the grades change nothing else in the run
-        a, b = plain.read(f), run.read(f)
-        assert list(a.columns) == list(b.columns) and len(a) == len(b), f
-        if same:
-            assert a[same].equals(b[same]), f
+    theirs = rank_reviews(run.read("idea_reviews.csv"), "idea_id").set_index("idea_id")       # what the reviewers decided
+    mine = ranking.set_index("idea_id")
+    assert list(ranking["rank"]) == list(range(1, len(ranking) + 1)) and set(mine.index) == set(theirs.index)
+    assert (mine["status"] == theirs["status"].reindex(mine.index)).all()   # who is accepted stays with the reviewers
+    assert (mine["rank_reviewers"] == theirs["rank"].reindex(mine.index)).all()
+    assert list(ranking["status"]) == sorted(ranking["status"])             # accepted before rejected
+    assert (mine["expected_grade"] == grades.set_index("idea_id")["expected_grade"].reindex(mine.index)).all()
+    chosen = run.read("treatments.csv")["idea_id"].dropna().unique()
+    assert set(chosen) == set(ranking["idea_id"].head(2))                   # the treatments follow the new order
     before = len(seen)
     assert len(ig.grade_run_ideas(run)) == len(ideas) and len(seen) == before      # nothing left to grade
+
+
+def test_the_order_is_shared_between_the_reviewers_and_the_grader(tmp_path, study_path, models_path, capsys):
+    import zeus
+    run = zeus.start_run(study_path, root=tmp_path, models=models_path)
+    ranking = pd.DataFrame({"idea_id": list("abcde"), "n_reviews": 4, "n_accept": [4, 3, 3, 1, 0],
+                            "mean_score": [30.0, 25, 20, 9, 5], "ethics_flags": 0, "rank": [1, 2, 3, 4, 5],
+                            "status": ["accepted"] * 3 + ["rejected"] * 2})
+    grades = pd.DataFrame({"idea_id": list("abcde"), "status": "ok", "grade": [0, 2, 1, 0, 2],
+                           "expected_grade": [0.2, 1.5, 0.9, 0.1, 1.9]})
+    run.write("idea_ranking.csv", ranking)
+    run.write("idea_grades.csv", grades)
+    # accepted: reviewers a b c, grader b c a -> means a 2, b 1.5, c 2.5. rejected: d and e tie -> the reviewers' order
+    for _ in range(2):                                                      # a second call changes nothing
+        r = ig.rank_with_grades(run)
+        assert list(r["idea_id"]) == list("bacde") and list(r["rank"]) == [1, 2, 3, 4, 5]
+        assert list(r["rank_reviewers"]) == [2, 1, 3, 4, 5] and list(r["grade"]) == [2, 0, 1, 0, 2]
+        assert list(run.read("idea_ranking.csv")["idea_id"]) == list("bacde")
+    assert list(ig.rank_with_grades(run, weight=0)["idea_id"]) == list("abcde")       # the reviewers alone
+    assert list(ig.rank_with_grades(run, weight=1)["idea_id"]) == list("bcaed")       # the grader alone, within accepted / rejected
+    with pytest.raises(ValueError):
+        ig.rank_with_grades(run, weight=2)
+    run.write("idea_ranking.csv", ranking)
+    run.write("idea_grades.csv", grades.assign(status=["ok"] * 4 + ["failed"]))        # one idea has no grade
+    r = ig.rank_with_grades(run)
+    assert list(r["idea_id"]) == list("abcde") and "rank_reviewers" not in r.columns
+    assert "the order stays the reviewers'" in capsys.readouterr().out
 
 
 def test_a_run_goes_on_when_the_scorer_cannot_be_reached(monkeypatch, tmp_path, study_path, population_path, models_path):
@@ -232,6 +267,7 @@ def test_a_run_goes_on_when_the_scorer_cannot_be_reached(monkeypatch, tmp_path, 
     grades = run.read("idea_grades.csv")
     assert set(grades["status"]) == {"failed"} and grades["grade"].isna().all() and grades["error"].notna().all()
     assert run.path("analysis.csv").exists() and len(grades) == len(run.read("ideas.csv"))
+    assert "rank_reviewers" not in run.read("idea_ranking.csv").columns     # no grades: the order stays the reviewers'
 
 
 def test_the_paper_of_a_run_gets_its_prediction(service, tmp_path, study_path, models_path):

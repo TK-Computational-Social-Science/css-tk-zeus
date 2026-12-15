@@ -1,5 +1,5 @@
 {
- "about": "Written by tools/literature_parity.py; read by the R and Python tests. Do not edit by hand.",
+ "about": "Written by tools/literature_parity.py; read by the tests. Do not edit by hand.",
  "tokens": {
   "text": "Voters' misperceptions of out-party supporters: polarizing emotions, parties, biases, taxes, strongly funded studies.",
   "stems": [

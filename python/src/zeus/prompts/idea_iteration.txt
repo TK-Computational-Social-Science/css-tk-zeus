@@ -21,5 +21,7 @@ Come up with the next creative idea that is completely independent from the prev
 
 Briefly discuss your intuition and motivation, the high-level plan, the necessary design choices and the ideal outcome.
 
+In "intuition", say in one to three plain sentences why you expect this to work. In "mechanism", give the causal pathway: what the text changes in the reader, through which process, and how that moves the outcome. In "description", give the design: what the text says and to whom.
+
 Reply with only this JSON and no other text:
-{"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease"}
+{"title": "...", "intuition": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease"}

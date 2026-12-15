@@ -1,12 +1,10 @@
-"""The answers of the memory map and the literature component on the example map, shared by the R and Python tests.
+"""The answers of the memory map and the literature component on the example map, kept as a fixture for the tests.
 
     python tools/literature_parity.py          # write examples/literature_review/parity.json
     python tools/literature_parity.py --check  # exit 1 if the Python package no longer gives them
 
-The R package must give the same answers (r/tests/testthat/test-literature.R reads the same
-file), so a review does not depend on the language it was asked in, and both languages send a
-model the same request. Run this after changing how entries are picked or how a review is
-written, then run both test suites.
+A change in how entries are picked or how a review is written shows up as a difference from
+this file. If the change is meant, write the file again and say so in the commit.
 """
 import hashlib
 import json
@@ -104,7 +102,7 @@ def sha(s: str) -> str:
 
 
 def answers() -> dict:
-    out = {"about": "Written by tools/literature_parity.py; read by the R and Python tests. Do not edit by hand.",
+    out = {"about": "Written by tools/literature_parity.py; read by the tests. Do not edit by hand.",
            "tokens": {"text": TOKEN_TEXT, "stems": lit.tokens(TOKEN_TEXT)}, "cases": []}
     for case in CASES:
         prompts = []
@@ -131,7 +129,7 @@ def main() -> int:
     if "--check" in sys.argv:
         if not f.exists() or f.read_text(encoding="utf-8") != new:
             print("examples/literature_review/parity.json is out of date (run python tools/literature_parity.py, "
-                  "then both test suites)")
+                  "then the tests)")
             return 1
         print("literature answers match parity.json")
         return 0

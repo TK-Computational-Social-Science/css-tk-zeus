@@ -151,6 +151,49 @@ def grade_run_ideas(run, model: str = "tk-idea-grader", memory_map=None, remembe
     return out
 
 
+def rank_with_grades(run, weight: float = 0.5) -> pd.DataFrame:
+    """Let the grades count in the order of idea_ranking.csv, which decides the ideas that go on.
+
+    Whether an idea is accepted stays with the reviewers (their votes and their ethics flags), and
+    accepted ideas stay ahead of rejected ones. Among the accepted ideas, and among the rejected
+    ones, the order becomes the weighted mean of two positions: the reviewers' and the grader's
+    (by expected grade, the higher the better). `weight` is the grader's share: 0.5 gives both the
+    same say, 0 leaves the reviewers' order. Equal means keep the reviewers' order.
+
+    The file gets three more columns: rank_reviewers (the rank the reviewers gave), grade and
+    expected_grade. If any idea of the ranking has no readable grade, nothing is changed: a grade
+    is never guessed, and half a ranking is not mixed with a whole one."""
+    if not 0 <= weight <= 1:
+        raise ValueError("weight is the grader's share of the order: between 0 and 1")
+    ranking = run.read("idea_ranking.csv")
+    if not len(ranking):
+        raise RuntimeError("no idea_ranking.csv yet: run review_ideas first")
+    grades = run.read("idea_grades.csv")
+    ok = grades[grades["status"] == "ok"].set_index("idea_id") if len(grades) else pd.DataFrame()
+    missing = [i for i in ranking["idea_id"] if i not in ok.index]
+    if missing:
+        print(f"ranking: {len(missing)} of {len(ranking)} ideas have no grade, so the order stays the reviewers'")
+        return ranking
+    r = ranking.copy()
+    theirs = "rank_reviewers" if "rank_reviewers" in r.columns else "rank"      # called twice: still the reviewers' rank
+    r = r.sort_values(theirs, kind="stable").reset_index(drop=True)
+    r["rank_reviewers"] = r[theirs].astype(int)
+    r["grade"] = [int(ok.loc[i, "grade"]) for i in r["idea_id"]]
+    r["expected_grade"] = [float(ok.loc[i, "expected_grade"]) for i in r["idea_id"]]
+    accepted = (r["status"] == "accepted")
+    r["_reviewers"] = r.groupby(accepted)["rank_reviewers"].rank(method="first")
+    r["_grader"] = r.groupby(accepted)["expected_grade"].rank(method="average", ascending=False)
+    r["_both"] = (1 - weight) * r["_reviewers"] + weight * r["_grader"]
+    r["_rejected"] = ~accepted
+    r = r.sort_values(["_rejected", "_both", "_reviewers"], kind="stable").reset_index(drop=True)
+    r["rank"] = range(1, len(r) + 1)
+    moved = int((r["rank"] != r["rank_reviewers"]).sum())
+    out = run.write("idea_ranking.csv", r.drop(columns=["_reviewers", "_grader", "_both", "_rejected"]))
+    print(f"ranking: the grades count for {weight:.0%} of the order; {moved} of {len(r)} ideas changed place "
+          f"-> idea_ranking.csv")
+    return out
+
+
 def _study_id(study) -> str:
     if study is None:
         return ""

@@ -33,13 +33,17 @@ def _base(run) -> dict:
 
 
 def idea_text(row) -> str:
-    return (f"Title: {row['title']}\nMechanism: {row['mechanism']}\n{row['description']}\n"
+    intuition = row.get("intuition")                         # ideas of older runs have none
+    intuition = "" if intuition is None or pd.isna(intuition) else str(intuition).strip()
+    return (f"Title: {row['title']}\n" + (f"Intuition: {intuition}\n" if intuition else "")
+            + f"Mechanism: {row['mechanism']}\n{row['description']}\n"
             f"Predicted direction: {row['predicted_direction']}")
 
 
 def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> dict:
     return {"idea_id": idea_id, "round": rnd, "model": model,
             "title": str(obj.get("title", "")).strip(),
+            "intuition": str(obj.get("intuition", "")).strip(),
             "mechanism": str(obj.get("mechanism", "")).strip(),
             "description": str(obj.get("description", "")).strip(),
             "predicted_direction": str(obj.get("predicted_direction", "")).strip().lower(),

@@ -319,8 +319,9 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
     lo, hi = hint.get("words", [80, 120])
 
     def idea(i):
-        return {"title": f"Mock idea {key[:4]}-{i}", "mechanism": _text(rng, 8, 15),
-                "description": _text(rng, 30, 50), "predicted_direction": "increase"}
+        d = {"title": f"Mock idea {key[:4]}-{i}", "mechanism": _text(rng, 8, 15),
+             "description": _text(rng, 30, 50), "predicted_direction": "increase"}
+        return {"title": d.pop("title"), "intuition": _text(rng, 8, 15), **d}
 
     if stage == "ideas":
         return json.dumps({"ideas": [idea(i + 1) for i in range(hint.get("n", 10))]})

@@ -184,7 +184,7 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 
 | file | one row per | main columns |
 |---|---|---|
-| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `mechanism`, `description`, `predicted_direction` |
+| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `intuition`, `mechanism`, `description`, `predicted_direction` |
 | `idea_reviews.csv` | review | `idea_id`, `reviewer`, `replicate`, scores, `overall`, `confidence`, `score` (= overall x confidence), `ethics_concern`, `decision`, `weaknesses` |
 | `idea_ranking.csv` | idea | `n_reviews`, `n_accept`, `mean_score`, `ethics_flags`, `rank`, `status` (accepted = majority accept, no ethics flag) |
 | `treatments.csv` | text | `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words` |
@@ -204,7 +204,7 @@ A failed answer is never guessed: it gets `status = failed` and is left out of t
 Four modules that stand apart from the steps. No step calls them and they read or write no file
 of a run; call them when you want them.
 
-**Memory map** (`zeus.memory_map`; the same functions in R): a store of checked literature, one
+**Memory map** (`zeus.memory_map`, Python): a store of checked literature, one
 folder per research area in `memory_maps/`, with one checked row per published paper. Any module
 can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,
 `remember` for notes such as an idea and its grade or a result). See `memory_maps/README.md`.
@@ -237,11 +237,10 @@ Without a model the answer is the evidence digest: the papers' own findings, gro
 its id. With `model = "tk-gemma"` (any name from `models.yaml`) the model writes the prose from
 the chosen rows only. Every id and number it uses is checked against the map, and the reference
 list always comes from the map. If the map does not cover the topic, the answer says so and no
-review is written. Python is the reference; the R functions lag behind it in how a map is chosen
-(see `memory_maps/README.md`).
+review is written.
 
 Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
-`python examples/literature_review.py` or `Rscript examples/literature_review.R`.
+`python examples/literature_review.py`.
 
 **Idea grader** (`zeus.idea_grader`, Python): our own idea model grades ideas bad / ok / great.
 
@@ -266,12 +265,24 @@ not as a verdict on one idea. Most of its training papers are not experiments (2
 the held-out set), and an idea without all three parts is marked `complete = False`.
 
 Inside a run the grader is an optional part of the pipeline: `run_zeus(..., idea_grader="tk-idea-grader")`
-grades the ideas of step 1 and the new ideas of step 2b, or call
-`zeus.idea_grader.grade_run_ideas(run)` yourself. It writes `idea_grades.csv` (one row per idea,
-with the `call_id` of the logged call) and changes no other file: the grades stand beside the
-reviewers' ranking and do not decide which ideas go on. If the grader cannot be reached the ideas
-get `status = failed` and the run goes on. Zeus ideas have a mechanism and a description but no
-intuition, so today every idea of a run is graded as `complete = False`.
+grades the ideas of step 1 and the new ideas of step 2b into `idea_grades.csv` (one row per idea,
+with the `call_id` of the logged call), and the grades count in the choice of ideas:
+
+- Which ideas are accepted stays with the reviewers (their votes and their ethics flags), and
+  accepted ideas stay ahead of rejected ones.
+- Among the accepted ideas (and among the rejected ones) the order in `idea_ranking.csv` becomes
+  the mean of two positions: the reviewers' and the grader's (by expected grade). The treatments
+  of step 3 are written for the first ideas of that order. `grade_weight` is the grader's share:
+  0.5 by default, 0 leaves the reviewers' order.
+- `idea_ranking.csv` gets three more columns: `rank_reviewers`, `grade`, `expected_grade`.
+- If the grader cannot be reached, or one idea has no grade, the order stays the reviewers' and
+  the run goes on: a grade is never guessed.
+
+The two parts can be called on their own: `zeus.idea_grader.grade_run_ideas(run)` and
+`rank_with_grades(run, weight=0.5)`. Ideas are now written with an `intuition` (why it should
+work), a `mechanism` and a `description`, the three parts the grader was trained on, so the
+ideas of a run are graded as complete. The R pipeline has neither: it reads the same idea prompt
+and drops the intuition.
 
 With `memory_map`, every idea also gets the closest papers of the map (`closest`) and the earlier
 ideas that resemble it (`earlier`); with `remember=True` the graded ideas are written into the map
@@ -321,7 +332,7 @@ numbers offline: `python examples/scorers.py`.
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.*, memory_map.*, scorers.py
+examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.py, memory_map.py, scorers.py
 memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)

@@ -2,7 +2,7 @@
 
 A memory map is a store of checked literature on one research area: one folder, with one checked
 row per published paper, plus what modules add to it later. Any module can read from a map and
-write to it (`zeus.memory_map` in Python, the same functions in R). The literature component
+write to it (`zeus.memory_map`, Python). The literature component
 (`literature_review()`) is one such reader. No step of Zeus reads this folder.
 
 ```
@@ -151,11 +151,6 @@ The answer is a list: `status`, `kind`, `text` (markdown), `rows` (the rows used
 whether cited), `cited`, `references`, `coverage`, `covered`, `map`, `model`, `checks`. With
 `out_dir` it is also written to `literature_review.md`, `literature_rows.csv` and
 `literature_review.json`.
-
-The Python package is the reference. The R functions give the same text for the same call on one
-map (a test compares them on `examples/literature_review/`), but they still use the earlier rule
-for the two things above: they pick the map that knows most of the topic's words, and they do not
-ask that a map be about the study's dependent variable. With several maps in a folder, use Python.
 
 ## Limits
 
