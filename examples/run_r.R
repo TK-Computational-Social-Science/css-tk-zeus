@@ -13,7 +13,7 @@ real <- "--real" %in% args
 tk <- "--tk" %in% args
 
 if (tk) {     # the TK models; run examples/check_setup.R first
-  generators <- c("tk-qwen", "tk-mistral"); reviewers <- c("tk-mistral", "tk-gemma"); respondents <- "tk-mistral"
+  generators <- c("tk-glm", "tk-mistral"); reviewers <- c("tk-mistral", "tk-gemma"); respondents <- "tk-mistral"
 } else if (real) {   # edit to the models you have keys for
   generators <- c("gemini-flash", "gpt-oss-120b"); reviewers <- c("gemini-pro", "gpt-oss-20b"); respondents <- "gpt-oss-20b"
 } else {

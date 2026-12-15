@@ -36,6 +36,11 @@ providers:
     headers: {x-bf-passthrough-extra-params: "true"}
     timeout: 600                      # the gateway cuts requests off at 600 s
     model_defaults: {max_concurrency: 4}   # for "bifrost:<id>" names: the GPUs are shared
+  scicloud:             # HUN-REN's GenAI service (science-cloud.hu): GLM 5.3 and others, with your own key
+    base_url: https://genai.science-cloud.hu/api
+    api_key_env: SCICLOUD_API_KEY
+    timeout: 600
+    model_defaults: {max_concurrency: 4}
   scorer:               # our own trained scorers (idea grader, paper citation predictor): tools/scorer_service.py
     base_url_env: ZEUS_SCORER_URL     # http://<host>:<port>/v1 of the scorer service (TK network or VPN only)
     api_key_env: ZEUS_SCORER_KEY      # only if the service was started with a key
@@ -63,6 +68,18 @@ models:
     model: vllm/mistralai/Mistral-Small-4-119B-2603-NVFP4
     temperature: 1.0
     max_concurrency: 16
+  tk-glm:               # GLM 5.3 Flash (on two Sparks since 15 December 2026): idea and treatment generation
+    provider: bifrost
+    model: vllm/local-inference-lab/GLM-5.3-Flash-NVFP4-Spark
+    temperature: 1.0
+    max_tokens: 16000     # it reasons before it answers, at about 28 tokens a second; the gateway stops at 600 s
+    max_concurrency: 4
+  scicloud-glm:         # GLM 5.3 on HUN-REN's science cloud (50 requests a minute for one key)
+    provider: scicloud
+    model: glm-5.3
+    temperature: 1.0
+    max_tokens: 32768     # it reasons before it answers: ten ideas took more than 12,000 tokens
+    max_concurrency: 4
   tk-qwen:              # Qwen 3.6 27B: idea and treatment generation
     provider: bifrost
     model: vllm/Qwen3.6-27B

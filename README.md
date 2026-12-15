@@ -72,7 +72,9 @@ python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> mus
 ```
 
 `models.yaml` has short names for the TK models: `tk-mistral` (fast, many requests at once: good
-for reviews and respondents), `tk-qwen` (Qwen 3.6 27B, for generation), `tk-gemma` (Gemma 4 26B).
+for reviews and respondents), `tk-glm` (GLM 5.3 on our Sparks, for generating ideas and treatments), `tk-qwen` (Qwen 3.6 27B),
+`tk-gemma` (Gemma 4 26B). `scicloud-glm` is GLM 5.3 on HUN-REN's science cloud, with your own key
+(`SCICLOUD_API_KEY`).
 `tk-deepseek` is kept for when DeepSeek is served again. Model names on the servers change; when
 one is replaced:
 
@@ -278,11 +280,22 @@ with the `call_id` of the logged call), and the grades count in the choice of id
 - If the grader cannot be reached, or one idea has no grade, the order stays the reviewers' and
   the run goes on: a grade is never guessed.
 
+Inside a run the grader reads each idea as intuition, mechanism and design, with the design
+written out in full: a survey experiment, the text the idea describes, a control group that reads
+nothing, and the study's outcome question. Its training designs name the control group and the
+outcome, and it grades an idea lower when they are missing.
+
 The two parts can be called on their own: `zeus.idea_grader.grade_run_ideas(run)` and
 `rank_with_grades(run, weight=0.5)`. Ideas are now written with an `intuition` (why it should
 work), a `mechanism` and a `description`, the three parts the grader was trained on, so the
 ideas of a run are graded as complete. The R pipeline has neither: it reads the same idea prompt
 and drops the intuition.
+
+A test set of ideas of known quality is in `examples/idea_test_set/`: ten ideas written to order
+from horrible to brilliant, by each of two GLM 5.3 servers, for the affective polarization study
+(`tools/make_idea_test_set.py` writes such a set for any study). On these twenty ideas the
+grader's expected grade follows the intended quality at 0.56 (rank correlation): it puts the weak
+ideas below the rest but hardly tells the ordinary from the best. See the README there.
 
 With `memory_map`, every idea also gets the closest papers of the map (`closest`) and the earlier
 ideas that resemble it (`earlier`); with `remember=True` the graded ideas are written into the map
@@ -336,7 +349,7 @@ examples/           study files, synthetic population, run_r.R, run_python.py, l
 memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py, map_readme.py
+tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py, map_readme.py, make_idea_test_set.py
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 

@@ -1,0 +1,131 @@
+"""A test set of ideas of known quality, from horrible to brilliant, for checking the idea grader and the reviewers.
+
+    python tools/make_idea_test_set.py examples/affective_polarization/study.yaml            # write the set
+    python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --grade    # and grade it
+
+One call to a model (GLM 5.3 through Bifrost by default) writes n ideas for the study. Idea 1 is meant to be
+horrible and idea n brilliant, with even steps between. Every idea has the columns of ideas.csv (title, intuition,
+mechanism, description, predicted_direction) and two more: intended_quality (1 ... n) and flaw (what is wrong with
+it, or what makes it strong). All ideas are written in the same style and at the same length, so that only the
+content tells how good an idea is.
+
+Written to <out>/<study_id>/<model>/ideas.csv, with the call in calls.jsonl: one folder per model that wrote a
+set. With --grade every set of the study is also graded by our idea grader, with the design of the study written
+out as inside a run, into grades.csv, and the rank correlation between intended quality and expected grade is
+printed. The sets are made by a model: read them before you rely on them.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "python" / "src"))
+
+from zeus.config import load_dotenv, load_models, load_study, study_block  # noqa: E402
+from zeus.idea_grader import grade_ideas, run_design  # noqa: E402
+from zeus.llm import chat_many  # noqa: E402
+from zeus.parsing import extract_json  # noqa: E402
+from zeus.run import Run  # noqa: E402
+
+FIELDS = ["title", "intuition", "mechanism", "description", "predicted_direction", "flaw"]
+SYSTEM = ("You are an experienced social scientist who has reviewed hundreds of proposals for survey experiments and "
+          "knows exactly what separates a brilliant idea from a horrible one.")
+USER = """{study_block}
+
+The experiment: respondents read a short text (about {words} words) before answering the outcome question above. A control group reads nothing. The goal is to {goal} "{dv_name}".
+
+Write {n} ideas for such an experiment that differ as much as possible in quality. Idea 1 is horrible, idea {n} is brilliant, and the ideas between them rise in even steps.
+
+- A horrible idea is bad research. For example: a mechanism that cannot work or goes against what is well established, a text that has nothing to do with the outcome, a design that cannot show what it claims, a claim that cannot turn out wrong, or something obvious that has been done many times. Make the bad ideas bad in different ways.
+- A middling idea is sound but ordinary: a known mechanism that has been tested many times.
+- A brilliant idea is new, rests on a sharp and plausible mechanism, can be tested cleanly with a short text, and would matter if it worked.
+
+Write every idea in the same careful, confident style and at about the same length, with every field filled, so that only its content tells how good it is. Never say inside "title", "intuition", "mechanism" or "description" that an idea is good or bad. No idea may be unethical or offensive.
+
+In "intuition", say in one to three plain sentences why one would expect this to work. In "mechanism", give the causal pathway: what the text changes in the reader, through which process, and how that moves the outcome. In "description", give the design: what the text says and to whom. In "flaw", say in one sentence what is wrong with the idea or, for the best ones, what makes it strong.
+
+Reply with only this JSON and no other text:
+{{"ideas": [{{"intended_quality": 1, "title": "...", "intuition": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease", "flaw": "..."}}]}}"""
+
+
+def make(study_path, model: str = "tk-glm", n: int = 10, out="examples/idea_test_set", models=None) -> pd.DataFrame:
+    study = load_study(study_path)
+    d = Path(out) / study["study_id"] / model.replace(":", "_").replace("/", "_")
+    d.mkdir(parents=True, exist_ok=True)
+    lo, hi = study["treatment_words"]
+    user = USER.format(study_block=study_block(study), words=round((lo + hi) / 2), goal=study["goal"],
+                       dv_name=study["dv_name"], n=n)
+    log = Run(d, study, models if isinstance(models, dict) else load_models(models), workers=1)
+    rec = chat_many(log, [dict(model=model, stage="idea_test_set",
+                               messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}])])[0]
+    obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
+    ideas = obj.get("ideas") if isinstance(obj, dict) else None
+    if not isinstance(ideas, list) or len(ideas) != n:
+        raise RuntimeError(f"the model did not return {n} ideas (call {rec['call_id']} in {d / 'calls.jsonl'})")
+    rows = []
+    for i, it in enumerate(ideas, 1):
+        row = {"idea_id": f"T{i:02d}", "intended_quality": int(it.get("intended_quality", i)), "model": model}
+        row.update({f: str(it.get(f, "")).strip() for f in FIELDS})
+        row["call_id"] = rec["call_id"]
+        if not all(row[f] for f in FIELDS):
+            raise RuntimeError(f"idea {i} has an empty field (call {rec['call_id']})")
+        rows.append(row)
+    table = pd.DataFrame(rows).sort_values("intended_quality").reset_index(drop=True)
+    if list(table["intended_quality"]) != list(range(1, n + 1)):
+        raise RuntimeError(f"intended_quality is not 1 ... {n}: {list(table['intended_quality'])}")
+    table.to_csv(d / "ideas.csv", index=False)
+    print(f"{n} ideas by {model} -> {d / 'ideas.csv'}")
+    return table
+
+
+def grade(study_path, grader: str = "tk-idea-grader", out="examples/idea_test_set", models=None) -> pd.DataFrame:
+    """Grade the set as inside a run (the design of the study written out) and compare with the intended quality."""
+    study = load_study(study_path)
+    sets = sorted((Path(out) / study["study_id"]).glob("*/ideas.csv"))
+    if not sets:
+        raise RuntimeError(f"no test set for {study['study_id']} in {out}")
+    return pd.concat([_grade_one(study, p.parent, grader, models) for p in sets], ignore_index=True)
+
+
+def _grade_one(study: dict, d: Path, grader: str, models=None) -> pd.DataFrame:
+    ideas = pd.read_csv(d / "ideas.csv")
+    rows = [{"idea_id": r["idea_id"], "title": r["title"], "intuition": r["intuition"], "mechanism": r["mechanism"],
+             "design": run_design(study, r["description"])} for _, r in ideas.iterrows()]
+    g = grade_ideas(rows, model=grader, study=study, models=models)
+    t = ideas[["idea_id", "intended_quality", "title"]].merge(
+        g[["idea_id", "status", "grade", "label", "expected_grade", "p_bad", "p_ok", "p_great", "scorer", "error"]],
+        on="idea_id")
+    t.to_csv(d / "grades.csv", index=False)
+    ok = t[t["status"] == "ok"]
+    print(f"--- ideas written by {d.name}:")
+    print(t[["idea_id", "intended_quality", "label", "expected_grade", "title"]].to_string(index=False))
+    if len(ok) >= 3:
+        rho = ok["intended_quality"].corr(ok["expected_grade"], method="spearman")
+        print(f"rank correlation of intended quality and expected grade: {rho:.2f} ({len(ok)} ideas) -> {d / 'grades.csv'}")
+    return t.assign(written_by=d.name)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("study")
+    ap.add_argument("--model", default="tk-glm", help="the model that writes the ideas (a name from models.yaml)")
+    ap.add_argument("--n", type=int, default=10)
+    ap.add_argument("--out", default=str(ROOT / "examples" / "idea_test_set"))
+    ap.add_argument("--grade", nargs="?", const="tk-idea-grader", help="also grade the set (default grader: tk-idea-grader)")
+    ap.add_argument("--only-grade", action="store_true", help="do not write the ideas again: grade the set that is there")
+    ap.add_argument("--models", help="another models.yaml")
+    a = ap.parse_args()
+    load_dotenv(ROOT / ".env")
+    if not a.only_grade:
+        make(a.study, a.model, a.n, a.out, a.models)
+    if a.grade or a.only_grade:
+        grade(a.study, a.grade or "tk-idea-grader", a.out, a.models)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

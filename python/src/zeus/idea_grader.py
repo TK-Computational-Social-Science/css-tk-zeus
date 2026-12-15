@@ -126,13 +126,27 @@ def grade_ideas(ideas, model: str = "tk-idea-grader", study=None, memory_map=Non
     return table
 
 
+def run_design(study: dict, description) -> str:
+    """The design of an idea of a run, in the terms the grader was trained on. Its training designs
+    name the manipulation, the control group and the outcome measure. An idea of a run describes
+    only its text; the rest is the same for every idea and is known from the study: a survey
+    experiment, a short text, a control group that reads nothing, the outcome question."""
+    lo, hi = study.get("treatment_words") or (80, 120)
+    text = _txt(description).strip().rstrip(".").strip()
+    return (f"A survey experiment. The treatment group reads a short text of about {round((lo + hi) / 2)} words"
+            + (f": {text}. " if text else ". ") + "The control group reads nothing. "
+            f"The outcome is {_txt(study.get('dv_name')).strip().lower()}, measured with the question: "
+            f"{_txt(study.get('survey_question')).strip()}")
+
+
 def grade_run_ideas(run, model: str = "tk-idea-grader", memory_map=None, remember: bool = False,
                     max_rows: int = 3) -> pd.DataFrame:
     """The idea grader as a step on a run folder. Reads ideas.csv, grades the ideas that have no
     readable grade yet (after step 1 all of them, after step 2b the new ones) and writes
-    idea_grades.csv: one row per idea, the columns of grade_ideas(). The calls are logged in the
-    run's calls.jsonl. It changes no other file of the run: the reviewers' ranking stays theirs.
-    If the scorer cannot be reached the ideas get status "failed" and the run goes on."""
+    idea_grades.csv: one row per idea, the columns of grade_ideas(). The grader reads each idea as
+    intuition, mechanism and design, the design written out in full (run_design). The calls are
+    logged in the run's calls.jsonl. If the scorer cannot be reached the ideas get status "failed"
+    and the run goes on. rank_with_grades() then lets the grades count in the order of the ideas."""
     ideas = run.read("ideas.csv")
     if not len(ideas):
         raise RuntimeError("no ideas.csv yet: run generate_ideas first")
@@ -141,7 +155,9 @@ def grade_run_ideas(run, model: str = "tk-idea-grader", memory_map=None, remembe
     new = ideas[~ideas["idea_id"].astype(str).isin(done)]
     if not len(new):
         return old
-    table = grade_ideas(new, model=model, study=run.study, memory_map=memory_map, remember=remember,
+    rows = [{"idea_id": r["idea_id"], "title": r["title"], "intuition": r.get("intuition"), "mechanism": r["mechanism"],
+             "design": run_design(run.study, r["description"])} for _, r in new.iterrows()]
+    table = grade_ideas(rows, model=model, study=run.study, memory_map=memory_map, remember=remember,
                         max_rows=max_rows, run=run)
     out = run.add("idea_grades.csv", table, key=["idea_id"])
     ok = table[table["status"] == "ok"]

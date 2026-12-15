@@ -16,7 +16,7 @@ REAL = "--real" in sys.argv
 TK = "--tk" in sys.argv
 
 if TK:     # the TK models; run examples/check_setup.py first
-    generators, reviewers, respondents = ["tk-qwen", "tk-mistral"], ["tk-mistral", "tk-gemma"], ["tk-mistral"]
+    generators, reviewers, respondents = ["tk-glm", "tk-mistral"], ["tk-mistral", "tk-gemma"], ["tk-mistral"]
 elif REAL:   # edit to the models you have keys for
     generators, reviewers, respondents = ["gemini-flash", "gpt-oss-120b"], ["gemini-pro", "gpt-oss-20b"], ["gpt-oss-20b"]
 else:

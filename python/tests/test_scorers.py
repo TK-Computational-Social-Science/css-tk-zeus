@@ -214,7 +214,8 @@ def test_a_run_grades_its_ideas_and_the_grades_count_in_their_order(service, tmp
     assert (ideas["round"] > 0).any() and list(grades["idea_id"]) == list(ideas["idea_id"])   # steps 1 and 2b, once each
     assert len(seen) == len(ideas) and set(grades["status"]) == {"ok"} and set(grades["grade"]) <= {0, 1, 2}
     assert grades["complete"].all() and ideas["intuition"].str.len().gt(0).all()       # ideas now come with an intuition
-    assert all(t.startswith("Intuition: ") and "\nMechanism: " in t and "\nDesign: " in t for t in seen)
+    assert all(t.startswith("Intuition: ") and "\nMechanism: " in t and "\nDesign: A survey experiment." in t
+               and "The control group reads nothing." in t and run.study["survey_question"].strip() in t for t in seen)
     calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
     graded = {c["call_id"] for c in calls if c["stage"] == "idea_grade"}
     assert set(grades["call_id"]) == graded and len(graded) == len(ideas)   # every grade points at its logged call
@@ -284,3 +285,25 @@ def test_the_paper_of_a_run_gets_its_prediction(service, tmp_path, study_path, m
     run.path("report.md").write_text(PAPER + " A second draft.", encoding="utf-8")
     t = cp.predict_run_citations(run, "report.md")
     assert len(t) == 1 and len(seen) == 2                                   # a new draft replaces the row
+
+
+# --- the test set of ideas of known quality ----------------------------------------------------------------------
+
+def test_the_idea_test_set_is_whole_and_is_put_to_the_grader_as_inside_a_run():
+    """examples/idea_test_set/<study>/<model>/ideas.csv: ten ideas from horrible (1) to brilliant (10), every field filled,
+    none of them saying how good it is; and the design the grader is given for them is the study's own."""
+    from zeus.config import load_study
+    sets = sorted((ROOT / "examples" / "idea_test_set").glob("*/*/ideas.csv"))
+    assert sets, "no test set of ideas"
+    for path in sets:
+        t = pd.read_csv(path)
+        assert list(t["intended_quality"]) == list(range(1, len(t) + 1)) and len(t) >= 10, path
+        for col in ["idea_id", "title", "intuition", "mechanism", "description", "predicted_direction", "flaw", "call_id"]:
+            assert t[col].notna().all() and t[col].astype(str).str.strip().str.len().gt(0).all(), (path, col)
+        assert t["idea_id"].is_unique and set(t["predicted_direction"]) <= {"increase", "decrease"}, path
+        calls = [json.loads(line) for line in (path.parent / "calls.jsonl").read_text().splitlines()]
+        assert set(t["call_id"]) <= {c["call_id"] for c in calls}, path          # the call that wrote them is kept
+        study = load_study(ROOT / "examples" / path.parent.parent.name / "study.yaml")
+        text, complete = ig.idea_text({"intuition": t["intuition"][0], "mechanism": t["mechanism"][0],
+                                       "design": ig.run_design(study, t["description"][0])})
+        assert complete and "The control group reads nothing." in text and study["survey_question"].strip() in text

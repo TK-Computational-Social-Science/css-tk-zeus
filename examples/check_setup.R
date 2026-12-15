@@ -4,7 +4,7 @@
 library(zeus)
 args <- commandArgs(TRUE)
 here <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-names <- if (length(args)) args else c("tk-mistral", "tk-qwen", "tk-gemma")
+names <- if (length(args)) args else c("tk-mistral", "tk-glm", "tk-gemma")
 models_file <- if (file.exists("models.yaml")) "models.yaml" else file.path(dirname(here), "models.yaml")
 
 cat(sprintf("1. settings  (.env: %s; models: %s)\n", if (file.exists(".env")) "found" else paste("NOT found in", getwd()), models_file))

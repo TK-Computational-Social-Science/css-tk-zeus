@@ -20,6 +20,11 @@ purpose: >-
   treatments for the first ideas of that order.
 
 inputs:
+  - file: study.yaml
+    from_step: "0"
+    uses: [dv_name, survey_question, treatment_words]
+    note: "the design every idea of the run shares (a survey experiment, a short text, a control group that reads nothing, the outcome question) is written out for the grader"
+
   - file: ideas.csv
     from_step: "1"             # or 2b, which appends rows to the same file
     key: [idea_id]
