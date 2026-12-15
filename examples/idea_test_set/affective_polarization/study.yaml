@@ -1,0 +1,53 @@
+# Step 0: research input and survey question. Same format as examples/phoneless_schools/study.yaml.
+# Intended population: adult citizens who report a preferred party, recruited online in a
+# multiparty democracy.
+study_id: affective_polarization
+
+# A. What are you researching?
+dv_name: Affective polarization
+
+# B. The survey question
+survey_question: >-
+  Think about the people who vote for the party you like the least. How warm or cold do you
+  feel towards them?
+
+# C. How is it measured? Options in order; the first one gets code 1.
+response_options:
+  - Very cold
+  - Somewhat cold
+  - Neither warm nor cold
+  - Somewhat warm
+  - Very warm
+# reverse_coded: yes  -> a HIGHER code means LESS of the DV (here: code 5 = warmest towards the
+# other side = least affective polarization).
+reverse_coded: yes
+
+# D. Conceptual definition
+concept_definition: >-
+  Affective polarization is the gap between how warmly people feel about supporters of their own
+  party and how coldly they feel about supporters of opposing parties: dislike and distrust of
+  political opponents as people, beyond disagreement over policy.
+
+# E. Goal: increase or decrease the DV
+goal: decrease
+
+# Length of the treatment texts in words
+treatment_words: [80, 120]
+
+# How a sampled person is described to the respondent model (the same as in the Zeus example: it fits
+# examples/population_synthetic_us.csv).
+# columns: which columns of the population file to use (default: all except id/weight).
+# format: "list" (age: 34, ...) or "interview" (Interviewer: ... You: ..., as in the 2025 R script).
+# questions: the interviewer's question per column (only for format: interview).
+persona:
+  id_column: id
+  weight_column: weight
+  format: interview
+  questions:
+    gender: What is your gender?
+    age: What is your age in years?
+    race: What race do you consider yourself to be?
+    education: What is the highest level of education you have completed?
+    income: What was the total income of your family in the past 12 months, in dollars?
+    party: In politics today, do you consider yourself a Republican, a Democrat, or an Independent?
+    region: In which region of the United States do you live?

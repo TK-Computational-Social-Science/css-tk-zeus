@@ -8,6 +8,7 @@ the idea grader and the reviewers can tell them apart.
 ```
 examples/idea_test_set/
   affective_polarization/        the study the ideas are for (examples/affective_polarization/study.yaml)
+    study.yaml                   the study the ideas were written for (a copy of examples/affective_polarization/study.yaml)
     ideas.md                     all sets as one page to read: every idea in full with its grade
     reviewers_and_grader.csv     the reviewers' scores and the grader's grade of every idea, side by side
     scicloud-glm/                one folder per model that wrote a set
@@ -19,6 +20,7 @@ examples/idea_test_set/
 ```
 
 ```bash
+python examples/score_idea_test_set.py --reviewers tk-gemma tk-qwen                                 # put the ideas to reviewers
 python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --model scicloud-glm   # write a set
 python tools/make_idea_test_set.py examples/affective_polarization/study.yaml --only-grade           # grade the sets
 ```
