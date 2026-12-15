@@ -28,13 +28,16 @@ memory_maps/
 | `prejudice_immigrants` | prejudice towards immigrants and its reduction | `examples/prejudice_immigrants` |
 | `school_funding` | public support for public school funding | `examples/school_funding` |
 
-The maps are built outside this repository (a literature search, screening, reading of the papers,
-and a check of every quote against the paper's text). `evidence.json` holds that result and is
-never rewritten by a module: what modules write is appended to the two `.jsonl` files.
+The maps are built with the scripts in `tools/map_build/` (a literature search, screening, reading
+of the papers, and a check of every quote against the paper's text; see the README there for the
+steps and for building a map on a new area). No step of Zeus runs the build. `evidence.json` holds
+its result and is never rewritten by a module: what modules write is appended to the two `.jsonl`
+files.
 
 The pages (`brief.md`, `contested.md`, `gaps.md`, `designs.md`, `sections/`) are the same map
-written out for people to read. They come from the build and say nothing that `evidence.json`
-does not hold; the modules read `evidence.json`, not the pages.
+written out for people to read. They come from the build (`tools/map_build/build_map.py` writes them from `evidence.json`, and a
+test checks that it still gives exactly these pages) and say nothing that `evidence.json` does
+not hold; the modules read `evidence.json`, not the pages.
 
 ## Reading and writing from a module
 
@@ -163,5 +166,6 @@ whether cited), `cited`, `references`, `coverage`, `covered`, `map`, `model`, `c
 
 ## Adding a map
 
-Put the folder here and run `python -m zeus.literature --list`: it reads every map and stops
-at the first one that is not usable. Then run the tests.
+Build it with `tools/map_build/build.sh` (see `tools/map_build/README.md`). Put the folder here
+and run `python -m zeus.literature --list`: it reads every map and stops at the first one that
+is not usable. Then run the tests.

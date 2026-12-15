@@ -212,6 +212,7 @@ is asked to (off by default; see below).
 folder per research area in `memory_maps/`, with one checked row per published paper. Any module
 can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,
 `remember` for notes such as an idea and its grade or a result). See `memory_maps/README.md`.
+How the maps were built, and how to build one for a new research area: `tools/map_build/README.md`.
 
 **Literature review** (`literature_review()`): answers with a review written from a memory map.
 
@@ -350,7 +351,8 @@ memory_maps/        literature maps: read and written by the memory map module (
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
 tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py, map_readme.py, make_idea_test_set.py,
-                    scorer_backends/ (the two served models: how they are loaded, started and checked)
+                    scorer_backends/ (the two served models: how they are loaded, started and checked),
+                    map_build/ (the scripts that build a memory map, and the topic file of each of the three maps)
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 
