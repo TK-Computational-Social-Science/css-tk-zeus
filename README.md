@@ -81,9 +81,12 @@ Each step writes to `output/stepN_*/` (git-ignored; regenerate by running the wo
 | `all_papers.csv` / `coded_studies.csv`, `candidates.csv` | All papers found, with scores and tags (step 3: the model's coding of each study) |
 | `key_papers.bib` | BibTeX for the papers in the report |
 | `coded_papers.json`, `synthesis.json` | Step 3 only: the model's coding (cached per study) and its discussion |
+| `search_meta.json` | Step 3 only: records the searches behind `candidates.csv`; delete it to search again |
 
-Step 3 with ~150 candidates takes about 35 minutes on `glm-5.3`; codings are cached, so re-runs only
-code new studies.
+Step 3 with ~150 candidates takes about 35 minutes on `glm-5.3` the first time. After that it reuses
+its searches and codings: a re-run with unchanged inputs takes seconds. If the coding instructions
+change (`CODING_VERSION` in `R/step3_link.R`), only relevant studies whose labels fail the consistency
+checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 
 ## Code
 
