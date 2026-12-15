@@ -163,6 +163,19 @@ def test_the_maps_in_the_repository_can_be_used():
         assert set(doc.get("claim_titles") or {}) == set(doc["claims"])
 
 
+def test_the_example_studies_load_and_are_reviewed_from_the_map_that_covers_them():
+    import zeus
+    for name in ("affective_polarization", "prejudice_immigrants", "school_funding"):
+        f = ROOT / "examples" / name / "study.yaml"
+        assert zeus.load_study(f)["study_id"] == name
+        rev = lit.literature_review(study=f, memory_map=MAPS)
+        own = name if (MAPS / name).is_dir() else {"affective_polarization": "polarization_affect"}.get(name)
+        if own:                                                                # the study has a map of its own
+            assert (rev["map"], rev["kind"], rev["covered"]) == (own, "depvar", "covered"), name
+        else:                                                                  # no map yet: never a full review
+            assert rev["kind"] == "question" and rev["status"] in ("digest", "not_covered"), name
+
+
 def test_command_line(capsys):
     assert lit.main([QUESTION, "--map", str(EXCERPT), "--rows", "5"]) == 0
     out = capsys.readouterr()

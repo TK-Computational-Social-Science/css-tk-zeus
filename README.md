@@ -208,17 +208,17 @@ calls it and it reads or writes no file of a run; call it when you want a review
 ```python
 from zeus.literature import literature_review
 
-rev = literature_review(study="examples/literature_review/study.yaml")           # the dependent variable
-rev = literature_review(study="examples/literature_review/study.yaml", idea=idea)  # one idea
+rev = literature_review(study="examples/affective_polarization/study.yaml")           # the dependent variable
+rev = literature_review(study="examples/affective_polarization/study.yaml", idea=idea)  # one idea
 rev = literature_review("Does contact with the other side reduce partisan animosity?")  # a question
 print(rev["text"])
 ```
 ```r
-rev <- literature_review(study = "examples/literature_review/study.yaml")
+rev <- literature_review(study = "examples/affective_polarization/study.yaml")
 cat(rev$text)
 ```
 ```
-python -m zeus.literature --study examples/literature_review/study.yaml --out runs/review
+python -m zeus.literature --study examples/affective_polarization/study.yaml --out runs/review
 ```
 
 | you give | you get |
@@ -241,7 +241,7 @@ Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study file, synthetic population, run_r.R, run_python.py, literature_review.*
+examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.*
 memory_maps/        literature maps read by literature_review() only (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
