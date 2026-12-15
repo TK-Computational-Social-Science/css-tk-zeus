@@ -208,6 +208,7 @@ of a run, and a test keeps it so. Call them when you want them. Both are Python 
 folder per research area in `memory_maps/`, with one checked row per published paper. Any module
 can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,
 `remember` for notes such as an idea and its grade or a result). See `memory_maps/README.md`.
+How the maps were built, and how to build one for a new research area: `tools/map_build/README.md`.
 
 **Literature review** (`literature_review()`): answers with a review written from a memory map.
 
@@ -247,7 +248,8 @@ examples/           study file, synthetic population, run_r.R, run_python.py, li
 memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, map_readme.py
+tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, map_readme.py,
+                    map_build/ (the scripts that build a memory map, and the topic file of each of the three maps)
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 
