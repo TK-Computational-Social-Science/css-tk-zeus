@@ -1,0 +1,192 @@
+"""The idea grader and the citation predictor: separate modules that call our served scorers."""
+import importlib.util
+import json
+import shutil
+import socket
+import threading
+
+import pandas as pd
+import pytest
+
+from zeus import citation_predictor as cp
+from zeus import idea_grader as ig
+from zeus import served_scorer as ss
+from zeus.memory_map import load_memory_map, recall
+
+from .conftest import ROOT
+
+EXCERPT = ROOT / "examples" / "literature_review" / "map_excerpt"
+STUDY = ROOT / "examples" / "affective_polarization" / "study.yaml"
+IDEAS = [
+    {"idea_id": "A", "title": "What the other side really thinks",
+     "intuition": "Partisans believe that supporters of the other party are far more extreme than they are.",
+     "mechanism": "An accurate picture of the other side lowers the threat people feel, and with it their animosity.",
+     "design": "A survey experiment: respondents see the real distribution of the other party's views, the "
+               "control group sees nothing; the outcome is a feeling thermometer towards the other party."},
+    {"idea_id": "B", "title": "A friendly conversation", "mechanism": "Contact with one member changes the image "
+     "of the whole group.", "description": "Respondents read a warm exchange between two opposing partisans."},
+]
+PAPER = "Affective polarization and its remedies. " + "We field a survey experiment on partisan animosity. " * 60
+
+
+def _service_module():
+    spec = importlib.util.spec_from_file_location("scorer_service", ROOT / "tools" / "scorer_service.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _start(monkeypatch, key=""):
+    m = _service_module()
+    seen = []
+
+    def counted(score):
+        def f(text):
+            seen.append(text)
+            return score(text)
+        return f
+
+    def refuses(text):
+        raise ValueError("the text is longer than the model can read")
+
+    scorers = {name: counted(m.mock_scorer(classes)) for name, classes in m.MOCK_CLASSES.items()}
+    scorers.update(broken=lambda text: {"p": [0.9, 0.9], "classes": ["a", "b"]}, refuses=refuses)
+    server = m.serve(scorers, port=0, key=key)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("ZEUS_SCORER_URL", f"http://127.0.0.1:{server.server_address[1]}/v1")
+    monkeypatch.delenv("ZEUS_SCORER_KEY", raising=False)
+    return server, seen
+
+
+@pytest.fixture
+def service(monkeypatch):
+    server, seen = _start(monkeypatch)
+    yield seen
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture
+def a_map(tmp_path):
+    shutil.copytree(EXCERPT, tmp_path / "maps" / "map_excerpt")
+    return tmp_path / "maps" / "map_excerpt"
+
+
+def test_an_idea_is_put_in_the_format_the_grader_was_trained_on():
+    text, complete = ig.idea_text(IDEAS[0])
+    assert complete and text.split("\n")[0].startswith("Intuition: Partisans believe")
+    assert [line.split(":")[0] for line in text.split("\n")] == ["Intuition", "Mechanism", "Design"]
+    text, complete = ig.idea_text(IDEAS[1])                                # no intuition; description is the design
+    assert not complete and text.startswith("Mechanism: Contact") and "\nDesign: Respondents read" in text
+    assert ig.idea_text("Intuition: a\nMechanism: b\nDesign: c") == ("Intuition: a\nMechanism: b\nDesign: c", True)
+    assert ig.idea_text("Just a sentence.") == ("Just a sentence.", False)
+    with pytest.raises(ValueError):
+        ig.grade_ideas([{"title": "nothing else"}], model="mock")
+    with pytest.raises(ValueError):
+        ig.grade_ideas([], model="mock")
+
+
+def test_ideas_are_graded_through_the_service_and_logged_the_zeus_way(service, tmp_path):
+    t = ig.grade_ideas(IDEAS, model="tk-idea-grader", out_dir=tmp_path, env_file=tmp_path / "no.env")
+    assert list(t.columns) == ig.COLUMNS and list(t["idea_id"]) == ["A", "B"] and list(t["status"]) == ["ok", "ok"]
+    assert list(t["complete"]) == [True, False] and set(t["label"]) <= set(ig.CLASSES)
+    for r in t.to_dict("records"):
+        p = [r["p_bad"], r["p_ok"], r["p_great"]]
+        assert abs(sum(p) - 1) < 0.01 and r["grade"] == p.index(max(p)) and r["label"] == ig.CLASSES[r["grade"]]
+        assert r["expected_grade"] == round(p[1] + 2 * p[2], 4) and r["scorer"] == "mock" and r["error"] is None
+    assert service == [ig.idea_text(i)[0] for i in IDEAS]                   # what the service was sent
+    calls = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(calls) == 2 and {c["stage"] for c in calls} == {"idea_grade"} and calls[0]["model"] == "tk-idea-grader"
+    assert list(pd.read_csv(tmp_path / "idea_grades.csv")["label"]) == list(t["label"])
+    again = ig.grade_ideas(pd.DataFrame(IDEAS), model="tk-idea-grader", out_dir=tmp_path, env_file=tmp_path / "no.env")
+    assert len(service) == 2 and list(again["expected_grade"]) == list(t["expected_grade"])   # from the log
+    pd.DataFrame(IDEAS).to_csv(tmp_path / "ideas.csv", index=False)           # a table of ideas on disk
+    from_file = ig.grade_ideas(tmp_path / "ideas.csv", model="tk-idea-grader", out_dir=tmp_path, env_file=tmp_path / "no.env")
+    assert len(service) == 2 and list(from_file["label"]) == list(t["label"]) and list(from_file["complete"]) == [True, False]
+
+
+def test_a_grade_is_never_guessed(service, monkeypatch, tmp_path):
+    env = tmp_path / "no.env"
+    wrong = ig.grade_ideas(IDEAS, model="tk-paper-scorer", env_file=env)        # not a bad / ok / great scorer
+    assert list(wrong["status"]) == ["failed"] * 2 and wrong["grade"].isna().all() and "31 classes" in wrong["error"][0]
+    for name, message in (("scorer:broken", "sum to 1.800"), ("scorer:refuses", "longer than the model can read"),
+                          ("scorer:nobody", "not served here")):
+        got = ss.score_texts(name, ["a text"], "idea_grade", ig.CLASSES, env_file=env)[0]
+        assert got["p"] is None and message in got["error"], got
+    with pytest.raises(KeyError):
+        ig.grade_ideas(IDEAS, model="no-such-name", env_file=env)
+    with socket.socket() as s:                                                 # a port where nothing listens
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    monkeypatch.setenv("ZEUS_SCORER_URL", f"http://127.0.0.1:{port}/v1")
+    down = ig.grade_ideas(IDEAS, model="tk-idea-grader", env_file=env)
+    assert list(down["status"]) == ["failed"] * 2 and "cannot reach provider 'scorer'" in down["error"][0]
+    monkeypatch.delenv("ZEUS_SCORER_URL")
+    unset = ig.grade_ideas(IDEAS, model="tk-idea-grader", env_file=env)
+    assert list(unset["status"]) == ["failed"] * 2 and "ZEUS_SCORER_URL" in unset["error"][0]
+    for bad in ("not json", '{"p": [0.5]}', '{"p": [0.5, 0.5], "classes": ["a"]}', '{"p": [0.5, -0.5, 1.0]}', "[1]"):
+        with pytest.raises(ValueError):
+            ss.parse_scores(bad)
+
+
+def test_the_service_asks_for_its_key_when_it_has_one(monkeypatch, tmp_path):
+    server, seen = _start(monkeypatch, key="the-key")
+    try:
+        no_key = ig.grade_ideas(IDEAS[:1], model="tk-idea-grader", env_file=tmp_path / "no.env")
+        assert no_key["status"][0] == "failed" and "HTTP 401" in no_key["error"][0] and not seen
+        monkeypatch.setenv("ZEUS_SCORER_KEY", "the-key")
+        assert ig.grade_ideas(IDEAS[:1], model="tk-idea-grader", env_file=tmp_path / "no.env")["status"][0] == "ok"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_graded_ideas_are_remembered_in_the_map_and_found_again(a_map):
+    refs = {e["ref"] for e in load_memory_map(a_map)["evidence"]}
+    first = ig.grade_ideas(IDEAS, model="mock", memory_map=a_map.parent, study=STUDY, remember=True)
+    assert list(first["earlier"]) == ["", ""]                               # nothing was remembered before
+    assert all(r and set(r.split()) <= refs for r in first["closest"])     # papers of the map, by their ids
+    notes = recall(a_map, kind="idea")
+    assert list(notes["id"]) == ["N2", "N1"] and set(notes["source"]) == {"idea_grader"}
+    f = notes["fields"][1]
+    assert (f["idea_id"], f["study_id"], f["label"], f["grade"]) == ("A", "affective_polarization",
+                                                                    first["label"][0], first["grade"][0])
+    assert f["refs"] == first["closest"][0].split() and notes["text"][1] == ig.idea_text(IDEAS[0])[0]
+    assert len(recall(a_map, kind="idea", label=first["label"][0])) >= 1    # e.g. every idea graded bad
+    alike = dict(IDEAS[0], idea_id="A2", design="The same correction, shown as a short video.")
+    second = ig.grade_ideas([alike], model="mock", memory_map=a_map, study=STUDY)
+    assert second["earlier"][0].split()[0] == "N1" and len(recall(a_map)) == 2    # found; nothing written this time
+    with pytest.raises(ValueError):
+        ig.grade_ideas(IDEAS, model="mock", remember=True)                 # nowhere to remember
+
+
+def test_citations_are_predicted_for_papers(service, tmp_path):
+    (tmp_path / "paper.md").write_text(PAPER, encoding="utf-8")
+    t = cp.predict_citations([tmp_path / "paper.md", {"id": "draft 2", "text": PAPER + " A second study follows."}],
+                             model="tk-paper-scorer", out_dir=tmp_path / "out", env_file=tmp_path / "no.env")
+    assert list(t.columns) == cp.COLUMNS and list(t["paper_id"]) == ["paper", "draft 2"]
+    assert list(t["status"]) == ["ok", "ok"] and service == [PAPER, PAPER + " A second study follows."]
+    for r in t.to_dict("records"):
+        classes, p = json.loads(r["classes"]), json.loads(r["p"])
+        assert classes == cp.MOCK_CLASSES and r["predicted"] == classes[p.index(max(p))] and r["p_predicted"] == max(p)
+        assert 0 <= r["expected"] <= 30 and abs(r["p_cited"] - (1 - p[0])) < 1e-3 and r["words"] > 400
+    assert len(pd.read_csv(tmp_path / "out" / "citation_predictions.csv")) == 2
+    assert (tmp_path / "out" / "calls.jsonl").exists()
+    assert cp.predict_citations(str(tmp_path / "paper.md"), model="mock")["paper_id"][0] == "paper"
+    assert cp.predict_citations("A text given directly.", model="mock")["paper_id"][0] == "P1"
+    assert (cp._number("30+"), cp._number("3"), cp._number("many")) == (30.0, 3.0, None)
+    with pytest.raises(FileNotFoundError):
+        cp.predict_citations(tmp_path / "missing.md", model="mock")
+    with pytest.raises(ValueError):
+        cp.predict_citations([{"id": "empty", "text": " "}], model="mock")
+    failed = cp.predict_citations("A text.", model="scorer:refuses", env_file=tmp_path / "no.env")
+    assert failed["status"][0] == "failed" and pd.isna(failed["predicted"][0]) and "longer than" in failed["error"][0]
+
+
+def test_command_lines(tmp_path, capsys):
+    pd.DataFrame(IDEAS).to_csv(tmp_path / "ideas.csv", index=False)
+    (tmp_path / "paper.md").write_text(PAPER, encoding="utf-8")
+    assert ig.main([str(tmp_path / "ideas.csv"), "--model", "mock", "--out", str(tmp_path / "g")]) == 0
+    assert "expected_grade" in capsys.readouterr().out and (tmp_path / "g" / "idea_grades.csv").exists()
+    assert cp.main([str(tmp_path / "paper.md"), "--model", "mock"]) == 0
+    assert "p_cited" in capsys.readouterr().out

@@ -186,12 +186,13 @@ def test_command_line(capsys):
 
 def test_no_step_of_the_pipeline_uses_the_component():
     """They are separate modules: nothing in the pipeline may import or call them."""
-    word = re.compile(r"literature|memory_map", re.I)
+    separate = ("literature", "memory_map", "idea_grader", "citation_predictor", "served_scorer")
+    word = re.compile("|".join(separate) + r"|grade_ideas|predict_citations", re.I)
     for f in sorted((ROOT / "python" / "src" / "zeus").glob("*.py")) + sorted((ROOT / "r" / "R").glob("*.R")):
-        if f.stem in ("literature", "memory_map"):
+        if f.stem in separate:
             continue
         code = f.read_text(encoding="utf-8")
-        assert not word.search(code), f"{f.relative_to(ROOT)} mentions the literature component"
+        assert not word.search(code), f"{f.relative_to(ROOT)} mentions a separate module"
     for f in sorted((ROOT / "prompts").glob("*.txt")):                         # no step prompt is fed from a map
         if not f.name.startswith("literature_"):
             text = f.read_text(encoding="utf-8")

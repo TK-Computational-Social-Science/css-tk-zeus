@@ -199,9 +199,9 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
 (`n_failed` in `arm_summary.csv`).
 
-## Memory map and literature review (separate modules)
+## Memory map, literature review and our own scorers (separate modules)
 
-Two modules that stand apart from the steps. No step calls them and they read or write no file
+Four modules that stand apart from the steps. No step calls them and they read or write no file
 of a run; call them when you want them.
 
 **Memory map** (`zeus.memory_map`; the same functions in R): a store of checked literature, one
@@ -242,16 +242,63 @@ review is written. R and Python give the same text for the same call.
 Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
 `python examples/literature_review.py` or `Rscript examples/literature_review.R`.
 
+**Idea grader** (`zeus.idea_grader`, Python): our own idea model grades ideas bad / ok / great.
+
+```python
+from zeus.idea_grader import grade_ideas
+
+grades = grade_ideas("runs/my_run/ideas.csv")       # a table of ideas, a list of ideas, or one idea
+grades = grade_ideas(ideas, memory_map="memory_maps", study="study.yaml", remember=True)
+```
+```
+python -m zeus.idea_grader runs/my_run/ideas.csv --map memory_maps --study study.yaml
+```
+
+The grader is a classifier (a LoRA on Qwen 3.5 9B), not a chat model. It was trained on the ideas
+of 8,760 published sociology and political science papers, each rewritten in the Zeus format
+(intuition, mechanism, design; no results), to say how often the paper was cited in its first
+12 months: bad (never), ok (once or twice), great (three times or more). You get one row per
+idea: `grade` (0, 1, 2), `label`, the three probabilities and `expected_grade` (0 to 2, for
+ranking). On 677 held-out papers the expected grade and the real citations correlate at 0.54
+(Spearman), and the grade is the right one of the three for 53%: use it to rank and sift ideas,
+not as a verdict on one idea. Most of its training papers are not experiments (22 experiments in
+the held-out set), and an idea without all three parts is marked `complete = False`.
+
+With `memory_map`, every idea also gets the closest papers of the map (`closest`) and the earlier
+ideas that resemble it (`earlier`); with `remember=True` the graded ideas are written into the map
+as notes, bad ones included, so a later run can ask what was already tried
+(`recall(map, kind="idea", label="bad")`).
+
+**Citation predictor** (`zeus.citation_predictor`, Python): our own paper model reads a whole
+paper and says how well cited it is likely to be. For the later stages, when a paper is written
+and reviewed.
+
+```python
+from zeus.citation_predictor import predict_citations
+
+pred = predict_citations("runs/my_run/paper.md")    # a text file, a text, or several
+```
+
+One row per paper: the most likely class, the expected number, the chance of at least one
+citation, and the whole distribution. The classes come from the model that is served.
+
+Both modules send their texts to our scorer service (`tools/scorer_service.py`, which keeps the
+models loaded and answers in the OpenAI chat format). Put its address in `.env` as
+`ZEUS_SCORER_URL`; the names `tk-idea-grader` and `tk-paper-scorer` are in `models.yaml`. Calls are
+logged in `calls.jsonl` like every Zeus call, and a text scored once is not sent again. A call
+that fails gives `status = failed` with the error and no number. `model="mock"` gives made-up
+numbers offline: `python examples/scorers.py`.
+
 ## Repository layout
 
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.*, memory_map.*
+examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.*, memory_map.*, scorers.py
 memory_maps/        literature maps: read and written by the memory map module (no step reads them)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py
+tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 

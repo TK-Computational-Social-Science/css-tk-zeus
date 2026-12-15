@@ -85,6 +85,9 @@ does not define). A test reads every map in this folder.
 
 A note in `notes.jsonl`: `id` (`N1`, `N2`, ...), `kind`, `time`, `source`, `text`, and whatever
 other fields the module gave.
+The idea grader (`zeus.idea_grader`, `remember=True`) writes notes of kind `idea`: the idea as
+text, with `idea_id`, `title`, `study_id`, `grade` (0, 1, 2), `label` (bad, ok, great),
+`expected_grade`, `scorer` and `refs` (the closest papers of the map).
 
 ## How a literature review is made from a map
 

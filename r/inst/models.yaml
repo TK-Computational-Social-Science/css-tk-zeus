@@ -36,6 +36,11 @@ providers:
     headers: {x-bf-passthrough-extra-params: "true"}
     timeout: 600                      # the gateway cuts requests off at 600 s
     model_defaults: {max_concurrency: 4}   # for "bifrost:<id>" names: the GPUs are shared
+  scorer:               # our own trained scorers (idea grader, paper citation predictor): tools/scorer_service.py
+    base_url_env: ZEUS_SCORER_URL     # http://<host>:<port>/v1 of the scorer service (TK network or VPN only)
+    api_key_env: ZEUS_SCORER_KEY      # only if the service was started with a key
+    api_key_optional: true
+    timeout: 300
   mock:                 # offline: fake answers, no network. For trying the pipeline only.
     mock: true
 
@@ -75,6 +80,11 @@ models:
     model: vllm/DeepSeek-V4-Flash-0731
     max_tokens: 32768
     max_concurrency: 2
+
+  # Our own trained scorers. They are classifiers, not chat models: use them through
+  # zeus.idea_grader.grade_ideas() and zeus.citation_predictor.predict_citations().
+  tk-idea-grader:  {provider: scorer, model: idea-grader, max_concurrency: 2}    # ideas: bad / ok / great
+  tk-paper-scorer: {provider: scorer, model: paper-scorer, max_concurrency: 1}   # whole papers: citations
 
   # Fill in current ids before use:
   # gpt:    {provider: openai, model: <current OpenAI model id>, temperature: 1.0}

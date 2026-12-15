@@ -1,0 +1,154 @@
+"""Idea grader: our trained idea model grades research ideas bad / ok / great (a separate module).
+
+The grader is a classifier trained on the ideas of published papers, written in the Zeus format
+(intuition, mechanism, design), to say how well cited the paper behind an idea became: bad, ok or
+great. It is served by our own scorer service (see zeus/served_scorer.py); this module sends the
+ideas there and returns one row per idea.
+
+    grade_ideas("runs/my_run/ideas.csv")                       # a table of ideas, a list, or one idea
+    grade_ideas(ideas, memory_map="memory_maps", study="study.yaml", remember=True)
+
+With a memory map, each idea also gets the closest papers of the map and the earlier ideas that
+resemble it, and with remember=True the graded ideas are written into the map as notes, so that
+later runs know what was tried and how it was graded (bad ideas included).
+
+No step of the pipeline calls this module (a test keeps it that way). From the command line:
+    python -m zeus.idea_grader ideas.csv [--model tk-idea-grader] [--map memory_maps] [--study study.yaml]
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+from .memory_map import _txt, find_evidence, recall, remember as remember_note, which_map
+from .served_scorer import score_texts
+
+CLASSES = ["bad", "ok", "great"]
+COLUMNS = ["idea_id", "title", "status", "grade", "label", "expected_grade", "p_bad", "p_ok", "p_great",
+           "complete", "closest", "earlier", "scorer", "error"]
+_PARTS = (("Intuition", ("intuition",)), ("Mechanism", ("mechanism",)), ("Design", ("design", "description")))
+
+
+def idea_text(idea) -> tuple[str, bool]:
+    """An idea in the format the grader was trained on ("Intuition: ... Mechanism: ... Design: ..."),
+    and whether all three parts were there. A plain text is taken as it is."""
+    if not isinstance(idea, dict):
+        text = _txt(idea).strip()
+        return text, all(re.search(rf"(?im)^{label}:", text) for label, _ in _PARTS)
+    lines = []
+    for label, keys in _PARTS:
+        value = next((_txt(idea.get(k)).strip() for k in keys if _txt(idea.get(k)).strip()), "")
+        if value:
+            lines.append(f"{label}: {value}")
+    return "\n".join(lines), len(lines) == len(_PARTS)
+
+
+def _ideas(ideas) -> list:
+    if isinstance(ideas, pd.DataFrame):
+        return ideas.to_dict("records")
+    if isinstance(ideas, (str, Path)) and str(ideas).endswith(".csv"):
+        return pd.read_csv(ideas).to_dict("records")
+    if isinstance(ideas, (dict, str)):
+        return [ideas]
+    return list(ideas)
+
+
+def grade_ideas(ideas, model: str = "tk-idea-grader", study=None, memory_map=None, remember: bool = False,
+                max_rows: int = 3, out_dir=None, models=None, env_file=".env") -> pd.DataFrame:
+    """Grade ideas with our idea grader. One row per idea.
+
+    ideas       a table of ideas (ideas.csv of a run, or its path), a list of ideas, or one idea.
+                An idea is a row with intuition, mechanism and design (description counts as
+                design), or a text
+    model       the grader's name in models.yaml; "mock" gives made-up grades offline
+    study       the study the ideas belong to (a study file or dict), for the memory map
+    memory_map  a map or a folder of maps: adds the closest papers and the earlier ideas alike
+    remember    write the graded ideas into that map as notes of kind "idea"
+    out_dir     where to write idea_grades.csv and calls.jsonl
+
+    Columns: idea_id, title, status (ok / failed), grade (0 bad, 1 ok, 2 great), label,
+    expected_grade (P(ok) + 2 P(great), 0 to 2), p_bad, p_ok, p_great, complete (the idea had all
+    three parts: a grade of an incomplete idea is less reliable), closest (papers of the map),
+    earlier (notes of earlier ideas alike), scorer, error. A failed call is never guessed."""
+    items = _ideas(ideas)
+    if not items:
+        raise ValueError("no ideas to grade")
+    rows = []
+    for n, idea in enumerate(items, 1):
+        text, complete = idea_text(idea)
+        d = idea if isinstance(idea, dict) else {}
+        if not text:
+            raise ValueError(f"idea {n} has no text (give intuition, mechanism and design)")
+        rows.append({"idea_id": _txt(d.get("idea_id") or d.get("id")).strip() or f"I{n}",
+                     "title": _txt(d.get("title")).strip() or text.split("\n")[0][:80], "text": text,
+                     "complete": complete, "closest": "", "earlier": ""})
+    where = None
+    if memory_map is not None:
+        where = which_map(memory_map, study=study, idea="\n".join(r["text"] for r in rows))["path"]
+        for r in rows:                           # before anything is remembered: what was there already
+            r["closest"] = " ".join(find_evidence(where, study=study, idea=r["text"], max_rows=max_rows)["ref"])
+            r["earlier"] = " ".join(recall(where, r["text"], kind="idea", max_rows=max_rows)["id"])
+    scores = score_texts(model, [r["text"] for r in rows], "idea_grade", CLASSES, out_dir, models, env_file)
+    for r, s in zip(rows, scores):
+        p = s["p"]
+        if p is not None and len(p) != len(CLASSES):
+            s = {"p": None, "scorer": s["scorer"], "error": f"the scorer returned {len(p)} classes, not bad / ok / great"}
+            p = None
+        if p is None:
+            r.update(status="failed", grade=None, label=None, expected_grade=None, p_bad=None, p_ok=None,
+                     p_great=None, scorer=s["scorer"], error=s["error"])
+            continue
+        grade = max(range(len(p)), key=lambda i: p[i])
+        r.update(status="ok", grade=grade, label=CLASSES[grade], expected_grade=round(p[1] + 2 * p[2], 4),
+                 p_bad=p[0], p_ok=p[1], p_great=p[2], scorer=s["scorer"], error=None)
+    if remember and where is None:
+        raise ValueError("remember=True needs a memory_map to write to")
+    if remember:
+        study_id = _study_id(study)
+        for r in rows:
+            if r["status"] == "ok":
+                remember_note(where, "idea", r["text"], source="idea_grader", idea_id=r["idea_id"], title=r["title"],
+                              study_id=study_id, grade=r["grade"], label=r["label"],
+                              expected_grade=r["expected_grade"], scorer=r["scorer"], refs=r["closest"].split())
+    table = pd.DataFrame(rows, columns=COLUMNS)
+    table["grade"] = table["grade"].astype("Int64")
+    if out_dir:
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        table.to_csv(Path(out_dir) / "idea_grades.csv", index=False)
+    return table
+
+
+def _study_id(study) -> str:
+    if study is None:
+        return ""
+    if isinstance(study, dict):
+        return _txt(study.get("study_id") or study.get("dv_name"))
+    import yaml
+    with open(study, encoding="utf-8") as f:
+        s = yaml.safe_load(f) or {}
+    return _txt(s.get("study_id") or s.get("dv_name"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m zeus.idea_grader",
+                                 description="Grade research ideas bad / ok / great with our idea grader.")
+    ap.add_argument("ideas", help="a CSV of ideas (columns intuition, mechanism, design or description)")
+    ap.add_argument("--model", default="tk-idea-grader", help='the grader in models.yaml, or "mock"')
+    ap.add_argument("--study", help="the study file the ideas belong to")
+    ap.add_argument("--map", help="a memory map or a folder of maps: adds the closest papers and earlier ideas")
+    ap.add_argument("--remember", action="store_true", help="write the graded ideas into the map")
+    ap.add_argument("--out", help="folder for idea_grades.csv")
+    ap.add_argument("--models", help="a models.yaml other than the default")
+    a = ap.parse_args(argv)
+    table = grade_ideas(a.ideas, model=a.model, study=a.study, memory_map=a.map, remember=a.remember,
+                        out_dir=a.out, models=a.models)
+    print(table[["idea_id", "status", "label", "expected_grade", "closest", "earlier", "title"]].to_string(index=False))
+    return 0 if (table["status"] == "ok").any() else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
