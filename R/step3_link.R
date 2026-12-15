@@ -75,7 +75,20 @@ gen <- generate_cached(
     snippet_queries        = str_array("Natural-language full-text queries"),
     design_terms           = str_array("Words identifying causal or experimental designs"))))
 
-# ---- 1. Searches
+# ---- 1-2. Searches and pre-filter, reused from candidates.csv when nothing upstream
+#           changed (delete search_meta.json to search again)
+same_json <- function(a, b) identical(as.character(toJSON(a, auto_unbox = TRUE)),
+                                      as.character(toJSON(b, auto_unbox = TRUE)))
+search_basis <- list(search_version = 1, generated = gen,
+                     step1_created = s1$created, step2_created = s2$created)
+meta_path <- file.path(OUT, "search_meta.json")
+cand_path <- file.path(OUT, "candidates.csv")
+reuse_search <- file.exists(meta_path) && file.exists(cand_path) &&
+  same_json(read_json(meta_path, simplifyVector = TRUE)$based_on, search_basis)
+if (reuse_search) {
+  message("\n[1-2/6] Reusing the candidates in ", cand_path, " (delete ", meta_path, " to search again)")
+  pool <- as_tibble(read.csv(cand_path))
+} else {
 pred_side <- unique(c(g2$predictor_terms, g2$opposite_terms))
 out_q  <- phrase_query(outcome_names)
 adj_q  <- phrase_query(gen$adjacent_outcome_terms)
@@ -142,7 +155,10 @@ pool <- pool %>% mutate(
                 m_design + n_sources + 2 * !is.na(snippets) + log1p(pmax(citations, 0, na.rm = TRUE)) / 5) %>%
   filter((m_outcome | m_adjacent) & (m_predictor | m_opposite | m_mechanism) | !is.na(snippets)) %>%
   arrange(desc(prescore))
-save_csv(pool, file.path(OUT, "candidates.csv"))
+save_csv(pool, cand_path)
+write_json(list(note = "The searches that produced candidates.csv; reused until 'based_on' changes.",
+                based_on = search_basis), meta_path, pretty = TRUE, auto_unbox = TRUE)
+}
 cands <- head(pool, max_code)
 message(sprintf("  %d candidates pass; coding the top %d", nrow(pool), nrow(cands)))
 
@@ -191,14 +207,40 @@ coding_instructions <- paste(
 
 coded_path <- file.path(OUT, "coded_papers.json")
 coding_basis <- list(coding_version = CODING_VERSION, yardstick = yardstick)
-same_json <- function(a, b) identical(as.character(toJSON(a, auto_unbox = TRUE)),
-                                      as.character(toJSON(b, auto_unbox = TRUE)))
+# Reuse earlier codings made against the same conceptualization. If only the coding
+# instructions changed (older CODING_VERSION), keep them and later re-code just the
+# studies whose labels fail the consistency checks.
 coded <- tibble(paperId = character())
+recheck_old <- FALSE
 if (file.exists(coded_path)) {
   old <- read_json(coded_path, simplifyVector = TRUE)
-  if (same_json(old$based_on, coding_basis)) coded <- as_tibble(old$coded)
-  else message("  Conceptualizations or coding instructions changed since the last coding; recoding")
+  old_yard <- if (is.list(old$based_on)) old$based_on$yardstick else old$based_on
+  old_ver  <- if (is.list(old$based_on)) old$based_on$coding_version else 1
+  if (identical(old_yard, yardstick)) {
+    coded <- as_tibble(old$coded)
+    recheck_old <- !identical(as.numeric(old_ver), as.numeric(CODING_VERSION))
+    if (recheck_old) message("  Coding instructions changed: keeping earlier codings, re-coding those that fail the checks")
+  } else message("  Conceptualizations changed since the last coding; recoding")
 }
+
+# Consistency checks: flag labels that disagree with the model's own text.
+effect_words <- "\\b(reduc|decreas|lower|increas|rais|improv|weaken|strengthen|diminish|boost|mitigat)\\w*"
+null_words   <- "\\bno (significant |detectable )?(effect|evidence|difference)|did not|does not|fail|null|unaffected"
+experimental <- c("survey experiment", "lab experiment", "field experiment")
+coding_flags <- function(d) pmap_chr(list(d$direction, d$key_finding, d$design, d$causal_identification,
+                                          d$relevance, d$predictor_match, d$outcome_match),
+  function(dir, kf, des, ci, rel, pm, om) {
+    f <- character()
+    if (is.null(kf) || is.na(kf)) kf <- ""
+    if (dir %in% c("null", "not reported") && grepl(effect_words, kf, ignore.case = TRUE) &&
+        !grepl(null_words, kf, ignore.case = TRUE)) f <- c(f, "direction says no effect but the finding describes one")
+    if (dir %in% c("reduces outcome", "increases outcome") && grepl(null_words, kf, ignore.case = TRUE) &&
+        !grepl(effect_words, kf, ignore.case = TRUE)) f <- c(f, "direction says an effect but the finding says none")
+    if (des %in% experimental && !ci %in% "randomized") f <- c(f, "experiment not labelled randomized")
+    if (rel %in% c("direct", "direct_opposite") && (pm %in% "none" || om %in% "none"))
+      f <- c(f, "direct test but a match label is 'none'")
+    paste(f, collapse = "; ")
+  })
 
 code_batch <- function(chunk) {
   items <- paste(sprintf(
@@ -214,6 +256,19 @@ code_batch <- function(chunk) {
     schema = code_schema, effort = "medium")
   as_tibble(res$papers) %>% filter(paperId %in% chunk$paperId)
 }
+save_coded <- function() write_json(
+  list(note = "The language model's coding of each candidate study against 'based_on'. Reused per paper until 'based_on' changes.",
+       model = LLM_MODEL, based_on = coding_basis, coded = coded),
+  coded_path, pretty = TRUE, auto_unbox = TRUE)
+
+# Earlier codings that fail the checks are dropped here, so the loop below re-codes them.
+if (recheck_old && nrow(coded)) {
+  # Only relevant studies: a wrong label on a study coded not_relevant never reaches the report.
+  bad <- coded$paperId[coding_flags(coded) != "" & coded$relevance != "not_relevant" &
+                       coded$paperId %in% cands$paperId]
+  message(sprintf("  %d earlier codings fail the checks and will be re-coded", length(bad)))
+  coded <- filter(coded, !paperId %in% bad)
+}
 
 # Code in batches; studies the model leaves out of its answer get one more try.
 for (pass in 1:2) {
@@ -223,33 +278,14 @@ for (pass in 1:2) {
                   sum(cands$paperId %in% coded$paperId), nrow(todo)))
   for (chunk in split(todo, ceiling(seq_len(nrow(todo)) / batch_n))) {
     coded <- bind_rows(coded, code_batch(chunk)) %>% distinct(paperId, .keep_all = TRUE)
-    write_json(list(note = "The language model's coding of each candidate study against 'based_on'. Reused per paper until 'based_on' changes.",
-                    model = LLM_MODEL, based_on = coding_basis, coded = coded),
-               coded_path, pretty = TRUE, auto_unbox = TRUE)
+    save_coded()
     message(sprintf("  coded %d / %d", sum(cands$paperId %in% coded$paperId), nrow(cands)))
   }
 }
+save_coded()     # records the current coding version even when nothing needed coding
 n_coded <- sum(cands$paperId %in% coded$paperId)
 if (n_coded < nrow(cands)) message(sprintf("  %d studies could not be coded and are left out", nrow(cands) - n_coded))
-
-# Consistency checks: flag labels that disagree with the model's own text.
-effect_words <- "\\b(reduc|decreas|lower|increas|rais|improv|weaken|strengthen|diminish|boost|mitigat)\\w*"
-null_words   <- "\\bno (significant |detectable )?(effect|evidence|difference)|did not|does not|fail|null|unaffected"
-experimental <- c("survey experiment", "lab experiment", "field experiment")
-coded <- coded %>% mutate(flags = pmap_chr(list(direction, key_finding, design, causal_identification,
-                                                relevance, predictor_match, outcome_match),
-  function(dir, kf, des, ci, rel, pm, om) {
-    f <- character()
-    if (is.null(kf) || is.na(kf)) kf <- ""
-    if (dir %in% c("null", "not reported") && grepl(effect_words, kf, ignore.case = TRUE) &&
-        !grepl(null_words, kf, ignore.case = TRUE)) f <- c(f, "direction says no effect but the finding describes one")
-    if (dir %in% c("reduces outcome", "increases outcome") && grepl(null_words, kf, ignore.case = TRUE) &&
-        !grepl(effect_words, kf, ignore.case = TRUE)) f <- c(f, "direction says an effect but the finding says none")
-    if (des %in% experimental && !ci %in% "randomized") f <- c(f, "experiment not labelled randomized")
-    if (rel %in% c("direct", "direct_opposite") && (pm %in% "none" || om %in% "none"))
-      f <- c(f, "direct test but a match label is 'none'")
-    paste(f, collapse = "; ")
-  }))
+coded <- mutate(coded, flags = coding_flags(coded))
 
 studies <- cands %>% select(paperId, title, year, venue, citations, authors, doi, pdf, found_by, snippets) %>%
   inner_join(coded, by = "paperId") %>% filter(relevance != "not_relevant")
@@ -261,7 +297,14 @@ studies <- studies %>%
          match_score = (predictor_match == "same") * 2 + (predictor_match == "close") +
                        (outcome_match == "same") * 2 + (outcome_match == "close")) %>%
   arrange(relevance, desc(causal), desc(match_score), desc(citations)) %>%
-  mutate(key = paste0("S", row_number()))
+  mutate(key = paste0("S", row_number()),
+         # Tables and counts use the relevance implied by the match labels: a "direct"
+         # test whose predictor (or outcome) is unlike the researcher's is adjacent.
+         # Keys and the discussion keep the model's own labels (and its CODING CHECK notes).
+         relevance_used = factor(case_when(
+           relevance %in% c("direct", "direct_opposite") & predictor_match == "none" ~ "adjacent_predictor",
+           relevance %in% c("direct", "direct_opposite") & outcome_match == "none"   ~ "adjacent_outcome",
+           TRUE ~ as.character(relevance)), rel_order))
 save_csv(studies, file.path(OUT, "coded_studies.csv"))
 
 # ---- 4. The language model's discussion
@@ -316,10 +359,10 @@ study_table <- function(d) {
             md_cell(d$outcome_as_studied), d$outcome_match, d$design, d$causal_identification,
             d$direction, md_cell(d$key_finding)))
 }
-counts <- studies %>% count(relevance, causal) %>%
+counts <- studies %>% count(relevance_used, causal) %>%
   tidyr::pivot_wider(names_from = causal, values_from = n, values_fill = 0)
 count_md <- c("| Relationship | Randomized / quasi-experimental | Other designs |", "|---|---|---|",
-              sprintf("| %s | %d | %d |", lab[as.character(counts$relevance)],
+              sprintf("| %s | %d | %d |", lab[as.character(counts$relevance_used)],
                       if ("TRUE" %in% names(counts)) counts$`TRUE` else 0L,
                       if ("FALSE" %in% names(counts)) counts$`FALSE` else 0L))
 causal_d <- studies %>% filter(causal)
@@ -338,9 +381,9 @@ report <- c(
   syn$discussion_markdown, "",
   "## Causal and experimental studies", "", study_table(causal_d), "",
   unlist(map(names(lab), function(r) c(paste("##", lab[[r]]), "",
-                                       study_table(filter(studies, relevance == r)), ""))),
+                                       study_table(filter(studies, relevance_used == r)), ""))),
   "## Coding checks",
-  "_Relevant studies whose labels disagree with the model's own finding or design text. Labels feed the tables and counts above; read these studies before relying on them._", "",
+  "_Relevant studies whose labels disagree with the model's own finding or design text. A 'direct test' with a match label of 'none' is listed under the adjacent relationship in the tables above; read these studies before relying on them._", "",
   if (any(studies$flags != "")) with(filter(studies, flags != ""),
     sprintf("- **[%s]** %s: %s", key, cite_short(data.frame(authors, year)), flags)) else "_No disagreements found._", "",
   "## Full-text passages",
@@ -363,7 +406,7 @@ write_json(list(step = 3, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 step1 = STEP1, step2 = STEP2, generated = gen,
                 n_candidates = nrow(pool), n_coded = n_coded, n_relevant = nrow(studies),
                 n_flagged = sum(studies$flags != ""),
-                n_by_relevance = as.list(table(studies$relevance)), n_causal = nrow(causal_d),
+                n_by_relevance = as.list(table(studies$relevance_used)), n_causal = nrow(causal_d),
                 files = list(report = "report.md", studies = "coded_studies.csv",
                              candidates = "candidates.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
