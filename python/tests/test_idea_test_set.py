@@ -26,6 +26,8 @@ def test_every_set_is_whole_and_has_its_study_file():
         raw = yaml.safe_load(study_file.read_text(encoding="utf-8"))
         assert list(raw) == list(example), "the same fields in the same order as the Zeus example"
         assert set(raw["persona"]) == set(example["persona"]) and raw["persona"]["questions"]
+        text = raw["concept_definition"]          # long, with the literature it rests on
+        assert len(text.split()) >= 300 and text.count("https://doi.org/") >= 5 and "\nReferences:\n" in text
         study = load_study(study_file)
         assert study["study_id"] == folder.name and study["goal"] in ("increase", "decrease") and len(study["response_options"]) >= 2
 

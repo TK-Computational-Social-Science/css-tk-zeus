@@ -100,3 +100,7 @@ also leave the differences between 0.72, 0.73 and 0.77 within chance.
 - GLM 5.3 reasons at length before it answers: the science cloud call took 16,368 tokens (136 s),
   the Sparks call 10,122 tokens (390 s, about 28 tokens a second). Give it room (`max_tokens` in
   `models.yaml`) and time.
+
+The study file has since got a long definition of the concept with its literature (15 December, afternoon). The
+ideas above were written and reviewed with the first, one-paragraph definition; the survey question, the
+answer options and the goal are the same. The grader does not read the definition.
