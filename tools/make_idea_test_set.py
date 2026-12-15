@@ -12,7 +12,8 @@ content tells how good an idea is.
 Written to <out>/<study_id>/<model>/ideas.csv, with the call in calls.jsonl: one folder per model that wrote a
 set. With --grade every set of the study is also graded by our idea grader, with the design of the study written
 out as inside a run, into grades.csv, and the rank correlation between intended quality and expected grade is
-printed. The sets are made by a model: read them before you rely on them.
+printed. All sets of a study are also written as one page to read, <out>/<study_id>/ideas.md (--page writes it
+again from what is there). The sets are made by a model: read them before you rely on them.
 """
 from __future__ import annotations
 
@@ -88,7 +89,48 @@ def grade(study_path, grader: str = "tk-idea-grader", out="examples/idea_test_se
     sets = sorted((Path(out) / study["study_id"]).glob("*/ideas.csv"))
     if not sets:
         raise RuntimeError(f"no test set for {study['study_id']} in {out}")
-    return pd.concat([_grade_one(study, p.parent, grader, models) for p in sets], ignore_index=True)
+    table = pd.concat([_grade_one(study, p.parent, grader, models) for p in sets], ignore_index=True)
+    page(study_path, out)
+    return table
+
+
+def page(study_path, out="examples/idea_test_set") -> Path:
+    """All sets of the study as one page to read: every idea in full, with its flaw or strength and its grade."""
+    study = load_study(study_path)
+    base = Path(out) / study["study_id"]
+    lines = [f"# Test ideas from horrible to brilliant: {study['dv_name']}", "",
+             f"Study `{study['study_id']}`: {study['goal']} \"{study['dv_name']}\". Outcome question: "
+             f"\"{study['survey_question']}\"", "",
+             "Each model below was asked for ideas that rise in even steps from horrible (1) to brilliant, all in the "
+             "same style and at the same length. \"Flaw or strength\" is the writing model's own note; the idea "
+             "grader never sees it. The grade is bad / ok / great, with the expected grade from 0 to 2. "
+             "The same ideas as tables: `<model>/ideas.csv` and `<model>/grades.csv`.", ""]
+    for p in sorted(base.glob("*/ideas.csv")):
+        ideas = pd.read_csv(p)
+        g = pd.read_csv(p.parent / "grades.csv").set_index("idea_id") if (p.parent / "grades.csv").is_file() else None
+        lines += [f"## Written by `{p.parent.name}`", "", "| intended quality | idea | grade |", "|---|---|---|"]
+        for _, r in ideas.iterrows():
+            lines.append(f"| {r['intended_quality']} | {r['title']} | {_grade_text(g, r['idea_id'])} |")
+        if g is not None and (g["status"] == "ok").sum() >= 3:
+            ok = g[g["status"] == "ok"]
+            rho = ok["intended_quality"].corr(ok["expected_grade"], method="spearman")
+            lines += ["", f"Rank correlation of intended quality and expected grade: {rho:.2f}."]
+        lines.append("")
+        for _, r in ideas.iterrows():
+            lines += [f"### {r['intended_quality']}. {r['title']}", "",
+                      f"- **Intuition:** {r['intuition']}", f"- **Mechanism:** {r['mechanism']}",
+                      f"- **Description:** {r['description']}", f"- **Predicted direction:** {r['predicted_direction']}",
+                      f"- **Flaw or strength:** {r['flaw']}", f"- **Idea grader:** {_grade_text(g, r['idea_id'])}", ""]
+    target = base / "ideas.md"
+    target.write_text("\n".join(lines), encoding="utf-8")
+    print(f"page to read -> {target}")
+    return target
+
+
+def _grade_text(g, idea_id) -> str:
+    if g is None or idea_id not in g.index or g.loc[idea_id, "status"] != "ok":
+        return "not graded"
+    return f"{g.loc[idea_id, 'label']}, {g.loc[idea_id, 'expected_grade']:.2f}"
 
 
 def _grade_one(study: dict, d: Path, grader: str, models=None) -> pd.DataFrame:
@@ -117,13 +159,19 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "examples" / "idea_test_set"))
     ap.add_argument("--grade", nargs="?", const="tk-idea-grader", help="also grade the set (default grader: tk-idea-grader)")
     ap.add_argument("--only-grade", action="store_true", help="do not write the ideas again: grade the set that is there")
+    ap.add_argument("--page", action="store_true", help="only write ideas.md again from the sets and grades that are there")
     ap.add_argument("--models", help="another models.yaml")
     a = ap.parse_args()
     load_dotenv(ROOT / ".env")
+    if a.page:
+        page(a.study, a.out)
+        return 0
     if not a.only_grade:
         make(a.study, a.model, a.n, a.out, a.models)
     if a.grade or a.only_grade:
         grade(a.study, a.grade or "tk-idea-grader", a.out, a.models)
+    else:
+        page(a.study, a.out)
     return 0
 
 

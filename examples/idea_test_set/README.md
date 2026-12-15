@@ -3,9 +3,12 @@
 Ten ideas for one study, written to order from horrible (1) to brilliant (10), to check whether
 the idea grader and the reviewers can tell them apart.
 
+**To read the ideas: [affective_polarization/ideas.md](affective_polarization/ideas.md).**
+
 ```
 examples/idea_test_set/
   affective_polarization/        the study the ideas are for (examples/affective_polarization/study.yaml)
+    ideas.md                     all sets as one page to read: every idea in full with its grade
     scicloud-glm/                one folder per model that wrote a set
     tk-glm/
       ideas.csv                  idea_id, intended_quality (1 ... 10), model, title, intuition, mechanism, description,
