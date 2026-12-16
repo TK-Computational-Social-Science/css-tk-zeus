@@ -6,7 +6,8 @@
 For each idea the text model picks the four closest of all studies of the map that tried to lower hostility, and writes 6 searches (the cause, the
 treatment, the outcome, in the words a paper would use), of which the 14 papers nearest in meaning are kept. For each of these studies and papers it says
 what the idea would still add, and then whether it is the SAME treatment, whether the idea is a STEP beside it, whether it shows the same CAUSE by other
-means, or whether it is merely NEAR. All but the last need a quote, which the script looks for.
+means, or whether it is merely NEAR. All but the last need a quote, which the script looks for. "Same" costs an idea its place in a dream, so it counts only
+when a second look at this one pair says it too.
 No twin found means only that this search found none. Reads and writes <map>/ideas/<dream folder name>/ (TWINS_<old|new>.md and .json);
 the dream's own folder is never changed. A dream looks up its own ideas with look_up() before it writes them down.
 """
@@ -32,6 +33,15 @@ JUDGE = """Say for each paper first what the idea would still add to it, then th
 "near" = only the topic is shared.
 An example from another field. The idea: an app that reminds people to save. Text messages that reminded them = "same". Reminders, when the idea adds a prize = "step". Saving made the default = "cause".
 Return a list: {"n": 1, "differs": "<what the idea would still add, one short sentence>", "verdict": "same"|"step"|"cause"|"near", "quote": "<exact words of the paper that show it>"}"""
+
+
+PAIR = """A first reading, of many papers at once, says that this paper has already given people the treatment of the idea. Look at these two alone.
+Write down what the paper's participants got, what the participants of the idea would get, and what the difference is. Then the verdict:
+"same" = the difference is only wording, format, length, or who and where the people are.
+"step" = the difference is one of substance: another message, another messenger, a second ingredient.
+"cause" = the paper gave people something else that rests on the same causal idea, or it measured no feelings towards an opposing or other group.
+An example from another field. The idea: an app that reminds people to save. Text messages that reminded them = "same". Reminders, when the idea adds a prize = "step". Saving made the default = "cause".
+Return a list with one object: {"paper": "<what its participants got>", "idea": "<what its participants would get>", "differs": "<the difference, one short sentence>", "verdict": "same"|"step"|"cause"}"""
 
 
 def look_up(k, title, text, known=()):
@@ -64,6 +74,13 @@ Return a list: {{"search": "<words>"}}""", "twin_q", 9000)
     for r, o in said:
         if o.get("verdict") in VERDICTS and quoted(str(o.get("quote") or ""), r["abstract"]):
             hits.append(dict({k: r.get(k) for k in ("title", "year", "doi", "authors", "venue", "citations", "abstract", "oa_pdf") + ("ref",) * ("ref" in r)}, verdict=o["verdict"], quote=o["quote"], differs=o.get("differs")))
+
+    def again(h):
+        got = DS.ask_list(SYS, f"THE IDEA: {title}. {text}\n\nTHE PAPER: {h['title']} ({h['year']}). {h['abstract'][:3000]}\n\n{PAIR}", "twin_pair", 12000)[0] if h["verdict"] == "same" else []
+        o = next((o for o in got if isinstance(o, dict) and o.get("verdict") in VERDICTS), None)
+        return dict(h, verdict=o["verdict"], differs=o.get("differs") or h["differs"]) if o else h
+    with cf.ThreadPoolExecutor(3) as ex:
+        hits = list(ex.map(again, hits))
     return dict(id=k, title=title, searched=len(rows), judged=len(said), hits=sorted(hits, key=lambda h: VERDICTS.index(h["verdict"])), **({} if all(ok for _, ok in parts) else {"no answer": True}))
 
 

@@ -76,7 +76,9 @@ def answer(tag, prompt):
         SEEN.setdefault("judged", []).append(prompt)
         if "Facts, once more" in idea: return [{"n": 1, "verdict": "same", "quote": said[1], "differs": "nothing"}]
         if "Swap letters" in idea: return [{"n": 1, "verdict": "same", "quote": "words that stand nowhere in that study", "differs": ""}, {"n": 2, "verdict": "same", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "nothing"}]
-        return [{"n": 1, "verdict": "cause", "quote": said[1], "differs": "a diary"}, {"n": 2, "verdict": "step", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "it is a diary"}, {"n": 3, "verdict": "near"}]
+        return [{"n": 1, "verdict": "cause", "quote": said[1], "differs": "a diary"}, {"n": 2, "verdict": "same", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "it is a diary"}, {"n": 3, "verdict": "near"}]
+    if tag == "twin_pair":                                     # the second look at one pair: the diary is not the letter
+        return {"paper": "a letter", "idea": "a diary", "differs": "people keep it for a week", "verdict": "step"} if "Read a diary" in prompt else [{"differs": "nothing at all", "verdict": "same"}]
     raise AssertionError(tag)
 def model(system, prompt, tag, max_tokens=0, **k):
     CALLS[tag] += 1
@@ -118,8 +120,8 @@ print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": roo
     # one had been tried by a study of the map itself: the model picks the closest studies, they are judged first, and the study is named
     own = d["done_before"][1]["done"]; assert own["hits"][0]["ref"] == "E5" and ", a study of this map): " in got["md"] and "ref" not in d["done_before"][0]["done"]["hits"][0] and got["one"]["twin_q"] == 3
     assert all(f"[E{n}] " in got["nearest"].split("STUDIES")[1] for n in (4, 5, 9)) and "2. Facts, once more: " in got["nearest"] and "Not by the " in got["md"]
-    # an idea that adds something of substance to a tested treatment stays, and the page says what it stands beside; the nearest comes first
-    assert [h["verdict"] for h in d["ideas"][0]["done"]["hits"]] == ["step", "cause"] and 'A step beside: [Letters between voters of two parties](https://doi.org/10.9/letters) (2025), "Reading a letter' in got["md"] and ", in the map), \"Treatment: " in got["md"]
+    # an idea that adds something of substance to a tested treatment stays, also when only the second look at that pair saw it; the page says what it stands beside, the nearest first
+    assert [h["verdict"] for h in d["ideas"][0]["done"]["hits"]] == ["step", "cause"] and 'A step beside: [Letters between voters of two parties](https://doi.org/10.9/letters) (2025), "Reading a letter' in got["md"] and "Still new: people keep it for a week" in got["md"] and ", in the map), \"Treatment: " in got["md"]
     judged = next(p for p in got["judged"] if "IDEA: Facts, once more" in p); assert judged.index("[1] Study number 5 (2021). Treatment: facts.") < judged.index("[2] Letters between voters") and "Study number 4" not in judged
     order = [got["md"].index(x) for x in ("## What the treatments were meant to do", "## What has been tried to lower it", "## Where the results disagree", "## Connections nobody in the map has made", "**I1. Read a diary.**",
                                           "### Thought of, and then found to be done", "## To read next", "## What this dream changed in the wiki")]
