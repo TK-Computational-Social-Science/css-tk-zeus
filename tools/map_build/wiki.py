@@ -487,6 +487,14 @@ SUM_LOOK = """Compare each sentence of the summary with the page. Name only sent
 Return a list: {"n": <number of the sentence>, "problem": "<one sentence>", "better": "<the whole sentence, corrected, as short as before, with refs>"}. An empty list when all are right."""
 
 
+EMPTY = re.compile(r"\b(?:the (?:page|pages|records?|notes?)|these studies|studies here)\b[^.]*\b(?:nothing|not|no)\b|\bnot (?:identified|named|stated|said|reported) (?:by|on|in) (?:these|the|this)\b", re.I)
+
+
+def without_empty(t):
+    """A summary without sentences that only say that the page says nothing; they name no study."""
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", t) if refs(s) or not EMPTY.search(s))
+
+
 def sum_up(w, name):
     """Write "In short" again from the page as it stands, and compare each sentence with the page. Returns "" when that worked, else why the script
     refused it: the old text stays then."""
@@ -503,13 +511,13 @@ def sum_up(w, name):
     ask = SUM.format(n=SHORT - 20, keep=f"\n- These studies stand nowhere else on the page, so name them: {', '.join(only)}." if only else "")
     for tag in ("wiki_sum", "wiki_sum_again"):
         new = re.sub(r"(?m)^(?:```\w*|#+ .*)$", "", LS.ask(w.system, f"THE PAGE ({name})\n{page}\n\n{ask}" + (f"\n\nA script refused the last try: {why}." if why else ""), tag, 12000)[0] or "").strip()
-        new = re.sub(r"\s*\n\s*", " ", new); why = wrong(new)
+        new = without_empty(re.sub(r"\s*\n\s*", " ", new)); why = wrong(new)
         if not why:
             break
     else:
         return why
     parts = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", new)
-    for o in ask_list(w.system, f"THE PAGE ({name}), without its summary\n{rest}\n\nITS SUMMARY\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(parts, 1)) + f"\n\n{SUM_LOOK}", "wiki_sum_look", 12000):
+    for o in ask_list(w.system, f"THE PAGE ({name}), without its summary\n{rest}\n\nITS SUMMARY\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(parts, 1)) + f"\n\n{SUM_LOOK}", "wiki_sum_look", 24000):
         i = which(o, parts); better = [*parts]
         if i is not None:
             better[i] = " ".join(str(o.get("better") or "").split())

@@ -1,7 +1,7 @@
 # Correct what people believe about the other side
 
 ## In short
-Providing accurate information to correct misperceptions about out-party demographics, policy views, or extremity can reduce affective polarization, social distance, and support for undemocratic practices [E6, E29, E144, E414, E725, E726]. However, results are inconsistent: some studies find no effect on partisan animosity or support for undemocratic practices [E167], and some interventions reduce dislike for the out-party without reducing anti-democratic attitudes [E216].
+Correcting what people believe about the other side often reduces affective polarization, social distance, dehumanization, and support for undemocratic practices [E6, E29, E414, E725, E726]. Corrective information has been tested in many formats, from games and data visualizations to in-depth deliberation, though the game reduced negative feelings only among Democrats [E315, E725, E889]. But results are inconsistent: some corrections do not move partisan animosity or support for undemocratic practices [E167], and some reduce dislike without reducing anti-democratic attitudes [E216]. Effects also vary by party and ideology [E315, E441]. As a guess, it is untested whether the null results stem from how the information was delivered or from the strength of partisan identities [E167].
 
 ## What the studies show
 Research using survey experiments suggests that correcting misperceptions can mitigate several aspects of polarization:
@@ -11,12 +11,13 @@ Research using survey experiments suggests that correcting misperceptions can mi
 * **Ingroup perceptions and norms:** Correcting exaggerated perceptions of an ingroup's own negative norms can reduce affective polarization [E144]. Interventions that correct biases about ingroup open-mindedness can increase political curiosity and the motivation to converse [E654].
 * **Specific issues, formats, and information types:** Flagging that certain policies (such as vaccine passports) are not novel ideas can depolarize views on those specific issues [E341]. Providing policy information can decrease Republicans' negative affect toward Democrats, while providing party coalition information can decrease Democrats' negative affect toward Republicans [E328]. Exposure to research on the biological and genetic etiology of political attitudes can depolarize strong-identifying partisans [E565].
 * **Gamification and framing:** Playing an online casual game with corrective information significantly reduced negative feelings toward outparty supporters among Democrats, but not Republicans [E315]. For right-leaning individuals, surprise framing of counter-stereotypes increased liking toward Arabs and decreased social distance, while left-leaning individuals were unaffected [E441].
+* **Deliberation:** In a US field experiment with a separately recruited control group, voters who deliberated in depth with balanced briefing materials moved closer on most polarized policies and warmed about 13 points toward the other party, while controls barely changed [E889].
 
 ## Where they disagree
 There is significant disagreement regarding the consistency and scope of these interventions:
 
 * **Effect on animosity and undemocratic behavior:** While many studies show reductions in animosity [E29, E121, E328], social distance [E6, E441], or dehumanization [E726], other research indicates that correcting misperceptions of the out-party (including demographics, policy attitudes, and support for undemocratic practices) has no consistent effect on partisan animosity, support for partisan violence, or support for undemocratic practices [E167].
-* **Affective vs. Anti-democratic attitudes:** Some evidence suggests that depolarization interventions—including misperception correction—can reduce affective polarization (dislike for the opposing party) but fail to reduce anti-democratic attitudes [E216].
+* **Affective vs. Anti-democratic attitudes:** Some evidence suggests that depolarization interventions—including misperception correction—can reduce affective polarization (dislike for the opposing party) but fail to reduce anti-democratic attitudes [E216]; however, a randomized survey experiment across nine democracies found a similarity exercise reduced hostility and willingness to avoid or discriminate against opponents in most countries, and strengthened support for democratic rights in four, though not in the United States or Italy, possibly due to entrenched animus [E164].
 * **Partisan differences:** One study found that a corrective information intervention via a game worked for Democrats but not for Republicans [E315]. Similarly, surprise framing of counter-stereotypes affected right-leaning individuals but not left-leaning individuals [E441].
 
 ## What nobody has tested
@@ -33,6 +34,7 @@ There is significant disagreement regarding the consistency and scope of these i
 - [E29] Druckman et al. (2021). (Mis)estimating Affective Polarization https://doi.org/10.1086/715603
 - [E121] Druckman et al. (2023). Correcting misperceptions of out-partisans decreases American legislators’ support for undemocratic practices https://doi.org/10.1073/pnas.2301836120
 - [E144] You and Lee (2024). Explanations of and interventions against affective polarization cannot afford to ignore the power of ingroup norm perception https://doi.org/10.1093/pnasnexus/pgae286
+- [E164] [Harteveld et al. (2026)](sources/E164.md). The (alleged) consequences of affective polarization: A survey experiment in nine democracies https://doi.org/10.1017/s1475676526101273
 - [E167] Dias et al. (2024). Correcting misperceptions of partisan opponents is not effective at treating democratic ills. https://doi.org/10.1093/pnasnexus/pgae304
 - [E216] Voelkel et al. (2021). Interventions Reducing Affective Polarization Do Not Improve Anti-Democratic Attitudes https://doi.org/10.31219/osf.io/7evmp
 - [E315] Rajadesingan et al. (2023). GuesSync!: An Online Casual Game To Reduce Affective Polarization https://doi.org/10.1145/3610190
@@ -44,3 +46,4 @@ There is significant disagreement regarding the consistency and scope of these i
 - [E654] Kashdan et al. (2025). Enhancing curiosity with a wise intervention to improve political conversations and relationships https://doi.org/10.1038/s41598-025-24021-8
 - [E725] Markant et al. (2025). Correcting Misperceptions at a Glance: Using Data Visualizations to Reduce Political Sectarianism https://doi.org/10.1109/tvcg.2025.3634777
 - [E726] Landry et al. (2021). Durably Reducing Americans’ Dehumanization of Rival Partisans https://doi.org/10.31234/osf.io/9ty3q
+- [E889] [Fishkin et al. (2021)](sources/E889.md). Is Deliberation an Antidote to Extreme Partisan Polarization? Reflections on “America in One Room” https://doi.org/10.1017/s0003055421000642

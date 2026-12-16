@@ -43,6 +43,9 @@ if ways():
 print(f"{len(syn)} reviews, {len(good)} studies coded from their abstracts ({len(rnd)} randomized, on this outcome), "
       f"{len({t['work'] for t in T})} experiments read in full with {len(T)} treatments. Every item has a sentence copied from its source, checked by script; "
       "no person has checked the meaning.\n")
+new = [json.loads(x) for x in (D / "added.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] if (D / "added.jsonl").exists() else []
+if new:
+    print(f"{len(new)} more papers came in one by one after the map was built; they stand in [the wiki](wiki/index.md#papers-read-one-by-one) and in `added.jsonl`, not in the tables below.\n")
 by = defaultdict(list)
 for f in good:
     for c in f["cards"].split(";"):

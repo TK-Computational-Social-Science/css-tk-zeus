@@ -128,10 +128,10 @@ cards:
   n_papers: 60
   n_randomized: 49
   directions_randomized:
+    reduces outcome: 27
+    increases outcome: 9
+    mixed/conditional: 7
     'null': 5
-    increases outcome: 8
-    reduces outcome: 29
-    mixed/conditional: 6
     not reported: 1
   positives:
   - politician characteristics (gender, age, party) and violence severity; and interventions (perspective-taking,
@@ -166,10 +166,10 @@ cards:
   n_papers: 56
   n_randomized: 36
   directions_randomized:
-    increases outcome: 11
-    'null': 7
     reduces outcome: 13
-    mixed/conditional: 5
+    increases outcome: 9
+    mixed/conditional: 7
+    'null': 7
   positives:
   - intergroup political humour (humorous vs. non-humorous message tone) and target (in-group, out-group, or non-political)
   - ideological news recommendation from news recommender systems (NRS) with bias towards user preferences or balanced

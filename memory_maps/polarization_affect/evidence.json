@@ -986,14 +986,14 @@
    "citations": 161,
    "short": "Kekkonen and Ylä‐Anttila (2021)",
    "cite": "Kekkonen and Ylä‐Anttila (2021) Affective blocs: Understanding affective polarization in multiparty systems. Electoral Studies. https://doi.org/10.1016/j.electstud.2021.102367",
-   "finding": "Affective polarization in Finland increased from 2007 to 2019, driven mainly by voters evaluating their least favorite party more negatively and grouping into cross-party affective blocs.",
+   "finding": "Affective polarization in Finland increased from 2007 to 2019, driven mainly by voters evaluating their least favorite party more negatively, with voters additionally grouping into cross-party affective blocs.",
    "mechanism": "",
    "measures": "Affective polarization (evaluations of least favorite party and affective blocs)",
    "design": "cross-sectional observational",
    "data": "Finland, multiparty system, 2007 to 2019",
-   "effect": "not applicable",
-   "direction": "not applicable",
-   "quote": "AP has increased, driven mainly by voters evaluating their least favorite party more negatively.",
+   "effect": "increases outcome",
+   "direction": "increases outcome",
+   "quote": "We find that AP has increased, driven mainly by voters evaluating their least favorite party more negatively.",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -1002,7 +1002,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "said_before": "Affective polarization in Finland increased from 2007 to 2019, driven mainly by voters evaluating their least favorite party more negatively and grouping into cross-party affective blocs."
   },
   {
    "ref": "E33",
@@ -2096,14 +2097,14 @@
    "citations": 62,
    "short": "Ludwig et al. (2023)",
    "cite": "Ludwig et al. (2023) Divided by the Algorithm? The (Limited) Effects of Content- and Sentiment-Based News Recommendation on Affective, Ideological, and Perceived Polarization. Social Science Computer Review. https://doi.org/10.1177/08944393221149290",
-   "finding": "News recommendation systems enriched with negative sentiment increase affective polarization over time.",
+   "finding": "An online experiment found only limited evidence that news recommender systems polarize; but the longer people used one enriched with negative sentiment, the more affectively polarized they became.",
    "mechanism": "News recommendation systems enriched with negative or neutral sentiment",
    "measures": "Affective polarization",
    "design": "lab experiment",
    "data": "Online experiment with 750 participants",
-   "effect": "increases outcome",
-   "direction": "increases outcome",
-   "quote": "The longer participants were using an NRS enriched with negative sentiment, the more they got affectively polarized, whereas participants using an NRS incorporating balanced sentiment ideologically depolarized over time.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "The longer participants were using an NRS enriched with negative sentiment, the more they got affectively polarized",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -2111,7 +2112,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "mixed"
+   "hostility": "mixed",
+   "said_before": "News recommendation systems enriched with negative sentiment increase affective polarization over time."
   },
   {
    "ref": "E74",
@@ -2447,13 +2449,13 @@
    "citations": 55,
    "short": "Warner et al. (2020)",
    "cite": "Warner et al. (2020) Political difference and polarization in the family: The role of (non)accommodating communication for navigating identity differences. Journal of Social and Personal Relationships. https://doi.org/10.1177/0265407520967438",
-   "finding": "Higher levels of political disagreement in families are associated with increased affective polarization and reduced communication accommodation.",
+   "finding": "More political disagreement and more affective polarization are each associated with less communication accommodation, which in turn harms shared family identity.",
    "mechanism": "Political disagreement in the family",
    "measures": "Affective polarization",
    "design": "cross-sectional observational",
    "data": "US online panel participants (N=833) immediately after the 2016 presidential election",
-   "effect": "increases outcome",
-   "direction": "increases outcome",
+   "effect": "reduces outcome",
+   "direction": "reduces outcome",
    "quote": "We find that more disagreement and more affective polarization are associated with less communication accommodation",
    "role": "background",
    "relevance": 3,
@@ -2463,7 +2465,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "said_before": "Higher levels of political disagreement in families are associated with increased affective polarization and reduced communication accommodation."
   },
   {
    "ref": "E87",
@@ -2585,14 +2588,14 @@
    "citations": 53,
    "short": "Fraser et al. (2022)",
    "cite": "Fraser et al. (2022) The harmful effects of partisan polarization on health. PNAS Nexus. https://doi.org/10.1093/pnasnexus/pgac011",
-   "finding": "Greater political distance from the average voter in one's state is linked to worse self-reported physical and mental health outcomes.",
+   "finding": "Greater political distance from the average voter in one's state is linked to worse self-reported physical health outcomes.",
    "mechanism": "Partisan polarization (political distance from state average)",
    "measures": "Physical and mental health",
    "design": "cross-sectional observational",
    "data": "US residents (N=2,752) surveyed December 2019 to January 2020",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "the more distant an individual feels politically from the average voter in their state, the worse health outcomes he or she reports.",
+   "quote": "we find evidence that polarization is linked to declines in physical health",
    "role": "background",
    "relevance": 1,
    "claims": [
@@ -2600,7 +2603,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Greater political distance from the average voter in one's state is linked to worse self-reported physical and mental health outcomes."
   },
   {
    "ref": "E92",
@@ -2905,14 +2909,14 @@
    "citations": 47,
    "short": "Simonsen and Bonikowski (2022)",
    "cite": "Simonsen and Bonikowski (2022) Moralizing Immigration: Political Framing, Moral Conviction, and Polarization in the United States and Denmark. Comparative Political Studies. https://doi.org/10.1177/00104140211060284",
-   "finding": "Exposure to moralized messages leads respondents to become more averse to political leaders and social interaction partners who espouse opposite beliefs, contributing to affective polarization.",
+   "finding": "Moralized messages increased aversion to opposing political leaders in both countries, but increased aversion to social interaction partners only in the United States.",
    "mechanism": "Exposure to moralized political messages/rhetoric on immigration",
    "measures": "Affective polarization (aversion to political leaders and social interaction partners with opposite beliefs)",
    "design": "survey experiment",
    "data": "United States and Denmark, preregistered survey experiments",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "We demonstrate that exposure to moralized messages leads respondents to place greater moral weight on their existing immigration opinions and become more averse to political leaders and, in the United States, social interaction partners who espouse opposite beliefs.",
+   "quote": "become more averse to political leaders and, in the United States, social interaction partners who espouse opposite beliefs",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -2920,7 +2924,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "said_before": "Exposure to moralized messages leads respondents to become more averse to political leaders and social interaction partners who espouse opposite beliefs, contributing to affective polarization."
   },
   {
    "ref": "E104",
@@ -3410,14 +3415,14 @@
    "citations": 40,
    "short": "Wróblewski and Meler (2024)",
    "cite": "Wróblewski and Meler (2024) Political polarization may affect attitudes towards vaccination. An analysis based on the European Social Survey data from 23 countries. European Journal of Public Health. https://doi.org/10.1093/eurpub/ckae002",
-   "finding": "Higher political polarization is associated with increased variability in vaccination declarations and intent, contributing to negative attitudes towards vaccination.",
+   "finding": "Political polarization is significantly related to vaccination declarations and intent, and may contribute to shaping negative attitudes towards vaccination.",
    "mechanism": "Political polarization (Partisan Polarization Index)",
    "measures": "Vaccination behavior, acceptance, and negative attitudes towards vaccination",
    "design": "cross-sectional observational",
    "data": "23 countries, European Social Survey data",
    "effect": "The model explains the variability in the vaccination levels based on the PPI in a given country at 38.6%",
    "direction": "increases outcome",
-   "quote": "The linear regression score for 23 countries revealed a statistically significant relationship between the vaccination variable and the level of political polarization.",
+   "quote": "The model explains the variability in the vaccination levels based on the PPI in a given country at 38.6%",
    "role": "background",
    "relevance": 1,
    "claims": [
@@ -3425,7 +3430,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Higher political polarization is associated with increased variability in vaccination declarations and intent, contributing to negative attitudes towards vaccination."
   },
   {
    "ref": "E123",
@@ -3436,14 +3442,14 @@
    "citations": 39,
    "short": "Şaşmaz et al. (2022)",
    "cite": "Şaşmaz et al. (2022) How Voters Respond to Presidential Assaults on Checks and Balances: Evidence from a Survey Experiment in Turkey. Comparative Political Studies. https://doi.org/10.1177/00104140211066216",
-   "finding": "Support for executive aggrandizement increases when citizens feel greater social distance to political others (affective polarization) and when concerned about economic management.",
+   "finding": "The elasticity of support for executive aggrandizement (willingness to change constitutional preferences with winning chances) increases with affective polarization and concern about post-incumbent economic management.",
    "mechanism": "Social distance to perceived political others (affective polarization) and economic anxiety",
    "measures": "Elastic support for executive aggrandizement",
    "design": "survey experiment",
    "data": "Turkey, survey experiment manipulating perceptions of election results",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "This elasticity increases not only when citizens feel greater social distance to perceived political “others” (i.e., affective polarization) but also when voters are concerned about economic management in a potential post-incumbent era.",
+   "quote": "This elasticity increases not only when citizens feel greater social distance to perceived political “others” (i.e., affective polarization) but also when voters are concerned about economic management",
    "role": "background",
    "relevance": 1,
    "claims": [
@@ -3451,7 +3457,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "unsure"
+   "hostility": "other",
+   "said_before": "Support for executive aggrandizement increases when citizens feel greater social distance to political others (affective polarization) and when concerned about economic management."
   },
   {
    "ref": "E124",
@@ -3840,14 +3847,14 @@
    "citations": 32,
    "short": "Grubbs et al. (2020)",
    "cite": "Grubbs et al. (2020) Moral grandstanding and political polarization: A multi-study consideration. Journal of Research in Personality. https://doi.org/10.31234/osf.io/k3ynj",
-   "finding": "Prestige-motivated moral grandstanding is consistently and robustly related to higher levels of affective polarization.",
+   "finding": "Prestige-motivated grandstanding was consistently and robustly related to more extreme ideological views, and reliably related to affective polarization only in Study 2.",
    "mechanism": "moral grandstanding (prestige-motived status seeking)",
    "measures": "affective polarization",
    "design": "cross-sectional observational",
    "data": "U.S. adults (undergraduates and nationally-representative cross-sections)",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "prestige motivated grandstanding was reliably related to both ideological extremism and affective polarization.",
+   "quote": "prestige-motived grandstanding was consistently and robustly related to more extreme ideological views on a variety of issues",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -3855,7 +3862,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "mixed",
+   "said_before": "Prestige-motivated moral grandstanding is consistently and robustly related to higher levels of affective polarization."
   },
   {
    "ref": "E139",
@@ -4210,14 +4218,14 @@
    "citations": 28,
    "short": "Samuels et al. (2023)",
    "cite": "Samuels et al. (2023) Partisan Stereotyping and Polarization in Brazil. Latin American Politics and Society. https://doi.org/10.1017/lap.2023.38",
-   "finding": "Biases in perceived partisan group composition increase perceptions of political extremism and feelings of social distance toward the out-group.",
+   "finding": "Greater bias in perceived partisan group composition is associated with greater perceived partisan extremism and social distance toward the out-group.",
    "mechanism": "Partisan stereotyping and misperceptions of party base composition",
    "measures": "Affective polarization measured via perceptions of extremism and social distance",
    "design": "cross-sectional observational",
    "data": "Brazil, supporters of the Workers' Party (PT) and their opponents",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "the greater the bias in perceived partisan group composition, the greater the perceptions of partisan political extremism and feelings of social distance toward the partisan out-group.",
+   "quote": "stereotyping is associated with polarization: the greater the bias in perceived partisan group composition, the greater the perceptions of partisan political extremism",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -4226,7 +4234,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "said_before": "Biases in perceived partisan group composition increase perceptions of political extremism and feelings of social distance toward the out-group."
   },
   {
    "ref": "E153",
@@ -4343,14 +4352,14 @@
    "citations": 27,
    "short": "Ridge (2022)",
    "cite": "Ridge (2022) Party system institutionalization, partisan affect, and satisfaction with democracy. Party Politics. https://doi.org/10.1177/13540688221130492",
-   "finding": "The influence of interparty affect on satisfaction with democracy is greater in institutionalized party systems, with positive party affect having a stronger positive effect than negative party affect has a negative effect.",
+   "finding": "Warm feelings towards parties raise satisfaction with democracy more where the party system is institutionalized; the negative effect of hostile feelings is not greater there.",
    "mechanism": "Party system institutionalization and interparty affect",
    "measures": "Satisfaction with democracy",
    "design": "cross-sectional observational",
    "data": "20 years of surveys from the Comparative Study of Electoral Systems",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "the positive effect of positive party affect is greater in institutionalized party systems, while the negative effect of negative party affect is not.",
+   "quote": "the positive effect of positive party affect is greater in institutionalized party systems, while the negative effect of negative party affect is not",
    "role": "background",
    "relevance": 0,
    "claims": [
@@ -4359,7 +4368,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "The influence of interparty affect on satisfaction with democracy is greater in institutionalized party systems, with positive party affect having a stronger positive effect than negative party affect has a negative effect."
   },
   {
    "ref": "E158",
@@ -4537,20 +4547,29 @@
    "citations": 25,
    "short": "Harteveld et al. (2026)",
    "cite": "Harteveld et al. (2026) The (alleged) consequences of affective polarization: A survey experiment in nine democracies. European Journal of Political Research. https://doi.org/10.1017/s1475676526101273",
-   "finding": "Reducing affective polarization was associated with significant improvement in interpersonal relations and support for democratic norms.",
-   "mechanism": "manipulated affective polarization (intervention to reduce it)",
-   "measures": "social avoidance, discrimination of opponents, support for aggression, aversion to political compromise, democratic norms, democratic dissatisfaction, and political engagement",
+   "finding": "The similarity prompt reduced affective polarization, raising warmth toward the out-group by 3 to 10 thermometer points in 6 of the 9 countries (almost four points pooled, about one-third of the affect gap between weak and strong partisans); the US rise of about three points was not conventionally significant (one-tailed p ≈ 0.06), and France, Spain, and Brazil showed null effects (in Brazil possibly a ceiling effect).",
+   "mechanism": "Respondents first named the parties whose supporters they like most and least (defining ingroup and outgroup), then were randomly assigned with equal probability to a depolarizing condition (told that 'Research shows in-party and out-party supporters actually have quite a lot in common' and asked to write down at least three shared features), a polarizing condition (told the groups have 'very little' in common and asked to write three differences), or a control group that saw neither statement nor question box.",
+   "measures": "Warmth toward the out-group on a 0-100 feeling thermometer, plus downstream outcomes: social avoidance, discrimination, support for aggression, opposition to compromise, democratic norms, democratic dissatisfaction, and turnout intention.",
    "design": "survey experiment",
-   "data": "nine countries (Brazil, France, Germany, Italy, Poland, Spain, Sweden, UK, and US); N ≈ 18,000",
+   "data": "Approximately 18,000 survey respondents (target N = 2,000 per country, with quotas on age, gender, and region) in Brazil, France, Germany, Italy, Poland, Spain, Sweden, the United Kingdom, and the United States, surveyed between March and May 2022 (all countries fielded concurrently in March; the US sample was re-fielded in May due to a technical error) through national panels coordinated by Norstat.",
    "effect": "reduces outcome",
    "direction": "reduces outcome",
-   "quote": "In turn, this was associated with significant improvement in interpersonal relations and (in contrast to recent US studies) support for democratic norms.",
+   "quote": "We found that a brief reflection on shared attributes increased sympathy toward the least-liked group in 6 out of 9 countries, by 3 to 10 thermometer points.",
    "role": "threat",
    "relevance": 3,
    "claims": [],
    "sections": [],
-   "read": "abstract",
-   "hostility": "less"
+   "read": "full text",
+   "hostility": "less",
+   "from_abstract": {
+    "finding": "Reducing affective polarization was associated with significant improvement in interpersonal relations and support for democratic norms.",
+    "quote": "In turn, this was associated with significant improvement in interpersonal relations and (in contrast to recent US studies) support for democratic norms.",
+    "data": "nine countries (Brazil, France, Germany, Italy, Poland, Spain, Sweden, UK, and US); N ≈ 18,000",
+    "mechanism": "manipulated affective polarization (intervention to reduce it)",
+    "measures": "social avoidance, discrimination of opponents, support for aggression, aversion to political compromise, democratic norms, democratic dissatisfaction, and political engagement",
+    "design": "survey experiment",
+    "direction": "reduces outcome"
+   }
   },
   {
    "ref": "E165",
@@ -5531,7 +5550,7 @@
    "mechanism": "individual-level attitudinal characteristics and state-level contextual/institutional forces",
    "measures": "variation in affective polarization across US states",
    "design": "cross-sectional observational",
-   "data": "United States, nationally representative survey, 2024",
+   "data": "United States, nationally representative survey",
    "effect": "null",
    "direction": "null",
    "quote": "variation in affective polarization across states is relatively small, and is instead largely a function of individual-level attitudinal (but not demographic) characteristics.",
@@ -10048,14 +10067,14 @@
    "citations": 6,
    "short": "Macková et al. (2023)",
    "cite": "Macková et al. (2023) One way or another? Discussion disagreement and attitudinal homogeneity on social networking sites as pathways to polarization in Czechia. Journal of Information Technology &amp; Politics. https://doi.org/10.1080/19331681.2023.2202650",
-   "finding": "Perceived discussion disagreement and attitudinal homogeneity of the network are positively related to political antagonism and affective polarization.",
+   "finding": "Perceived discussion disagreement and attitudinal homogeneity are positively related to political antagonism, but only attitudinal homogeneity is positively related to affective polarization.",
    "mechanism": "perceived discussion disagreement and attitudinal homogeneity of the network",
    "measures": "political antagonism and affective polarization",
    "design": "cross-sectional observational",
    "data": "Czechia, 2020 survey data (n = 2,792)",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "show a positive relationship between both perceived discussion disagreement and attitudinal homogeneity of the network to political antagonism, and a positive relationship between the perceived attitudinal homogeneity of the network and affective polarization.",
+   "quote": "a positive relationship between the perceived attitudinal homogeneity of the network and affective polarization",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -10065,7 +10084,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "said_before": "Perceived discussion disagreement and attitudinal homogeneity of the network are positively related to political antagonism and affective polarization."
   },
   {
    "ref": "E369",
@@ -10450,14 +10470,14 @@
    "citations": 5,
    "short": "Jang et al. (2024)",
    "cite": "Jang et al. (2024) The impacts of ideological polarization among political elites on citizens’ attitudes toward opposing-party supporters via an affective channel. Journal of Elections Public Opinion and Parties. https://doi.org/10.1080/17457289.2024.2337930",
-   "finding": "Manipulation of ideological distance between parties does not influence relative affect or biased attitudes toward fellow citizens.",
+   "finding": "The manipulation of ideological distance does not influence relative affect and does not affect biased attitudes through relative affect, though relative affect is positively correlated with biased attitudes.",
    "mechanism": "manipulation of the ideological distance between the two parties",
    "measures": "relative affect between parties and biased attitudes toward fellow citizens",
    "design": "survey experiment",
    "data": "United States and South Korea",
    "effect": "null",
    "direction": "null",
-   "quote": "First, the manipulation of the ideological distance between the two parties does not influence respondents’ relative affect between them.",
+   "quote": "mediation analysis further reveals that the manipulation does not affect the biased attitudes through the relative affect",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -10465,7 +10485,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "none"
+   "hostility": "none",
+   "said_before": "Manipulation of ideological distance between parties does not influence relative affect or biased attitudes toward fellow citizens."
   },
   {
    "ref": "E384",
@@ -10587,7 +10608,7 @@
    "mechanism": "hypothetical scenarios of election outcomes (winning or losing)",
    "measures": "in-party and out-party attitudes (affective polarization)",
    "design": "survey experiment",
-   "data": "United States, n = 7,188, 2025",
+   "data": "United States, n = 7,188",
    "effect": "null",
    "direction": "null",
    "quote": "I find no evidence that losing elections increases affective polarization. While losers’ out-party evaluations remain stable, winners show warmer in-party feelings.",
@@ -10771,22 +10792,31 @@
    "citations": 5,
    "short": "Blair et al. (2025)",
    "cite": "Blair et al. (2025) Depolarizing within the Comfort of Your Party: Experimental Evidence from Online Workshops. Political Communication. https://doi.org/10.1080/10584609.2025.2469097",
-   "finding": "A within-group skill-building intervention diminishes partisan animosity, whereas an intergroup contact intervention does not.",
-   "mechanism": "within-group skill-building intervention (recognizing outgroup animus and challenging in-group members)",
-   "measures": "partisan animosity",
+   "finding": "The Depolarizing Within workshop reduced affective polarization about a month later (an intention-to-treat effect of -0.241 standard deviations on the outparty-animus index), while the Skills for Bridging the Divide workshop did not.",
+   "mechanism": "Registrants were randomly assigned to one of two approximately 2.5-hour online workshops, Depolarizing Within (recognizing one's own 'inner polarizer' and challenging polarizing language from co-partisans) or Skills for Bridging the Divide (listening and speaking skills for dialogue with out-partisans), or to a control group that was told the workshops were over-subscribed and invited to later workshops after the study. Democrats in treatment were also randomly assigned to homogeneous (all-Democrat) or mixed-partisan workshop groups. Only 173 of the 590 registrants assigned to treatment actually attended a workshop. Attitudes were measured in an online survey on average 34 days after each participant's assigned workshop, alongside behavioral measures: donations from a $25 gift card to depolarization organizations, engagement with Braver Angels ingroup-policing posts on social media, and registration for cross-partisan 'National Week of Conversation' events hosted by America Talks.",
+   "measures": "Affective polarization / partisan animus (feeling thermometers, trust, social distance and threat perceptions, in indexed form), plus behavioral outcomes (donations, social media engagement, event registration).",
    "design": "field experiment",
-   "data": "United States, online workshops",
-   "effect": "reduces outcome",
-   "direction": "reduces outcome",
-   "quote": "Field experimental evidence suggests that the within-group skill-building intervention diminishes partisan animosity, while the intergroup one does not.",
+   "data": "799 eligible American registrants for free online Braver Angels workshops held in March 2022, recruited by email: 218 from a representative sample of registered US voters in the L2 database and 581 from the roughly 45,000-member Braver Angels listserv; 431 (about 54%) completed the endline survey sent April 11, 2022. The sample skewed Democratic, and too few Republicans were recruited to hold all-Republican workshops.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "While our ITT estimates are somewhat noisy, taken together, the figures suggest that the DW workshop reduced polarization while the SBD workshop did not",
    "role": "threat",
    "relevance": 3,
    "claims": [
     "T06"
    ],
    "sections": [],
-   "read": "abstract",
-   "hostility": "mixed"
+   "read": "full text",
+   "hostility": "mixed",
+   "from_abstract": {
+    "finding": "A within-group skill-building intervention diminishes partisan animosity, whereas an intergroup contact intervention does not.",
+    "quote": "Field experimental evidence suggests that the within-group skill-building intervention diminishes partisan animosity, while the intergroup one does not.",
+    "data": "United States, online workshops",
+    "mechanism": "within-group skill-building intervention (recognizing outgroup animus and challenging in-group members)",
+    "measures": "partisan animosity",
+    "design": "field experiment",
+    "direction": "reduces outcome"
+   }
   },
   {
    "ref": "E396",
@@ -10904,22 +10934,31 @@
    "citations": 5,
    "short": "Fuller et al. (2025)",
    "cite": "Fuller et al. (2025) Affect, Not Ideology: The Heterogeneous Effects of Partisan Cues on Policy Support. Political Behavior. https://doi.org/10.1007/s11109-025-10030-w",
-   "finding": "Affect is the sole moderator of partisan cueing processes, and only for out-party cues.",
-   "mechanism": "partisan cues (affect vs. ideology)",
-   "measures": "partisan bias in policy support",
+   "finding": "Partisan cues strongly shape policy support: in-party cues increase support and out-party cues decrease it, regardless of the policy's ideological bent, with out-party cues tending to produce larger effects than in-party cues.",
+   "mechanism": "Respondents were block-randomized by party identification (Democrats, Republicans, and Independents, including leaners) and shown three randomly ordered hypothetical bills chosen to span the ideological spectrum (a minimum wage increase to $12, a 20% Border Protection budget increase, and farmer subsidies), each randomly paired with a Republican, Democratic, or non-partisan (control) cue; cues came from either senators or grassroots activists (pooled after no differences emerged), and respondents rated support on a 5-point scale. Effects were analyzed with causal forest machine-learning models and scaled latent measures of affect and ideology.",
+   "measures": "Policy support for each bill (5-point scale) and treatment-effect heterogeneity by affect, ideology, and other covariates.",
    "design": "survey experiment",
-   "data": "",
+   "data": "3,098 American adults (after 261 'straightliners' were removed from 3,359 initial observations) from a nationally-representative online survey collected by the firm Lucid in September and October 2022, with Census-based quotas for gender, race, region, and age.",
    "effect": "not applicable",
    "direction": "not applicable",
-   "quote": "we find that affect is the sole moderator of partisan cueing processes, and only for out-party cues.",
-   "role": "threat",
+   "quote": "Both Democratic and Republican cues strongly shape policy support.",
+   "role": "background",
    "relevance": 2,
    "claims": [
     "T01"
    ],
    "sections": [],
-   "read": "abstract",
-   "hostility": "other"
+   "read": "full text",
+   "hostility": "other",
+   "from_abstract": {
+    "finding": "Affect is the sole moderator of partisan cueing processes, and only for out-party cues.",
+    "quote": "we find that affect is the sole moderator of partisan cueing processes, and only for out-party cues.",
+    "data": "",
+    "mechanism": "partisan cues (affect vs. ideology)",
+    "measures": "partisan bias in policy support",
+    "design": "survey experiment",
+    "direction": "not applicable"
+   }
   },
   {
    "ref": "E401",
@@ -11310,14 +11349,14 @@
    "citations": 4,
    "short": "Otero et al. (2025)",
    "cite": "Otero et al. (2025) The Emotional Dimension of the Catalan Independentist Referendum in 2017. Politics and Governance. https://doi.org/10.17645/pag.9241",
-   "finding": "The study examines the emotional regime in Catalonia, noting that positive emotional presence towards pro-independence actors decreased as the process progressed.",
+   "finding": "After the 2017 referendum in Catalonia positive emotions towards pro-independence actors rose, and they fell again as the independence process went on.",
    "mechanism": "emotions and cleavages (Catalan nationalist cleavage)",
    "measures": "positive emotions towards ingroup and negative emotions towards outgroup",
    "design": "cross-sectional observational",
    "data": "Catalonia, 2017 referendum",
-   "effect": "not applicable",
-   "direction": "not applicable",
-   "quote": "Our analysis reveals that, after the referendum, there was an increase in positive emotional presence towards pro-independence actors, which decreased as the Catalan independence process—the procés—progressed.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "after the referendum, there was an increase in positive emotional presence towards pro-independence actors, which decreased as the Catalan independence process",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -11327,7 +11366,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "The study examines the emotional regime in Catalonia, noting that positive emotional presence towards pro-independence actors decreased as the process progressed."
   },
   {
    "ref": "E416",
@@ -11365,14 +11405,14 @@
    "citations": 4,
    "short": "Chin and Wang (2024)",
    "cite": "Chin and Wang (2024) The Effect of Elite Cues on Policy Attitudes through the Lens of Affective Polarization in Taiwan. Asian Survey. https://doi.org/10.1525/as.2024.2121910",
-   "finding": "Elite cues show an effect on voters' policy attitudes when controlling for party-related factors, with negative cues having a stronger effect than positive ones.",
+   "finding": "Elite cues affect voters' policy attitudes only through negative cues; positive cues show no effect.",
    "mechanism": "elite cues (negative vs positive cues regarding candidates)",
    "measures": "voters' policy attitudes",
    "design": "survey experiment",
    "data": "Taiwan, 2020 presidential election",
-   "effect": "not applicable",
-   "direction": "not applicable",
-   "quote": "We see an elite effect on voters’ policy attitudes when controlling for party-related factors. The effect shows up as a negative cue but not as a positive cue.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "The effect shows up as a negative cue but not as a positive cue",
    "role": "background",
    "relevance": 1,
    "claims": [
@@ -11381,7 +11421,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Elite cues show an effect on voters' policy attitudes when controlling for party-related factors, with negative cues having a stronger effect than positive ones."
   },
   {
    "ref": "E418",
@@ -11881,14 +11922,14 @@
    "citations": 4,
    "short": "Klingelhöfer et al. (2024)",
    "cite": "Klingelhöfer et al. (2024) Changing affective alignments between parties and voters. West European Politics. https://doi.org/10.1080/01402382.2023.2295735",
-   "finding": "Voters' affective orientations are becoming more important to vote choice, but they are less rooted in social structure than in the past.",
+   "finding": "Voters' feelings towards parties are becoming more important to vote choice, which returns to the close link of the heyday of the old cleavages; what seems to have changed is how far these feelings are rooted in social structure.",
    "mechanism": "social structure",
    "measures": "voters' affective orientations towards political parties",
    "design": "cross-sectional observational",
    "data": "Germany, 625 representative population surveys over 44 years",
    "effect": "not reported",
    "direction": "not reported",
-   "quote": "The results show that voters’ affective orientations are indeed becoming more important to vote choice. However, this reflects a return to the close link that already existed at the heyday of the original cleavages rather than something novel.",
+   "quote": "this reflects a return to the close link that already existed at the heyday of the original cleavages rather than something novel",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -11897,7 +11938,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Voters' affective orientations are becoming more important to vote choice, but they are less rooted in social structure than in the past."
   },
   {
    "ref": "E437",
@@ -11961,14 +12003,14 @@
    "citations": 4,
    "short": "Nguyen et al. (2025)",
    "cite": "Nguyen et al. (2025) When victimhood threatens democracy: competitive victimhood predicts anti-democratic policy support through dehumanization for Republicans and Democrats. Journal of Social Psychology. https://doi.org/10.1080/00224545.2025.2502818",
-   "finding": "Competitive victimhood is significantly correlated with support for anti-democratic policies among both Republicans and Democrats, mediated by dehumanization and prejudice.",
+   "finding": "Competitive victimhood was significantly correlated with support for anti-democratic policies among both Republicans and Democrats, mediated by dehumanization for both, but by prejudice only for Republicans.",
    "mechanism": "competitive victimhood",
    "measures": "support for anti-democratic policies",
    "design": "cross-sectional observational",
    "data": "Nationally representative survey (N = 2000) in the US",
-   "effect": "increases outcome",
-   "direction": "increases outcome",
-   "quote": "Both Republicans and Democrats evidenced high levels of competitive victimhood, which was significantly correlated with support for anti-democratic policies.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "This relationship was mediated by dehumanization, but not prejudice, for Democrats",
    "role": "background",
    "relevance": 1,
    "claims": [
@@ -11977,7 +12019,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Competitive victimhood is significantly correlated with support for anti-democratic policies among both Republicans and Democrats, mediated by dehumanization and prejudice."
   },
   {
    "ref": "E440",
@@ -12312,14 +12355,14 @@
    "citations": 3,
    "short": "Muis et al. (2025)",
    "cite": "Muis et al. (2025) Opponents, not enemies: disentangling the relationship between polarization and democracy in Europe. Democratization. https://doi.org/10.1080/13510347.2025.2548904",
-   "finding": "Societal polarization relates to lower democratic quality and less institutional trust, with affective polarization playing an important part in decreasing diffuse democratic support.",
+   "finding": "Societal polarization relates to lower democratic quality and less institutional trust, and diffuse democratic support decreases when affective polarization prevails.",
    "mechanism": "partisan, societal, and elite polarization",
    "measures": "democratic quality, diffuse support, and specific support",
    "design": "cross-sectional observational",
    "data": "24 European countries (1999-2017)",
-   "effect": "increases outcome",
-   "direction": "increases outcome",
-   "quote": "Diffuse democratic support remains largely unaffected by ideological polarization but decreases when affective polarization prevails.",
+   "effect": "reduces outcome",
+   "direction": "reduces outcome",
+   "quote": "Diffuse democratic support remains largely unaffected by ideological polarization but decreases when affective polarization prevails",
    "role": "background",
    "relevance": 2,
    "claims": [
@@ -12328,7 +12371,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Societal polarization relates to lower democratic quality and less institutional trust, with affective polarization playing an important part in decreasing diffuse democratic support."
   },
   {
    "ref": "E453",
@@ -12366,14 +12410,14 @@
    "citations": 3,
    "short": "Ocantos and Meléndez (2025)",
    "cite": "Ocantos and Meléndez (2025) Strong Partisans, Conditional Democrats? Partisanship and Reactions to Electoral Outcomes in Argentina. Comparative Political Studies. https://doi.org/10.1177/00104140251400343",
-   "finding": "Partisan affect exacerbates emotional reactivity and shapes democratic values in the face of victory or defeat.",
+   "finding": "The abstract only asks whether partisan affect exacerbates emotional reactivity and shapes democratic values, reporting that all partisan groups are emotionally reactive while democratic attitudes vary more among Kirchnerists/Peronists.",
    "mechanism": "partisan affect (in the context of post-election scenarios)",
    "measures": "emotional reactivity and democratic values",
    "design": "survey experiment",
    "data": "Argentina",
-   "effect": "increases outcome",
-   "direction": "increases outcome",
-   "quote": "we study whether partisan affect exacerbates emotional reactivity and/or shapes democratic values in the face of victory/defeat.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "we study whether partisan affect exacerbates emotional reactivity and/or shapes democratic values in the face of victory/defeat",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -12381,7 +12425,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Partisan affect exacerbates emotional reactivity and shapes democratic values in the face of victory or defeat."
   },
   {
    "ref": "E455",
@@ -13311,14 +13356,14 @@
    "citations": 3,
    "short": "Rahrig et al. (2025)",
    "cite": "Rahrig et al. (2025) Examining emotion reactivity to politically polarizing media in a randomized controlled trial of mindfulness training versus active coping training. Scientific Reports. https://doi.org/10.1038/s41598-024-84510-0",
-   "finding": "Mindfulness training participants were less likely to respond with extreme levels of anger and disgust to inflammatory partisan news clips compared to cognitive reappraisal training participants.",
+   "finding": "After a short mindfulness training people were more likely to respond with extreme anger and disgust to inflammatory partisan news clips than after a training in cognitive reappraisal; so the abstract says, although the odds ratios beside it (0.12 and 0.08) are below 1.",
    "mechanism": "mindfulness training (MT) vs. Cognitive Reappraisal training (CT)",
    "measures": "politically-situated emotions (anger and disgust)",
    "design": "lab experiment",
    "data": "n = 72 participants, neuroimaging paradigm",
    "effect": "anger (odds ratio = 0.12, p < 0.001), disgust (odds ratio = 0.08, p < 0.001)",
-   "direction": "reduces outcome",
-   "quote": "MT participants were more likely to respond with extreme levels of anger (odds ratio = 0.12, p < 0.001) and disgust (odds ratio = 0.08, p < 0.001) relative to CT participants.",
+   "direction": "increases outcome",
+   "quote": "MT participants were more likely to respond with extreme levels of anger (odds ratio = 0.12, p < 0.001) and disgust (odds ratio = 0.08, p < 0.001) relative to CT participants",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -13326,7 +13371,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "less"
+   "hostility": "more",
+   "said_before": "Mindfulness training participants were less likely to respond with extreme levels of anger and disgust to inflammatory partisan news clips compared to cognitive reappraisal training participants."
   },
   {
    "ref": "E490",
@@ -13898,14 +13944,14 @@
    "citations": 2,
    "short": "Gatto et al. (2025)",
    "cite": "Gatto et al. (2025) What explains election-driven family conflicts?. Research & Politics. https://doi.org/10.1177/20531680251319815",
-   "finding": "The prevalence of election-driven family conflicts is low, affecting roughly only 3.5% of respondents, but disproportionately affects LGBTQI+ respondents.",
+   "finding": "Family conflicts driven by elections are rare in Brazil, reported by roughly 3.5% of respondents, but they disproportionately affect lesbian, gay, and bisexual respondents.",
    "mechanism": "election-driven family conflicts",
    "measures": "prevalence of election-driven family conflicts",
    "design": "cross-sectional observational",
    "data": "Brazil, national survey",
    "effect": "3.5%",
    "direction": "not applicable",
-   "quote": "we find that the prevalence of election-driven family conflicts is low, affecting roughly only 3.5% of respondents.",
+   "quote": "election-driven family conflicts disproportionately affect one group: Lesbian, gay, and bisexual respondents",
    "role": "background",
    "relevance": 1,
    "claims": [
@@ -13914,7 +13960,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "The prevalence of election-driven family conflicts is low, affecting roughly only 3.5% of respondents, but disproportionately affects LGBTQI+ respondents."
   },
   {
    "ref": "E512",
@@ -14377,14 +14424,14 @@
    "citations": 2,
    "short": "Curl and Rocheleau (2025)",
    "cite": "Curl and Rocheleau (2025) Polarized perceptions—how anchoring shaped voter expectations to the 2024 presidential election. Discover Psychology. https://doi.org/10.1007/s44202-025-00365-0",
-   "finding": "Americans exhibit strong ingroup preferences and varying levels of warmth toward different political groups (independents, Democrats, Republicans).",
+   "finding": "Americans strongly prefer their own side and feel the most warmth towards independent voters, followed by Democrats and then Republicans.",
    "mechanism": "anchoring and adjustment heuristic in voter expectations",
    "measures": "affective polarization (ingroup preferences and warmth toward specific groups)",
    "design": "cross-sectional observational",
    "data": "Americans, nationally representative sample, 2024 Presidential election",
    "effect": "not applicable",
    "direction": "not applicable",
-   "quote": "our analyses reveal that, in addition to exhibiting strong ingroup preferences, Americans feel the most warmth toward independent voters, followed by Democrats and then Republicans.",
+   "quote": "in addition to exhibiting strong ingroup preferences, Americans feel the most warmth toward independent voters, followed by Democrats and then Republicans",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -14394,7 +14441,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Americans exhibit strong ingroup preferences and varying levels of warmth toward different political groups (independents, Democrats, Republicans)."
   },
   {
    "ref": "E530",
@@ -15674,14 +15722,14 @@
    "citations": 1,
    "short": "Garzón-Velandia et al. (2024)",
    "cite": "Garzón-Velandia et al. (2024) When political élites talk, and citizens reply. Affective polarization through time perspective and intergroup emotions. . https://doi.org/10.22541/au.171773485.52754046/v1",
-   "finding": "In contexts of political violence, strategies focused on outgroup discrimination and past-oriented focus increase affective polarization.",
+   "finding": "In contexts of political violence, past-oriented focus increased affective polarization while positive emotions decreased it; outgroup discrimination was merely the strategy observed.",
    "mechanism": "temporal perspective, delegitimizing beliefs, and intergroup emotions",
    "measures": "affective polarization in linguistic pieces (tweets)",
    "design": "text/content analysis",
    "data": "Andalusia (Spain) and Colombia; Twitter data",
-   "effect": "increases outcome",
-   "direction": "increases outcome",
-   "quote": "Whereas, in contexts of political violence, the strategy focused on discrimination of the outgroup and its delegitimization, in which positive emotions decreased polarization, while the focus on the past increased it.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "the strategy focused on discrimination of the outgroup and its delegitimization, in which positive emotions decreased polarization, while the focus on the past increased it",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -15691,7 +15739,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "mixed"
+   "hostility": "mixed",
+   "said_before": "In contexts of political violence, strategies focused on outgroup discrimination and past-oriented focus increase affective polarization."
   },
   {
    "ref": "E578",
@@ -15784,14 +15833,14 @@
    "citations": 1,
    "short": "Rasul et al. (2026)",
    "cite": "Rasul et al. (2026) The role of partisan news and political parasocial relationships in shaping meta‐perceptions: Cross‐national evidence. Political Psychology. https://doi.org/10.1111/pops.70172",
-   "finding": "Outgroup partisan news media exposure was associated with reduced negative meta-perceptions among Republicans and Democrats in the US, and among secular and ultra-Orthodox individuals in Israel.",
+   "finding": "In the United States, exposure to the other side's partisan news media was associated with less negative beliefs about how the other side sees one's own; in Israel only exposure to ultra-Orthodox news media was, among secular and ultra-Orthodox people.",
    "mechanism": "outgroup partisan news media exposure",
    "measures": "negative meta-perceptions (meta-prejudice, meta-dehumanization)",
    "design": "cross-sectional observational",
    "data": "United States and Israel; US adults (N=2707, N=761) and Israeli adults (N=969)",
    "effect": "reduces outcome",
    "direction": "reduces outcome",
-   "quote": "results showed that outgroup partisan news media exposure was associated with reduced negative meta‐perceptions among Republicans and Democrats.",
+   "quote": "only exposure to ultra‐Orthodox news media was related to reduced negative meta‐perceptions among secular and ultra‐Orthodox individuals",
    "role": "background",
    "relevance": 2,
    "claims": [
@@ -15801,7 +15850,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "less"
+   "hostility": "less",
+   "said_before": "Outgroup partisan news media exposure was associated with reduced negative meta-perceptions among Republicans and Democrats in the US, and among secular and ultra-Orthodox individuals in Israel."
   },
   {
    "ref": "E582",
@@ -16251,14 +16301,14 @@
    "citations": 1,
    "short": "Kramon (2026)",
    "cite": "Kramon (2026) Why Do Deliberative Discussions Reduce Affective Polarization? Evidence from a Deliberation Experiment in Honduras. Perspectives on Politics. https://doi.org/10.1017/s1537592725104313",
-   "finding": "Deliberation reduced affective polarization and out-partisan animus, particularly when participants engaged with out-partisan policy perspectives.",
+   "finding": "Deliberation reduced affective polarization and animus towards the other party, mostly and longer among people who had to defend the other side's policies; among those defending their own side's, polarization rose modestly.",
    "mechanism": "deliberation (randomly assigned to defend own perspective or out-partisan perspective)",
    "measures": "affective polarization and out-partisan animus",
    "design": "survey experiment",
    "data": "Honduras, experiment",
    "effect": "reduces outcome",
    "direction": "reduces outcome",
-   "quote": "Deliberation reduced affective polarization and out-partisan animus. These reductions were concentrated and more persistent in the out-partisan perspective group",
+   "quote": "These reductions were concentrated and more persistent in the out-partisan perspective group, while polarization increased modestly in the own-perspective group",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -16267,7 +16317,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "less"
+   "hostility": "less",
+   "said_before": "Deliberation reduced affective polarization and out-partisan animus, particularly when participants engaged with out-partisan policy perspectives."
   },
   {
    "ref": "E599",
@@ -16872,14 +16923,14 @@
    "citations": 1,
    "short": "Mclaughlin et al. (2025)",
    "cite": "Mclaughlin et al. (2025) A Waste of Time? Partisan Deliberative Bias as a Barrier to Political Crosstalk. Political Behavior. https://doi.org/10.1007/s11109-025-10068-w",
-   "finding": "Exposing individuals to out-partisans with deliberative traits increases perceptions of those traits and willingness to engage in political conversation.",
+   "finding": "Exposing individuals to out-partisans who display deliberative traits increases perceptions that they possess such traits, which are associated with greater willingness to engage in political conversation.",
    "mechanism": "exposure to examples of out-partisans displaying deliberative traits or a deliberative bias-correcting intervention",
    "measures": "perceptions of out-partisans' deliberative traits and willingness to engage in political conversation",
    "design": "survey experiment",
    "data": "Americans",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "exposing individuals to more examples of out-partisans who display deliberative traits (vs. anti-deliberative traits) leads to increased perceptions that out-partisans possess deliberative traits, which is associated with greater willingness to engage in a political conversation.",
+   "quote": "leads to increased perceptions that out‐partisans possess deliberative traits, which is associated with greater willingness to engage in a political conversation",
    "role": "threat",
    "relevance": 2,
    "claims": [
@@ -16888,7 +16939,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "less"
+   "hostility": "less",
+   "said_before": "Exposing individuals to out-partisans with deliberative traits increases perceptions of those traits and willingness to engage in political conversation."
   },
   {
    "ref": "E622",
@@ -18944,7 +18996,7 @@
    "citations": 0,
    "short": "Sychowiec (2025)",
    "cite": "Sychowiec (2025) Does Affective Polarization Undermine Satisfaction with Democracy? The Evidence from European Countries. Studia Politicae Universitatis Silesiensis. https://doi.org/10.31261/spus.22848",
-   "finding": "Moderately polarized people are more likely to be satisfied with democracy than those who have low and high levels of affective polarization, contingent on voting for the governing party.",
+   "finding": "The study proposes, without reporting results, that moderately polarized people are more satisfied with democracy than those with low or high affective polarization, a relationship expected to be contingent on voting for the governing party.",
    "mechanism": "levels of affective polarization",
    "measures": "satisfaction with democracy",
    "design": "cross-sectional observational",
@@ -18960,7 +19012,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Moderately polarized people are more likely to be satisfied with democracy than those who have low and high levels of affective polarization, contingent on voting for the governing party."
   },
   {
    "ref": "E699",
@@ -19242,14 +19295,14 @@
    "citations": 0,
    "short": "Kim et al. (2026)",
    "cite": "Kim et al. (2026) Challenging Partisan Expectations Reduces Political Polarization. arXiv.org. https://doi.org/10.48550/arxiv.2606.15901",
-   "finding": "Conversations that violate partisan expectations regarding identity and policy stance reduce affective polarization, though effects disappear after one month.",
+   "finding": "Expectation-challenging conversations reduce affective and issue polarization, though most (not all) effects disappear after one month.",
    "mechanism": "expectation-challenging conversations with an AI chatbot (manipulated partisan identity and policy stance)",
    "measures": "affective and issue polarization",
    "design": "survey experiment",
    "data": "1,983 U.S. adults",
    "effect": "reduces outcome",
    "direction": "reduces outcome",
-   "quote": "expectation-challenging conversations in which participants talk with a disagreeing ingroup member or an agreeing outgroup member are effective in reducing affective and issue polarization.",
+   "quote": "a follow-up survey shows that most effects disappear over one month",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -19258,7 +19311,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "less"
+   "hostility": "less",
+   "said_before": "Conversations that violate partisan expectations regarding identity and policy stance reduce affective polarization, though effects disappear after one month."
   },
   {
    "ref": "E710",
@@ -19296,14 +19350,14 @@
    "citations": 0,
    "short": "Ramstetter et al. (2025)",
    "cite": "Ramstetter et al. (2025) Meditation, Not Information? A Survey Experiment Probing the Effects of Meditation Practice on Affective Polarization and Pro-Environmentalism. Mindfulness. https://doi.org/10.1007/s12671-025-02525-8",
-   "finding": "Loving-kindness meditation can reduce affective polarization among Republicans, but mindfulness meditation did not show the same effect for Democrats.",
+   "finding": "Ten minutes of loving-kindness meditation lowered affective polarization among Republicans; mindfulness meditation raised anthropocentrism among Democrats.",
    "mechanism": "meditation practice (loving-kindness meditation vs. mindfulness meditation vs. no meditation)",
    "measures": "affective polarization",
    "design": "survey experiment",
    "data": "500 US respondents",
-   "effect": "reduces outcome",
-   "direction": "reduces outcome",
-   "quote": "Our results suggest that a short loving-kindness meditation can reduce polarization among Republicans.",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "Self-identified Republicans who completed the loving-kindness meditation subsequently reported significantly lower polarization scores",
    "role": "threat",
    "relevance": 3,
    "claims": [
@@ -19311,7 +19365,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "mixed"
+   "hostility": "mixed",
+   "said_before": "Loving-kindness meditation can reduce affective polarization among Republicans, but mindfulness meditation did not show the same effect for Democrats."
   },
   {
    "ref": "E712",
@@ -19542,14 +19597,14 @@
    "citations": 0,
    "short": "Namrata and Moolathingal (2026)",
    "cite": "Namrata and Moolathingal (2026) Social Media and Affective Polarization: The mediating Role of Political Sensitivity. Psikoloji Çalışmaları / Studies in Psychology. https://doi.org/10.26650/sp2026-1497960",
-   "finding": "Social media use is associated with higher affective polarization, partially mediated by political trust, perceived political knowledge, perceived risk, and caste-religious considerations.",
+   "finding": "Social media use is associated with higher affective polarization, partially mediated by perceived political knowledge, perceived risk, and caste-religious considerations, while political trust mediates through lower political trust.",
    "mechanism": "social media use",
    "measures": "affective polarization",
    "design": "cross-sectional observational",
    "data": "India, N = 300 university students",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "higher social media use was associated with lower political trust, which in turn was associated with higher affective polarization",
+   "quote": "In contrast, political trust emerged as a mediator in this association, such that higher social media use was associated with lower political trust",
    "role": "background",
    "relevance": 3,
    "claims": [
@@ -19560,7 +19615,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "said_before": "Social media use is associated with higher affective polarization, partially mediated by political trust, perceived political knowledge, perceived risk, and caste-religious considerations."
   },
   {
    "ref": "E721",
@@ -21621,14 +21677,14 @@
    "citations": 0,
    "short": "Farag et al. (2026)",
    "cite": "Farag et al. (2026) Overcoming impeachment hurdles: elite polarization, mass mobilization, and corruption scandals. European Political Science Review. https://doi.org/10.1017/s1755773926100484",
-   "finding": "Elite affective polarization is a primary trigger for impeachment and specifically drives removal from office in the absence of a legislative shield.",
+   "finding": "Elite polarization, whether affective or ideological, is the primary trigger of impeachment in several cases, while affective polarization specifically drives removal from office in the absence of a legislative shield.",
    "mechanism": "elite affective and ideological polarization",
    "measures": "presidential impeachment (pro-impeachment vote and removal from office)",
    "design": "qualitative",
    "data": "44 cases of successful and failed impeachment",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "Notably, elite polarization, be it affective or ideological, is the primary trigger of impeachment in several cases and the facilitator of impeachment",
+   "quote": "elite polarization, be it affective or ideological, is the primary trigger of impeachment in several cases",
    "role": "background",
    "relevance": 1,
    "claims": [
@@ -21638,7 +21694,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "Elite affective polarization is a primary trigger for impeachment and specifically drives removal from office in the absence of a legislative shield."
   },
   {
    "ref": "E798",
@@ -21756,14 +21813,14 @@
    "citations": 0,
    "short": "Fetchenhauer et al. (2026)",
    "cite": "Fetchenhauer et al. (2026) Political polarization threatens fairness and reciprocity in the USA. Scientific Reports. https://doi.org/10.1038/s41598-026-42697-4",
-   "finding": "Participants strongly discriminated against political opponents compared to political co-partisans or anonymous partners.",
+   "finding": "Compared with an anonymous partner, participants only slightly favored people of their own side but strongly discriminated against political opponents.",
    "mechanism": "political affiliation of an interaction partner",
    "measures": "fairness and reciprocity in money division (discriminatory behavior)",
    "design": "lab experiment",
    "data": "USA",
    "effect": "increases outcome",
    "direction": "increases outcome",
-   "quote": "In all three studies, when compared with an anonymous interaction partner participants only slightly favored political affiliates but strongly discriminated against political opponents.",
+   "quote": "when compared with an anonymous interaction partner participants only slightly favored political affiliates but strongly discriminated against political opponents",
    "role": "threat",
    "relevance": 2,
    "claims": [
@@ -21772,7 +21829,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "said_before": "Participants strongly discriminated against political opponents compared to political co-partisans or anonymous partners."
   },
   {
    "ref": "E803",
@@ -21809,14 +21867,14 @@
    "citations": 0,
    "short": "Friedberg and Akirav (2026)",
    "cite": "Friedberg and Akirav (2026) Ethics on the edge: outlier legislators, political crises, and sanctioning dynamics in the Israeli Knesset (1984–2024). Israel Affairs. https://doi.org/10.1080/13537121.2026.2641765",
-   "finding": "The study examines how factors like affective polarization drive severe sanctions in the Israeli Knesset, though it does not report the specific direction of the effect in the abstract.",
+   "finding": "Outliers and political crises drive severe sanctions, while committees chaired by senior MKs and including women or Arab members impose more moderate measures.",
    "mechanism": "external factors including affective polarization",
    "measures": "severity of sanctions by the Ethics Committee",
    "design": "quasi-experiment",
    "data": "Israel, 1984–2024",
-   "effect": "not reported",
-   "direction": "not reported",
-   "quote": "it introduces an initial model distinguishing external factors – critical events, affective polarisation, and populist rhetoric – from internal factors",
+   "effect": "mixed/conditional",
+   "direction": "mixed/conditional",
+   "quote": "Findings show that outliers and political crises drive severe sanctions, whereas committees chaired by senior MKs and including women or Arab members impose more moderate measures.",
    "role": "background",
    "relevance": 0,
    "claims": [
@@ -21827,7 +21885,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "said_before": "The study examines how factors like affective polarization drive severe sanctions in the Israeli Knesset, though it does not report the specific direction of the effect in the abstract."
   },
   {
    "ref": "E805",

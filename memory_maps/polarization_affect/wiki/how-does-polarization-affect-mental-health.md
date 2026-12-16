@@ -1,7 +1,7 @@
 # How does polarization affect mental health?
 
 ## In short
-Political polarization is associated with various negative health outcomes, including worse self-rated physical and mental health [E91, E183, E668], lower life satisfaction [E818, E864], and increased election-related PTSD symptoms [E214]. It also appears to strain interpersonal and familial relationships [E473, E499]. However, while cross-sectional studies show these links, longitudinal data suggests that changes in affective polarization may not predict changes in stress, social support, or health [E392], and there is no evidence of causal, within-person effects of perceived ideological polarization on later trust or vaccination intention [E810].
+Polarization goes along with worse self-rated physical and mental health, lower life satisfaction, election-related distress, and strained family and social ties [E91, E183, E668, E818, E214, E473]. These links appear most consistently in cross-sectional studies across several countries [E183, E668, E864, E818]. They may not hold over time: changes in affective polarization do not predict changes in stress, social support, or health, and no causal within-person effects on trust or vaccination intention were found [E392, E810]. In a randomized US field experiment, paying Twitter/X users to unfollow hyperpartisan influencers reduced out-party animosity but did not improve well-being [E896]. Whether polarization truly harms mental health, rather than just accompanying it, remains untested.
 
 ## What the studies show
 Cross-sectional observational studies have identified several links between political attitudes and health:
@@ -14,7 +14,7 @@ Cross-sectional observational studies have identified several links between poli
 The relationship can also work in reverse: high levels of anxiety during the COVID-19 pandemic were associated with higher levels of hatred toward political outgroups and a willingness to socially exclude them [E282]. Additionally, in Germany, generalized anger drives issue polarization, while anger specific to COVID-19 increases affective polarization [E139].
 
 ## Where they disagree
-There is a discrepancy between cross-sectional and longitudinal findings regarding the stability and causality of these links. While cross-sectional data show associations between affective polarization and intrapersonal wellbeing (such as social support, perceived stress, and self-rated health) [E392, E668, E864], a longitudinal analysis in the United States found that changes in affective polarization did not predict changes in these wellbeing metrics [E392]. Similarly, a four-wave panel study in Slovenia found no evidence of causal, within-person effects of perceived ideological polarization on later trust in science/healthcare or vaccination intention [E810].
+There is a discrepancy between cross-sectional and longitudinal findings regarding the stability and causality of these links. While cross-sectional data show associations between affective polarization and intrapersonal wellbeing (such as social support, perceived stress, and self-rated health) [E392, E668, E864], a longitudinal analysis in the United States found that changes in affective polarization did not predict changes in these wellbeing metrics [E392]. Similarly, a four-wave panel study in Slovenia found no evidence of causal, within-person effects of perceived ideological polarization on later trust in science/healthcare or vaccination intention [E810]. A randomized US field experiment likewise found that paying Twitter/X users to unfollow hyperpartisan influencers reduced out-party animosity for six months but did not improve well-being [E896].
 
 ## See also
 [What causes affective polarization?](what-causes-affective-polarization.md)
@@ -38,3 +38,4 @@ There is a discrepancy between cross-sectional and longitudinal findings regardi
 - [E818] Baskın et al. (2026). Political Polarization, Institutional Trust, and Mental Well-Being Across Countries https://doi.org/10.65068/ahlg4882
 - [E841] Anshori and Surwati (2025). Experiencing multicultural awareness and affective polarization: A phenomenological inquiry https://doi.org/10.24329/aspikom.v10i1.1620
 - [E864] Şen et al. (2026). The Costs and Benefits of Political Polarization in Türkiye in the context of Voting for Elections and Well-Being https://doi.org/10.35365/eass.26.1.03
+- [E896] [Rathje et al. (2024)](sources/E896.md). Unfollowing hyperpartisan social media influencers durably reduces out-party animosity https://doi.org/10.31234/osf.io/acbwg_v2

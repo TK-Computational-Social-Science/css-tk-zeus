@@ -106,7 +106,7 @@ R = {
 t, made, _ = apply(page, [{"find": "It may not last [E2].", "replace": "It lasts a week [E2, E3].", "why": ""}], known, paper, {"E3"})
 print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] in (page, long) for k, v in R.items() if v[0] != "made" and k != "link"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
       "kept": R["other signs"][1].count("\\n* **Who:** 2,846 people in the United States read a text [E1], and more did later [E3].\\n"), "labels": [R[k][1].count("\\n* **Who:** 2,846 Americans read a text [E1, E3].\\n") for k in ("label", "no label")], "which": [wiki.which(o, ["Talking helps for a week [E1].", "It is measured with a scale of warmth [E2]."]) for o in
-          ({"n": 1, "better": "It is measured with a scale of warmth and one of distance [E2]."}, {"n": 2, "better": ""}, {"n": 9, "better": "Nothing in common"}, {"better": "Talking helps for a month [E1]."})], "below": R["below"][1].count("\\n* Three studies agree on this point [E1, E3, E4].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
+          ({"n": 1, "better": "It is measured with a scale of warmth and one of distance [E2]."}, {"n": 2, "better": ""}, {"n": 9, "better": "Nothing in common"}, {"better": "Talking helps for a month [E1]."})], "empty": wiki.without_empty("It works for a week [E1]. Whether it lasts is untested. The records say nothing about what remains untested. What remains open is not identified by these studies."), "below": R["below"][1].count("\\n* Three studies agree on this point [E1, E3, E4].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
       "numbers": sorted(numbers("[E12] 2,846 and 2846, d = 0.45 (2020) https://x.org/55 [a](b-7.md) 3.1.")), "printed": [printed("0.45", "b = .45"), printed("12", "0.12"), printed("2846", "N = 2,846"), printed("5", "15")]}))
 ''')
     assert got["why"]["good"] == got["why"]["other signs"] == "made" and got["good"] == 1 and got["kept"] == 1 and got["below"] == 1
@@ -114,6 +114,7 @@ print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched":
     assert "E2" in got["why"]["study lost"] and "E99" in got["why"]["unknown study"] and "12764" in got["why"]["wrong number"]
     assert "source" in got["why"]["no source"] and "bracket" in got["why"]["open bracket"] and "source" in got["why"]["no ref left"] and "heading" in got["why"]["heading"] and "50" in got["why"]["too long"]
     assert got["labels"] == [1, 1] and "a link to another page" in got["why"]["link"] and got["which"] == [1, 1, None, 0]      # the wording of a correction tells which passage it is about
+    assert got["empty"] == "It works for a week [E1]. Whether it lasts is untested."
     assert "part of a sentence" in got["why"]["half"] and "part of a sentence" in got["why"]["half at the front"] and "closed" in got["why"]["closed"] and "at most 120 words" in got["why"]["long summary"]
     assert got["untouched"] and got["undone"] and got["bullet"] == 1 and got["bullets"]
     assert got["numbers"] == ["0.45", "2020", "2846", "3.1"] and got["printed"] == [True, False, True, False]

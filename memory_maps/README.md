@@ -9,8 +9,13 @@ write to it (`zeus.memory_map`, Python). The literature component
 memory_maps/
   polarization_affect/
     MAP.md            the whole map on one page: START HERE
+    wiki/             the same literature as pages, one per question; changes with every paper that comes in (wiki/log.md)
+    dreams/           what a model makes of everything stored: repairs of the wiki, disagreements, ideas. Guesses, not evidence
+    ideas/            ideas made from a dream, and which of them somebody has already done
+    reviews/          literature reviews written from the wiki
     idea_notes/       a one-page literature note for each idea of the test set (between idea generation and review)
     evidence.json     one row per study, the file the modules read; its "claims" are the map's categories
+    added.jsonl       studies that came in later, with the same fields
     findings.csv      the coded studies            treatments.jsonl  what participants did, wording, effect
     benchmarks.csv    effect sizes with units      measures.jsonl    wording of outcome questions
     reviews.csv       the works read               conclusions.json  what the reviews conclude, put together
@@ -23,7 +28,8 @@ immigrants and on school funding have no map at present, and `literature_review(
 The categories come from the field's own reviews, not from claims written beforehand. They are named by a model and some
 overlap. Every item has a sentence that a script found in its source; nobody has checked the meaning. The map is built by
 `tools/map_build/` (`derive_structure.py`, `map_records.py`, `publish_map.py`, `read_map.py`, `idea_page.py`). Modules never
-rewrite `evidence.json`: what they add goes to `added.jsonl` and `notes.jsonl`.
+rewrite `evidence.json`: what they add goes to `added.jsonl` and `notes.jsonl`. Only the map's own tools correct a row (a paper read again
+in full, a finding that a second model found wrong), and the row keeps what it said before (`from_abstract`, `said_before`).
 
 ## Reading and writing from a module
 

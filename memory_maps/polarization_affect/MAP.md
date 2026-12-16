@@ -5,14 +5,16 @@
 
 184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 132 experiments read in full with 338 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
 
+19 more papers came in one by one after the map was built; they stand in [the wiki](wiki/index.md#papers-read-one-by-one) and in `added.jsonl`, not in the tables below.
+
 ## What has been tried to change it
 
 | Category | Meaning | Papers | Randomized | Hostility in the randomized studies |
 |---|---|---|---|---|
-| **Democratic principles and identity cues** | Interventions that use pro-democracy messaging, elite cues, or shared national identity to mitigate polarization. | 84 | 61 | less in 14, more in 19, no change in 8, depends in 5, unclear in 3, another question in 12 |
+| **Democratic principles and identity cues** | Interventions that use pro-democracy messaging, elite cues, or shared national identity to mitigate polarization. | 84 | 61 | less in 14, more in 19, no change in 8, depends in 5, unclear in 3, another question in 11 |
 | **Commonality and cross-partisan identity highlighting** | Strategies that emphasize shared identities and policy similarities to bridge partisan divides. | 82 | 58 | less in 15, more in 15, no change in 5, depends in 7, unclear in 8, another question in 8 |
 | **Mixed psychological and contact interventions** | A collection of diverse approaches including threat reduction, contact, and misperception correction. | 76 | 56 | less in 14, more in 10, no change in 15, depends in 3, unclear in 5, another question in 9 |
-| **Individual psychological and behavioral treatments** | Methods ranging from cognitive regulation and reflection to direct social interactions and workshops. | 60 | 49 | less in 30, more in 4, no change in 6, depends in 6, another question in 3 |
+| **Individual psychological and behavioral treatments** | Methods ranging from cognitive regulation and reflection to direct social interactions and workshops. | 60 | 49 | less in 29, more in 5, no change in 6, depends in 6, another question in 3 |
 | **Institutional and systemic interventions** | Strategies focused on reforming structural, media, and organizational systems to mitigate polarization. | 56 | 36 | less in 12, more in 8, no change in 5, depends in 5, unclear in 2, another question in 4 |
 | **Intergroup contact and narratives** | Interventions using interpersonal interaction and storytelling to reduce animus. | 37 | 26 | less in 14, more in 5, no change in 2, depends in 5 |
 | **Deliberation and conflict management styles** | Approaches focused on the structure and quality of discussion and conflict resolution. | 28 | 21 | less in 13, more in 6, no change in 1, depends in 1 |
@@ -79,7 +81,7 @@
 **Cognitive and identity-based corrections**: most cited randomized studies
 
 - [Levendusky and Malhotra (2016)](https://doi.org/10.1080/10584609.2015.1038455): Media coverage of polarization increases citizens' beliefs that the electorate is polarized and increases their dislike of the opposing party.
-- [Simonsen and Bonikowski (2022)](https://doi.org/10.1177/00104140211060284): Exposure to moralized messages leads respondents to become more averse to political leaders and social interaction partners who espouse opposite beliefs, contributing to affective polarization.
+- [Simonsen and Bonikowski (2022)](https://doi.org/10.1177/00104140211060284): Moralized messages increased aversion to opposing political leaders in both countries, but increased aversion to social interaction partners only in the United States.
 - [Kubin and Sikorski (2024)](https://doi.org/10.1093/hcr/hqae006): The polarizing content warning is able to indirectly reduce affective polarization of readers.
 - [Goya-Tocchetto et al. (2022)](https://doi.org/10.1016/j.jesp.2021.104231): The Partisan Trade-off Bias causes partisans to view the side effects of contrapartisans' policies as intentional, reducing willingness to reach political agreement.
 - [Sleiman et al. (2025)](https://doi.org/10.1017/psrm.2025.10011): Partisanship influences online dating preferences similarly to physical appearance, though tolerance for opposing views is a stronger predictor.

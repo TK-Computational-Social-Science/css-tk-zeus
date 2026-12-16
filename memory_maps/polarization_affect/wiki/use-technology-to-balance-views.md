@@ -1,7 +1,7 @@
 # Use technology to balance views
 
 ## In short
-Using AI or specific software to provide counter-attitudinal messages, neutral content, or expectation-challenging dialogues can reduce outgroup animosity, affective polarization, and misperceptions [E197, E510, E570, E582, E709]. However, some effects may be temporary [E709].
+Yes, technology can help. AI chatbots and counter-attitudinal or expectation-challenging AI messages reduce outgroup animosity, misperceptions, and affective polarization [E197, E570, E582, E709]. Voting advice applications also reduced polarization among Swiss voters [E510]. But effects may not last: one AI intervention's effects vanished after a month [E709]. And restructuring feeds to reduce like-minded exposure did not move affective polarization among US Facebook users [E894]. Whether gains persist without repeated intervention remains untested [E197, E510, E570, E582].
 
 ## What the studies show
 Research has explored several technological interventions to mitigate polarization:
@@ -11,7 +11,7 @@ Research has explored several technological interventions to mitigate polarizati
 *   **Voting Advice Applications (VAAs):** In a field experiment during the 2023 Swiss national election, the use of VAAs contributed to a reduction in both ideological and affective polarization among voters [E510].
 
 ## Where they disagree
-While these technologies show promise, the longevity of their effects is a point of tension. One study found that while expectation-challenging conversations with an AI chatbot reduced affective and issue polarization, these effects disappeared after one month [E709].
+While these technologies show promise, the longevity of their effects is a point of tension. One study found that while expectation-challenging conversations with an AI chatbot reduced affective and issue polarization, these effects disappeared after one month [E709]. By contrast, a randomized field experiment downranked like-minded sources in US Facebook users' feeds for three months, cutting such exposure by about a third, yet found no measurable change in affective polarization [E894].
 
 ## What nobody has tested
 It is currently unknown if the reduction in animosity provided by AI sources [E197, E570, E582] or the reduction in polarization via VAAs [E510] can be sustained over long periods of time without repeated intervention.
@@ -29,3 +29,4 @@ It is currently unknown if the reduction in animosity provided by AI sources [E1
 - [E570] Thurgood et al. (2026). Human-AI dialogues can reduce feelings of partisan animosity https://doi.org/10.31234/osf.io/nkyqf
 - [E582] Lira et al. (2026). Synthetic Contact with AI Reduces Cross-Partisan Animosity https://doi.org/10.48550/arxiv.2607.02181
 - [E709] Kim et al. (2026). Challenging Partisan Expectations Reduces Political Polarization https://doi.org/10.48550/arxiv.2606.15901
+- [E894] [Nyhan et al. (2023)](sources/E894.md). Like-minded sources on Facebook are prevalent but not polarizing https://doi.org/10.1038/s41586-023-06297-w
