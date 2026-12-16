@@ -561,9 +561,11 @@ def glm_slot():
 
 
 def _scicloud(system, prompt, max_tokens):
-    r = requests.post(SCICLOUD_URL, timeout=1500,
-                      headers={"Authorization": "Bearer " + scicloud_key(), "Content-Type": "application/json"},
-                      json={"model": TEXT_MODEL.split("/", 1)[1], "max_tokens": max_tokens, "temperature": 0.2,
+    """The text model: on HUN-REN's science cloud, or, when MAP_TEXT_MODEL names a model of the gateway (vllm/...), through Bifrost."""
+    gateway = TEXT_MODEL.startswith("vllm/")
+    r = requests.post(os.environ["BIFROST_BASE_URL"].rstrip("/") + "/chat/completions" if gateway else SCICLOUD_URL, timeout=1500,
+                      headers={**(bifrost_headers() if gateway else {"Authorization": "Bearer " + scicloud_key()}), "Content-Type": "application/json"},
+                      json={"model": TEXT_MODEL if gateway else TEXT_MODEL.split("/", 1)[1], "max_tokens": max_tokens, "temperature": 0.2,
                             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]})
     if r.status_code >= 400:
         raise RuntimeError(f"HTTP {r.status_code}: {r.text[:160]}")
