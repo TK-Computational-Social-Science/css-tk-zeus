@@ -24,7 +24,7 @@ Stages (each cached; run again to continue):
 
     python3 derive_structure.py --stage reviews|read|opencode|induce|page|all
 """
-import argparse, concurrent.futures as cf, json, re, sys
+import argparse, concurrent.futures as cf, json, re, sys, unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -382,23 +382,49 @@ def _europe_pmc(doi):
         return None
 
 
+def letters(t):
+    t = unicodedata.normalize("NFKD", unicodedata.normalize("NFKC", str(t or ""))).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "", re.sub(r"\[\[page \d+\]\]", " ", t))
+
+
+def same_work(text, r):
+    """The text is this work and not another one: its title stands near the top, or most words of the title and the first author do
+    (a preprint often has another title). On 16 December 2026 two studies turned out to have been read from another paper's PDF: one was
+    matched by the beginning of its title, for the other the address given for its open copy led to a different paper."""
+    head, title = letters(text[:15000]), letters(r.get("title"))
+    if re.match(r"(online)?(appendix|supplementa|supportinginformation)", head):
+        return False
+    if title[:50] in head:
+        return True
+    words = {w for w in re.findall(r"[a-z]{4,}", LS.norm(r.get("title") or ""))}
+    first = str((r.get("authors") or [""])[0]).split(",")[0].split()
+    who = letters(first[-1]) if first else ""
+    return bool(words and who) and who in head[:4000] and sum(w in head for w in words) / len(words) >= 0.6
+
+
+def whole(text):
+    """More than a first page: a PDF of one page is the preview a publisher shows."""
+    return bool(text) and len(text) > 4000 and not ("[[PAGE 1]]" in text and "[[PAGE 2]]" not in text)
+
+
 def full_text(r):
+    """The text of a work and where it came from, or (None, None). What is fetched by DOI is taken as it is; a PDF found by an address or a title has to be this work."""
     doi = (r.get("doi") or "").lower()
     path = LS.USER_PDF.get(doi) or LS.HARVEST_PDF.get(doi) or next(
-        (str(LS.WS / "pdfs_user" / u["file"]) for u in LS._UP if LS.norm(u["title"]) in LS.norm(r["title"])), None)
+        (str(LS.WS / "pdfs_user" / u["file"]) for u in LS._UP if LS.norm(u["title"]) == LS.norm(r["title"])), None)
     if path and Path(path).exists():
         t = LS.local_pdf_text(path)
-        if t and len(t) > 4000:
+        if whole(t):
             return t, "pdf at hand"
     t = _extra_text(doi)
-    if t and len(t) > 4000:
+    if whole(t):
         return t, "publisher text (fetched with a key)"
     t, _url = LS.pdf_text(r)
-    if t and len(t) > 4000:
+    if whole(t) and same_work(t, r):
         return t, "open-access pdf"
     for url in _open_copies(r):
         t, _url = LS.pdf_text({"oa_pdf": url})
-        if t and len(t) > 4000:
+        if whole(t) and same_work(t, r):
             return t, "open-access pdf"
     t = _europe_pmc(doi) if doi else None
     if t and len(t) > 4000:

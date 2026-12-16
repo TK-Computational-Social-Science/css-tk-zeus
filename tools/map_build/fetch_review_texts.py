@@ -69,15 +69,17 @@ def springer(doi, k):
     return strip_xml(m.group(0), ["p", "title", "label", "list-item"]), "ok"
 
 
-def core(doi, k):
+def core(doi, k, title=""):
+    """A repository copy. The record can hold the appendix of a paper, so its title has to stand near the top."""
+    plain = lambda x: re.sub(r"[^a-z0-9]+", "", x.lower())            # noqa: E731
     r = get("https://api.core.ac.uk/v3/search/works", params={"q": f'doi:"{doi}"', "limit": 3}, headers={**UA, "Authorization": f"Bearer {k}"})
     if r is None or r.status_code != 200:
         return None, f"http {getattr(r, 'status_code', 'none')}"
     for w in (r.json().get("results") or []):
         t = w.get("fullText") or ""
-        if len(t) >= MIN_CHARS:
+        if len(t) >= MIN_CHARS and plain(title)[:50] in plain(t[:15000]) and not re.match(r"\W*(online )?(appendix|supplement|supporting information)", t[:200], flags=re.I):
             return t, "ok"
-    return None, "no repository copy with a text"
+    return None, "no repository copy with a text of this work"
 
 
 def main():
@@ -107,7 +109,7 @@ def main():
             routes.append(("core", core, k_core))
         notes = {}
         for name, fn, k in routes:
-            t, note = fn(doi, k)
+            t, note = fn(doi, k, w.get("title") or "") if name == "core" else fn(doi, k)
             notes[name] = note
             time.sleep(2.5 if name == "core" else 0.6)
             if t and len(t) >= MIN_CHARS:

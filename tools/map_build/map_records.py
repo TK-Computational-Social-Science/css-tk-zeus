@@ -147,6 +147,34 @@ def numbers_in(value, quote):
     return bool(nums) and all(there(n) for n in nums)
 
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = dict(zip((20, 30, 40, 50, 60, 70, 80, 90), "twenty thirty forty fifty sixty seventy eighty ninety".split()))
+
+
+def numbers(t):
+    """The numbers of a text, without refs (E12), links and list numbers; 2,846 and 2846 are the same number."""
+    t = re.sub(r"\]\([^)]*\)|https?://\S+|\bE\d+\b|\[\[[^\]]*\]\]|(?m:^\s*\d+\. )", " ", str(t or ""))
+    return {re.sub(r"(?<=\d),(?=\d{3}\b)", "", n) for n in re.findall(r"(?<![\w.])\d+(?:[.,]\d+)*", t)}
+
+
+def printed(n, text):
+    """The number stands in the text as a number of its own: .45 is 0.45, and twelve is 12."""
+    t = re.sub(r"(?<=\d)[,\u2009\u202f](?=\d{3}\b)", "", str(text or "").replace("\u00b7", "."))
+    forms = [n, n[1:]] if n.startswith("0.") else [n]
+    if any(re.search(r"(?<![\d.])" + re.escape(f) + r"(?!\d|\.\d)", t) for f in forms):
+        return True
+    k = int(n) if n.isdigit() and len(n) < 3 else 100
+    word = ONES[k] if k < 20 else TENS[k - k % 10] + (f"[- ]{ONES[k % 10]}" if k % 10 else "") if k < 100 else None
+    return bool(word) and re.search(rf"\b{word}\b", t, flags=re.I) is not None
+
+
+def printed_parts(value, text):
+    """The parts of a description (between commas and semicolons) whose numbers the text prints; a part with another number is left out."""
+    parts = re.split(r"([;,]\s+(?!\d{3}\b))", str(value or ""))
+    keep = [parts[i] + (parts[i + 1] if i + 1 < len(parts) else "") for i in range(0, len(parts), 2) if all(printed(n, text) for n in numbers(parts[i]))]
+    return "".join(keep).strip(" ;,")
+
+
 # ------------------------------------------------------------------ stage: reviews
 REV_SYS = ("You read one scholarly work for a map of a research literature and report what IT says. Use ONLY the text given. "
            "Never add knowledge of your own. Output only one JSON object." + LS.THINK_ONE)
@@ -302,7 +330,9 @@ STUDIES:
             f["quote_found"] = quoted(f["quote"], r["abstract"])
             if f["effect_size"] and not numbers_in(f["effect_size"], r["abstract"]):
                 f["effect_size"] = ""                       # a number the abstract does not print is not kept
-            f["flags"] = coding_flags(f)
+            f["context"] = printed_parts(f["context"], r["title"] + " " + r["abstract"])
+            f["flags"] = coding_flags(f) + (["the finding has a number the abstract does not print"]
+                                            if any(not printed(n, r["title"] + " " + r["abstract"]) for n in numbers(f["key_finding"])) else [])
             with _lock:
                 store[r["wkey"]] = f
             n += 1

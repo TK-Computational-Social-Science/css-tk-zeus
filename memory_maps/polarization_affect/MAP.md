@@ -1,24 +1,24 @@
 # The map of affective polarization
 
-**Four ways in:** [the wiki](wiki/index.md) (pages to read), dreams by three models (guesses, not evidence): [GLM 5.3](dreams/2026-12-16-glm-5.3/DREAM.md), [Codex](dreams/2026-12-16-codex/DREAM.md), [Gemma](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [ideas made later from GLM's dream](ideas/2026-12-16-glm-5.3/IDEAS.md), [one page per idea](idea_notes/) (I01 to I17), and search:
+**Ways in:** [the wiki](wiki/index.md) (pages to read); dreams (guesses, not evidence): [GLM 5.3, 2026-12-16](dreams/2026-12-16-glm-5.3/DREAM.md), [Gemma, 2026-12-16](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [Codex, 2026-12-16](dreams/2026-12-16-codex/DREAM.md); [ideas made later from a dream, and which of them somebody has done](ideas/); [one page per idea](idea_notes/); and search:
 `PYTHONPATH=python/src python -m zeus.map_search memory_maps/polarization_affect "does talking to opponents help?"`
 
-184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 132 experiments read in full with 336 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
+184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 130 experiments read in full with 332 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
 
 ## What has been tried to change it
 
-| Category | Meaning | Papers | Randomized | Their direction |
+| Category | Meaning | Papers | Randomized | Hostility in the randomized studies |
 |---|---|---|---|---|
-| **Democratic principles and identity cues** | Interventions that use pro-democracy messaging, elite cues, or shared national identity to mitigate polarization. | 84 | 61 | not reported 2, not applicable 4, increases outcome 24, reduces outcome 19, null 8, mixed/conditional 4 |
-| **Commonality and cross-partisan identity highlighting** | Strategies that emphasize shared identities and policy similarities to bridge partisan divides. | 82 | 58 | increases outcome 24, not applicable 3, reduces outcome 23, null 6, mixed/conditional 2 |
-| **Mixed psychological and contact interventions** | A collection of diverse approaches including threat reduction, contact, and misperception correction. | 76 | 56 | increases outcome 18, null 16, not reported 3, mixed/conditional 3, reduces outcome 15, not applicable 1 |
-| **Individual psychological and behavioral treatments** | Methods ranging from cognitive regulation and reflection to direct social interactions and workshops. | 60 | 49 | null 5, increases outcome 8, reduces outcome 29, mixed/conditional 6, not reported 1 |
-| **Institutional and systemic interventions** | Strategies focused on reforming structural, media, and organizational systems to mitigate polarization. | 56 | 36 | increases outcome 11, null 7, reduces outcome 13, mixed/conditional 5 |
-| **Intergroup contact and narratives** | Interventions using interpersonal interaction and storytelling to reduce animus. | 37 | 26 | null 2, increases outcome 7, reduces outcome 13, mixed/conditional 4 |
-| **Deliberation and conflict management styles** | Approaches focused on the structure and quality of discussion and conflict resolution. | 28 | 21 | increases outcome 10, null 1, reduces outcome 9, mixed/conditional 1 |
-| **Cognitive and identity-based corrections** | Interventions aimed at correcting misconceptions and providing rational explanations for outparty identities. | 26 | 19 | null 1, increases outcome 9, not applicable 1, reduces outcome 7, mixed/conditional 1 |
-| **Misperception correction and identity priming** | Strategies aimed at correcting factual errors and activating shared group identities. | 25 | 17 | reduces outcome 13, increases outcome 4 |
-| **Psychological mechanism categories** | Classification of interventions based on the specific psychological domain they target. | 1 | 1 | increases outcome 1 |
+| **Democratic principles and identity cues** | Interventions that use pro-democracy messaging, elite cues, or shared national identity to mitigate polarization. | 84 | 61 | less in 14, more in 19, no change in 8, depends in 5, unclear in 3, another question in 12 |
+| **Commonality and cross-partisan identity highlighting** | Strategies that emphasize shared identities and policy similarities to bridge partisan divides. | 82 | 58 | less in 15, more in 15, no change in 5, depends in 7, unclear in 8, another question in 8 |
+| **Mixed psychological and contact interventions** | A collection of diverse approaches including threat reduction, contact, and misperception correction. | 76 | 56 | less in 14, more in 10, no change in 15, depends in 3, unclear in 5, another question in 9 |
+| **Individual psychological and behavioral treatments** | Methods ranging from cognitive regulation and reflection to direct social interactions and workshops. | 60 | 49 | less in 30, more in 4, no change in 6, depends in 6, another question in 3 |
+| **Institutional and systemic interventions** | Strategies focused on reforming structural, media, and organizational systems to mitigate polarization. | 56 | 36 | less in 12, more in 8, no change in 5, depends in 5, unclear in 2, another question in 4 |
+| **Intergroup contact and narratives** | Interventions using interpersonal interaction and storytelling to reduce animus. | 37 | 26 | less in 14, more in 5, no change in 2, depends in 5 |
+| **Deliberation and conflict management styles** | Approaches focused on the structure and quality of discussion and conflict resolution. | 28 | 21 | less in 13, more in 6, no change in 1, depends in 1 |
+| **Cognitive and identity-based corrections** | Interventions aimed at correcting misconceptions and providing rational explanations for outparty identities. | 26 | 19 | less in 4, more in 9, no change in 1, depends in 2, unclear in 1, another question in 2 |
+| **Misperception correction and identity priming** | Strategies aimed at correcting factual errors and activating shared group identities. | 25 | 17 | less in 11, more in 2, depends in 1, another question in 3 |
+| **Psychological mechanism categories** | Classification of interventions based on the specific psychological domain they target. | 1 | 1 | unclear in 1 |
 
 **Democratic principles and identity cues**: most cited randomized studies
 
@@ -98,31 +98,31 @@
 
 ## What is used to explain it
 
-| Category | Meaning | Papers | Randomized | Their direction |
+| Category | Meaning | Papers | Randomized | Hostility in the randomized studies |
 |---|---|---|---|---|
-| **Social and partisan sorting** | The process of aligning social, ideological, and partisan identities into cohesive blocks. | 195 | 7 | increases outcome 7 |
-| **Social identity and intergroup processes** | Psychological mechanisms regarding how individuals categorize themselves and perceive group legitimacy and needs. | 175 | 13 | mixed/conditional 1, increases outcome 11, reduces outcome 1 |
-| **Definition of affective polarization** | This bundle provides the conceptual definition of the phenomenon being studied. | 152 | 1 | increases outcome 1 |
-| **Institutional and structural factors** | The impact of electoral systems, party competition, and political structures on polarization. | 149 | 3 | increases outcome 3 |
-| **Issue-based factors** | The characteristics of specific political issues, such as their importance, conflict level, and expression. | 111 | 5 | increases outcome 5 |
-| **Individual ideological and psychological traits** | Internal cognitive, moral, and personality-based differences between political groups. | 101 | 4 | increases outcome 3, reduces outcome 1 |
-| **Individual psychological and demographic factors** | Individual-level drivers including psychological traits, cognitive styles, and demographic variables. | 99 | 1 | mixed/conditional 1 |
-| **Societal and elite drivers** | Macro-level factors including political elites, media environments, and regional contexts that drive polarization. | 83 | 3 | increases outcome 2, null 1 |
-| **Political agency and ideological contestation** | The influence of elite rhetoric, populism, and the rejection of science on political divides. | 81 | 3 | mixed/conditional 1, increases outcome 2 |
-| **Societal and structural faultlines** | Macro-level tensions and resource stresses that impede collective action. | 78 | 2 | increases outcome 1, reduces outcome 1 |
-| **Media exposure and partisan attitudes** | How partisan media and selective information exposure shape political attitudes. | 77 | 1 | increases outcome 1 |
-| **Societal and demographic shifts** | Broad changes in the social or temporal structure of a population. | 59 | 1 | reduces outcome 1 |
+| **Social and partisan sorting** | The process of aligning social, ideological, and partisan identities into cohesive blocks. | 195 | 7 | more in 5, unclear in 1, another question in 1 |
+| **Social identity and intergroup processes** | Psychological mechanisms regarding how individuals categorize themselves and perceive group legitimacy and needs. | 175 | 13 | less in 2, more in 7, depends in 1, unclear in 1, another question in 2 |
+| **Definition of affective polarization** | This bundle provides the conceptual definition of the phenomenon being studied. | 152 | 1 | another question in 1 |
+| **Institutional and structural factors** | The impact of electoral systems, party competition, and political structures on polarization. | 149 | 3 | more in 2, another question in 1 |
+| **Issue-based factors** | The characteristics of specific political issues, such as their importance, conflict level, and expression. | 111 | 5 | more in 3, unclear in 1, another question in 1 |
+| **Individual ideological and psychological traits** | Internal cognitive, moral, and personality-based differences between political groups. | 101 | 4 | less in 1, more in 1, another question in 2 |
+| **Individual psychological and demographic factors** | Individual-level drivers including psychological traits, cognitive styles, and demographic variables. | 99 | 1 | depends in 1 |
+| **Societal and elite drivers** | Macro-level factors including political elites, media environments, and regional contexts that drive polarization. | 83 | 3 | more in 2, no change in 1 |
+| **Political agency and ideological contestation** | The influence of elite rhetoric, populism, and the rejection of science on political divides. | 81 | 3 | more in 2, depends in 1 |
+| **Societal and structural faultlines** | Macro-level tensions and resource stresses that impede collective action. | 78 | 2 | less in 1, more in 1 |
+| **Media exposure and partisan attitudes** | How partisan media and selective information exposure shape political attitudes. | 77 | 1 | more in 1 |
+| **Societal and demographic shifts** | Broad changes in the social or temporal structure of a population. | 59 | 1 | less in 1 |
 | **Social media and digital platforms** | The role of digital platforms, their incentives, and external digital actors in amplifying polarization. | 57 | 0 |  |
-| **Psychological mechanisms** | Individual cognitive processes and identity-based drivers of polarization. | 53 | 2 | increases outcome 2 |
-| **User behavior and algorithmic mechanisms** | How users interact with content and how algorithms curate information to create echo chambers. | 51 | 1 | increases outcome 1 |
-| **Drivers and mechanisms** | A broad collection of psychological, economic, and systemic causes and manifestations of polarization. | 45 | 1 | increases outcome 1 |
+| **Psychological mechanisms** | Individual cognitive processes and identity-based drivers of polarization. | 53 | 2 | more in 1, another question in 1 |
+| **User behavior and algorithmic mechanisms** | How users interact with content and how algorithms curate information to create echo chambers. | 51 | 1 | more in 1 |
+| **Drivers and mechanisms** | A broad collection of psychological, economic, and systemic causes and manifestations of polarization. | 45 | 1 | more in 1 |
 | **Media and institutional environments** | The structural and institutional characteristics of media systems and elite communication that shape information flow. | 44 | 0 |  |
 | **Group and network dynamics** | Structural characteristics of groups and information flows that facilitate segregation and polarization. | 43 | 0 |  |
 | **Communication and social mechanisms** | Mechanisms involving interpersonal exchanges, attachment, and shifts in attitude alignment. | 41 | 0 |  |
-| **Information and perception** | The role of inaccurate beliefs about the opposing side in driving polarization. | 31 | 1 | reduces outcome 1 |
-| **Communication and political processes** | Broad categories of explanations involving media, technology, and political structures. | 25 | 1 | null 1 |
+| **Information and perception** | The role of inaccurate beliefs about the opposing side in driving polarization. | 31 | 1 | less in 1 |
+| **Communication and political processes** | Broad categories of explanations involving media, technology, and political structures. | 25 | 1 | no change in 1 |
 | **Geographic contexts** | Regional variations in polarization patterns across Europe and East Asia. | 24 | 0 |  |
-| **Social identity and psychological mechanisms** | Psychological processes related to group membership, social identity, and norms that drive polarization. | 15 | 3 | increases outcome 3 |
+| **Social identity and psychological mechanisms** | Psychological processes related to group membership, social identity, and norms that drive polarization. | 15 | 3 | less in 1, more in 2 |
 | **Social media platform characteristics** | The technical features, content, and regulatory tensions inherent to social media environments. | 15 | 0 |  |
 | **Types of conflict** | Distinctions between destructive and constructive forms of conflict between opponents. | 11 | 0 |  |
 | **Cognitive and algorithmic biases** | Individual cognitive biases and technical system biases that influence information processing. | 6 | 0 |  |

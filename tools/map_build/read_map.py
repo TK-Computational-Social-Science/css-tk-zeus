@@ -18,7 +18,29 @@ rnd = [f for f in good if f["causal_identification"] == "randomized" and f["outc
 syn = [r for r in R if r["is_synthesis"] == "True"]
 cell = lambda t, n=240: " ".join(str(t or "").split()).replace("|", "/")[:n]       # noqa: E731
 link = lambda x: f"[{x['cite']}](https://doi.org/{x['doi']})" if x.get("doi") else x["cite"]     # noqa: E731
-print(f"# The map of affective polarization\n\n{len(syn)} reviews, {len(good)} studies coded from their abstracts ({len(rnd)} randomized, on this outcome), "
+E = json.loads((D / "evidence.json").read_text(encoding="utf-8"))["evidence"]
+SAYS = {"less": "less in", "more": "more in", "none": "no change in", "mixed": "depends in", "unsure": "unclear in", "other": "another question in"}
+names = {"glm-5.3": "GLM 5.3", "codex": "Codex"}
+
+
+def ways():
+    """The other ways into the map: its wiki, its dreams (newest first), its ideas, its search."""
+    out = ["[the wiki](wiki/index.md) (pages to read)"] if (D / "wiki" / "index.md").exists() else []
+    dreams = []
+    for p in sorted((D / "dreams").glob("*/dream.json"), key=lambda p: p.parent.name, reverse=True):
+        m = json.loads(p.read_text(encoding="utf-8")).get("model", "").split("/")[-1]; m = "Codex" if "codex" in p.parent.name else names.get(m, "Gemma" if "gemma" in m.lower() else m)
+        dreams.append(f"[{m}, {p.parent.name[:10]}{' ' + p.parent.name[11:13] + ':' + p.parent.name[13:15] if p.parent.name[11:15].isdigit() else ''}](dreams/{p.parent.name}/DREAM.md)")
+    if dreams:
+        out.append(f"dreams (guesses, not evidence): {', '.join(dreams)}")
+    out += ["[ideas made later from a dream, and which of them somebody has done](ideas/)"] if (D / "ideas").is_dir() else []
+    out += ["[one page per idea](idea_notes/)"] if (D / "idea_notes").is_dir() else []
+    return out
+
+
+print("# The map of affective polarization\n")
+if ways():
+    print(f"**Ways in:** {'; '.join(ways())}; and search:\n`PYTHONPATH=python/src python -m zeus.map_search memory_maps/polarization_affect \"does talking to opponents help?\"`\n")
+print(f"{len(syn)} reviews, {len(good)} studies coded from their abstracts ({len(rnd)} randomized, on this outcome), "
       f"{len({t['work'] for t in T})} experiments read in full with {len(T)} treatments. Every item has a sentence copied from its source, checked by script; "
       "no person has checked the meaning.\n")
 by = defaultdict(list)
@@ -28,10 +50,11 @@ for f in good:
 for side, head in (("treatments", "What has been tried to change it"), ("causes", "What is used to explain it")):
     cs = [c for c in C if c["side"] == side and c["n_papers"]]
     if cs:
-        print(f"## {head}\n\n| Category | Meaning | Papers | Randomized | Their direction |\n|---|---|---|---|---|")
+        print(f"## {head}\n\n| Category | Meaning | Papers | Randomized | Hostility in the randomized studies |\n|---|---|---|---|---|")
         for c in cs:
+            h = Counter(e.get("hostility", "unsure") for e in E if e["role"] == "threat" and c["id"] in e["claims"])
             print(f"| **{cell(c['display_name'])}**{'' if c['named_by_reviews'] else ' (no review names it)'} | {cell(c['definition'])} | {c['n_papers']} | {c['n_randomized']} | "
-                  f"{', '.join(f'{k} {v}' for k, v in c['directions_randomized'].items())} |")
+                  f"{', '.join(f'{SAYS[k]} {h[k]}' for k in SAYS if h[k])} |")
         print()
     for c in cs if side == "treatments" else []:
         top = [f for f in by[c["id"]] if f in rnd][:5]
