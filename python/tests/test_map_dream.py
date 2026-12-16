@@ -15,7 +15,7 @@ def study(n, role, hostility, finding, mech):
 doc["evidence"] += [study(n, "threat", "less" if n % 2 else "none", f"Treatment {n} was tried.", "talk" if n > 7 else "facts") for n in range(4, 12)] + [study(12, "background", "more", "Online news raised hostility.", "news")]
 json.dump(doc, open("map/evidence.json", "w"))
 page = open("map/wiki/talk-to-them.md").read()
-open("map/wiki/talk-to-them.md", "w").write(page.replace("raises warmth by 5 points [E2].", "raises warmth by 5 points [E2].\\n\\n## What the studies show\\nIn one study a talk raised warmth by 5 points [E2]. It works for everybody in every country [E4]. It never fades [E4]. Facts never change warmth [E5]."))
+open("map/wiki/talk-to-them.md", "w").write(page.replace("raises warmth by 5 points [E2].", "raises warmth by 5 points [E2].\\n\\n## What the studies show\\nIn one study a talk raised warmth by 5 points [E2]. It works for everybody in every country [E4]. It never fades [E4]. Facts never change warmth [E5]. Television does it too [E11]."))
 open("map/wiki/correct-beliefs.md", "a").write("\\n")
 open("map/wiki/SCHEMA.md", "w").write(wiki.RULES)
 open("map/treatments.jsonl", "w").write("")
@@ -30,7 +30,7 @@ NOTES = {"answer": "Reading a letter from the other side lowered hostility by 3 
 def answer(tag, prompt):
     if tag == "dream_check":
         if "THE PAGE (talk-to-them)" in prompt:
-            return [{"find": "It works for everybody in every country [E4].", "replace": "It worked in one American sample [E4].", "why": "one country only"}, {"find": "It never fades [E4].", "replace": "Nobody asked whether it fades [E4].", "why": "nobody measured it"}, {"find": "Facts never change warmth [E5].", "replace": "", "why": "about something else", "drop": ["E5"]}]
+            return [{"find": "It works for everybody in every country [E4].", "replace": "It worked in one American sample [E4].", "why": "one country only"}, {"find": "It never fades [E4].", "replace": "Nobody asked whether it fades [E4].", "why": "nobody measured it"}, {"find": "Facts never change warmth [E5].", "replace": "", "why": "about something else", "drop": ["E5"]}, {"find": "Television does it too [E11].", "replace": "", "why": "about television", "drop": ["E11"]}]
         return [{"find": "Correcting what people believe about the other party lowers hostility [E1].", "replace": "It helps.", "why": "a study would be lost"}]
     if tag in ("wiki_second_look", "wiki_sum_look"): return []
     if tag == "wiki_sum":
@@ -49,7 +49,7 @@ def answer(tag, prompt):
         return [{"find": "Nothing yet.", "replace": "Whether talking does more is open [E1, E2].", "why": "says what is open"}]
     if tag == "dream_page_studies": return [{"ref": f"E{n}"} for n in (4, 5, 6, 7, 8, 9)] + [{"ref": "E77"}]
     if tag == "wiki_in": return "# How long does it last?\\n\\n## In short\\nNobody knows [E4, E5, E6, E7, E8, E9].\\n"
-    if tag == "dream_file": return [{"ref": "E12", "pages": ["talk-to-them", "no-such-page"], "why": "news"}]
+    if tag == "dream_file": return [{"ref": "E12", "pages": ["talk-to-them", "no-such-page"], "why": "news"}, {"ref": "E11", "pages": ["talk-to-them"], "why": "television"}]
     if tag == "wiki_change":
         new = "E13" if "A NEW PAPER" in prompt else "E12"
         now = TALK.search(prompt).group(0)
@@ -102,6 +102,9 @@ print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": roo
     assert d["new pages"][0]["page"] == "how-long-does-it-last" and "(how-long-does-it-last.md)" in talk and "E77" not in got["wiki"]["how-long-does-it-last"]
     assert talk.split("## What the")[0].endswith("as far as anybody can tell from the few studies that have tried it [E2, E4, E12].\n\n") and "still open [E1, E2].\n\n## What" in facts      # "In short" is written again
     assert "[E2, E12]" in talk and d["studies filed"]["filed"] >= 1 and d["taken in"] == []
+    # what the check took off a page is not filed there again, neither in this dream nor in the next
+    assert d["taken off"] == got["d2"]["taken off"] == {"E5": ["talk-to-them"], "E11": ["talk-to-them"]} and "E11" not in talk + got["wiki2"]["talk-to-them"]
+    assert "**Taken off** [Talk to them](../../wiki/talk-to-them.md), about something else: [Author5 (2020)](https://doi.org/10.1/5), [Author11 (2020)]" in got["md"]
     assert "(correct-beliefs.md)" in talk.split("## See also")[1] and not got["check"]["dead links"]
     assert "- Say in which country a treatment was tried. (seen 3 times by 20" in got["wiki"]["SCHEMA"] and "Too few faults" not in got["wiki"]["SCHEMA"]
     # ideas: one was done before, its paper is handed on; one joins a single kind and one names a study that does not exist, both are dropped

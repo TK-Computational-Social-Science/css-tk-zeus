@@ -10,10 +10,11 @@ treatment, and has no idea twice. In order:
     1 pages        each page beside the records of its studies: sentences that say more than the records are corrected
     2 wiki         all pages side by side: contradictions are settled from the records or kept as puzzles; missing links and pages are made; a page
                    that has grown too long becomes two
-    3 studies      studies that no page cites go to the pages they change
+    3 studies      studies that no page cites go to the pages they change, but never back to a page that a dream took them off
     4 new papers   papers that had an idea of the last dream first, and papers on questions the wiki leaves open, are read and taken in (at most 5)
     5 treatments   what each was meant to do, its kind, and where the results of one kind disagree
-    6 ideas        findings of different kinds are joined; every idea is looked up on Semantic Scholar before it is written down
+    6 ideas        findings of different kinds are joined; every idea is compared with the studies of the map that tried to lower hostility, then looked up
+                   on Semantic Scholar, before it is written down
     7 rules        a fault that came up at least three times becomes a rule of the wiki (SCHEMA.md)
 
 The ideas are thinking, NOT evidence: every thought names the records (E12) it comes from, and a script drops a thought whose records do not exist.
@@ -203,7 +204,8 @@ def cut(w, names):
 
 
 # ------------------------------------------------------------------ 3 studies that no page cites
-def file_studies(w):
+def file_studies(w, off):
+    """Studies that no page cites are put on the page where a reader would miss them; off = {ref: pages}, what a dream has taken off a page stays off that page."""
     f = w.map / "treatments.jsonl"; full = {json.loads(x)["doi"] for x in f.read_text(encoding="utf-8").splitlines() if x} if f.exists() else set()
     rest = [r for r in w.check()["studies no page cites"] if w.studies[r].get("relevance", 3) > 1]
     rest = sorted(rest, key=lambda r: (w.studies[r].get("doi") not in full, -(w.studies[r].get("citations") or 0)))[:UNCITED]
@@ -214,7 +216,7 @@ def file_studies(w):
     todo = defaultdict(list)
     for o in (o for got in each(place, batches(rest, 14)) for o in got):
         for n in [str(x).removesuffix(".md") for x in o.get("pages") or []][:2] if o.get("ref") in rest else []:
-            if n in w.pages and len(todo[n]) < 8:
+            if n in w.pages and n not in off.get(o["ref"], ()) and len(todo[n]) < 8:
                 todo[n].append((o["ref"], str(o.get("why") or "")))
 
     def add(n):
@@ -413,7 +415,7 @@ def below(t):
 def repair(w, last):
     """Steps 1 to 4. Returns what was done. A map without a wiki has nothing to repair: the first dream only sorts the treatments, and `wiki.py build` starts from it."""
     if not w.pages:
-        return {"studies filed": {"looked at": 0, "pages": [], "filed": 0}, "pages": {}, **{k: [] for k in ("checked", "contradictions", "second look", "links", "new pages", "cut in two", "puzzles", "searches", "taken in", "wanted")}}
+        return {"studies filed": {"looked at": 0, "pages": [], "filed": 0}, "pages": {}, "taken off": {}, **{k: [] for k in ("checked", "contradictions", "second look", "links", "new pages", "cut in two", "puzzles", "searches", "taken in", "wanted")}}
     then = {n: below(t) for n, t in w.pages.items()}
     D = {"checked": each(lambda n: check_page(w, n), [n for n, t in w.pages.items() if (last.get("pages") or {}).get(n) != mark(t)])}
     silent = {c["page"] for c in D["checked"] if c.get("no answer")}
@@ -424,7 +426,10 @@ def repair(w, last):
     D["new pages"] = [x for x in (put_in_place(w, o, text) for o, text in zip(seen["page"][:2], each(lambda o: new_page(w, o), seen["page"][:2]))) if x]
     D["cut in two"] = cut(w, [n for k, n in w.check()["long pages"] if k > LONG and "/" not in n][:3])
     then.update({n: below(w.pages[n]) for x in D["new pages"] + D["cut in two"] for n in (x["page"], x.get("new")) if n})
-    D["studies filed"] = file_studies(w)
+    D["taken off"] = {r: list(ns) for r, ns in (last.get("taken off") or {}).items()}
+    for r, n in taken_off(D):
+        D["taken off"][r] = sorted({n, *D["taken off"].get(r, [])})
+    D["studies filed"] = file_studies(w, D["taken off"])
     each(lambda n: W.sum_up(w, n), [n for n, t in w.pages.items() if below(t) != then.get(n)])
     D["puzzles"] = [{"pages": o["pages"], "why": o["why"]} for o in D["contradictions"] if o["verdict"] == "open" and o["why"]]
     w.save("\n".join(f"- {' / '.join(title(w.pages[n]) for n in p['pages'])}: {p['why']}" for p in D["puzzles"]) or "No contradiction is open.")
@@ -439,6 +444,11 @@ def repair(w, last):
             if w.see_also(near, n):
                 D["links"].append({"pages": [near, n], "why": "no page linked to it"})
     return D
+
+
+def taken_off(D):
+    """The studies that the check of the pages took off a page in this dream, as (ref, page)."""
+    return [(r, c["page"]) for c in D["checked"] for m in c["made"] for r in m.get("dropped", ())]
 
 
 def faults(w, D):
@@ -496,6 +506,10 @@ def report(w, D, last, when):
             L.append(f"- **{'Settled' if o['verdict'] == 'settled' else 'Open'}**, {' and '.join(page_link(w, n) for n in o['pages'])}: {named(o['why'])}")
     L += [f"- **New page**, {page_link(w, p['page'])}, {p['studies']} studies: {named(p['why'])}" for p in D["new pages"]]
     L += [f"- **Cut in two**, {page_link(w, p['page'])} and {page_link(w, p['new'])}: {p['words'][0]} words became {p['words'][1]} and {p['words'][2]}" for p in D["cut in two"]]
+    off = defaultdict(list)
+    for r, n in taken_off(D):
+        off[n].append(link(r))
+    L += [f"- **Taken off** {page_link(w, n)}, about something else: {', '.join(v)}" for n, v in off.items()]
     f = D["studies filed"]
     L += [f"- **{f['filed']} of {f['looked at']} studies that no page cited** were filed on {many(sum(bool(p['made']) for p in f['pages']), 'page')}."] if f["looked at"] else []
     L += [f"- **Taken in**, [{g['short']}](../../wiki/sources/{g['ref']}.md), {g['title']}: changed {', '.join(page_link(w, n) for n in g['pages']) or 'no page'}" for g in D["taken in"]]
