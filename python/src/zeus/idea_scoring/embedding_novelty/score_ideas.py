@@ -138,7 +138,7 @@ def embed(texts):
     emb_cfg = CFG.get("embedding", {})
     style = emb_cfg.get("style", "plain")
     if _model is None:
-        mp = emb_cfg.get("model_path", ".models/gte-base-en-v1.5")
+        mp = emb_cfg.get("model_path", "../.models/gte-base-en-v1.5")
         path = mp if os.path.isabs(mp) else os.path.join(HERE, mp)
         if style == "masked-instructor":
             from instructor_embed import InstructorXL
@@ -711,7 +711,7 @@ def cmd_score_ideas(args) -> int:
     th = cfg["thresholds"]
     emb_cfg = cfg.get("embedding", {})
     style = emb_cfg.get("style", "plain")
-    emb_model = emb_cfg.get("model_path", "").replace(".models/", "")
+    emb_model = os.path.basename(emb_cfg.get("model_path", ""))
     if style == "masked-instructor":
         emb_desc = (
             f"- idea embedding: {emb_model} on CPU (OMP_NUM_THREADS=4, 512-token "
