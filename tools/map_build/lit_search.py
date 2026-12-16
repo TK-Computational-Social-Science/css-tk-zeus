@@ -121,9 +121,10 @@ class Throttle:
             self.t = time.time()
 
 
+_SERVICE = "gateway" if TEXT_MODEL.startswith("vllm/") else "glm"      # each service has its own rate and slots
 _SH = Path.home() / ".cache" / "map_builders"; _SH.mkdir(parents=True, exist_ok=True)
 TH = {"s2": Throttle(1.1, _SH / "s2.lock"), "openalex": Throttle(0.6, _SH / "openalex.lock"), "crossref": Throttle(0.25),
-      "text": Throttle(60.0 / GLM_PER_MIN, _SH / "glm.lock")}      # GLM calls a minute from all map builders on this machine
+      "text": Throttle(60.0 / GLM_PER_MIN, _SH / f"{_SERVICE}.lock")}      # GLM calls a minute from all map builders on this machine
 
 
 OA_DEAD = [False]            # the daily budget of this IP is gone: no OpenAlex request for the rest of the run
@@ -537,7 +538,7 @@ _glm_own = threading.BoundedSemaphore(max(1, GLM_OWN))
 def _glm_try():
     """One of the GLM slots shared by all map builders on this machine (lock files; a dead process frees its slot), or None."""
     for i in random.sample(range(GLM_SLOTS), GLM_SLOTS):
-        fh = open(_SH / f"glm_slot_{i}.lock", "a+")
+        fh = open(_SH / f"{_SERVICE}_slot_{i}.lock", "a+")
         try:
             fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return fh
