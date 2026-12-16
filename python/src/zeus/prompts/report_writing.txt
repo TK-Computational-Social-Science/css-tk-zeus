@@ -60,8 +60,9 @@ Apply these rules whenever you write or revise academic prose.
 
 Write in formal academic English. The text of each section is inserted into a LaTeX document,
 so write valid LaTeX: use \textit{...} for emphasis, escape special characters (\%, \&, \_, \#, \$),
-and do not include section headings, \section commands, or a preamble. Cite sources with
-\parencite{key} or \textcite{key} only when a source is given in the inputs above; never invent references.
+and do not include section headings, \section commands, or a preamble. Cite sources as plain
+author-year text, such as (Iyengar and Westwood 2015), and do not use citation commands. Cite only
+sources given in the inputs above; never invent references.
 
 # Response structure and contents
 

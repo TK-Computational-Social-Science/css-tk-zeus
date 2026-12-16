@@ -24,23 +24,18 @@ flowchart LR
         idea["Research idea<br>ideas.csv"]
         design["Design and treatments<br>design.csv"]
         reviews["Literature review on the<br>dependent variable"]
-        sources[".bib files"]
     end
 
     ideas --> idea
     selection --> design
     litreview --> reviews
-    litreview -.-> sources
 
     idea --> prompt["Prompt with<br>writing style guide"]
     design --> prompt
     reviews --> prompt
     prompt --> model["Language model"]
     model --> report["Report .tex<br>(LaTeX template)"]
-    sources --> bib["Bibliography .bib"]
-    report -- cited keys --> bib
     report -.-> compile["Compilation"]
-    bib -.-> compile
     compile -.-> pdf["Report .pdf"]
 ```
 
@@ -70,16 +65,13 @@ The prompt also gives the model a writing style guide and a word limit of 1,500 
 not check whether the model keeps to that limit. If the model returns a malformed answer, Zeus asks
 again, up to two more times.
 
-Zeus then places the four texts in the LaTeX template, which supplies the headings, author, date and
-bibliography. In the final step, Zeus compiles the report and its bibliography into a PDF.
+Zeus then places the four texts in the LaTeX template, which supplies the headings, author and date.
+In the final step, Zeus compiles the report into a PDF.
 
 ## References
 
-Zeus merges the `.bib` files and keeps only the entries that the report cites. When two files define
-the same key, Zeus keeps the entry from the first file. It warns you about conflicting entries,
-unreadable entries and cited keys that no file contains.
-
-The model never sees the `.bib` files and may cite only the sources in its prompt.
+BibTeX handling is commented out. The model cites sources as plain author-year text, and reports have
+no reference list.
 
 ## Running it
 
@@ -95,7 +87,6 @@ zeus.generate_reports(
     run,
     model="tk-qwen",
     ideas=["<idea_id>"],            # leave out for all ideas
-    bib_files=["my_sources.bib"],   # optional
 )
 ```
 
