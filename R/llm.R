@@ -39,10 +39,26 @@ if (USE_OPENAI && startsWith(.ENV$key, "EXAMPLE-"))
 LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE_MODEL
 
 # ---- OpenAI-compatible chat completions with a JSON schema
+if (!exists(".rate_gate")) {
+  # At most one call every `interval` seconds to service `name` (default 0.5 s, i.e. at most
+  # 2 calls per second), counted across all parallel processes of a run: they share a time
+  # stamp file, and a lock directory (created atomically) lets one process at a time through.
+  .rate_gate <- function(name, interval = 0.5) {
+    lock  <- file.path(tempdir(), paste0("rate_", name, ".lock"))
+    stamp <- file.path(tempdir(), paste0("rate_", name, ".last"))
+    repeat { if (dir.create(lock, showWarnings = FALSE)) break; Sys.sleep(0.05) }
+    on.exit(unlink(lock, recursive = TRUE))
+    last <- suppressWarnings(as.numeric(tryCatch(readLines(stamp, warn = FALSE)[1], error = function(e) NA)))
+    if (!is.na(last)) { w <- interval - (as.numeric(Sys.time()) - last); if (w > 0) Sys.sleep(w) }
+    writeLines(format(as.numeric(Sys.time()), digits = 15), stamp)
+  }
+}
+
 # One chat-completions request. With stream = TRUE, reads the server-sent events as they
 # arrive and joins the answer's text; returns status, content, finish_reason and, for an
 # error, the response text.
 .post_chat <- function(url, json, stream) {
+  .rate_gate("llm")                          # at most 2 requests started per second
   h <- curl::new_handle(url = url)
   curl::handle_setopt(h, post = TRUE, postfields = as.character(json), connecttimeout = 30,
                       timeout = as.numeric(Sys.getenv("LLM_TIMEOUT", "1800")),

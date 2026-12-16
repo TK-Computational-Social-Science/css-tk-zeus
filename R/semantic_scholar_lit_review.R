@@ -26,6 +26,18 @@ S2_GRAPH <- "https://api.semanticscholar.org/graph/v1"
 S2_REC   <- "https://api.semanticscholar.org/recommendations/v1"
 S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalIds,url,openAccessPdf,s2FieldsOfStudy"
 
+# At most one call every `interval` seconds to service `name` (default 0.5 s, i.e. at most
+# 2 calls per second), counted across all parallel processes of a run: they share a time
+# stamp file, and a lock directory (created atomically) lets one process at a time through.
+.rate_gate <- function(name, interval = 0.5) {
+  lock  <- file.path(tempdir(), paste0("rate_", name, ".lock"))
+  stamp <- file.path(tempdir(), paste0("rate_", name, ".last"))
+  repeat { if (dir.create(lock, showWarnings = FALSE)) break; Sys.sleep(0.05) }
+  on.exit(unlink(lock, recursive = TRUE))
+  last <- suppressWarnings(as.numeric(tryCatch(readLines(stamp, warn = FALSE)[1], error = function(e) NA)))
+  if (!is.na(last)) { w <- interval - (as.numeric(Sys.time()) - last); if (w > 0) Sys.sleep(w) }
+  writeLines(format(as.numeric(Sys.time()), digits = 15), stamp)
+}
 .s2_last <- new.env(); .s2_last$t <- 0
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
@@ -33,9 +45,7 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 # after the server's Retry-After, or 2, 4, 8, 16, 20 s.
 s2_request <- function(url, query = list(), body = NULL, tries = 6) {
   for (i in seq_len(tries)) {
-    wait <- 1.05 - (as.numeric(Sys.time()) - .s2_last$t)
-    if (wait > 0) Sys.sleep(wait)
-    .s2_last$t <- as.numeric(Sys.time())
+    .rate_gate("semanticscholar", 1.05)       # about 1 per second, the limit for keys
     hdr <- add_headers(`x-api-key` = S2_KEY)
     r <- if (is.null(body)) GET(url, hdr, query = query, timeout(60))
          else POST(url, hdr, query = query, body = body, encode = "json", timeout(60))

@@ -111,9 +111,10 @@ by many users. Its defaults:
 - **Back off together**: when the server is overloaded (HTTP 429/5xx) or a request stalls, all
   requests of the run pause for the server's Retry-After, or 10 s, then 20 s; at most 2 retries.
   An invalid answer is asked again once, at once.
-- Semantic Scholar about 1 request per second; OpenAlex at most 5 per second; CORE at most 2 per
-  second; open-access PDFs 4 downloads at a time. All retry after the server's Retry-After, or after
-  a short, growing pause.
+- **At most 2 calls per second to any service** (language model, OpenAlex, CORE, Europe PMC, PDF
+  downloads), counted across all parallel requests of a run; Semantic Scholar about 1 per second,
+  the limit for its keys. Open-access PDFs: at most 4 downloads in progress. All retry after the
+  server's Retry-After, or after a short, growing pause.
 - Do not stop and restart runs to change settings: everything is cached (searches, codings, full
   texts), so let a run finish and change settings for the next one.
 - Another endpoint for one run, without editing `.env`:

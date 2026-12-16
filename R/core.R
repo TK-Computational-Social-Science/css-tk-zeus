@@ -18,7 +18,7 @@ core_available <- function() nzchar(CORE_KEY)
 # (or 5, 10, 20, 40 s), then retries.
 core_search <- function(q, limit = 40, tries = 5) {
   for (i in seq_len(tries)) {
-    Sys.sleep(0.5)
+    .rate_gate("core")
     r <- tryCatch(GET(paste0(CORE_BASE, "/search/works/"), query = list(q = q, limit = limit),
                       add_headers(Authorization = paste("Bearer", CORE_KEY)), timeout(120)),
                   error = function(e) NULL)

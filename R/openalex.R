@@ -28,15 +28,13 @@ OA_STATUS$n_requests <- 0; OA_STATUS$cost <- 0; OA_STATUS$problem <- NULL; OA_ST
 
 oa_available <- function() is.null(OA_STATUS$problem)
 
-# One GET request, at most ~5/sec, retrying on 429/5xx (after 2, 4, 8, 16, 20 s). Stops on other errors (for
+# One GET request, at most 2 per second, retrying on 429/5xx (after 2, 4, 8, 16, 20 s). Stops on other errors (for
 # example a spent budget or a refused key); callers use oa_try() to carry on.
 oa_request <- function(path, query = list(), tries = 6) {
   if (!oa_available()) stop("OpenAlex unavailable: ", OA_STATUS$problem)
   hdr <- if (nzchar(OA_KEY)) add_headers(Authorization = paste("Bearer", OA_KEY)) else add_headers()
   for (i in seq_len(tries)) {
-    wait <- 0.2 - (as.numeric(Sys.time()) - OA_STATUS$t)
-    if (wait > 0) Sys.sleep(wait)
-    OA_STATUS$t <- as.numeric(Sys.time())
+    .rate_gate("openalex")
     r <- GET(paste0(OA_BASE, path), hdr, query = query, timeout(60))
     s <- status_code(r)
     if (s == 200) {

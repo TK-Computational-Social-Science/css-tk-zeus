@@ -25,6 +25,7 @@ ft_file <- function(paperId, ext) file.path(FT_DIR, paste0(gsub("[^A-Za-z0-9._-]
 # A PDF's text, or NULL if the download is not a PDF.
 ft_pdf_text <- function(url) {
   tmp <- tempfile(fileext = ".pdf"); on.exit(unlink(tmp))
+  .rate_gate("downloads")                    # at most 2 downloads started per second
   r <- tryCatch(GET(url, user_agent(FT_UA), timeout(45), write_disk(tmp, overwrite = TRUE)),
                 error = function(e) NULL)
   if (is.null(r) || status_code(r) != 200 || file.size(tmp) < 1000) return(NULL)
@@ -36,6 +37,7 @@ ft_pdf_text <- function(url) {
 # Europe PMC full text (XML) for a PubMed Central id, as plain text with headings.
 ft_europepmc_text <- function(pmcid) {
   pmcid <- sub(".*(PMC[0-9]+).*", "\\1", pmcid)
+  .rate_gate("europepmc")
   r <- tryCatch(GET(sprintf("https://www.ebi.ac.uk/europepmc/webservices/rest/%s/fullTextXML", pmcid),
                     user_agent(FT_UA), timeout(45)), error = function(e) NULL)
   if (is.null(r) || status_code(r) != 200) return(NULL)
