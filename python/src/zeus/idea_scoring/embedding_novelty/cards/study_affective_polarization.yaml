@@ -1,0 +1,80 @@
+# Study card for the affective-polarization idea test set.
+# Reconstructed verbatim from tests/idea_test_set/affective_polarization/ideas.md
+# ("Study affective_polarization: decrease 'Affective Polarization'. Outcome
+# question: 'Think about the people who vote for the party you like the least.
+# How warm or cold do you feel towards them?'") — kept INSIDE idea_scoring
+# (the examples/ folder is read-only); schema follows examples/phoneless_schools/study.yaml.
+#
+# v2.1: this card also defines the OUTCOME concept direction and the outcome
+# FIELD for combination novelty.
+#   * positives/near_misses: matched pairs (same structure; only the concept
+#     differs). Positives deliberately use the field's own vocabulary
+#     (affective polarization, partisan animosity, feeling thermometers,
+#     outparty voters) so the contrast lands in the research field rather
+#     than in generic affective computing — the v2 example set ranked the
+#     actual field at median ~105k of 2.06M papers; seed-informed examples
+#     plus the seed-field contrast below fix that (diagnostics in AGENTS.md).
+#   * seed_terms: the deterministic text-match scorer h(s) over the reference
+#     corpus (AnchorSAE-style, LLM-free): a paper belongs to the outcome
+#     field iff its metadata matches any term. The field contrast
+#     mean(field) - mean(corpus) is blended with the card contrast to form
+#     the outcome direction.
+study_id: affective_polarization
+dv_name: Affective polarization
+
+survey_question: >-
+  Think about the people who vote for the party you like the least.
+  How warm or cold do you feel towards them?
+
+goal: increase          # warmth toward outparty voters (== decrease polarization)
+
+seed_terms:
+  - affective polarization
+  - partisan animosity
+  - outparty animosity
+  - out-party animosity
+  - partisan hostility
+  - feeling thermometer
+
+concept: affective_polarization
+display_name: Affective polarization (outcome card)
+definition: >-
+  Affective polarization: ordinary voters of opposing parties feeling cold,
+  hostile, distrustful or contemptuous toward each other as people, as
+  distinct from disagreeing about policy. Usually measured with feeling
+  thermometers or warmth ratings toward the other side's voters.
+include: >-
+  Studies measuring warmth/coldness, hostility, animosity or trust between
+  ordinary voters of opposing parties; feeling thermometers toward outparty
+  voters; interventions that target outparty affect; the term affective
+  polarization itself.
+exclude: >-
+  Divergence between parties' policy positions (ideological polarization);
+  conflict among politicians, candidates or elites (elite polarization);
+  polarization of light, waves, dielectrics or spins in physics; affective
+  disorders; polarization of non-political groups (fans, brands).
+hold_constant: >-
+  Whether the text is about partisan voters or about policy platforms;
+  rate only cold/hostile feelings between partisan voter groups.
+positives:
+  - "Affective polarization — partisans feeling cold toward the other party's voters — has doubled over four decades."
+  - "We measure affective polarization with feeling thermometers: respondents rate how warmly they feel toward outparty voters."
+  - "Partisan animosity leads Americans to describe the other side's voters as threatening and dishonest."
+  - "Out-party hostility among ordinary voters predicts the decline of cross-party friendships and marriages."
+  - "The intervention reduced partisan animosity toward outparty voters without shifting any policy views."
+  - "Survey respondents report feeling colder toward the people who vote for the party they like least."
+  - "Democrats and Republicans increasingly see each other's voters as enemies rather than mere opponents."
+  - "Hostility between the two parties' supporters now exceeds their disagreement over any single issue."
+near_misses:
+  - "Ideological polarization — the parties' platforms moving apart on policy — has doubled over four decades."
+  - "We measure ideological polarization with issue scales: respondents rate the outparty's policy positions."
+  - "Policy divergence leads politicians to describe the other side's platform as extreme and unworkable."
+  - "Out-party policy disagreement among ordinary voters predicts the rise of ticket-splitting and split ballots."
+  - "The intervention reduced perceived policy distance between the parties without shifting any affective ratings."
+  - "Survey respondents report agreeing less with the policies of the party they like least."
+  - "Democrats and Republicans increasingly see each other's platforms as threats rather than mere alternatives."
+  - "Distance between the two parties' positions now exceeds their differences over any single issue."
+author: >-
+  Positives and near misses are matched pairs (same tone, length and
+  structure; only the outcome concept differs). Positives use the field's
+  vocabulary on purpose (see the v2.1 note above).
