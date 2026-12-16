@@ -1,9 +1,10 @@
 """Concise post-hoc aggregator for ideas_review outputs.
 
 Produces inside `--run-dir`:
-- reviews.csv      : One row per (idea_id, model_key, repeat_idx)
+- reviews.csv      : One row per review record
+- comparisons.csv  : Comparative strengths/weaknesses per reference idea (when present)
 - idea_summary.csv : Aggregated per-idea scores, confidences, and keep/reject decision
-- report.md        : Readable summary table with per-idea strengths & weaknesses
+- report.md        : Readable summary table with per-idea strengths, weaknesses & comparisons
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ def _mean(vals: List[float]) -> Optional[float]:
 
 
 def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
-    """Aggregate reviews_raw.jsonl into reviews.csv, idea_summary.csv, and report.md."""
+    """Aggregate reviews_raw.jsonl into reviews.csv, idea_summary.csv, report.md (and comparisons.csv)."""
     rdir = Path(run_dir)
     raw_path = rdir / "reviews_raw.jsonl"
     if not raw_path.exists():
@@ -44,15 +45,29 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
             if s:
                 raw_records.append(json.loads(s))
 
-    # Deduplicate on (idea_id, model_key, repeat_idx), keeping latest attempt
-    dedup: Dict[Tuple[str, str, int], Dict[str, Any]] = {}
+    # Deduplicate on (idea_id, model_key, repeat_idx, compared_to_id), keeping latest attempt
+    dedup: Dict[Tuple[str, str, int, str], Dict[str, Any]] = {}
     for rec in raw_records:
-        key = (str(rec.get("idea_id")), str(rec.get("model_key")), int(rec.get("repeat_idx", 0)))
+        key = (
+            str(rec.get("idea_id")),
+            str(rec.get("model_key")),
+            int(rec.get("repeat_idx", 0)),
+            str(rec.get("compared_to_id") or ""),
+        )
         dedup[key] = rec
     records = list(dedup.values())
 
     review_fields = (
-        ["idea_id", "idea_title", "model_key", "provider", "model_name", "repeat_idx", "schema_valid"]
+        [
+            "idea_id",
+            "idea_title",
+            "model_key",
+            "provider",
+            "model_name",
+            "repeat_idx",
+            "compared_to_id",
+            "schema_valid",
+        ]
         + list(SCORE_AXES)
         + ["mean_score", "ethical_compliance", "decision"]
         + [f"conf_{e}" for e in CONFIDENCE_ELEMENTS]
@@ -60,11 +75,13 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
     )
 
     csv_rows: List[Dict[str, Any]] = []
+    comparison_rows: List[Dict[str, Any]] = []
     by_idea: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
 
     for rec in records:
         parsed = rec.get("parsed_review") or {}
         conf = parsed.get("confidence") or {}
+        comps = parsed.get("comparisons") or []
         row = {
             "idea_id": rec.get("idea_id"),
             "idea_title": rec.get("idea_title", ""),
@@ -72,6 +89,7 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
             "provider": rec.get("provider", ""),
             "model_name": rec.get("model_name", ""),
             "repeat_idx": rec.get("repeat_idx", 0),
+            "compared_to_id": rec.get("compared_to_id") or "",
             "schema_valid": bool(rec.get("schema_valid")),
             "mean_score": rec.get("mean_score"),
             "ethical_compliance": parsed.get("ethical_compliance"),
@@ -87,12 +105,41 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
             row[f"conf_{elem}"] = conf.get(elem)
 
         csv_rows.append(row)
-        by_idea[str(rec.get("idea_id"))].append(row)
+        by_idea[str(rec.get("idea_id"))].append({**row, "comparisons": comps})
+
+        for c in comps:
+            if isinstance(c, dict):
+                comparison_rows.append({
+                    "idea_id": rec.get("idea_id"),
+                    "idea_title": rec.get("idea_title", ""),
+                    "model_key": rec.get("model_key"),
+                    "repeat_idx": rec.get("repeat_idx", 0),
+                    "compared_to_id": c.get("compared_to_id", ""),
+                    "compared_to_title": c.get("compared_to_title", ""),
+                    "strengths": c.get("strengths", ""),
+                    "weaknesses": c.get("weaknesses", ""),
+                })
 
     with (rdir / "reviews.csv").open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=review_fields)
         writer.writeheader()
         writer.writerows(csv_rows)
+
+    if comparison_rows:
+        comp_fields = [
+            "idea_id",
+            "idea_title",
+            "model_key",
+            "repeat_idx",
+            "compared_to_id",
+            "compared_to_title",
+            "strengths",
+            "weaknesses",
+        ]
+        with (rdir / "comparisons.csv").open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=comp_fields)
+            writer.writeheader()
+            writer.writerows(comparison_rows)
 
     summary_rows: List[Dict[str, Any]] = []
     for iid in sorted(by_idea):
@@ -145,6 +192,7 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
         "n_ideas": len(summary_rows),
         "n_models": len({str(r["model_key"]) for r in csv_rows}),
         "n_reviews": len(csv_rows),
+        "n_comparisons": len(comparison_rows),
         "n_keep_ideas": sum(1 for r in summary_rows if r["final_decision"] == "keep"),
     }
 
@@ -174,16 +222,22 @@ def _write_markdown_report(
         iid = r["idea_id"]
         lines.append(f"### `{iid}` — {r['idea_title']} (`{r['final_decision']}`, mean={r['mean_score']})")
         for m in by_idea.get(iid, []):
+            pair_tag = f", vs `{m['compared_to_id']}`" if m.get("compared_to_id") else ""
             if not m["schema_valid"]:
-                lines.append(f"- **`{m['model_key']}`** (rep {m['repeat_idx']}): ERROR — {m['error']}")
+                lines.append(f"- **`{m['model_key']}`** (rep {m['repeat_idx']}{pair_tag}): ERROR — {m['error']}")
                 continue
             lines.append(
-                f"- **`{m['model_key']}`** (rep {m['repeat_idx']}, `{m['decision']}`, "
+                f"- **`{m['model_key']}`** (rep {m['repeat_idx']}{pair_tag}, `{m['decision']}`, "
                 f"theory={m['theoretical_grounding']}, method={m['methodology']}, "
                 f"logic={m['logical_consistency']}, ethical={m['ethical_compliance']})"
             )
             lines.append(f"  - *Strengths:* {m['strengths']}")
             lines.append(f"  - *Weaknesses:* {m['weaknesses']}")
+            for c in m.get("comparisons") or []:
+                lines.append(
+                    f"  - *vs `{c.get('compared_to_id')}` ({c.get('compared_to_title')}):* "
+                    f"**+** {c.get('strengths')} | **-** {c.get('weaknesses')}"
+                )
         lines.append("")
 
     out_path.write_text("\n".join(lines), encoding="utf-8")
@@ -197,7 +251,7 @@ def main() -> None:
     res = analyze_run(args.run_dir)
     print(
         f"Analyzed {res['n_ideas']} ideas ({res['n_keep_ideas']} keep) across {res['n_models']} model(s) "
-        f"-> reviews.csv, idea_summary.csv, report.md in {args.run_dir}"
+        f"({res['n_comparisons']} comparisons) -> {args.run_dir}"
     )
 
 

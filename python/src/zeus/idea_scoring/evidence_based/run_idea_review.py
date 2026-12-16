@@ -2,15 +2,12 @@
 
 Inputs:
 - Optional literature review text/file (or mocked ONLY when `--mock-literature` is enabled)
+- Optional neighbor-papers CSV (`--compare-csv`) in the `idea_neighbors_all.csv`
+  format (augmented with an `abstract` column), against which per-paper
+  comparative strengths/weaknesses are produced (one combined batch call per
+  target idea by default, or one separate call per paper with `--compare-one-by-one`)
 - Ideas CSV (`title`, `intuition`, `mechanism`, `description`, `predicted_direction`;
   other columns such as `intended_quality`, `flaw`, `model`, `call_id` are ignored)
-
-Outputs (per review):
-- strengths, weaknesses
-- theoretical_grounding (1-5), methodology (1-5), logical_consistency (1-5)
-- ethical_compliance (true/false)
-- decision ("keep" / "reject")
-- confidence (1-5 for each of the 5 evaluated elements)
 """
 
 from __future__ import annotations
@@ -37,6 +34,7 @@ from .analyze_idea_reviews import analyze_run
 from .io_utils import (
     MOCK_LITERATURE_REVIEW,
     append_jsonl_threadsafe,
+    load_comparison_neighbors,
     load_completed_keys,
     load_ideas,
     prepare_ideas_for_run,
@@ -199,6 +197,8 @@ def _build_raw_record(
     mcfg: Dict[str, Any],
     repeat_idx: int,
     literature_mode: str,
+    compared_to_id: str,
+    expected_ref_ids: Sequence[str],
     llm_rec: Dict[str, Any],
 ) -> Dict[str, Any]:
     provider = str(mcfg.get("display_provider") or mcfg.get("provider", llm_rec.get("provider", "")))
@@ -212,6 +212,7 @@ def _build_raw_record(
         "provider": provider,
         "model_name": model_id,
         "repeat_idx": repeat_idx,
+        "compared_to_id": compared_to_id,
         "temperature": llm_rec.get("temperature"),
         "literature_mode": literature_mode,
         "timestamp_utc": llm_rec.get("time") or dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -235,7 +236,7 @@ def _build_raw_record(
     raw_text = str(llm_rec.get("output") or "")
     clean_text, thinking_trace = extract_think_blocks(raw_text)
     parsed = parse_llm_json_robust(clean_text)
-    checked = validate_review(parsed)
+    checked = validate_review(parsed, expected_ref_ids=expected_ref_ids)
 
     return {
         **base,
@@ -255,6 +256,8 @@ def review_ideas(
     *,
     ideas_path: Optional[str | Path] = None,
     output_dir: Optional[str | Path] = None,
+    compare_csv: Optional[str | Path] = None,
+    compare_one_by_one: bool = False,
     literature_review: Optional[str] = None,
     mock_literature: bool = False,
     system_prompt_path: Optional[str | Path] = None,
@@ -329,7 +332,16 @@ def review_ideas(
         raise ValueError(f"No ideas loaded from {in_path}")
     ideas = prepare_ideas_for_run(ideas_raw, blind_ids=blind_ids, seed=seed)
 
-    # Literature review input: explicit text, optional mock switch, or none
+    neighbors_by_id = load_comparison_neighbors(compare_csv)
+    if compare_csv is not None and not neighbors_by_id:
+        _log(f"[ideas_review] Compare CSV missing or empty ({compare_csv}); running standalone.")
+    elif neighbors_by_id:
+        total_refs = sum(len(v) for v in neighbors_by_id.values())
+        _log(
+            f"[ideas_review] Loaded {total_refs} neighbor paper(s) across {len(neighbors_by_id)} idea(s) "
+            f"from {compare_csv} (mode={'one_by_one' if compare_one_by_one else 'batch'})."
+        )
+
     if literature_review is not None and literature_review.strip():
         eff_lit: Optional[str] = literature_review.strip()
         lit_mode = "provided"
@@ -345,10 +357,24 @@ def review_ideas(
         mcfg, _ = model_config(run, name)
         mcfg_by_name[name] = mcfg
 
-    prompts_by_idea: Dict[str, Tuple[str, str]] = {
-        idea["idea_id"]: build_idea_prompts(system_tmpl, user_tmpl, idea, literature_review=eff_lit)
-        for idea in ideas
-    }
+    # Build per-task prompt units: (idea, compared_to_id, refs_for_call, system_p, user_p)
+    unit_list: List[Tuple[Dict[str, Any], str, List[Dict[str, Any]], str, str]] = []
+    matched_ref_count = 0
+    for idea in ideas:
+        lookup_id = str(idea.get("original_idea_id") or idea["idea_id"])
+        refs = list(neighbors_by_id.get(lookup_id, [])) if neighbors_by_id else []
+        matched_ref_count += len(refs)
+        if refs and compare_one_by_one:
+            for ref in refs:
+                sp, up = build_idea_prompts(
+                    system_tmpl, user_tmpl, idea, literature_review=eff_lit, comparison_papers=[ref]
+                )
+                unit_list.append((idea, ref["ref_id"], [ref], sp, up))
+        else:
+            sp, up = build_idea_prompts(
+                system_tmpl, user_tmpl, idea, literature_review=eff_lit, comparison_papers=refs
+            )
+            unit_list.append((idea, "", refs, sp, up))
 
     (out_dir / "run_meta.json").write_text(
         json.dumps(
@@ -356,8 +382,12 @@ def review_ideas(
                 "input_path": str(in_path.resolve()),
                 "models": model_names,
                 "replicates": max(1, int(replicates)),
+                "limit": limit,
                 "blind_ids": blind_ids,
                 "literature_mode": lit_mode,
+                "compare_csv": str(Path(compare_csv).resolve()) if compare_csv else None,
+                "compare_one_by_one": bool(compare_one_by_one and neighbors_by_id),
+                "n_matched_comparison_papers": matched_ref_count,
             },
             ensure_ascii=False,
             indent=2,
@@ -368,7 +398,7 @@ def review_ideas(
 
     if dry_run:
         preview_path = out_dir / "dry_run_prompt_preview.txt"
-        sp, up = prompts_by_idea[ideas[0]["idea_id"]]
+        _, _, _, sp, up = unit_list[0]
         preview_path.write_text(f"=== SYSTEM ===\n{sp}\n\n=== USER ===\n{up}\n", encoding="utf-8")
         return {
             "dry_run": True,
@@ -376,6 +406,7 @@ def review_ideas(
             "preview_path": str(preview_path),
             "n_ideas": len(ideas),
             "n_models": len(model_names),
+            "n_matched_comparison_papers": matched_ref_count,
             "literature_mode": lit_mode,
         }
 
@@ -384,33 +415,40 @@ def review_ideas(
     repeats = max(1, int(replicates))
 
     jobs: List[Dict[str, Any]] = []
-    meta: List[Tuple[Dict[str, Any], str, int]] = []
+    meta: List[Tuple[Dict[str, Any], str, int, str, List[str]]] = []
     skipped = 0
     for name in model_names:
         for rep in range(repeats):
-            for idea in ideas:
-                if (idea["idea_id"], name, rep) in completed:
+            for idea, cmp_id, refs_for_call, sp, up in unit_list:
+                if (idea["idea_id"], name, rep, cmp_id) in completed:
                     skipped += 1
                     continue
-                sp, up = prompts_by_idea[idea["idea_id"]]
+                expected_ids = [r["ref_id"] for r in refs_for_call]
+                hint = (
+                    {"compare_refs": [{"idea_id": r["ref_id"], "title": r["title"]} for r in refs_for_call]}
+                    if refs_for_call
+                    else None
+                )
                 jobs.append({
                     "model": name,
                     "stage": "ideas_review",
                     "replicate": rep,
                     "temperature": temperature,
                     "max_tokens": max_tokens,
+                    "hint": hint,
                     "messages": [
                         {"role": "system", "content": sp},
                         {"role": "user", "content": up},
                     ],
                 })
-                meta.append((idea, name, rep))
+                meta.append((idea, name, rep, cmp_id, expected_ids))
 
     _log("=" * 70)
     _log(f" Output Dir  : {out_dir}")
-    _log(f" Ideas       : {len(ideas)} (blind_ids={blind_ids})")
+    _log(f" Ideas       : {len(ideas)} (limit={limit}, blind_ids={blind_ids})")
     _log(f" Models      : {model_names} (repeats={repeats})")
     _log(f" Literature  : {lit_mode}")
+    _log(f" Comparisons : {matched_ref_count} paper(s) (one_by_one={bool(compare_one_by_one and neighbors_by_id)})")
     _log(f" Tasks       : {len(jobs)} queued ({skipped} already in reviews_raw.jsonl)")
     _log("=" * 70)
 
@@ -423,27 +461,32 @@ def review_ideas(
         def _on_result(job_idx: int, llm_rec: Dict[str, Any]) -> None:
             nonlocal done_count
             done_count += 1
-            idea, name, rep = meta[job_idx]
+            idea, name, rep, cmp_id, expected_ids = meta[job_idx]
             record = _build_raw_record(
                 idea=idea,
                 model_name=name,
                 mcfg=mcfg_by_name[name],
                 repeat_idx=rep,
                 literature_mode=lit_mode,
+                compared_to_id=cmp_id,
+                expected_ref_ids=expected_ids,
                 llm_rec=llm_rec,
             )
             append_jsonl_threadsafe(raw_jsonl_path, record)
             pr = record["parsed_review"]
+            pair_tag = f" | vs={cmp_id}" if cmp_id else ""
             if record["schema_valid"] and pr:
+                n_cmp = len(pr.get("comparisons") or [])
+                cmp_info = f" cmps={n_cmp}" if n_cmp else ""
                 status = (
                     f"decision={pr['decision']} mean={record['mean_score']} "
                     f"(T={pr['theoretical_grounding']}, M={pr['methodology']}, "
-                    f"L={pr['logical_consistency']}, ethical={pr['ethical_compliance']})"
+                    f"L={pr['logical_consistency']}, ethical={pr['ethical_compliance']}{cmp_info})"
                 )
             else:
                 status = f"INVALID/ERROR ({record['error'] or record['validation_errors']})"
             _log(
-                f"  [{done_count}/{total_jobs}] [{name} | rep={rep} | {idea['idea_id']}] "
+                f"  [{done_count}/{total_jobs}] [{name} | rep={rep} | {idea['idea_id']}{pair_tag}] "
                 f"{status} ({record['latency_sec']}s)"
             )
 
@@ -459,7 +502,7 @@ def review_ideas(
     summary = analyze_run(out_dir)
     _log(
         f"[ideas_review] Done: {summary['n_ideas']} ideas ({summary['n_keep_ideas']} keep), "
-        f"{summary['n_models']} model(s) -> {out_dir}"
+        f"{summary['n_models']} model(s), {summary['n_comparisons']} comparison(s) -> {out_dir}"
     )
     return summary
 
@@ -469,58 +512,241 @@ score_ideas = review_ideas
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Run simplified `ideas_review` on ideas.csv with optional literature review."
-    )
-    parser.add_argument("--input", required=False, help="Input ideas.csv (or .jsonl/.json)")
-    parser.add_argument("--output-dir", default="runs", help="Parent directory for output runs (default: runs)")
-    parser.add_argument("--run-id", default=None, help="Custom run folder name (default: timestamped UTC id)")
-    parser.add_argument("--resume-run", default=None, help="Existing run directory to resume/append")
-    parser.add_argument("--retry-errors", action="store_true", help="Retry previously failed calls when resuming")
+    epilog = """Examples:
+  1) Offline test with mock models on the first 3 ideas:
+     python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
+       --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv \\
+       --model mock-a --model mock-b --limit 3
 
-    parser.add_argument(
+  2) Remote OpenAI-compatible model with explicit API key and mock literature review:
+     python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
+       --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv \\
+       --model glm-5.3 --base-url https://api.example.com/v1 --api-key YOUR_KEY \\
+       --mock-literature --limit 5
+
+  3) Comparative evaluation against neighbor abstracts CSV (1 batch call/idea):
+     python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
+       --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv \\
+       --compare-csv python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_all.csv \\
+       --limit 3 --model mock-a
+
+  4) One-by-one comparative evaluation (1 separate LLM call per neighbor paper):
+     python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
+       --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv \\
+       --compare-csv python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_all.csv \\
+       --compare-one-by-one --limit 3 --model mock-a
+
+  5) Resume an interrupted run (retrying previous errors):
+     python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
+       --resume-run python/runs/ideas_review_20261216_105007Z --model glm-5.3 --retry-errors
+
+Python module integration (inside Zeus):
+  import zeus
+  from zeus.idea_scoring.evidence_based.run_idea_review import review_ideas
+
+  run = zeus.start_run("study.yaml")
+  summary = review_ideas(run, models=["tk-mistral", "tk-gemma"], compare_csv="idea_neighbors_all.csv")
+"""
+    parser = argparse.ArgumentParser(
+        description=(
+            "Evaluate survey-experiment research ideas (ideas_review step) using Zeus LLMs.\n\n"
+            "Reads ideas from CSV (only idea_id, title, intuition, mechanism, description,\n"
+            "predicted_direction; all other columns such as intended_quality/flaw are ignored).\n"
+            "Outputs reviews_raw.jsonl, reviews.csv, idea_summary.csv, report.md, and\n"
+            "(when --compare-csv is used) comparisons.csv."
+        ),
+        epilog=epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+
+    io_grp = parser.add_argument_group("Input, output & subsetting")
+    io_grp.add_argument(
+        "--input",
+        required=False,
+        help="Path to input ideas file (.csv, .jsonl, or .json). Required unless --resume-run is used.",
+    )
+    io_grp.add_argument(
+        "--output-dir",
+        default="runs",
+        help="Parent directory where a timestamped run folder is created (default: runs).",
+    )
+    io_grp.add_argument(
+        "--run-id",
+        default=None,
+        help="Custom subfolder name inside --output-dir (default: ideas_review_YYYYMMDD_HHMMSSZ).",
+    )
+    io_grp.add_argument(
+        "--resume-run",
+        default=None,
+        help="Path to an existing run folder to resume; already-completed reviews are skipped.",
+    )
+    io_grp.add_argument(
+        "--retry-errors",
+        action="store_true",
+        help="With --resume-run, re-run calls that previously recorded an error.",
+    )
+    io_grp.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Evaluate only the first N ideas from --input (useful for quick smoke tests).",
+    )
+    io_grp.add_argument(
+        "--repeats",
+        type=int,
+        default=1,
+        help="Number of independent review replicates per (idea, model) pair (default: 1).",
+    )
+    io_grp.add_argument(
+        "--blind-ids",
+        action="store_true",
+        help="Replace idea_id with BLIND_001... and shuffle presentation order deterministically.",
+    )
+    io_grp.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Random seed used when --blind-ids shuffles ideas (default: 42).",
+    )
+
+    mdl_grp = parser.add_argument_group("Models & remote API configuration")
+    mdl_grp.add_argument(
         "--model",
         action="append",
         dest="models",
         default=[],
-        help="Repeatable model spec: models.yaml name, 'provider:model_id', or 'model_id@https://endpoint/v1'",
+        help=(
+            "Repeatable model specification: a short name from models.yaml ('tk-mistral', 'mock-a'), "
+            "'provider:model_id' ('openai:gpt-4o', 'bifrost:vllm/Qwen3.6-27B'), or "
+            "'model_id@https://endpoint/v1'."
+        ),
     )
-    parser.add_argument("--base-url", default=None, help="OpenAI-compatible remote base URL")
-    parser.add_argument(
+    mdl_grp.add_argument(
+        "--base-url",
+        default=None,
+        help="Base URL for an arbitrary OpenAI-compatible remote endpoint (e.g. https://api.deepseek.com/v1).",
+    )
+    mdl_grp.add_argument(
         "--api-key",
         action="append",
         dest="api_keys",
         default=[],
-        help="API key for remote model(s); pass 'KEY' or repeatable 'model_or_provider=KEY'",
+        help=(
+            "API key for remote model(s) kept in memory only (never saved to disk). "
+            "Pass 'KEY' for all models, or repeat 'model_or_provider=KEY'."
+        ),
     )
-    parser.add_argument("--auth-header", default=None, help="Custom auth header name (default: Authorization)")
-    parser.add_argument("--auth-prefix", default=None, help="Custom auth header prefix (default: 'Bearer ')")
-    parser.add_argument("--timeout", type=int, default=None, help="HTTP timeout in seconds")
-    parser.add_argument("--models-yaml", default=None, help="Optional path to models.yaml")
-    parser.add_argument("--env-file", default=".env", help="Path to .env file (default: .env)")
+    mdl_grp.add_argument(
+        "--auth-header",
+        default=None,
+        help="Custom HTTP authentication header name (default: Authorization).",
+    )
+    mdl_grp.add_argument(
+        "--auth-prefix",
+        default=None,
+        help="Custom prefix before the API key in the auth header (default: 'Bearer ').",
+    )
+    mdl_grp.add_argument(
+        "--timeout",
+        type=int,
+        default=None,
+        help="HTTP request timeout in seconds for remote model calls.",
+    )
+    mdl_grp.add_argument(
+        "--models-yaml",
+        default=None,
+        help="Path to a custom models.yaml (defaults to ./models.yaml or Zeus's built-in models.yaml).",
+    )
+    mdl_grp.add_argument(
+        "--env-file",
+        default=".env",
+        help="Path to .env file holding provider keys/URLs (default: .env).",
+    )
 
-    parser.add_argument("--literature-review", default=None, help="Optional literature review text (a few paragraphs)")
-    parser.add_argument("--literature-review-file", default=None, help="Path to a text/markdown file with the literature review")
-    parser.add_argument(
+    cmp_grp = parser.add_argument_group("Comparative evaluation (optional)")
+    cmp_grp.add_argument(
+        "--compare-csv",
+        default=None,
+        help=(
+            "Optional neighbors CSV file (format: embedding_novelty/reports/idea_neighbors_all.csv "
+            "extended with an `abstract` column; leading `#` comment lines are skipped). Rows are matched "
+            "to each target idea by `idea_id`, deduplicated by `arxiv_id`, and their `title` + `abstract` "
+            "are compared against the target idea to produce `comparisons` in JSON and comparisons.csv. "
+            "If omitted or missing/empty, runs in standalone mode."
+        ),
+    )
+    cmp_grp.add_argument(
+        "--compare-one-by-one",
+        action="store_true",
+        help=(
+            "Only used with --compare-csv: run a separate LLM call for each matched neighbor paper "
+            "instead of one combined batch call per target idea (default: batch)."
+        ),
+    )
+
+    lit_grp = parser.add_argument_group("Literature review input (optional, off by default)")
+    lit_grp.add_argument(
+        "--literature-review",
+        default=None,
+        help="Inline literature review text (a few paragraphs) passed in <literature_review>.",
+    )
+    lit_grp.add_argument(
+        "--literature-review-file",
+        default=None,
+        help="Path to a .txt/.md file containing the literature review text.",
+    )
+    lit_grp.add_argument(
         "--mock-literature",
         action="store_true",
-        help="Inject a built-in mock literature review (off by default)",
+        help="Inject a built-in 2-paragraph mock literature review for testing (off by default).",
     )
 
-    parser.add_argument("--system-prompt", default=None, help="Optional custom system prompt path")
-    parser.add_argument("--user-prompt", default=None, help="Optional custom user prompt path")
-    parser.add_argument("--repeats", type=int, default=1, help="Evaluations per (idea, model) pair")
-    parser.add_argument("--blind-ids", action="store_true", help="Anonymize idea_id to BLIND_001... and shuffle")
-    parser.add_argument("--seed", type=int, default=42, help="Random seed for blinding shuffle")
-    parser.add_argument("--limit", type=int, default=None, help="Evaluate only the first N ideas")
+    inf_grp = parser.add_argument_group("Prompts, decoding & execution control")
+    inf_grp.add_argument(
+        "--system-prompt",
+        default=None,
+        help="Override path to system prompt template (default: prompts/idea_review_system.txt).",
+    )
+    inf_grp.add_argument(
+        "--user-prompt",
+        default=None,
+        help="Override path to user prompt template (default: prompts/idea_review_user.txt).",
+    )
+    inf_grp.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help="Override model sampling temperature (defaults to each model's setting in models.yaml).",
+    )
+    inf_grp.add_argument(
+        "--max-tokens",
+        type=int,
+        default=None,
+        help="Override max output tokens (reasoning models may need e.g. 8192-32768).",
+    )
+    inf_grp.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help="Maximum parallel worker threads for LLM calls (default: 8).",
+    )
+    inf_grp.add_argument(
+        "--max-calls",
+        type=int,
+        default=None,
+        help="Safety cap on total new LLM calls in this run.",
+    )
+    inf_grp.add_argument(
+        "--check-models",
+        action="store_true",
+        help="Verify that the specified --model names are served by their providers and exit (no cost).",
+    )
+    inf_grp.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Render prompts and write dry_run_prompt_preview.txt without calling any LLM.",
+    )
 
-    parser.add_argument("--temperature", type=float, default=None, help="Override sampling temperature")
-    parser.add_argument("--max-tokens", type=int, default=None, help="Override max_tokens")
-    parser.add_argument("--workers", type=int, default=8, help="ThreadPool worker count")
-    parser.add_argument("--max-calls", type=int, default=None, help="Budget cap for new LLM calls")
-
-    parser.add_argument("--check-models", action="store_true", help="Check model availability and exit")
-    parser.add_argument("--dry-run", action="store_true", help="Write prompt preview without calling LLMs")
     return parser.parse_args(argv)
 
 
@@ -602,6 +828,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         models=args.models,
         ideas_path=input_path,
         output_dir=run_dir,
+        compare_csv=args.compare_csv,
+        compare_one_by_one=args.compare_one_by_one,
         literature_review=lit_text,
         mock_literature=args.mock_literature,
         system_prompt_path=args.system_prompt,
