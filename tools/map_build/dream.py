@@ -402,7 +402,7 @@ def repair(w, last):
     w.save("\n".join(f"- {' / '.join(title(w.pages[n]) for n in p['pages'])}: {p['why']}" for p in D["puzzles"]) or "No contradiction is open.")
     D["searches"] = [{k: o.get(k) for k in ("problem", "words")} for o in seen["search"][:4]]
     papers, before = find_papers(w, seen["search"], last.get("to_read") or []), len(w.since_last_dream())
-    D["taken in"] = [{"ref": g["ref"], "short": g["short"], "title": g["title"], "read": g["read"], "pages": [d["page"] for d in g["done"] if d["made"]]} for g in W.take_in(w, papers)] if papers else []
+    D["taken in"] = [{"ref": g["ref"], "short": g["short"], "title": g["title"], "read": g["read"], "pages": [d["page"] for d in g["done"] if d["made"]]} for g in W.take_in(w, papers, found=True)] if papers else []
     D["wanted"] = WANTED.findall(w.since_last_dream()[before:])
     for n in w.check()["pages nobody links to"]:                      # the page nearest in meaning links to it
         others = [x for x in w.pages if x != n and "/" not in x]

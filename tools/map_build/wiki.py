@@ -141,6 +141,9 @@ def which(o, texts):
     return best if best is not None and near[best] > 0.2 else n
 
 
+ORDER = re.compile(r"\b(?:remove|delete|drop|rewrite|rephrase|replace|move) (?:this|the|that) (?:sentence|bullet|claim|passage|statement|phrase)\b|\badd (?:it |this |them )?to (?:the|this) page\b", re.I)
+
+
 def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0, closed=False):
     """Make the changes a model asked for, as far as they pass. edits: [{"find": <exact passage>, "replace": <new passage>, "why": ""}].
     Returns (text, made, refused): made = [{"find", "replace", "why"}] with the passages as they stood and stand, refused = [(edit, reason)].
@@ -184,6 +187,7 @@ def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0, cl
                "a bracket would stay open" if after.count("[") - after.count("]") != head.count("[") - head.count("]") else
                "a heading would change" if re.findall(r"(?m)^#+ .*$", old) != re.findall(r"(?m)^#+ .*$", new) else
                "a link to another page would be lost" if links(old) - links(after) else
+               "it tells somebody to change the page instead of being the new text" if ORDER.search(new) and not ORDER.search(old) else
                "the change does not name its source" if must_name and not refs(new) & set(must_name) else
                f'"In short" has at most {SHORT} words' if len(after[c:d].split()) > max(SHORT, len(head[a:b].split())) else
                f"more than {room} new words on one page" if added > room else
@@ -358,6 +362,7 @@ NOTES = f"""Report as one JSON object:
  "who": "<who was studied, where, when and how many, as the text states it>",
  "how": "<what was done. In an experiment: what people read, watched or did, and what the comparison group got>",
  "outcome": "<what was measured, in a few words>",
+ "topic": "<EXACT copy of 6 to 40 consecutive words of the text about dislike, distrust or distance between people of different politics (parties, camps, ideologies), whether as cause, outcome or measure; "" when the text has none>",
  "design": {" | ".join(json.dumps(d) for d in DESIGN)},
  "randomized": "<EXACT copy of 6 to 40 consecutive words of the text that say that chance decided who got the treatment; "" when it does not say so. A control group alone does not say so>",
  "hostility": {" | ".join(json.dumps(h) for h in HOSTILITY)},
@@ -396,6 +401,9 @@ def honest(o, text):
             bad.append(f"{k}: numbers not in the text: {', '.join(wrong)}"); o[k] = ""
     o["hostility"] = o["hostility"] if o.get("hostility") in HOSTILITY else "other"
     o["design"] = o["design"] if o.get("design") in DESIGN else "other"
+    if o.get("topic") and not quoted(o["topic"], text):
+        bad.append("topic: the quote does not stand in the text")
+    o["topic"] = o["topic"] if quoted(o.get("topic"), text) else ""
     o["randomized"] = o["randomized"] if quoted(o.get("randomized"), text) else "by design" if o["design"] == "survey experiment" else ""
     return bad
 
@@ -416,7 +424,7 @@ def read(p):
     if fixed:
         honest(fixed, text)
         if len(fixed["findings"]) >= min(2, len(o["findings"])):
-            o = {**fixed, **{k: fixed[k] or o[k] for k in ("answer", "who", "how", "outcome")}}
+            o = {**fixed, **{k: fixed[k] or o[k] for k in ("answer", "who", "how", "outcome", "topic")}}
     return {**p, **o, "read": how, "words": len(text.split()), "body": text} if o["findings"] else None
 
 
@@ -519,7 +527,8 @@ def sum_up(w, name):
         alien, strange, lost = refs(new) - refs(page), numbers(new) - numbers(page), set(only) - refs(new)
         return ("it was empty" if len(new.split()) < 15 else f"{len(new.split())} words instead of {SHORT}" if len(new.split()) > SHORT else f"studies that the page does not cite: {', '.join(by_number(alien))}" if alien else
                 f"numbers that the page does not have: {', '.join(sorted(strange))}" if strange else f"studies that would fall off the page: {', '.join(by_number(lost))}" if lost else
-                "too few refs" if len(refs(new)) < min(3, len(refs(page))) else "a bracket stays open" if new.count("[") != new.count("]") else "")
+                "too few refs" if len(refs(new)) < min(3, len(refs(page))) else "a bracket stays open" if new.count("[") != new.count("]") else
+                "it tells somebody to change the page" if ORDER.search(new) else "")
     ask = SUM.format(n=SHORT - 20, keep=f"\n- These studies stand nowhere else on the page, so name them: {', '.join(only)}." if only else "")
     for tag in ("wiki_sum", "wiki_sum_again"):
         new = re.sub(r"(?m)^(?:```\w*|#+ .*)$", "", LS.ask(w.system, f"THE PAGE ({name})\n{page}\n\n{ask}" + (f"\n\nA script refused the last try: {why}." if why else ""), tag, 12000)[0] or "").strip()
@@ -593,16 +602,17 @@ def vectors(self, texts):
 Wiki.vectors = vectors
 
 
-def take_in(w, papers, why="take in"):
+def take_in(w, papers, why="take in", found=False):
     """Papers come in: each is read, finds the pages it affects and changes all of them. Reading runs side by side; a page takes its papers one after another,
     in the order given, so that each paper meets the page as the one before left it. Nothing is written before all is done; a paper that was taken in before is left
-    out. Returns what happened, per paper."""
+    out. found = the dream found the papers itself: one without a passage about dislike between people of different politics stays out. Returns what happened, per paper."""
     papers = [p for p in papers if not (w.known(p) and (w.dir / "sources" / f"{w.known(p)['ref']}.md").exists())]
     for p in papers:
         if p.get("ref"):
             p.update({k: v for k, v in w.studies[p["ref"]].items() if k in ("title", "year", "venue", "doi", "citations", "short") and not p.get(k)})
         p["short"] = p.get("short") or short_name(p)
-    got = [p for p in each(read, papers) if p]
+    notes = [p for p in each(read, papers) if p]
+    got = [p for p in notes if p["topic"] or not found]; off = {p["title"] for p in notes} - {p["title"] for p in got}
     for p in got:
         register(w, p)
     if w.pages:
@@ -630,7 +640,7 @@ def take_in(w, papers, why="take in"):
               [f"a page is wanted: {x['why']}" for q, x in wanted if q is p])
     for p in papers:
         if not any(q["title"] == p["title"] for q in got):
-            w.log(why, f"{p['short']}, {p['title']}", ["not taken in: no text, or nothing in the notes could be proved"])
+            w.log(why, f"{p['short']}, {p['title']}", ["not taken in: " + ("no passage about dislike between people of different politics" if p["title"] in off else "no text, or nothing in the notes could be proved")])
     return [{"ref": p["ref"], "short": p["short"], "title": p["title"], "read": p["read"], "route": way, "done": done[p["ref"]], "notes": {k: v for k, v in p.items() if k != "body"}} for p, way in zip(got, ways)]
 
 

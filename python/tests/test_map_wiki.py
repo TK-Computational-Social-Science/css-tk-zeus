@@ -98,6 +98,7 @@ R = {
  "half": one("Two studies agree on this point [E1].", "Three studies agree on this point [E1, E3]."),
  "half at the front": one("agree on this point [E1, E4].", "Three studies agree on this point [E1, E3, E4]."),
  "closed": one("It may not last [E2].", "It may not last [E2, E3].", closed=True),
+ "an order": one("It may not last [E2].", "Remove this sentence, or add to the page: it may not last [E2, E3]."),
  "below": one("Two studies agree on this point [E1, E4].", "Three studies agree on this point [E1, E3, E4]", closed=True),
  "long summary": one("It may not last [E2].", "It may not last [E2], as another study with few people says [E3].", long),
  "no ref left": one("Correcting beliefs lowers hostility [E1].", "Correcting beliefs lowers hostility."),
@@ -115,7 +116,7 @@ print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched":
     assert "source" in got["why"]["no source"] and "bracket" in got["why"]["open bracket"] and "source" in got["why"]["no ref left"] and "heading" in got["why"]["heading"] and "50" in got["why"]["too long"]
     assert got["labels"] == [1, 1] and "a link to another page" in got["why"]["link"] and got["which"] == [1, 1, None, 0]      # the wording of a correction tells which passage it is about
     assert got["empty"] == "It works for a week [E1]. Whether it lasts is untested."
-    assert "part of a sentence" in got["why"]["half"] and "part of a sentence" in got["why"]["half at the front"] and "closed" in got["why"]["closed"] and "at most 120 words" in got["why"]["long summary"]
+    assert "part of a sentence" in got["why"]["half"] and "part of a sentence" in got["why"]["half at the front"] and "closed" in got["why"]["closed"] and "tells somebody" in got["why"]["an order"] and "at most 120 words" in got["why"]["long summary"]
     assert got["untouched"] and got["undone"] and got["bullet"] == 1 and got["bullets"]
     assert got["numbers"] == ["0.45", "2020", "2846", "3.1"] and got["printed"] == [True, False, True, False]
 
@@ -156,7 +157,8 @@ def model(system, prompt, tag, max_tokens=0, **k):
         return "Correcting what people believe about the other party lowers hostility [E1, E4].\\nTwo weeks later nothing of it is left [E4]. Talking is another way [E1].", "fake", False
     if tag == "wiki_sum_look":
         assert "Correcting what people believe" not in prompt.split("ITS SUMMARY")[0] and "3. Talking is another way [E1]." in prompt
-        return json.dumps([{"n": 1, "problem": "nobody tested that", "better": "Talking may be another way [E1]."}, {"n": 2, "problem": "x", "better": "Two weeks later nothing is left in 7 of 9 countries [E4]."}]), "fake", False
+        return json.dumps([{"n": 1, "problem": "nobody tested that", "better": "Talking may be another way [E1]."}, {"n": 2, "problem": "x", "better": "Two weeks later nothing is left in 7 of 9 countries [E4]."},
+                           {"n": 2, "problem": "x", "better": "Delete this sentence: two weeks later nothing of it is left [E4]."}]), "fake", False
     raise AssertionError(tag)
 LS.ask = model
 '''
@@ -239,6 +241,19 @@ print("RESULT", json.dumps({"ref": done[0]["ref"], "pages": [d["page"] for d in 
     assert "(sources/E4.md)" in got["index"] and "The two pages measure different things." in got["index"] and got["index"].index("correct-beliefs.md") < got["index"].index("talk-to-them.md")
     assert "take in | Four et al. (2025), Does correcting beliefs last?" in got["log"] and "a page is wanted: How long do effects last?" in got["log"] and got["log"].startswith("## [20")
     assert got["check"]["dead links"] == [] and got["check"]["studies no page cites"] == ["E3"] and got["check"]["cited"] == 3
+
+
+def test_what_the_dream_finds_itself_must_be_about_the_topic(folder):
+    got = run(folder, TAKE_IN + '''
+paper = lambda: [{"title": "Does correcting beliefs last?", "year": 2025, "doi": "10.1/four", "venue": "A journal", "authors": ["Ann Four", "Bo Five"], "text": "four.txt"}]
+NOTES["topic"] = "hostility towards the other party, in words the text does not have"
+out = take_in(Wiki("map"), paper(), found=True); log = open("map/wiki/log.md").read(); pages = sorted(Wiki("map").pages)
+NOTES["topic"] = "the effect on hostility towards the other party had vanished"
+done = take_in(Wiki("map"), paper(), found=True)
+print("RESULT", json.dumps({"out": out, "log": log, "known": "E4" in Wiki("map").studies, "ref": done[0]["ref"]}))
+''')
+    assert got["out"] == [] and "not taken in: no passage about dislike between people of different politics" in got["log"]
+    assert got["known"] and got["ref"] == "E4"
 
 
 def test_reading_a_known_study_in_full_corrects_its_record(folder):

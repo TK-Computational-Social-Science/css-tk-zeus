@@ -25,7 +25,7 @@ FOUND = {"title": "Letters between voters of two parties", "year": 2025, "doi": 
 LS.s2_search = lambda q, n=30, y="": [dict(FOUND)]
 LS.embed = embed
 wiki.DS.full_text = lambda p: (None, None)
-NOTES = {"answer": "Reading a letter from the other side lowered hostility by 3 points.", "who": "800 people", "how": "People read letters.", "outcome": "hostility", "design": "survey experiment", "randomized": True, "hostility": "less",
+NOTES = {"answer": "Reading a letter from the other side lowered hostility by 3 points.", "who": "800 people", "how": "People read letters.", "outcome": "hostility", "design": "survey experiment", "randomized": True, "hostility": "less", "topic": "a voter of the other party lowered hostility",
          "findings": [{"finding": "Letters lowered hostility by 3 points.", "main": True, "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points"}], "limits": []}
 def answer(tag, prompt):
     if tag == "dream_check":
