@@ -73,6 +73,7 @@ message(sprintf("  %d studies mention the concept and have an abstract; %d are c
 
 # ---- E2. Coding: the concept's role and every predictor tested (cached per paper)
 message("\n[E2/6] Coding the studies with the language model (", LLM_MODEL, ", ", LLM_PARALLEL, " requests at a time)")
+llm_health_check()
 expl_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(list(
   paperId = list(type = "string"),
   role = enum("outcome", "mediator", "predictor_only", "descriptive_or_measurement", "not_empirical", "not_about_concept"),
@@ -191,66 +192,77 @@ if (!nrow(findings)) findings <- tibble(paperId = character(), predictor = chara
 message(sprintf("  %d studies explain the concept (%d as mediator); %d findings on %d distinct predictors",
                 nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings), n_distinct(findings$predictor)))
 
-# ---- E3. Clusters of related predictors
+# ---- E3. Clusters of related predictors. The predictors are grouped by text similarity
+#      (embeddings if configured, else TF-IDF; R/clustering.R), which takes seconds. Then
+#      each cluster is named by the language model in one small request, which also marks
+#      predictors that point the opposite way ('lack of contact' in 'cross-party contact').
+#      Each name is saved as soon as it arrives (cluster_parts/), so a rerun continues; if
+#      a request fails, the cluster gets a plain name from its most frequent predictor.
 message("\n[E3/6] Grouping the predictors into clusters")
+source("R/clustering.R")
+CLUSTER_VERSION <- 2
 labels <- sort(unique(findings$predictor))
 cl_path <- file.path(OUT, "predictor_clusters.json")
-cl_basis <- list(version = EXPL_VERSION, concept = concept, labels = labels)
+cl_basis <- list(version = EXPL_VERSION, cluster_version = CLUSTER_VERSION, concept = concept, labels = labels)
 cl <- NULL
 if (file.exists(cl_path)) {
   old <- read_json(cl_path, simplifyVector = TRUE)
   if (same_json(old$based_on, cl_basis)) { cl <- old$generated; message("  Using ", cl_path, " (delete it to regroup)") }
 }
 if (is.null(cl) && length(labels)) {
-  n_cl <- if (length(labels) >= 60) "12-30" else sprintf("%d-%d", max(1, floor(length(labels) / 6)), max(2, ceiling(length(labels) / 2)))
-  # The clusters are defined from the most frequent predictors (a shorter request that
-  # answers faster); every predictor is then assigned to them in small batches below.
-  freq <- sort(table(findings$predictor), decreasing = TRUE)
-  def_labels <- head(names(freq), 200)
-  def <- llm_json(
-    system = "You are an expert in the social and behavioral sciences organizing a literature review.",
-    prompt = paste0(
-      "Studies have tried to explain ", concept, ". Below are the short labels of the predictors they tested most often ",
-      "(one per line). Group them into ", n_cl, " clusters of related explanations. Each cluster is one kind of ",
-      "explanation, named as a variable whose 'more' has a clear meaning (e.g. 'exposure to partisan media', ",
-      "'cross-party contact'), so a study's result can be read as more of the cluster raising or lowering ",
-      "the concept. Keep clusters narrow enough that their predictors would be expected to work the same way. ",
-      "Give each a one-sentence description.\n\n", paste(def_labels, collapse = "\n")),
-    schema = obj_schema(list(clusters = list(type = "array", items = obj_schema(list(
-      name = str_f("Cluster name, lowercase"), description = str_f("One sentence")))))))
-  cl_names <- unique(def$clusters$name)
-  if (!length(cl_names)) stop("The language model returned no predictor clusters; run step 1 again (or use another model).", call. = FALSE)
-  assign_batch <- function(lb) llm_json(
-    system = "You are an expert in the social and behavioral sciences organizing a literature review.",
-    prompt = paste0(
-      "Assign each predictor label to the cluster it belongs to. polarity is 'same' if more of the label means ",
-      "more of the cluster, 'reversed' if more of the label means less of the cluster (e.g. 'lack of contact' ",
-      "in the cluster 'cross-party contact'). Use 'other' only if no cluster fits.\n\nClusters:\n",
-      paste(sprintf("- %s: %s", def$clusters$name, def$clusters$description), collapse = "\n"),
-      "\n\nLabels:\n", paste(lb, collapse = "\n")),
-    schema = obj_schema(list(assignments = list(type = "array", items = obj_schema(list(
-      label = list(type = "string"), cluster = do.call(enum, as.list(c(cl_names, "other"))),
-      polarity = enum("same", "reversed")))))))$assignments %>%
-    # keep only a well-formed answer (models without enforced output can return odd shapes)
-    (function(x) if (is.data.frame(x) && all(c("label", "cluster", "polarity") %in% names(x)))
-       tibble(label = as.character(x$label), cluster = as.character(x$cluster), polarity = as.character(x$polarity)) else NULL)
-  # (an empty frame first, so a batch that failed or came back empty leaves the columns in place)
-  asg <- bind_rows(tibble(label = character(), cluster = character(), polarity = character()),
-                   llm_map(split(labels, ceiling(seq_along(labels) / 40)), assign_batch))
-  # Labels a request left out (or that failed) get one more try.
-  again <- setdiff(labels, asg$label)
-  if (length(again)) {
-    message(sprintf("  %d predictors unassigned; asking again", length(again)))
-    asg <- bind_rows(asg, llm_map(split(again, ceiling(seq_along(again) / 40)), assign_batch))
+  grp <- cluster_texts(labels)
+  freq <- table(findings$predictor)
+  members <- split(labels, grp$cluster)
+  message(sprintf("  %d predictors in %d groups by %s; naming them", length(labels), length(members), grp$method))
+  parts <- file.path(OUT, "cluster_parts"); dir.create(parts, showWarnings = FALSE)
+  part_file <- function(lb) {
+    tf <- tempfile(); writeLines(c(concept, sort(lb)), tf)
+    file.path(parts, paste0(unname(tools::md5sum(tf)), ".json"))
   }
-  asg <- asg %>% filter(label %in% labels) %>% distinct(label, .keep_all = TRUE)
-  asg <- mutate(asg, cluster = ifelse(cluster %in% cl_names, cluster, "other"),
-                polarity = ifelse(polarity %in% "reversed", "reversed", "same"))
-  missing <- setdiff(labels, asg$label)
-  if (length(missing)) asg <- bind_rows(asg, tibble(label = missing, cluster = "other", polarity = "same"))
-  cl <- list(clusters = def$clusters, assignments = asg)
-  write_json(list(note = "Clusters of predictors and each label's cluster and polarity, made by a language model. You may edit 'generated'; it is reused until 'based_on' changes.",
-                  model = LLM_MODEL, generated_at = format(Sys.time(), "%Y-%m-%d %H:%M"),
+  name_cluster <- function(lb) {
+    f <- part_file(lb)
+    if (file.exists(f)) return(read_json(f, simplifyVector = TRUE))
+    lb_sorted <- lb[order(-as.integer(freq[lb]))]
+    res <- llm_json(
+      system = "You are an expert in the social and behavioral sciences organizing a literature review.",
+      prompt = paste0(
+        "Studies have tried to explain ", concept, ". The predictors below were grouped together because ",
+        "their labels are similar (most frequent first). Name the group as one kind of explanation, phrased as a ",
+        "variable whose 'more' has a clear meaning (e.g. 'exposure to partisan media', 'cross-party contact'), in ",
+        "plain lowercase words (no underscores), at most 6 words. Give a one-sentence description. List the ",
+        "predictors (copied exactly) for which MORE means LESS of the named variable (e.g. 'lack of contact' ",
+        "under 'cross-party contact'); usually none.\n\nPredictors:\n", paste(lb_sorted, collapse = "\n")),
+      schema = obj_schema(list(name = str_f("Group name, plain lowercase words"), description = str_f("One sentence"),
+                               reversed = str_array("Predictors, copied exactly, for which more means less of the group"))),
+      effort = "low")
+    out <- list(name = gsub("_", " ", tolower(trimws(as.character(res$name)[1]))),
+                description = as.character(res$description)[1],
+                reversed = intersect(as.character(unlist(res$reversed)), lb))
+    if (!nzchar(out$name %||% "")) stop("empty name")
+    write_json(out, f, auto_unbox = TRUE)
+    out
+  }
+  named <- llm_map(unname(members), name_cluster)
+  # Fallback for any group whose naming failed: its most frequent predictor, and predictors
+  # starting with words like 'lack of' or 'less' marked as reversed.
+  for (i in seq_along(members)) if (is.null(named[[i]])) {
+    lb <- members[[i]]
+    named[[i]] <- list(name = names(sort(freq[lb], decreasing = TRUE))[1],
+                       description = paste("Predictors such as:", paste(head(lb, 4), collapse = "; ")),
+                       reversed = lb[grepl("^(lack|absence|less|lower|low|reduced|decreas|fewer|no) ", lb)])
+    message("  group ", i, " named by its most frequent predictor (naming request failed)")
+  }
+  # Two groups can get the same name: merge them.
+  nm <- make.unique(vapply(named, function(x) x$name, ""), sep = " ")
+  asg <- bind_rows(lapply(seq_along(members), function(i) tibble(
+    label = members[[i]], cluster = nm[i],
+    polarity = ifelse(members[[i]] %in% named[[i]]$reversed, "reversed", "same"))))
+  cl <- list(method = grp$method,
+             clusters = tibble(name = nm, description = vapply(named, function(x) x$description %||% "", "")),
+             assignments = asg)
+  write_json(list(note = paste("Predictors grouped by", grp$method, "and each group named by a language model.",
+                               "You may edit 'generated' (names, descriptions, each predictor's cluster and polarity); it is reused until 'based_on' changes."),
+                  models = llm_models_used(), generated_at = format(Sys.time(), "%Y-%m-%d %H:%M"),
                   based_on = cl_basis, generated = cl), cl_path, pretty = TRUE, auto_unbox = TRUE)
 }
 asg <- if (is.null(cl) || !is.data.frame(cl$assignments)) tibble(label = character(), cluster = character(), polarity = character()) else
@@ -422,7 +434,9 @@ example_lines <- findings %>% filter(cluster_result != "not reported") %>%
   arrange(cluster, desc(causal), desc(citations)) %>% group_by(cluster) %>% slice_head(n = 12) %>% ungroup() %>%
   with(paste(sprintf("[%s] (%s; %s) %s: %s -> %s", key, cluster, evidence, predictor_as_studied, finding, cluster_result),
              collapse = "\n"))
-syn_e <- generate_cached(
+# A failed write-up leaves a note in the report instead of stopping the step; a rerun
+# retries it (everything else is reused).
+syn_e <- tryCatch(generate_cached(
   file.path(OUT, "explanations_synthesis.json"),
   based_on = list(version = EXPL_VERSION, clusters = cluster_lines, examples = example_lines),
   system = "You are a senior social scientist writing the literature section of a research proposal. Be precise, critical and concise.",
@@ -440,11 +454,14 @@ syn_e <- generate_cached(
     "3. Confident findings.\n4. Mixed findings: what the disagreement seems to depend on (designs, contexts, ",
     "measures), where the findings suggest it.\n5. Mostly null findings.\n",
     "6. Gaps: explanations that are rarely tested, tested only correlationally, or only in few contexts."),
-  schema = obj_schema(list(discussion_markdown = list(type = "string"))))
+  schema = obj_schema(list(discussion_markdown = list(type = "string")))),
+  error = function(e) list(discussion_markdown = paste0(
+    "_The discussion could not be written (", conditionMessage(e), "). Run step 1 again to retry; ",
+    "everything else is reused._")))
 
 fd_lines <- directions %>% filter(kind == "future direction") %>%
   with(paste(sprintf("[%s] %s", key, substr(text, 1, 220)), collapse = "\n"))
-themes <- if (nchar(fd_lines)) generate_cached(
+themes <- if (nchar(fd_lines)) tryCatch(generate_cached(
   file.path(OUT, "directions_themes.json"),
   based_on = list(version = EXPL_VERSION, directions = fd_lines),
   system = "You are a senior social scientist summarizing a research agenda.",
@@ -455,7 +472,8 @@ themes <- if (nchar(fd_lines)) generate_cached(
     "sentences summarizing what the authors call for, and the keys of the studies that suggest it ",
     "(every key that fits). Use only what is listed.\n\n", fd_lines),
   schema = obj_schema(list(themes = list(type = "array", items = obj_schema(list(
-    theme = list(type = "string"), summary = list(type = "string"), keys = str_array("Study keys, e.g. E12"))))))) else NULL
+    theme = list(type = "string"), summary = list(type = "string"), keys = str_array("Study keys, e.g. E12"))))))),
+  error = function(e) { message("  future-direction themes could not be written: ", conditionMessage(e)); NULL }) else NULL
 
 # ---- Report sections and result, used by step1_concept.R
 arrow <- function(i, d, n, m) sprintf("%d ↑ · %d ↓ · %d null · %d mixed", i, d, n, m)
@@ -506,12 +524,14 @@ report_expl <- c(
                  "%d explain it (%d with the concept as a mediator), with %d findings on %d distinct predictors in %d clusters. ",
                  "Only studies where the concept is the outcome or a link in a causal chain are included, not what it predicts. ",
                  "Each result is read as the effect of more of the cluster on the concept (↑ = more %s)._"),
-          nrow(expl_cands), n_mention, LLM_MODEL,
+          nrow(expl_cands), n_mention, llm_models_used(),
           if (nrow(expl_cands) < n_mention) sprintf(", selected by the fast tier: reviews and meta-analyses, then experiments, then the most cited%s",
             if (nrow(expl_cands) < n_selected) sprintf("; its %g-minute coding budget covered %d of the %d selected", FAST_BUDGET_MIN, nrow(expl_cands), n_selected) else "") else "",
           nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings),
           n_distinct(findings$predictor), sum(clusters$cluster != "other"), concept), "",
   "## 10. Clusters of explanations", "",
+  sprintf("_Predictors grouped by %s and each group named by a language model; see predictor_clusters.json (editable)._",
+          cl$method %||% "a language model"), "",
   "_Verdicts per cluster, from one result per study: **confident** = at least 70% of studies find the same direction and at most 10% the opposite; **mostly null** = at least half find no effect; **mixed** = anything else; fewer than 3 studies = too few. Rules, not the model, set the verdicts; read the findings before relying on them._", "",
   cl_table, "",
   "## 11. Confident, mixed and mostly null explanations", "",

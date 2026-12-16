@@ -38,6 +38,35 @@ if (USE_OPENAI && startsWith(.ENV$key, "EXAMPLE-"))
   stop(".env still holds the example key: replace key= with your own API key.", call. = FALSE)
 LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE_MODEL
 
+# ---- Endpoints: the primary one (.env, or LLM_LINK for one run) and, optionally,
+# fallbacks listed in llm_endpoints.json (see llm_endpoints.example.json; key files are
+# named there, never keys). A request that fails on one endpoint moves to the next, so
+# a run finishes on whichever endpoint works. LLM_FALLBACKS=0 turns fallbacks off.
+.read_keyfile <- function(f) {
+  if (is.null(f) || !nzchar(f) || !file.exists(f)) return("")
+  l <- trimws(readLines(f, warn = FALSE)); c(l[nzchar(l) & !startsWith(l, "#")], "")[1]
+}
+LLM_ENDPOINTS <- list()
+LLM_EMBED <- NULL                     # embedding endpoint (for clustering), if configured
+if (USE_OPENAI) LLM_ENDPOINTS[[1]] <- list(link = .ENV$link, key = .ENV$key, model = LLM_MODEL,
+                                           json_mode = Sys.getenv("LLM_JSON_MODE", .ENV$json_mode %||% "schema"))
+if (file.exists("llm_endpoints.json")) {
+  .cfg <- tryCatch(fromJSON("llm_endpoints.json", simplifyVector = FALSE), error = function(e) {
+    message("Note: llm_endpoints.json could not be read: ", conditionMessage(e)); list() })
+  if (USE_OPENAI && Sys.getenv("LLM_FALLBACKS", "1") != "0")
+    for (e in .cfg$fallbacks %||% list()) {
+      k <- .read_keyfile(e$key_file)
+      dup <- any(vapply(LLM_ENDPOINTS, function(x) identical(x$link, e$link) && identical(x$model, e$model), TRUE))
+      if (nzchar(k) && !startsWith(k, "EXAMPLE-") && !dup && !is.null(e$link) && !is.null(e$model))
+        LLM_ENDPOINTS[[length(LLM_ENDPOINTS) + 1]] <- list(link = e$link, key = k, model = e$model,
+                                                           json_mode = e$json_mode %||% "schema")
+    }
+  if (!is.null(.cfg$embeddings)) {
+    k <- .read_keyfile(.cfg$embeddings$key_file)
+    if (nzchar(k)) LLM_EMBED <- list(link = .cfg$embeddings$link, key = k, model = .cfg$embeddings$model)
+  }
+}
+
 # ---- OpenAI-compatible chat completions with a JSON schema
 if (!exists(".rate_gate")) {
   # At most one call every `interval` seconds to service `name` (default 0.5 s, i.e. at most
@@ -57,13 +86,13 @@ if (!exists(".rate_gate")) {
 # One chat-completions request. With stream = TRUE, reads the server-sent events as they
 # arrive and joins the answer's text; returns status, content, finish_reason and, for an
 # error, the response text.
-.post_chat <- function(url, json, stream) {
-  .rate_gate("llm")                          # at most 2 requests started per second
+.post_chat <- function(url, json, stream, key = .ENV$key) {
+  .rate_gate(paste0("llm_", gsub("[^A-Za-z0-9]", "", sub("^https?://([^/]+).*", "\\1", url))))   # at most 2 per second per server
   h <- curl::new_handle(url = url)
   curl::handle_setopt(h, post = TRUE, postfields = as.character(json), connecttimeout = 30,
                       timeout = as.numeric(Sys.getenv("LLM_TIMEOUT", "1800")),
                       low_speed_limit = 1, low_speed_time = as.numeric(Sys.getenv("LLM_STALL", "180")))
-  curl::handle_setheaders(h, Authorization = paste("Bearer", .ENV$key), `Content-Type` = "application/json")
+  curl::handle_setheaders(h, Authorization = paste("Bearer", key), `Content-Type` = "application/json")
   if (!stream) {
     res <- curl::curl_fetch_memory(url, handle = h)
     txt <- rawToChar(res$content); Encoding(txt) <- "UTF-8"
@@ -112,18 +141,18 @@ if (!exists(".rate_gate")) {
   list(status = 200, content = paste(parts, collapse = ""), finish_reason = finish)
 }
 
-.openai_json <- function(prompt, schema, system = NULL) {
-  base <- sub("/+$", "", sub("/chat/completions/?$", "", .ENV$link))
+.openai_json_ep <- function(ep, prompt, schema, system = NULL, tries = 3) {
+  base <- sub("/+$", "", sub("/chat/completions/?$", "", ep$link))
   msgs <- c(if (!is.null(system)) list(list(role = "system", content = system)),
             list(list(role = "user", content = prompt)))
   # LLM_JSON_MODE=prompt: for models whose server-side schema enforcement is broken
   # (e.g. Gemma on vLLM returns empty arrays): describe the schema in the prompt instead
   # and take the JSON object out of the answer.
-  prompt_mode <- identical(Sys.getenv("LLM_JSON_MODE"), "prompt")
+  prompt_mode <- identical(ep$json_mode, "prompt")
   if (prompt_mode) msgs[[length(msgs)]]$content <- paste0(prompt,
     "\n\nAnswer with only a JSON object that matches this JSON schema, with every required field, no other text:\n",
     toJSON(schema, auto_unbox = TRUE))
-  body <- list(model = LLM_MODEL, messages = msgs, temperature = 0)
+  body <- list(model = ep$model, messages = msgs, temperature = 0)
   if (!prompt_mode) body$response_format <- list(type = "json_schema",
                                                  json_schema = list(name = "output", strict = TRUE, schema = schema))
   # Considerate use of shared model servers, and as few timeouts as possible:
@@ -143,19 +172,19 @@ if (!exists(".rate_gate")) {
   if (stream) body$stream <- TRUE
   json_retry_used <- FALSE
   attempt <- 0
-  while (attempt < 3) {
+  while (attempt < tries) {
     attempt <- attempt + 1
-    .llm_cooldown()                                   # wait if another request saw an overload
-    r <- tryCatch(.post_chat(paste0(base, "/chat/completions"), toJSON(body, auto_unbox = TRUE, null = "null"), stream),
+    .llm_cooldown(server = base)                      # wait if another request saw this server overloaded
+    r <- tryCatch(.post_chat(paste0(base, "/chat/completions"), toJSON(body, auto_unbox = TRUE, null = "null"), stream, ep$key),
                   error = function(e) list(status = NA, error_text = conditionMessage(e)))
     overloaded <- is.na(r$status) || r$status %in% c(429, 500, 502, 503, 504)
     if (overloaded) {
-      if (attempt == 3) break
+      if (attempt == tries) break
       wait <- suppressWarnings(as.numeric(r$retry_after %||% NA))
       if (is.na(wait)) wait <- c(10, 20)[attempt]
       message(sprintf("  (server busy or request stalled: %s; all requests pause %.0f s, then retry)",
                       substr(if (is.na(r$status)) r$error_text else paste("HTTP", r$status), 1, 60), wait))
-      .llm_cooldown(wait)
+      .llm_cooldown(wait, server = base)
       next
     }
     if (r$status != 200) stop(sprintf("LLM endpoint HTTP %d: %s", r$status, substr(r$error_text, 1, 300)), call. = FALSE)
@@ -168,14 +197,62 @@ if (!exists(".rate_gate")) {
     json_retry_used <- TRUE; attempt <- attempt - 1
     message("  (answer was not valid JSON; asking again)")
   }
-  stop("The model server did not answer after 3 attempts (busy or unreachable).", call. = FALSE)
+  stop(sprintf("%s did not answer after %d attempts (busy or unreachable).", ep$model, tries), call. = FALSE)
 }
 
-# Shared cool-down for all requests of a run (parallel requests run in forked processes,
-# so they share it through a file). With `seconds`, start or extend a pause; without,
+# All configured endpoints in turn, the ones that passed the health check first. With
+# fallbacks, each endpoint gets 2 attempts before the next one is tried.
+.openai_json <- function(prompt, schema, system = NULL) {
+  eps <- .llm_order()
+  for (i in seq_along(eps)) {
+    out <- tryCatch(.openai_json_ep(eps[[i]], prompt, schema, system, tries = if (length(eps) > 1) 2 else 3),
+                    error = function(e) {
+                      if (i < length(eps)) message(sprintf("  (%s failed: %s; trying %s)", eps[[i]]$model,
+                                                           substr(conditionMessage(e), 1, 70), eps[[i + 1]]$model))
+                      structure(list(), error = conditionMessage(e))
+                    })
+    if (is.null(attr(out, "error"))) { .llm_log_model(eps[[i]]$model); return(out) }
+    last_error <- attr(out, "error")
+  }
+  stop("No model endpoint gave a usable answer: ", last_error, call. = FALSE)
+}
+
+# Health check: one tiny request to each endpoint (at most about 30 s each). Endpoints
+# that answer are used first, in their configured order; the others stay as a last resort.
+LLM_HEALTH <- NULL
+llm_health_check <- function() {
+  if (!USE_OPENAI || identical(Sys.getenv("LLM_MOCK"), "1") || !is.null(LLM_HEALTH)) return(invisible(LLM_HEALTH))
+  old <- Sys.getenv(c("LLM_STALL", "LLM_TIMEOUT"))
+  Sys.setenv(LLM_STALL = "30", LLM_TIMEOUT = "60")
+  ok <- vapply(LLM_ENDPOINTS, function(ep) {
+    t0 <- Sys.time()
+    r <- tryCatch({ .openai_json_ep(ep, "Reply with the word ok.", obj_schema(list(a = list(type = "string"))), tries = 1); TRUE },
+                  error = function(e) FALSE)
+    message(sprintf("  model %s: %s", ep$model, if (r) sprintf("answers (%.0f s)", as.numeric(Sys.time() - t0, units = "secs")) else "no answer; kept as a last resort"))
+    r
+  }, TRUE)
+  Sys.setenv(LLM_STALL = old[["LLM_STALL"]], LLM_TIMEOUT = old[["LLM_TIMEOUT"]])
+  if (!nzchar(old[["LLM_STALL"]])) Sys.unsetenv("LLM_STALL")
+  if (!nzchar(old[["LLM_TIMEOUT"]])) Sys.unsetenv("LLM_TIMEOUT")
+  LLM_HEALTH <<- ok
+  invisible(ok)
+}
+.llm_order <- function() if (is.null(LLM_HEALTH)) LLM_ENDPOINTS else c(LLM_ENDPOINTS[LLM_HEALTH], LLM_ENDPOINTS[!LLM_HEALTH])
+
+# Which models answered (shared by parallel processes through a file), for the reports.
+.LLM_USED_FILE <- file.path(tempdir(), "llm_models_used")
+.llm_log_model <- function(model) cat(model, "\n", file = .LLM_USED_FILE, append = TRUE, sep = "")
+llm_models_used <- function() {
+  if (!file.exists(.LLM_USED_FILE)) return(LLM_MODEL)
+  t <- sort(table(readLines(.LLM_USED_FILE, warn = FALSE)), decreasing = TRUE)
+  paste(sprintf("%s (%d requests)", names(t), as.integer(t)), collapse = ", ")
+}
+
+# Shared cool-down for all requests of a run to one server (parallel requests run in
+# forked processes, so they share it through a file). With `seconds`, start or extend a pause; without,
 # wait until any pause has passed.
-.LLM_COOLDOWN_FILE <- file.path(tempdir(), "llm_cooldown")
-.llm_cooldown <- function(seconds = NULL) {
+.llm_cooldown <- function(seconds = NULL, server = "") {
+  .LLM_COOLDOWN_FILE <- file.path(tempdir(), paste0("llm_cooldown_", gsub("[^A-Za-z0-9]", "", server)))
   if (!is.null(seconds)) {
     until <- as.numeric(Sys.time()) + seconds
     old <- suppressWarnings(as.numeric(tryCatch(readLines(.LLM_COOLDOWN_FILE, warn = FALSE)[1], error = function(e) NA)))
@@ -234,6 +311,7 @@ if (!exists(".rate_gate")) {
 
 # One request; returns the parsed JSON object that matches `schema`.
 llm_json <- function(prompt, schema, system = NULL, effort = "high") {
+  if (identical(Sys.getenv("LLM_MOCK"), "1")) return(.mock_json(prompt, schema))
   if (USE_OPENAI) .openai_json(prompt, schema, system) else .claude_json(prompt, schema, system, effort)
 }
 
@@ -280,4 +358,25 @@ llm_map <- function(items, f) {
     message("  request failed: ", conditionMessage(e)); NULL }),
     mc.cores = min(LLM_PARALLEL, length(items)), mc.preschedule = FALSE)
   map(res, ~ if (inherits(.x, "try-error")) NULL else .x)
+}
+
+
+# ---- Mock answers for offline tests (LLM_MOCK=1): an object of the schema's shape,
+# filled with placeholder values; ids named "paperId: ..." in the prompt are echoed so
+# that per-study answers match the studies asked about. No request is sent.
+.mock_json <- function(prompt, schema) {
+  ids <- regmatches(prompt, gregexpr("(?<=paperId: )\\S+", prompt, perl = TRUE))[[1]]
+  counter <- 0
+  fill <- function(sc, key = "") {
+    if (!is.null(sc$enum)) return(sc$enum[[1]])
+    switch(sc$type %||% "string",
+      object = { o <- lapply(names(sc$properties), function(n) fill(sc$properties[[n]], n)); names(o) <- names(sc$properties); o },
+      array = {
+        n <- if (!is.null(sc$items$properties$paperId) && length(ids)) length(ids) else 2
+        lapply(seq_len(n), function(i) { counter <<- i; fill(sc$items) })
+      },
+      integer = 1L, number = 1, boolean = TRUE,
+      if (key == "paperId" && length(ids)) ids[min(counter, length(ids))] else paste("mock", key, counter))
+  }
+  fromJSON(toJSON(fill(schema), auto_unbox = TRUE), simplifyVector = TRUE)
 }

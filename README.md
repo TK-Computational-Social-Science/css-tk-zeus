@@ -122,6 +122,23 @@ by many users. Its defaults:
   For models whose server ignores or breaks the JSON-schema format (some vLLM Gemma builds,
   MiniMax), add `LLM_JSON_MODE=prompt`: the schema is then given in the prompt.
 
+### Resilience: fallback endpoints, resuming, offline test
+
+- **Fallback endpoints (optional).** Copy `llm_endpoints.example.json` to `llm_endpoints.json` (git-ignored)
+  and list other OpenAI-compatible endpoints, each with the file holding its key. At the start of step 1's
+  Part 2 every endpoint gets one tiny test request; those that answer are used first. A request that fails twice
+  on one endpoint moves to the next, so a run finishes on whichever works. The report names the models that
+  answered. The same file can name an embedding endpoint for grouping predictors.
+- **Grouping predictors** is done by text similarity in seconds: embeddings if configured, otherwise a local
+  TF-IDF. Then one small model request names each group and marks predictors that point the other way. If
+  a naming request fails, the group is named after its most frequent predictor instead.
+- **Nothing is lost when a run stops**: searches, codings, group names, full texts and write-ups are each saved
+  as soon as they are made, and a rerun continues from there. If the discussion or the themes cannot be written,
+  the report says so and the rest is kept; a rerun retries them.
+- **Offline test**: `Rscript tests/test_offline.R` checks the code in seconds without any server or model
+  (mock answers, `LLM_MOCK=1`; no network, `OFFLINE=1`), including a complete fast-tier step 1 on 15 studies
+  in a temporary folder. Run it after changing the code, before a real run. It needs step 1's saved searches.
+
 ## Inputs
 
 You write only the files in `inputs/`:
@@ -213,6 +230,9 @@ checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 | `R/step1_concept.R`, `R/step2_predictor.R`, `R/step3_link.R` | The steps |
 | `R/step1_explanations.R` | Step 1, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
 | `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
+| `R/clustering.R` | Groups short labels by text similarity (embeddings or TF-IDF) |
+| `tests/test_offline.R` | Offline check of the code with mock model answers |
+| `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |
 | `R/llm.R` | Language-model client (OpenAI-compatible or Claude), JSON-schema output, caching |
 | `check_setup.R` | Checks the API keys |

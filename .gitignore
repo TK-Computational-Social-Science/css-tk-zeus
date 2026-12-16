@@ -14,3 +14,4 @@ output/
 .core_key
 .bifrost_key
 .minimax_key
+llm_endpoints.json

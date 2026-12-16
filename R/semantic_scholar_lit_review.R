@@ -322,6 +322,7 @@ save_csv <- function(df, file) { write.csv(df, file, row.names = FALSE); invisib
 
 # BibTeX straight from Semantic Scholar (batch endpoint, 500 ids per call).
 save_bibtex <- function(df, file) {
+  if (identical(Sys.getenv("OFFLINE"), "1")) { writeLines("% offline test run: no BibTeX", file); return(invisible(file)) }
   ids <- unique(na.omit(df$paperId))
   ids <- ids[!startsWith(ids, "OpenAlex:")]       # BibTeX comes from Semantic Scholar
   bibs <- unlist(map(split(ids, ceiling(seq_along(ids) / 500)), function(chunk) {
