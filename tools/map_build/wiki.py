@@ -1,53 +1,539 @@
 #!/usr/bin/env python3
-"""A wiki compiled from the map, after Karpathy's "LLM wiki": the model keeps linked pages and REWRITES them as sources come in.
+"""The wiki of a map: pages that a model writes, and changes each time a paper comes in.
 
-    [WIKI_DREAM=<folder of dreams/>] python3 wiki.py <map> build            # plan the pages, take in every study batch by batch, lint, write index and log
-    python3 wiki.py <map> ask "question"   # answer from pages and records found by embedding search; the answer is kept as a page
+After Andrej Karpathy's note "LLM wiki" (https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f): the sources stay as they
+are, the model keeps the pages, and the rules for the pages (wiki/SCHEMA.md) are part of the wiki and may grow with use.
 
-Layers: sources = the map's records (never changed here); wiki/ = pages the model writes; wiki/SCHEMA.md = the rules.
-A script guards every rewrite: refs must exist, and a rewrite that loses more than a quarter of the refs is refused.
+    python3 wiki.py <map> build [--dream <folder>]   # the first version: plan the pages, write them from the map's records
+    python3 wiki.py <map> take_in papers.json        # new papers: each one is read and changes every page it affects
+    python3 wiki.py <map> ask "a question"           # answered from the wiki; the answer becomes a page and is linked
+    python3 wiki.py <map> check                      # no model: dead links, pages nobody links to, uncited studies, long pages
+
+papers.json is a list of {"title", "year", "doi", "venue", "authors", "abstract"}; "text" may name a file with the full text, and
+{"ref": "E12"} names a study the map already has, which is then read again. What happens to one paper:
+
+    read      in full where a text can be had, else from the abstract. Every finding needs a quote that stands in the text.
+    look over the model sees the text once more beside its own notes and corrects them
+    route     from the index and the closest statements of the wiki: which pages does this paper change, and how?
+    change    page by page: exact sentences are replaced, never the whole page; a page takes its papers one after another
+    second look   each changed sentence is compared with what the paper found; a wrong one is corrected or taken back
+
+Nobody checks the pages by hand, so a script guards every change (see `apply`): the sentence to change must stand on the page, no study may
+fall off the page, every study named must exist, every new number must be printed in the paper, and the change must name its source.
 """
-import concurrent.futures as cf, json, os, re, sys
+import concurrent.futures as cf, json, re, sys
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
+
+import numpy as np
 
 import derive_structure as DS
 import lit_search as LS
+from map_records import numbers, printed, quoted, short as short_name, squash
 
-M = Path(sys.argv[1]); W = M / "wiki"; W.mkdir(exist_ok=True)
-E = {r["ref"]: r for r in json.loads((M / "evidence.json").read_text(encoding="utf-8"))["evidence"]}
-D = json.loads((M / "dreams" / os.environ["WIKI_DREAM"] / "dream.json" if os.environ.get("WIKI_DREAM") else sorted((M / "dreams").glob("*/dream.json"))[-1]).read_text(encoding="utf-8"))
+try:
+    from zeus import map_search, memory_map
+except ImportError:                       # in a work folder the two files lie next to this one
+    import map_search
+    import memory_map
+
 DV = "affective polarization (dislike and distrust of political opponents)"
-slug = lambda t: re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")[:60]                          # noqa: E731
-refs = lambda t: set(re.findall(r"\bE\d+\b", t or ""))                                          # noqa: E731
-now = lambda: datetime.now().strftime("%Y-%m-%d %H:%M")                                         # noqa: E731
-LOG = []
+LISTS = ("index.md", "log.md", "SCHEMA.md")
+HOSTILITY = ("less", "more", "none", "mixed", "other")
+DIRECTION = {"less": "reduces outcome", "more": "increases outcome", "none": "null", "mixed": "mixed/conditional", "other": "not applicable"}
+DESIGN = ("survey experiment", "field experiment", "lab experiment", "natural or quasi-experiment", "panel survey", "cross-sectional survey",
+          "cross-national comparison", "text or behavioural data", "measurement", "review or theory")
+HOW = ("confirms", "adds", "limits", "contradicts", "corrects")
+ROOM = 140                                # new words one paper may add to one page
 RULES = """# How this wiki is kept
 
-- One page per question a reader would ask. Plain words, short paragraphs, at most about 700 words.
+- One page per question a reader would ask. Plain words, short paragraphs, at most about 900 words before the sources.
 - Every statement about the literature ends with the refs it rests on, like [E12]. No ref, no statement.
 - When a new study disagrees with the page, the page says so and gives both sides. Nothing is quietly averaged.
 - Say who was studied and where when it matters, and whether treatment was randomized.
 - Pages link to each other as [[page-name]].
 - Guesses are marked as guesses. Dreams are never cited as evidence.
 - Sections: In short / What the studies show / Where they disagree / What nobody has tested / See also.
+
+## Learned while keeping it
+
 """
-SYS = "You keep a wiki about a research literature. Use ONLY the page and the records given, never your memory.\n" + RULES
+
+refs = lambda t: set(re.findall(r"\bE\d+\b", str(t or "")))                                       # noqa: E731
+by_number = lambda rs: sorted(rs, key=lambda r: int(r[1:]))                                      # noqa: E731
+slug = lambda t: re.sub(r"[^a-z0-9]+", "-", str(t).lower()).strip("-")[:60].strip("-")           # noqa: E731
+now = lambda: datetime.now().strftime("%Y-%m-%d %H:%M")                                          # noqa: E731
+body = lambda t: t.split("\n## Sources")[0].rstrip()                                             # noqa: E731
+title = lambda t: (re.search(r"(?m)^# (.+)$", t) or [None, "?"])[1].strip()                      # noqa: E731
 
 
-def line(r):
-    return f"[{r['ref']}] {r['short']}: {r['finding']} (predictor: {r['mechanism']}; outcome: {r['measures']}; {r['design']}; {r['data']}; {r['direction']})"
+def dreams(where):
+    """The folders of the dreams, oldest first; the first ones have no time of day in their name."""
+    return sorted((p.parent for p in Path(where).glob("dreams/*/dream.json")), key=lambda p: (p.name[:10], m[1] if (m := re.match(r".{10}-(\d{4})-", p.name)) else "0000", p.name))
 
 
 def each(fn, xs):
     with cf.ThreadPoolExecutor(LS.TEXT_THREADS) as ex:
-        return list(ex.map(fn, xs))
+        return list(ex.map(fn, list(xs)))
 
 
-def plan():
-    """Pages for the treatments (the kinds of the last dream) and for the rest of the literature (proposed from the studies)."""
-    pages = [{"title": k["kind"], "about": k.get("means", ""), "refs": []} for k in D["kinds"]]
+def ask_list(system, prompt, tag, max_tokens):
+    """A JSON list from the model. An empty list is an answer too; only what cannot be read is asked for once more."""
+    for extra, t in (("", tag), ("\n\nReturn ONLY valid JSON.", tag + "1")):
+        ans = LS.ask(system, prompt + extra, t, max_tokens)[0]
+        got = LS.parse_json_list(ans)
+        if got or re.search(r"\[\s*\]", ans or ""):
+            return got or []
+    return []
+
+
+# ------------------------------------------------------------------ changing a page
+def locate(text, piece):
+    """Where the piece stands in the text, as (start, end), compared by letters and digits only. None unless it stands there exactly once."""
+    at = [i for i, c in enumerate(text) if c.isalnum()]
+    flat = "".join(text[i].lower() if len(text[i].lower()) == 1 else text[i] for i in at)
+    own = [i for i, c in enumerate(piece) if c.isalnum()]
+    want = "".join(piece[i].lower() if len(piece[i].lower()) == 1 else piece[i] for i in own)
+    if len(want) < 8 or flat.count(want) != 1:
+        return None
+    k = flat.index(want); a, b = at[k], at[k + len(want) - 1] + 1
+    for c in reversed("".join(piece[:own[0]].split())):           # signs around the words belong to the piece when the text has them too
+        if a and text[a - 1] == c:
+            a -= 1
+    for c in "".join(piece[own[-1] + 1:].split()):
+        if b < len(text) and text[b] == c:
+            b += 1
+    return a, b
+
+
+def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0):
+    """Make the changes a model asked for, as far as they pass. edits: [{"find": <exact passage>, "replace": <new passage>, "why": ""}].
+    Returns (text, made, refused): made = [{"find", "replace", "why"}] with the passages as they stood and stand, refused = [(edit, reason)].
+    source = where new numbers may come from; must_name = refs of which a change has to name at least one; may_drop = how many studies may
+    leave the page, each named by its edit under "drop" (the next dream files studies that no page cites)."""
+    made, refused, head, tail = [], [], body(text), text[len(body(text)):]
+    for e in edits if isinstance(edits, list) else []:
+        if not isinstance(e, dict):
+            continue
+        new, at = str(e.get("replace") or "").strip(), locate(head, str(e.get("find") or ""))
+        if not at:
+            refused.append((e, "the passage to change does not stand on the page exactly once")); continue
+        old = head[at[0]:at[1]]
+        after = head[:at[0]] + new + head[at[1]:]
+        if not new:                                               # no empty bullet stays behind
+            after = re.sub(r"(?m)^[ \t]*[*-][ \t*]*(?:\n|\Z)", "", after)
+        gone, alien = refs(old) - refs(after), refs(new) - set(known)
+        left = gone & refs(e.get("drop")) if may_drop else set()
+        gone = gone - left if len(left) + sum(len(m.get("dropped", ())) for m in made) <= may_drop else gone
+        strange = sorted(n for n in numbers(new) - numbers(head) if not printed(n, source))
+        added = sum(len(m["replace"].split()) - len(m["find"].split()) for m in made) + len(new.split()) - len(old.split())
+        why = (f"studies would fall off the page: {', '.join(sorted(gone))}" if gone else
+               f"studies the map does not have: {', '.join(sorted(alien))}" if alien else
+               f"numbers the source does not print: {', '.join(strange)}" if strange else
+               "a statement would stand there without its source" if new and refs(old) and not refs(new) else
+               "a bracket would stay open" if after.count("[") - after.count("]") != head.count("[") - head.count("]") else
+               "a heading would change" if re.findall(r"(?m)^#+ .*$", old) != re.findall(r"(?m)^#+ .*$", new) else
+               "the change does not name its source" if must_name and not refs(new) & set(must_name) else
+               f"more than {room} new words on one page" if added > room else
+               "nothing changes" if squash(old) == squash(new) else "")
+        if why:
+            refused.append((e, why)); continue
+        head = after
+        made.append({"find": old, "replace": new, "why": str(e.get("why") or "").strip(), **({"dropped": sorted(left)} if left else {})})
+    return head + tail, made, refused
+
+
+def take_back(text, made):
+    """Undo one change that was made; the text as it is when the passage has changed again since."""
+    at = locate(body(text), made["replace"])
+    return text[:at[0]] + made["find"] + text[at[1]:] if at else text
+
+
+# ------------------------------------------------------------------ the wiki on disk
+class Wiki:
+    def __init__(self, where):
+        self.map = Path(where); self.dir = self.map / "wiki"; (self.dir / "sources").mkdir(parents=True, exist_ok=True)
+        self.load_studies()
+        self.pages = {str(p.relative_to(self.dir))[:-3]: p.read_text(encoding="utf-8") for p in sorted(self.dir.glob("*.md")) + sorted(self.dir.glob("answers/*.md"))
+                      if p.name not in LISTS}
+        self.lists = self.read_index()
+
+    def load_studies(self):
+        self.studies = {r["ref"]: r for r in memory_map.load_memory_map(self.map)["evidence"]}
+
+    def known(self, p):
+        """The record of this paper, if the map has it: by ref, DOI or title."""
+        doi = (p.get("doi") or "").lower()
+        return next((r for r in self.studies.values() if r["ref"] == p.get("ref") or (doi and (r.get("doi") or "").lower() == doi) or (p.get("title") and squash(r["title"]) == squash(p["title"]))), None)
+
+    @property
+    def rules(self):
+        f = self.dir / "SCHEMA.md"
+        return f.read_text(encoding="utf-8") if f.exists() else RULES
+
+    @property
+    def system(self):
+        return "You keep a wiki about a research literature. Use ONLY the pages and the records given, never your memory.\n" + self.rules + LS.THINK_ONE
+
+    def read_index(self):
+        """The order of the pages and the lists of the index: {heading: [page, ...]}; a page in no list goes to the last one."""
+        f, out = self.dir / "index.md", {}
+        for part in re.split(r"(?m)^## ", f.read_text(encoding="utf-8"))[1:] if f.exists() else []:
+            names = [n for n in re.findall(r"^- \*\*\[[^\]]+\]\(([^)]+)\.md\)", part, flags=re.M) if n in self.pages]
+            if names:
+                out[part.splitlines()[0].strip()] = names
+        return out
+
+    def in_short(self, name):
+        m = re.search(r"## In short\s+(.+?)(?:\n\n|\n##|$)", self.pages[name], flags=re.S)
+        return " ".join((m.group(1) if m else body(self.pages[name]).split("\n", 1)[-1]).split())
+
+    def overview(self):
+        """The index as a model reads it: every page with its name and its summary."""
+        return "\n".join(f"- {n}: {title(t)}. {self.in_short(n)[:700]}" for n, t in self.pages.items())
+
+    def source_list(self, text):
+        rs = by_number(refs(body(text)))
+
+        def item(r):
+            s = self.studies[r]; name = f"[{s['short']}](sources/{r}.md)" if (self.dir / "sources" / f"{r}.md").exists() else s["short"]
+            return f"- [{r}] {name}. {s['title']}" + (f" https://doi.org/{s['doi']}" if s.get("doi") else "")
+        return "\n\n## Sources\n\n" + "\n".join(map(item, rs)) + "\n" if rs else "\n"
+
+    def link(self, text, own):
+        """[[page-name]] becomes a link; a name that leads nowhere stays as plain words."""
+        def to(m):
+            n = next((x for x in self.pages if x != own and slug(m.group(1)) in (x, slug(x), slug(title(self.pages[x])))), None)
+            return f"[{title(self.pages[n])}]({'../' if '/' in own else ''}{n}.md)" if n else m.group(1)
+        return re.sub(r"\[\[([^\]]+)\]\]", to, text)
+
+    def save(self, pulls=None):
+        """Write every page with its list of sources, and the index. pulls = the places where pages pull against each other."""
+        for n, t in self.pages.items():
+            t = self.link(body(t), n)
+            src = self.source_list(t)
+            f = self.dir / f"{n}.md"; f.parent.mkdir(exist_ok=True)
+            self.pages[n] = t + (src.replace("](sources/", "](../sources/") if "/" in n else src)
+            if not f.exists() or f.read_text(encoding="utf-8") != self.pages[n]:
+                f.write_text(self.pages[n], encoding="utf-8")
+        old = (self.dir / "index.md").read_text(encoding="utf-8") if (self.dir / "index.md").exists() else ""
+        if pulls is None:
+            m = re.search(r"(?ms)^## Where pages pull against each other\n+(.*?)(?=^## |\Z)", old); pulls = m.group(1).strip() if m else "Not looked for yet."
+        placed = {n for ns in self.lists.values() for n in ns}; rest = [n for n in self.pages if n not in placed]
+        for n in rest:
+            self.lists.setdefault("Questions that were asked" if n.startswith("answers/") else [k for k in self.lists if "asked" not in k][-1] if self.lists else "Pages", []).append(n)
+        new = [f for f in sorted((self.dir / "sources").glob("E*.md"), key=lambda p: int(p.stem[1:]))]
+        out = ["# Affective polarization: the wiki\n", "Written by models and changed as papers come in ([the rules](SCHEMA.md), [what happened when](log.md)). Refs like [E12] lead to the "
+               "sources at the foot of each page; nobody has checked the meaning.\n"]
+        for head, names in sorted(self.lists.items(), key=lambda kv: "asked" in kv[0]):
+            out.append(f"## {head}\n\n" + "\n".join(f"- **[{title(self.pages[n])}]({n}.md)** ({len(refs(body(self.pages[n])))} studies): {cut(self.in_short(n), 330)}" for n in names if n in self.pages) + "\n")
+        out.append("## Where pages pull against each other\n\n" + pulls.strip() + "\n")
+        if new:
+            out.append("## Papers read one by one\n\n" + "\n".join(f"- [{self.studies[f.stem]['short']}](sources/{f.name}): {self.studies[f.stem]['title']}" for f in new if f.stem in self.studies) + "\n")
+        (self.dir / "index.md").write_text("\n".join(out), encoding="utf-8")
+
+    def record(self, ref):
+        """What the map knows about a study: its row, its quote and, when the paper was read in full, everything it found."""
+        s, f = self.studies[ref], self.dir / "sources" / f"{ref}.md"
+        more = re.search(r"(?ms)^## What it found\n+(.*?)(?=^## |\Z)", f.read_text(encoding="utf-8")) if f.exists() else None
+        return f"{line(s)} \"{s.get('quote') or ''}\"" + (f" The whole paper says: {' '.join(more[1].split())}" if more else "")
+
+    def see_also(self, name, to):
+        """Link a page from another one, under 'See also'; nothing happens when the link is there already."""
+        t = body(self.pages[name]); up = "../" if "/" in name else ""
+        if name == to or f"]({up}{to}.md)" in t:
+            return False
+        t = t if re.search(r"(?m)^## See also", t) else t + "\n\n## See also"
+        self.pages[name] = t + f"\n* [{title(self.pages[to])}]({up}{to}.md)"
+        return True
+
+    def since_last_dream(self):
+        """What the log says happened since the last dream."""
+        f = self.dir / "log.md"; t = f.read_text(encoding="utf-8") if f.exists() else ""
+        return t[max(t.rfind("] dream |"), 0):]
+
+    def log(self, what, about, lines=()):
+        """One entry: '## [2026-12-16 18:45] take in | A paper (2024)', then what happened, one line each."""
+        f = self.dir / "log.md"; old = f.read_text(encoding="utf-8") if f.exists() else ""
+        f.write_text((old.rstrip() + "\n\n" if old.strip() else "") + f"## [{now()}] {what} | {about}\n" + "".join(f"\n- {x}" for x in lines) + ("\n" if lines else ""), encoding="utf-8")
+
+    def statements(self, names=None):
+        """The wiki cut into statements: (page, sentence or bullet)."""
+        out = []
+        for n in names or self.pages:
+            for line in body(self.pages[n]).splitlines():
+                if line.strip() and not line.startswith("#") and "](" not in line[:3]:
+                    out += [(n, s.strip(" *-")) for s in re.split(r"(?<=\]\.)\s+|(?<=[.!?])\s+(?=[A-Z*\[])", line.strip()) if len(s.split()) > 5]
+        return out
+
+    def check(self):
+        """What a script can see: links that lead nowhere, pages no page links to, studies no page cites, pages that are too long."""
+        linked, dead = Counter(), []
+        for n, t in self.pages.items():
+            for x in set(re.findall(r"\]\((?:\.\./)?([\w/-]+)\.md\)", body(t))):
+                if x in self.pages:
+                    linked[x] += x != n
+                elif not x.startswith("sources/"):
+                    dead.append((n, x))
+        cited = set().union(*(refs(body(t)) for t in self.pages.values())) if self.pages else set()
+        return {"dead links": dead, "pages nobody links to": [n for n in self.pages if not linked[n] and "/" not in n],
+                "studies no page cites": sorted(set(self.studies) - cited, key=lambda r: -(self.studies[r].get("citations") or 0)),
+                "long pages": sorted(((len(body(t).split()), n) for n, t in self.pages.items() if len(body(t).split()) > 900), reverse=True),
+                "cited": len(cited), "studies": len(self.studies)}
+
+
+def cut(t, n):
+    """The first n characters, ending at a whole word and never inside a list of refs."""
+    if len(t) <= n:
+        return t
+    t = t[:n].rsplit(" ", 1)[0]
+    return (t[:t.rindex("[")].rstrip() if t.count("[") > t.count("]") else t).rstrip(",;:") + " ..."
+
+
+# ------------------------------------------------------------------ taking papers in
+READER = "You read one paper for a wiki about a research literature and report what IT says. Use ONLY the text given, never your memory. Output only one JSON object." + LS.THINK_ONE
+NOTES = f"""Report as one JSON object:
+{{"answer": "<what the paper asked and what it found: two or three plain sentences that a newcomer understands>",
+ "who": "<who was studied, where, when and how many, as the text states it>",
+ "how": "<what was done. In an experiment: what people read, watched or did, and what the comparison group got>",
+ "outcome": "<what was measured, in a few words>",
+ "design": {" | ".join(json.dumps(d) for d in DESIGN)},
+ "randomized": true | false,
+ "hostility": {" | ".join(json.dumps(h) for h in HOSTILITY)},
+ "findings": [{{"finding": "<one plain sentence>", "main": true | false, "quote": "<EXACT copy of 8 to 40 consecutive words of the text that say it>"}}],
+ "limits": [{{"limit": "<what the paper says it cannot show or did not test>", "quote": "<EXACT copy of 8 to 40 consecutive words>"}}]}}
+findings: 3 to 8, the main ones first. Null results count, and so do groups for whom it did not work and how long an effect lasted. Give the size of an effect when the text prints it.
+hostility: what happened to dislike of political opponents because of, or together with, the thing studied: "less", "more", "none" (measured, no clear change), "mixed" (only for some people,
+versions or measures), "other" (the paper does not say what makes this dislike rise or fall). Judge the feeling, not the scale: more warmth is LESS hostility.
+Every number must be copied from the text. limits: up to 4."""
+
+
+def fetch(p):
+    """The text of a paper and how it was got: (text, "full text" | "abstract")."""
+    if p.get("text"):
+        return Path(p["text"]).read_text(encoding="utf-8", errors="replace"), "full text"
+    t, _how = DS.full_text(p)
+    return (t, "full text") if t else (p.get("abstract") or "", "abstract")
+
+
+def honest(o, text):
+    """The notes without what the text does not bear out: a finding needs its quote and its numbers, the other fields their numbers."""
+    bad = []
+    for k in ("findings", "limits"):
+        keep = []
+        for x in o.get(k) if isinstance(o.get(k), list) else []:
+            said = str((x or {}).get(k[:-1]) or "") if isinstance(x, dict) else ""
+            wrong = [n for n in numbers(said) if not printed(n, text)]
+            if said and quoted(x.get("quote"), text) and not wrong:
+                keep.append(x)
+            elif said:
+                bad.append(f"{said} ({'numbers not in the text: ' + ', '.join(wrong) if wrong else 'the quote does not stand in the text'})")
+        o[k] = keep
+    for k in ("answer", "who", "how", "outcome"):
+        o[k] = " ".join(str(o.get(k) or "").split()); wrong = [n for n in numbers(o[k]) if not printed(n, text)]
+        if wrong:
+            bad.append(f"{k}: numbers not in the text: {', '.join(wrong)}"); o[k] = ""
+    o["hostility"] = o["hostility"] if o.get("hostility") in HOSTILITY else "other"
+    o["design"] = o["design"] if o.get("design") in DESIGN else "other"
+    return bad
+
+
+def read(p):
+    """The notes on one paper, or None when there is nothing to read or nothing could be proved."""
+    text, how = fetch(p)
+    if len(text.split()) < 60:
+        return None
+    text = text[:120000]; head = f"PAPER: {p['title']} ({p.get('year')}). {p.get('venue') or ''}\n\nTEXT ({how}):\n{text}"
+    o, _ = DS.ask_obj(READER, f"{NOTES}\n\n{head}", "wiki_read", 30000)
+    if not o:
+        return None
+    bad = honest(o, text)
+    fixed, _ = DS.ask_obj(READER, f"These are notes on the paper below. Compare them with the text. Correct what is wrong or too strong, add a finding a reader of this paper would miss"
+                          + (", and repair what a script refused:\n- " + "\n- ".join(bad) if bad else "") + f".\n\nNOTES\n{json.dumps(o, ensure_ascii=False, indent=1)}\n\n"
+                          f"Return the corrected notes, complete, in the same form.\n{NOTES}\n\n{head}", "wiki_reread", 30000)
+    if fixed:
+        honest(fixed, text)
+        if len(fixed["findings"]) >= min(2, len(o["findings"])):
+            o = {**fixed, **{k: fixed[k] or o[k] for k in ("answer", "who", "how", "outcome")}}
+    return {**p, **o, "read": how, "words": len(text.split()), "body": text} if o["findings"] else None
+
+
+def card(p):
+    """The notes as a model reads them when it changes a page."""
+    return (f"[{p['ref']}] {p['short']}, \"{p['title']}\" ({p['read']} read; {p['design']}{', randomized' if p.get('randomized') else ''}).\n{p['answer']}\nWho: {p['who']}\nWhat was done: {p['how']}\n"
+            f"Measured: {p['outcome']}\nFindings:\n" + "\n".join(f"- {f['finding']} (\"{f['quote']}\")" for f in p["findings"]) +
+            ("\nWhat it cannot show:\n" + "\n".join(f"- {x['limit']}" for x in p["limits"]) if p["limits"] else ""))
+
+
+def register(w, p):
+    """Give the paper its ref and its row in the map. A paper the map has keeps its ref; a reading in full replaces what was known from the abstract."""
+    first = next((f for f in p["findings"] if f.get("main")), p["findings"][0])
+    row = {"title": p["title"], "year": p.get("year"), "venue": p.get("venue") or "", "doi": (p.get("doi") or "").lower(), "citations": p.get("citations") or 0, "short": p["short"],
+           "cite": f"{p['short']} {p['title']}. {p.get('venue') or ''}." + (f" https://doi.org/{p['doi']}" if p.get("doi") else ""), "finding": first["finding"], "mechanism": p["how"], "measures": p["outcome"],
+           "design": p["design"], "data": p["who"], "effect": DIRECTION[p["hostility"]], "direction": DIRECTION[p["hostility"]], "hostility": p["hostility"], "quote": first["quote"],
+           "role": "threat" if p.get("randomized") and p["hostility"] != "other" else "background", "relevance": 1 if p["hostility"] == "other" else 3, "claims": [], "sections": [], "read": p["read"]}
+    old = w.known(p)
+    if not old:
+        p["ref"] = memory_map.add_evidence(w.map, [row], "wiki.py take_in")["added"][0]
+    else:
+        p["ref"] = old["ref"]
+        if p["read"] == "full text" and old.get("read") != "full text":
+            f = w.map / "evidence.json"; doc = json.loads(f.read_text(encoding="utf-8"))
+            for r in doc["evidence"]:
+                if r["ref"] == old["ref"]:
+                    was = {k: r.get(k) for k in ("finding", "quote", "data", "mechanism", "measures", "design", "direction")}
+                    r.update({k: row[k] for k in (*was, "hostility", "role", "read", "effect")}, from_abstract=was)
+            f.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    w.load_studies()
+    return p
+
+
+def route(w, p):
+    """The pages this paper changes: [{"page", "how", "why"}]. The model sees the index and the statements closest to each finding."""
+    S = w.statements(); X = w.vectors([s for _, s in S]) if S else None
+    near = {}
+    if S:
+        for v in w.vectors([f["finding"] for f in p["findings"]] + [p["answer"]]):
+            for i in np.argsort(-(X @ v))[:7]:
+                near[int(i)] = max(near.get(int(i), 0), float(X[i] @ v))
+    close = "\n".join(f"- {S[i][0]}: {S[i][1]}" for i in sorted(near, key=lambda i: -near[i])[:40])
+    got = ask_list(w.system, f"""A NEW PAPER
+{card(p)}
+
+THE PAGES OF THE WIKI
+{w.overview()}
+
+STATEMENTS OF THE WIKI CLOSEST TO IT
+{close}
+
+Which pages does this paper change? One paper often touches several: the page on its treatment or cause, the page on its outcome, on its country, on who reacts, on measurement, on how long effects last.
+Name a page when its reader would be misled or would miss something without this paper; leave out a page that would only gain one more ref for what it already says with many.
+Return a list, the most important first, at most 10: {{"page": "<name of the page as given>", "how": {"|".join(json.dumps(h) for h in HOW)}, "why": "<what should change there, one sentence>"}}
+If it fits none of the pages, add {{"page": "new", "how": "adds", "why": "<the question such a page would answer>"}}.""", "wiki_route", 16000)
+    out = {}
+    for o in got:
+        n = str(o.get("page") or "").strip().removesuffix(".md")
+        if (n in w.pages or n == "new") and n not in out:
+            out[n] = {"page": n, "how": o.get("how") if o.get("how") in HOW else "adds", "why": str(o.get("why") or "")}
+    return list(out.values())[:10]
+
+
+CHANGE = """Change the page so that a reader who never sees the paper learns what it changes. Where the page already says it, add the ref to that sentence, and say for whom or where when that is new.
+Where the paper disagrees, say so under "Where they disagree", with both sides and the difference between the studies that may explain it. Where it answers something listed under "What nobody has tested", change that.
+If "In short" is no longer right, correct it. Do not write a paragraph about the paper for its own sake, do not praise it, do not repeat what the page says elsewhere. Short sentences, at most {room} new words in all.
+Return a JSON list of changes: {{"find": "<EXACT copy of the sentence or bullet to change, complete, from the page>", "replace": "<the new text in its place>", "why": "<what changes, 3 to 12 words>"}}
+To add a sentence, find the sentence before it and repeat that sentence at the start of "replace". Every change names {ref}. An empty list if the page is right as it is."""
+
+
+def second_look(w, name, made, found, source, must=(), ask="Compare each passage with what the studies found. Name only passages that are wrong, stronger than the studies, or hide for whom or where it holds."):
+    """Each changed passage is compared with what was found; a wrong one is corrected or taken back. Returns (the changes that stay, what was wrong)."""
+    looked = ask_list(w.system, f"WHAT WAS FOUND\n{found}\n\nSENTENCES CHANGED ON THE PAGE \"{title(w.pages[name])}\"\n" + "\n".join(f"{i}. {m['replace']}" for i, m in enumerate(made, 1)) + f"\n\n{ask}\n"
+                      'Return a list: {"n": 1, "problem": "<one sentence>", "better": "<the whole passage, corrected, every ref kept>"}. An empty list when all are right.', "wiki_second_look", 24000) if made else []
+    made, said = made[:], []
+    for o in looked:
+        i = o.get("n")
+        if type(i) is int and 1 <= i <= len(made) and made[i - 1]:
+            m = made[i - 1]
+            t, better, _ = apply(w.pages[name], [{"find": m["replace"], "replace": o.get("better"), "why": m["why"]}], w.studies, source, must, 60)
+            w.pages[name] = t if better else take_back(w.pages[name], m)
+            said.append(f"{'corrected' if better else 'taken back'}: {o.get('problem')}")
+            made[i - 1] = {**m, "replace": better[0]["replace"]} if better else None
+    return [m for m in made if m], said
+
+
+def change(w, name, ps, way):
+    """Let one paper change one page, or a list of studies that the page does not cite yet; what was refused is tried once more with the reasons. Returns what happened."""
+    what = "STUDIES THIS PAGE DOES NOT CITE YET" if isinstance(ps, list) else "A NEW PAPER"; ps = ps if isinstance(ps, list) else [ps]
+    own, room, cards = {p["ref"] for p in ps}, ROOM if len(ps) == 1 else min(2 * ROOM, 40 * len(ps)), "\n\n".join(map(card, ps))
+    task = (f"\n\n{what}\n{cards}\n\nWHY THIS PAGE: it {way['how']}. {way['why']}\n\n" +
+            CHANGE.format(room=room, ref=ps[0]["ref"] if len(ps) == 1 else "at least one of " + ", ".join(by_number(own))))
+    source = "\n".join(p["body"] for p in ps)
+    edits = ask_list(w.system, f"THE PAGE ({name})\n{w.pages[name]}" + task, "wiki_change", 16000)
+    w.pages[name], made, refused = apply(w.pages[name], edits, w.studies, source, own, room)
+    if refused and not all(why == "nothing changes" for _, why in refused):
+        again = ask_list(w.system, f"THE PAGE ({name})\n{w.pages[name]}" + task + "\n\nA script refused these changes. Make them so that they pass, or leave them out:\n" +
+                               "\n".join(f"- {json.dumps({k: e.get(k) for k in ('find', 'replace')}, ensure_ascii=False)}: {why}" for e, why in refused), "wiki_change_again", 16000)
+        w.pages[name], more, refused = apply(w.pages[name], again, w.studies, source, own, room - sum(len(m["replace"].split()) - len(m["find"].split()) for m in made))
+        made += more
+    made, said = second_look(w, name, made, cards, source, own, f"Compare what each passage says about {', '.join(by_number(own))} with what was found. Name only passages that are wrong, stronger than the paper, or hide for whom or "
+                             "where it holds; the other refs are not your concern.")
+    return {"page": name, **{k: way[k] for k in ("how", "why")}, "made": made, "refused": [why for _, why in refused], "second look": said}
+
+
+def source_page(w, p, done):
+    changed = [d for d in done if d["made"]]
+    return (f"# {p['short']}: {p['title']}\n\n[{p['ref']}]" + (f" · https://doi.org/{p['doi']}" if p.get("doi") else "") + f" · {p['read']} read on {date.today().day} {date.today():%B %Y}, {p['words']:,} words\n\n{p['answer']}\n\n"
+            f"**Who:** {p['who'] or 'not stated'}\n\n**What was done:** {p['how'] or 'not stated'}\n\n**What happened to hostility:** {p['hostility']}\n\n## What it found\n\n" +
+            "\n".join(f"- {f['finding']} \"{f['quote']}\"" for f in p["findings"]) + ("\n\n## What it cannot show\n\n" + "\n".join(f"- {x['limit']}" for x in p["limits"]) if p["limits"] else "") +
+            "\n\n## What it changed in the wiki\n\n" + ("\n".join(f"- [{title(w.pages[d['page']])}](../{d['page']}.md), {d['how']}: " + "; ".join(m["why"] or "a sentence" for m in d["made"]) for d in changed) or "Nothing.") + "\n")
+
+
+def vectors(self, texts):
+    """Unit vectors of the texts, each text embedded once per run."""
+    self.seen = getattr(self, "seen", {}); new = [t for t in dict.fromkeys(texts) if t not in self.seen]
+    if new:
+        self.seen.update(zip(new, map_search.embed(new)))
+    return np.array([self.seen[t] for t in texts])
+
+
+Wiki.vectors = vectors
+
+
+def take_in(w, papers, why="take in"):
+    """Papers come in: each is read, finds the pages it affects and changes all of them. Reading runs side by side; a page takes its papers one after another,
+    in the order given, so that each paper meets the page as the one before left it. Nothing is written before all is done; a paper that was taken in before is left
+    out. Returns what happened, per paper."""
+    papers = [p for p in papers if not (w.known(p) and (w.dir / "sources" / f"{w.known(p)['ref']}.md").exists())]
+    for p in papers:
+        if p.get("ref"):
+            p.update({k: v for k, v in w.studies[p["ref"]].items() if k in ("title", "year", "venue", "doi", "citations", "short") and not p.get(k)})
+        p["short"] = p.get("short") or short_name(p)
+    got = [p for p in each(read, papers) if p]
+    for p in got:
+        register(w, p)
+    if w.pages:
+        w.vectors([s for _, s in w.statements()])
+    ways = each(lambda p: route(w, p), got)
+    queue = defaultdict(list)
+    for p, way in zip(got, ways):
+        for x in way:
+            queue[x["page"]].append((p, x))
+    wanted = queue.pop("new", [])
+    done = defaultdict(list)
+    for rs in each(lambda n: [(p["ref"], change(w, n, p, x)) for p, x in queue[n]], queue):
+        for r, d in rs:
+            done[r].append(d)
+    for p in got:
+        (w.dir / "sources" / f"{p['ref']}.md").write_text(source_page(w, p, done[p["ref"]]), encoding="utf-8")
+    w.save()
+    for p, way in zip(got, ways):
+        order = [x["page"] for x in way]; ds = sorted(done[p["ref"]], key=lambda d: order.index(d["page"]))
+        w.log(why, f"{p['short']}, {p['title']}", [f"[{p['ref']}](sources/{p['ref']}.md), {p['read']} read, {len(p['findings'])} findings"] +
+              [f"{d['page']}: {d['how']}. " + ("; ".join(m["why"] or "a sentence" for m in d["made"]) if d["made"] else "left as it is") +
+               (f" ({'; '.join(d['second look'])})" if d["second look"] else "") + (f" Refused: {'; '.join(d['refused'])}." if d["refused"] else "") for d in ds] +
+              [f"a page is wanted: {x['why']}" for q, x in wanted if q is p])
+    for p in papers:
+        if not any(q["title"] == p["title"] for q in got):
+            w.log(why, f"{p['short']}, {p['title']}", ["not taken in: no text, or nothing in the notes could be proved"])
+    return [{"ref": p["ref"], "short": p["short"], "title": p["title"], "read": p["read"], "route": way, "done": done[p["ref"]], "notes": {k: v for k, v in p.items() if k != "body"}} for p, way in zip(got, ways)]
+
+
+# ------------------------------------------------------------------ the first version
+def line(r):
+    return f"[{r['ref']}] {r['short']}: {r['finding']} (studied: {r['mechanism']}; measured: {r['measures']}; {r['design']}; {r['data']}; hostility: {r.get('hostility') or r['direction']})"
+
+
+def clean(t):
+    t = re.sub(r"^```\w*\n|\n```\s*$", "", (t or "").strip())
+    t = t[t.index("# "):] if "# " in t else t
+    return re.sub(r"(?m)^#{3,} (?=(?:In short|What|Where|See also))", "## ", t)
+
+
+def plan(w, D):
+    """Pages for the treatments (the kinds of a dream) and for the rest of the literature (proposed from the studies)."""
+    E = w.studies
+    pages = [{"title": k["kind"], "about": k.get("means", ""), "refs": [], "list": "What lowers it"} for k in D["kinds"]]
     for r, i in D["kind_of"].items():
         pages[i - 1]["refs"].append(r)
     rest = [r for x, r in E.items() if x not in D["kind_of"]]
@@ -58,7 +544,7 @@ how it is measured, what it leads to, how countries differ, and so on. Each page
 Return a list: {{"title": "<the question or topic, 3 to 9 words>", "about": "<one sentence: what belongs here>"}}
 
 """ + "\n".join(f"- {r['mechanism'][:90]} -> {r['measures'][:80]}" for r in sample), "wiki_plan", 12000)
-    new = [{"title": p["title"], "about": p.get("about", ""), "refs": []} for p in got if isinstance(p, dict) and p.get("title")]
+    new = [{"title": p["title"], "about": p.get("about", ""), "refs": [], "list": "Everything else about it"} for p in got if isinstance(p, dict) and p.get("title")]
     listing = "\n".join(f"{i}. {p['title']}: {p['about']}" for i, p in enumerate(new, 1))
 
     def place(b):
@@ -73,89 +559,69 @@ Return a list: {{"title": "<the question or topic, 3 to 9 words>", "about": "<on
     return pages
 
 
-def clean(t):
-    t = re.sub(r"^```\w*\n|\n```\s*$", "", (t or "").strip())
-    t = t[t.index("# "):] if "# " in t else t
-    return re.sub(r"(?m)^#{3,} (?=(?:In short|What|Where|See also))", "## ", t)
-
-
-def ingest(p, pages):
-    """Studies come in eight at a time, most cited first; each time the whole page is rewritten with them."""
-    others = "\n".join(f"[[{q['slug']}]] {q['title']}" for q in pages if q is not p)
-    text, refused = "", 0
+def write_page(w, p, others):
+    """A page from records, eight at a time, most cited first; each time the page is rewritten with them. A rewrite is refused when it names a study
+    that does not exist or loses more than a quarter of the studies."""
+    text, E = "", w.studies
     for i in range(0, len(p["refs"]), 8):
-        new = p["refs"][i:i + 8]
-        ask = (f"The page: \"{p['title']}\" ({p['about']}). Other pages you may link to:\n{others}\n\n"
-               f"THE PAGE AS IT STANDS\n{text or '(empty: write the first version)'}\n\nNEW STUDIES TO TAKE IN\n" + "\n".join(line(E[r]) for r in new) +
-               "\n\nRewrite the whole page so that it takes these studies in: change what they change, keep what still holds with its refs, sharpen 'In short'. "
+        ask = (f"The page: \"{p['title']}\" ({p['about']}). Other pages you may link to:\n{others}\n\nTHE PAGE AS IT STANDS\n{text or '(empty: write the first version)'}\n\nNEW STUDIES TO TAKE IN\n" +
+               "\n".join(map(w.record, p["refs"][i:i + 8])) + "\n\nRewrite the whole page so that it takes these studies in: change what they change, keep what still holds with its refs, sharpen 'In short'. "
                f"Begin with '# {p['title']}'. Return only the page in Markdown.")
         for tag in ("wiki_in", "wiki_in_again"):
-            ans = clean(LS.ask(SYS, ask + ("" if tag == "wiki_in" else "\nKeep every ref of the page as it stands."), tag, 9000)[0])
+            ans = clean(LS.ask(w.system, ask + ("" if tag == "wiki_in" else "\nKeep every ref of the page as it stands."), tag, 9000)[0])
             old, got = refs(text), refs(ans)
             if ans and got and not got - set(E) and len(old & got) >= 0.75 * len(old):
                 text = ans
                 break
-        else:
-            refused += 1
-    LOG.append(f"{now()} ingest | {p['slug']} | {len(p['refs'])} studies, {len(refs(text))} cited, {refused} rewrites refused")
     return text
 
 
-def sources(text):
-    rs = sorted(refs(text), key=lambda x: int(x[1:]))
-    return "\n\n## Sources\n\n" + "\n".join(f"- [{r}] {E[r]['short']}. {E[r]['title']}" + (f" https://doi.org/{E[r]['doi']}" if E[r].get("doi") else "") for r in rs) + "\n"
+def build(w, dream=None):
+    (w.dir / "SCHEMA.md").write_text(RULES, encoding="utf-8")
+    f = w.map / "dreams" / dream / "dream.json" if dream else dreams(w.map)[-1] / "dream.json"
+    pages = plan(w, json.loads(f.read_text(encoding="utf-8")))
+    others = "\n".join(f"[[{p['slug']}]] {p['title']}" for p in pages)
+    for p, t in zip(pages, each(lambda p: write_page(w, p, others), pages)):
+        if t:
+            w.pages[p["slug"]] = t; w.lists.setdefault(p["list"], []).append(p["slug"])
+    w.save()
+    c = w.check()
+    w.log("build", f"{len(w.pages)} pages from the map's records", [f"{c['cited']} of {c['studies']} studies cited"])
 
 
-def build():
-    (W / "SCHEMA.md").write_text(RULES, encoding="utf-8")
-    pages = plan(); names = {p["slug"] for p in pages}
-    for p, t in zip(pages, each(lambda p: ingest(p, pages), pages)):
-        p["text"] = t
-    pages = [p for p in pages if p["text"]]
-    # lint: links that lead nowhere, pages nobody links to, studies left out; then contradictions between pages
-    names = {p["slug"] for p in pages}; dead = 0; linked = Counter()
-    for p in pages:
-        for l in set(re.findall(r"\[\[([^\]]+)\]\]", p["text"])):
-            s = slug(l)
-            if s in names and s != p["slug"]:
-                linked[s] += 1; p["text"] = p["text"].replace(f"[[{l}]]", f"[{next(q['title'] for q in pages if q['slug'] == s)}]({s}.md)")
-            else:
-                dead += 1; p["text"] = p["text"].replace(f"[[{l}]]", l)
-    shorts = "\n\n".join(f"PAGE {p['title']}\n" + p["text"].split("## Where")[0][:1500] for p in pages)
-    con, _ = DS.ask_list("You check a wiki for contradictions between its pages. Output only valid JSON." + LS.THINK_BRIEF,
-                         "Find up to 8 places where two pages say things that cannot both be fully true, or where one page needs the other to be understood. "
-                         'Return a list: {"pages": ["<title>", "<title>"], "problem": "<one or two sentences with refs>"}\n\n' + shorts, "wiki_lint", 9000)
-    con = [c for c in con if isinstance(c, dict) and c.get("problem") and not refs(c["problem"]) - set(E)]
-    cited = set().union(*(refs(p["text"]) for p in pages)); orphans = [p["title"] for p in pages if not linked[p["slug"]]]
-    LOG.append(f"{now()} lint | {len(pages)} pages, {len(cited)} of {len(E)} studies cited, {dead} dead links removed, {len(orphans)} pages nobody links to, {len(con)} contradictions")
-    for p in pages:
-        (W / f"{p['slug']}.md").write_text(p["text"].rstrip() + sources(p["text"]), encoding="utf-8")
-    nt = len(D["kinds"]); tslugs = {slug(k["kind"]) for k in D["kinds"]}
-
-    def item(p):
-        m = re.search(r"## In short\s+(.+?)(?:\n\n|\n##|$)", p["text"], flags=re.S)
-        return f"- **[{p['title']}]({p['slug']}.md)** ({len(refs(p['text']))} studies): {' '.join((m.group(1) if m else p['about']).split())[:330]}"
-    (W / "index.md").write_text("# Affective polarization: the wiki\n\nWritten by a model from the map's records and rewritten as studies come in. Refs like [E12] lead to the sources at the foot of each page; "
-                                "nobody has checked the meaning.\n\n## What lowers it\n\n" + "\n".join(item(p) for p in pages if p["slug"] in tslugs) + "\n\n## Everything else about it\n\n" +
-                                "\n".join(item(p) for p in pages if p["slug"] not in tslugs) + "\n\n## Where pages pull against each other\n\n" +
-                                ("\n".join(f"- {' / '.join(map(str, c.get('pages') or []))}: {c['problem']}" for c in con) or "None found.") + "\n", encoding="utf-8")
-    with open(W / "log.md", "a", encoding="utf-8") as f:
-        f.write("\n".join(f"- {x}" for x in LOG) + "\n")
-    print("WIKI", len(pages), "pages;", len(cited), "of", len(E), "studies cited; words", sum(len(p["text"].split()) for p in pages), "; dead links", dead, "; orphans", len(orphans), "; contradictions", len(con))
-
-
-def ask(q):
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import map_search as S
-    hits = S.search(M, q, 5, ["page"]) + S.search(M, q, 10, ["study"]) + S.search(M, q, 4, ["treatment", "conclusion"])
-    ans = clean(LS.ask(SYS, f"QUESTION: {q}\n\nWHAT THE SEARCH FOUND\n" + "\n\n".join(line(E[h["id"]]) if h["kind"] == "study" else f"({h['kind']} {h['id']} {h['cite']}) {h['text']}" for h in hits) +
-                       f"\n\nAnswer in at most 250 words, with refs like [E12] for every statement; say plainly what is not known. Begin with '# {q}'.", "wiki_ask", 6000)[0])
-    if not ans or refs(ans) - set(E):
+# ------------------------------------------------------------------ questions
+def ask(w, q):
+    """Answer a question from the wiki and the map. The answer becomes a page, the pages it drew on link to it, and it can be found by the next question."""
+    hits = map_search.search(w.map, q, 6, ["page"]) + map_search.search(w.map, q, 10, ["study"]) + map_search.search(w.map, q, 4, ["treatment", "conclusion"])
+    ans = clean(LS.ask(w.system, f"QUESTION: {q}\n\nWHAT THE SEARCH FOUND\n" + "\n\n".join(line(w.studies[h["id"]]) if h["kind"] == "study" else f"({h['kind']} {h['id']} {h['cite']}) {h['text']}" for h in hits) +
+                       f"\n\nAnswer in at most 250 words, with refs like [E12] for every statement; say plainly what is not known. Begin with '# {q}'. Return only the page in Markdown.", "wiki_ask", 12000)[0])
+    if not ans or refs(ans) - set(w.studies):
         raise SystemExit("no usable answer")
-    (W / "answers").mkdir(exist_ok=True); f = W / "answers" / f"{slug(q)}.md"; f.write_text(ans.rstrip() + sources(ans), encoding="utf-8")
-    with open(W / "log.md", "a", encoding="utf-8") as g:
-        g.write(f"- {now()} ask | {q} | {len(refs(ans))} studies cited\n")
-    print(f.read_text())
+    name = f"answers/{slug(q)}"; w.pages[name] = ans
+    drew = list(dict.fromkeys(h["id"].removeprefix("wiki/")[:-3] for h in hits if h["kind"] == "page" and h["id"].removeprefix("wiki/")[:-3] in w.pages))
+    for n in drew[:4]:
+        w.see_also(n, name)
+    w.save()
+    w.log("question", q, [f"[the answer]({name}.md), {len(refs(ans))} studies cited, linked from {', '.join(drew[:4]) or 'no page'}"])
+    return ans
 
 
-build() if sys.argv[2] == "build" else ask(sys.argv[3])
+def main():
+    w, what = Wiki(sys.argv[1]), sys.argv[2]
+    if what == "build":
+        build(w, sys.argv[4] if len(sys.argv) > 4 else None)
+    elif what == "take_in":
+        got = take_in(w, json.loads(Path(sys.argv[3]).read_text(encoding="utf-8")))
+        Path(sys.argv[3]).with_suffix(".done.json").write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding="utf-8")
+        for g in got:
+            print(g["ref"], g["short"], "|", g["read"], "|", "; ".join(f"{d['page']} ({len(d['made'])} changes)" for d in g["done"]))
+    elif what == "ask":
+        print(ask(w, sys.argv[3]))
+    if what != "check":
+        print(map_search.build_index(w.map), "entries in the search index")
+    c = w.check()
+    print("WIKI", len(w.pages), "pages;", c["cited"], "of", c["studies"], "studies cited;", len(c["dead links"]), "dead links;", len(c["pages nobody links to"]), "pages nobody links to;", len(c["long pages"]), "long pages")
+
+
+if __name__ == "__main__":
+    main()

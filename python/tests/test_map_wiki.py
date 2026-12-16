@@ -1,0 +1,208 @@
+"""The wiki of a map (tools/map_build/wiki.py): what a script can promise when nobody reads the pages. No model, no network."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from .conftest import ROOT
+
+BUILD = ROOT / "tools" / "map_build"
+FILES = ["lit_search.py", "derive_structure.py", "map_records.py", "wiki.py", "dream.py", "idea_twins.py"]
+
+
+@pytest.fixture
+def folder(tmp_path):
+    """A work folder with the scripts and a small map: three studies, two pages."""
+    for f in FILES:
+        shutil.copy(BUILD / f, tmp_path)
+    shutil.copy(sorted((BUILD / "scopes").glob("*.py"))[0], tmp_path / "scope.py")
+    (tmp_path / "study.yaml").write_text("dv_name: partisan animosity\nconcept_definition: dislike of the other party\n")
+    m = tmp_path / "map"
+    (m / "wiki").mkdir(parents=True)
+
+    def row(n, short, title, finding, hostility, direction):
+        return {"ref": f"E{n}", "title": title, "year": 2020 + n, "venue": "A journal", "doi": f"10.1/{n}", "citations": n, "short": short, "cite": short, "finding": finding, "mechanism": "a short text",
+                "measures": "feeling thermometer", "design": "survey experiment", "data": "United States", "effect": direction, "direction": direction, "hostility": hostility, "quote": finding,
+                "role": "threat", "relevance": 3, "claims": [], "sections": [], "read": "abstract"}
+    (m / "evidence.json").write_text(json.dumps({"domain": "d", "built": "2026-12-16", "claims": {}, "evidence": [
+        row(1, "One (2021)", "Correcting beliefs about the other party", "Correcting beliefs lowered hostility.", "less", "reduces outcome"),
+        row(2, "Two (2022)", "Talking to the other party", "Talking raised warmth by 5 points.", "less", "increases outcome"),
+        row(3, "Three (2023)", "Beliefs again", "Correcting beliefs changed nothing.", "none", "null")]}))
+    (m / "wiki" / "correct-beliefs.md").write_text(
+        "# Correct beliefs\n\n## In short\nCorrecting what people believe about the other party lowers hostility [E1].\n\n## What the studies show\n* **In the United States:** a short text lowered hostility [E1].\n\n"
+        "## Where they disagree\nNothing yet.\n\n## See also\n[[talk-to-them]]\n")
+    (m / "wiki" / "talk-to-them.md").write_text("# Talk to them\n\n## In short\nTalking to the other party raises warmth by 5 points [E2].\n\n## See also\n[[a page that is not there]]\n")
+    (m / "wiki" / "index.md").write_text("# The wiki\n\n## What lowers it\n\n- **[Correct beliefs](correct-beliefs.md)** (1 studies): x\n- **[Talk to them](talk-to-them.md)** (1 studies): y\n\n"
+                                         "## Where pages pull against each other\n\nThe two pages measure different things.\n")
+    return tmp_path
+
+
+HEAD = '''
+import json, sys
+import numpy as np
+import lit_search as LS
+import wiki
+from wiki import Wiki, apply, body, locate, numbers, printed, refs, take_back, take_in
+
+
+def embed(texts):
+    """Vectors from the words, so that texts with the same words lie close together."""
+    X = np.zeros((len(texts), 256))
+    for i, t in enumerate(texts):
+        for w in t.lower().split():
+            X[i, sum(map(ord, w)) % 256] += 1
+    return X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
+
+
+wiki.map_search.embed = embed
+'''
+
+
+def run(folder, code):
+    (folder / "driver.py").write_text(HEAD + code)
+    env = dict(os.environ, HOME=str(folder), MAP_ENGINES="glm", SCICLOUD_API_KEY="not-a-key", PYTHONPATH=str(ROOT / "python" / "src"))
+    out = subprocess.run([sys.executable, "driver.py"], cwd=folder, capture_output=True, text=True, env=env, timeout=180)
+    line = [x for x in out.stdout.splitlines() if x.startswith("RESULT ")]
+    assert out.returncode == 0 and line, out.stderr[-2500:] + out.stdout[-1500:]
+    return json.loads(line[-1][7:])
+
+
+def test_a_change_passes_only_when_a_script_can_vouch_for_it(folder):
+    got = run(folder, '''
+page = ("# A page\\n\\n## In short\\nCorrecting beliefs lowers hostility [E1]. It may not last [E2].\\n\\n## What the studies show\\n* **Who:** 2,846 people in the *United States* read a text [E1].\\n"
+        "* Two studies agree on this point [E1, E4].\\n* The same words twice here.\\n* The same words twice here.\\n\\n## Sources\\n\\n- [E1] One\\n")
+known, paper = {"E1", "E2", "E3"}, "In two experiments (N = 12,674) animosity fell by 0.45 points, and .31 a week later."
+def one(find, replace, **k):
+    t, made, refused = apply(page, [{"find": find, "replace": replace, "why": "w"}], known, paper, {"E3"}, **k)
+    return ("made" if made else refused[0][1]), t
+R = {
+ "good": one("Correcting beliefs lowers hostility [E1].", "Correcting beliefs lowers hostility [E1], by 0.45 points among 12,674 people [E3]."),
+ "other signs": one("who:  2846 people in the united states read a text [E1]", "**Who:** 2,846 people in the United States read a text [E1], and more did later [E3]"),
+ "not there": one("Correcting beliefs raises hostility [E1].", "x [E3]"),
+ "twice": one("The same words twice here.", "Other words [E3]."),
+ "study lost": one("It may not last [E2].", "It lasts [E3]."),
+ "unknown study": one("It may not last [E2].", "It may not last [E2, E3, E99]."),
+ "wrong number": one("It may not last [E2].", "It may not last [E2], as 12,764 people showed [E3]."),
+ "no source": one("It may not last [E2].", "It may or may not last at all [E2]."),
+ "heading": one("## In short\\nCorrecting beliefs lowers hostility [E1].", "## Summary\\nCorrecting beliefs lowers hostility [E1, E3]."),
+ "too long": one("It may not last [E2].", "It may not last [E2, E3] " + "word " * 80, room=50),
+ "open bracket": one("Two studies agree on this point [E1].", "Three studies agree on this point [E1, E3]."),
+ "no ref left": one("Correcting beliefs lowers hostility [E1].", "Correcting beliefs lowers hostility."),
+ "sources": one("- [E1] One", "- [E1] One, changed [E3]"),
+}
+t, made, _ = apply(page, [{"find": "It may not last [E2].", "replace": "It lasts a week [E2, E3].", "why": ""}], known, paper, {"E3"})
+print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] == page for k, v in R.items() if v[0] != "made"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
+      "kept": R["other signs"][1].count("read a text [E1], and more did later [E3].\\n"), "undone": take_back(t, made[0]) == page,
+      "numbers": sorted(numbers("[E12] 2,846 and 2846, d = 0.45 (2020) https://x.org/55 [a](b-7.md) 3.1.")), "printed": [printed("0.45", "b = .45"), printed("12", "0.12"), printed("2846", "N = 2,846"), printed("5", "15")]}))
+''')
+    assert got["why"]["good"] == got["why"]["other signs"] == "made" and got["good"] == 1 and got["kept"] == 1
+    assert "exactly once" in got["why"]["not there"] and "exactly once" in got["why"]["twice"] and "exactly once" in got["why"]["sources"]
+    assert "E2" in got["why"]["study lost"] and "E99" in got["why"]["unknown study"] and "12764" in got["why"]["wrong number"]
+    assert "source" in got["why"]["no source"] and "bracket" in got["why"]["open bracket"] and "source" in got["why"]["no ref left"] and "heading" in got["why"]["heading"] and "50" in got["why"]["too long"]
+    assert got["untouched"] and got["undone"]
+    assert got["numbers"] == ["0.45", "2020", "2846", "3.1"] and got["printed"] == [True, False, True, False]
+
+
+TAKE_IN = '''
+from collections import Counter
+TEXT = "We asked whether correcting beliefs lasts. " * 30 + ("In a survey experiment with 1,500 Americans, correcting beliefs lowered hostility by 4 points. After two weeks "
+        "the effect on hostility towards the other party had vanished completely. Talking to a member of the other party was not tested here. ")
+open("four.txt", "w").write(TEXT)
+NOTES = {"answer": "It asked whether correcting beliefs lasts. It lowered hostility by 4 points and the effect was gone after two weeks.", "who": "1,500 Americans", "how": "People read a text. 999 people got nothing.",
+         "outcome": "hostility", "design": "survey experiment", "randomized": True, "hostility": "less",
+         "findings": [{"finding": "Correcting beliefs lowered hostility by 4 points.", "main": True, "quote": "correcting beliefs lowered hostility by 4 points"},
+                      {"finding": "The effect was gone after two weeks.", "main": False, "quote": "After two weeks the effect on hostility towards the other party had vanished completely"},
+                      {"finding": "It lowered hostility by 9 points.", "main": False, "quote": "correcting beliefs lowered hostility by 4 points"},
+                      {"finding": "It also improved health.", "main": False, "quote": "a sentence that the paper does not contain at all"}], "limits": []}
+CALLS = Counter()
+def model(system, prompt, tag, max_tokens=0, **k):
+    CALLS[tag] += 1
+    if tag == "wiki_read": return json.dumps(NOTES), "fake", False
+    if tag == "wiki_reread": return json.dumps(dict(NOTES, how="People read a text.")), "fake", False
+    if tag == "wiki_route":
+        return json.dumps([{"page": "correct-beliefs", "how": "limits", "why": "it does not last"}, {"page": "talk-to-them", "how": "adds", "why": "x"}, {"page": "no-such-page", "how": "adds", "why": "x"},
+                           {"page": "new", "how": "adds", "why": "How long do effects last?"}]), "fake", False
+    if tag == "wiki_change":
+        if "THE PAGE (talk-to-them)" in prompt: return "[]", "fake", False
+        return json.dumps([{"find": "Correcting what people believe about the other party lowers hostility [E1].", "replace": "Correcting what people believe about the other party lowers hostility [E1, E4], but not for long [E4].", "why": "it does not last"},
+                           {"find": "Nothing yet.", "replace": "One study finds that the effect lasts 7 weeks [E4].", "why": "how long"}]), "fake", False
+    if tag == "wiki_change_again":
+        assert "numbers the source does not print: 7" in prompt
+        return json.dumps([{"find": "Nothing yet.", "replace": "All studies agree that it never lasts [E4].", "why": "how long"}]), "fake", False
+    if tag == "wiki_second_look":
+        return json.dumps([{"n": 2, "problem": "One study, not all.", "better": "One study finds that the effect was gone after two weeks [E4]."}]), "fake", False
+    raise AssertionError(tag)
+LS.ask = model
+'''
+
+
+def test_one_paper_changes_every_page_it_affects_and_leaves_a_trail(folder):
+    got = run(folder, TAKE_IN + '''
+w = Wiki("map")
+new = lambda: [{"title": "Does correcting beliefs last?", "year": 2025, "doi": "10.1/Four", "venue": "A journal", "authors": ["Ann Four", "Bo Five", "Cy Six"], "text": "four.txt"}]
+done = take_in(w, new())
+page = open("map/wiki/correct-beliefs.md").read(); src = open("map/wiki/sources/E4.md").read(); added = [json.loads(x) for x in open("map/added.jsonl")]
+again = take_in(Wiki("map"), new())
+print("RESULT", json.dumps({"ref": done[0]["ref"], "pages": [d["page"] for d in done[0]["done"]], "page": page, "src": src, "row": added[0], "rows": len([json.loads(x) for x in open("map/added.jsonl")]), "again": again,
+      "index": open("map/wiki/index.md").read(), "log": open("map/wiki/log.md").read(), "talk": open("map/wiki/talk-to-them.md").read(), "check": Wiki("map").check()}))
+''')
+    assert got["ref"] == "E4" and got["again"] == [] and got["rows"] == 1                             # a paper comes in once
+    assert got["pages"] == ["correct-beliefs", "talk-to-them"]                                      # a page that does not exist is not changed
+    assert "lowers hostility [E1, E4], but not for long [E4]." in got["page"]
+    assert "gone after two weeks [E4]" in got["page"] and "never lasts" not in got["page"] and "7 weeks" not in got["page"]      # the second look corrected it
+    assert "- [E4] [Four et al. (2025)](sources/E4.md). Does correcting beliefs last? https://doi.org/10.1/four" in got["page"]
+    assert "[Talk to them](talk-to-them.md)" in got["page"] and "a page that is not there" in got["talk"] and "[[" not in got["talk"]
+    assert "by 4 points" in got["src"] and "9 points" not in got["src"] and "health" not in got["src"] and "999" not in got["src"]      # what the text does not bear out is gone
+    assert "[Correct beliefs](../correct-beliefs.md), limits: it does not last" in got["src"]
+    assert got["row"]["direction"] == "reduces outcome" and got["row"]["hostility"] == "less" and got["row"]["read"] == "full text" and got["row"]["short"] == "Four et al. (2025)"
+    assert "(sources/E4.md)" in got["index"] and "The two pages measure different things." in got["index"] and got["index"].index("correct-beliefs.md") < got["index"].index("talk-to-them.md")
+    assert "take in | Four et al. (2025), Does correcting beliefs last?" in got["log"] and "a page is wanted: How long do effects last?" in got["log"] and got["log"].startswith("## [20")
+    assert got["check"]["dead links"] == [] and got["check"]["studies no page cites"] == ["E3"] and got["check"]["cited"] == 3
+
+
+def test_reading_a_known_study_in_full_corrects_its_record(folder):
+    got = run(folder, TAKE_IN + '''
+w = Wiki("map"); before = w.studies["E3"]["finding"]
+NOTES["hostility"] = "more"
+old = model
+LS.ask = lambda s, p, tag, *a, **k: (old(s, p, tag)[0].replace("E4", "E3"), "fake", False)
+done = take_in(w, [{"ref": "E3", "text": "four.txt"}])
+r = Wiki("map").studies["E3"]
+import os.path
+print("RESULT", json.dumps({"ref": done[0]["ref"], "before": before, "row": r, "added": os.path.exists("map/added.jsonl"), "src": open("map/wiki/sources/E3.md").read()}))
+''')
+    assert got["ref"] == "E3" and not got["added"]
+    assert got["row"]["finding"] == "Correcting beliefs lowered hostility by 4 points." and got["row"]["read"] == "full text" and got["row"]["direction"] == "increases outcome"
+    assert got["row"]["from_abstract"]["finding"] == got["before"] == "Correcting beliefs changed nothing." and got["row"]["title"] == "Beliefs again"
+    assert got["src"].startswith("# Three (2023): Beliefs again")
+
+
+def test_an_answer_becomes_a_page_that_is_linked(folder):
+    got = run(folder, '''
+w = Wiki("map")
+wiki.map_search.search = lambda m, q, n, kinds, **k: [{"kind": "page", "id": "wiki/correct-beliefs.md", "cite": "", "text": "x"}] if kinds == ["page"] else [{"kind": "study", "id": "E1", "cite": "", "text": "x"}] if kinds == ["study"] else []
+LS.ask = lambda *a, **k: ("# Does it last?\\n\\nNobody has tested how long it lasts [E1].", "fake", False)
+for i in range(2): wiki.ask(Wiki("map"), "Does it last?")
+print("RESULT", json.dumps({"page": open("map/wiki/correct-beliefs.md").read(), "answer": open("map/wiki/answers/does-it-last.md").read(), "index": open("map/wiki/index.md").read(), "log": open("map/wiki/log.md").read(), "check": Wiki("map").check()}))
+''')
+    assert got["page"].count("[Does it last?](answers/does-it-last.md)") == 1 and got["answer"].endswith("https://doi.org/10.1/1\n")
+    assert "## Questions that were asked\n\n- **[Does it last?](answers/does-it-last.md)** (1 studies): Nobody has tested" in got["index"]
+    assert got["log"].count("question | Does it last?") == 2 and not got["check"]["dead links"]
+
+
+def test_a_text_is_read_only_when_it_is_the_right_paper(folder):
+    got = run(folder, '''
+import derive_structure as DS
+r = {"title": "Affect, Not Ideology: The Heterogeneous Effects of Partisan Cues", "authors": ["Sam Fuller"]}
+pages = "[[PAGE 1]]\\n{}\\n[[PAGE 2]]\\n" + "word " * 2000
+print("RESULT", json.dumps({
+    "same": DS.same_work(pages.format("AFFECT, NOT IDEOLOGY: THE HETERO- GENEOUS EFFECTS OF PARTISAN CUES"), r),
+    "preprint": DS.same_work(pages.format("The Heterogeneous Effects of Partisan Cues Are About Affect. Sam Fuller"), r),
+    "another": DS.same_work(pages.format("Affect, Not Ideology: A Social Identity Perspective on Polarization. Shanto Iyengar. Partisan cues, effects, heterogeneous"), r),
+    "appendix": DS.same_work("Online Appendix " + r["title"] + " Sam Fuller", r),
+    "whole": DS.whole(pages), "preview": DS.whole("[[PAGE 1]]\\n" + "word " * 2000)}))
+''')
+    assert got == {"same": True, "preprint": True, "another": False, "appendix": False, "whole": True, "preview": False}

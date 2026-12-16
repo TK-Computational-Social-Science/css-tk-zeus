@@ -1,7 +1,7 @@
 """Search over everything a memory map holds, by meaning (EmbeddingGemma through Bifrost) and by words (BM25), joined by rank.
 
     from zeus.map_search import build_index, search
-    build_index("memory_maps/polarization_affect")                       # once, and again when the map changes
+    build_index("memory_maps/polarization_affect")                       # again when the map changes: only new texts are embedded
     search("memory_maps/polarization_affect", "does talking to opponents help?", n=8, kinds=["study", "page"])
 
 Kinds: study (a coded finding), treatment (one condition of an experiment, with its wording), conclusion and gap (of the
@@ -48,7 +48,8 @@ def entries(memory_map) -> list[dict]:
     def add(kind, ident, text, cite="", doi=""):
         if str(text).strip():
             out.append({"kind": kind, "id": ident, "cite": cite, "doi": doi or "", "text": " ".join(str(text).split())})
-    for r in json.loads((d / "evidence.json").read_text(encoding="utf-8"))["evidence"]:
+    f = d / "added.jsonl"                                    # papers taken in after the map was built
+    for r in json.loads((d / "evidence.json").read_text(encoding="utf-8"))["evidence"] + [json.loads(x) for x in (f.read_text(encoding="utf-8").splitlines() if f.exists() else []) if x.strip()]:
         add("study", r["ref"], f"{r['title']}. {r['finding']} Predictor: {r.get('mechanism', '')}.", r.get("short", ""), r.get("doi"))
     f = d / "treatments.jsonl"
     for i, line in enumerate(f.read_text(encoding="utf-8").splitlines() if f.exists() else [], 1):
@@ -74,9 +75,16 @@ def entries(memory_map) -> list[dict]:
 
 def build_index(memory_map) -> int:
     rows = entries(memory_map)
-    X = embed([r["text"] for r in rows])
     d = Path(memory_map) / "index"
     d.mkdir(exist_ok=True)
+    have = {}
+    if (d / "entries.json").exists() and (d / "vectors.npy").exists():
+        old = json.loads((d / "entries.json").read_text(encoding="utf-8"))
+        if old.get("model") == MODEL:
+            have = {r["text"]: v for r, v in zip(old["entries"], np.load(d / "vectors.npy").astype(np.float32))}
+    new = list(dict.fromkeys(r["text"] for r in rows if r["text"] not in have))
+    have.update(zip(new, embed(new) if new else []))
+    X = np.array([have[r["text"]] for r in rows], dtype=np.float32)
     np.save(d / "vectors.npy", X.astype(np.float16))
     (d / "entries.json").write_text(json.dumps({"model": MODEL, "entries": rows}, ensure_ascii=False), encoding="utf-8")
     return len(rows)

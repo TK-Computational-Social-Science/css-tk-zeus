@@ -777,31 +777,37 @@ def model_counts(c):
 
 
 def parse_json_list(t):
-    """The JSON list in an answer; from an answer cut off mid-list, every object that is complete."""
+    """The JSON list in an answer, also when its objects stand one per line without brackets, or inside one object;
+    from an answer cut off mid-list, every object that is complete."""
     if not t:
         return None
     m = re.search(r"```(?:json)?\s*(.*?)```", t, flags=re.S)
     blob = m.group(1) if m else t
-    i, j = blob.find("["), blob.rfind("]")
-    if i >= 0 and j > i:
-        try:
-            got = json.loads(blob[i:j + 1])
-            if isinstance(got, list):
-                return [o for o in got if isinstance(o, dict)]
-        except Exception:  # noqa: BLE001
-            pass
-    if i < 0:
+    a, b = re.search(r"\[\s*[{\]]", blob), re.search(r"\{\s*\"", blob)
+    if b and (not a or b.start() < a.start()):
+        blob = "[" + blob[b.start():]
+    elif a:
+        blob = blob[a.start():]
+    else:
         return None
-    dec, k, out = json.JSONDecoder(), i + 1, []
-    while True:
-        while k < len(blob) and blob[k] in " \t\r\n,":
-            k += 1
-        try:
-            obj, k = dec.raw_decode(blob, k)
-        except json.JSONDecodeError:
-            return out or None
-        if isinstance(obj, dict):
-            out.append(obj)
+    try:
+        got = json.loads(blob[:blob.rindex("]") + 1])
+        out = [o for o in got if isinstance(o, dict)]
+    except ValueError:
+        dec, k, out = json.JSONDecoder(), 1, []
+        while True:
+            while k < len(blob) and blob[k] in " \t\r\n,":
+                k += 1
+            try:
+                obj, k = dec.raw_decode(blob, k)
+            except json.JSONDecodeError:
+                break
+            if isinstance(obj, dict):
+                out.append(obj)
+        if not out:
+            return None
+    inner = next(iter(out[0].values())) if len(out) == 1 and len(out[0]) == 1 else None
+    return [o for o in inner if isinstance(o, dict)] if isinstance(inner, list) and inner and isinstance(inner[0], dict) else out
 
 
 def qnorm(t):

@@ -1,0 +1,127 @@
+"""A dream of the map (tools/map_build/dream.py) with a made-up model: what it may change, what it keeps, and what it hands to the next dream. No network."""
+import json
+
+from .test_map_wiki import HEAD, folder, run  # noqa: F401
+
+MODEL = '''
+import shutil
+from collections import Counter
+import dream as DR
+import idea_twins
+LS.OUT = __import__("pathlib").Path("out")
+doc = json.load(open("map/evidence.json"))
+def study(n, role, hostility, finding, mech):
+    return dict(doc["evidence"][0], ref=f"E{n}", title=f"Study number {n}", doi=f"10.1/{n}", citations=100 - n, short=f"Author{n} (2020)", finding=finding, quote=finding, mechanism=mech, role=role, hostility=hostility)
+doc["evidence"] += [study(n, "threat", "less" if n % 2 else "none", f"Treatment {n} was tried.", "talk" if n > 7 else "facts") for n in range(4, 12)] + [study(12, "background", "more", "Online news raised hostility.", "news")]
+json.dump(doc, open("map/evidence.json", "w"))
+page = open("map/wiki/talk-to-them.md").read()
+open("map/wiki/talk-to-them.md", "w").write(page.replace("raises warmth by 5 points [E2].", "raises warmth by 5 points [E2]. It works for everybody in every country [E4]. It never fades [E4]. Facts never change warmth [E5]."))
+open("map/wiki/correct-beliefs.md", "a").write("\\n")
+open("map/wiki/SCHEMA.md", "w").write(wiki.RULES)
+open("map/treatments.jsonl", "w").write("")
+CALLS, SEEN = Counter(), {}
+FOUND = {"title": "Letters between voters of two parties", "year": 2025, "doi": "10.9/letters", "venue": "J", "authors": ["Lea Post", "Moe Stamp", "Ida Mail"], "abstract": "We asked 800 people to read letters. " * 20 +
+         "Reading a letter from a voter of the other party lowered hostility by 3 points.", "citations": 1, "oa_pdf": None}
+LS.s2_search = lambda q, n=30, y="": [dict(FOUND)]
+LS.embed = embed
+wiki.DS.full_text = lambda p: (None, None)
+NOTES = {"answer": "Reading a letter from the other side lowered hostility by 3 points.", "who": "800 people", "how": "People read letters.", "outcome": "hostility", "design": "survey experiment", "randomized": True, "hostility": "less",
+         "findings": [{"finding": "Letters lowered hostility by 3 points.", "main": True, "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points"}], "limits": []}
+def answer(tag, prompt):
+    if tag == "dream_check":
+        if "THE PAGE (talk-to-them)" in prompt:
+            return [{"find": "It works for everybody in every country [E4].", "replace": "It worked in one American sample [E4].", "why": "one country only"}, {"find": "It never fades [E4].", "replace": "Nobody asked whether it fades [E4].", "why": "nobody measured it"}, {"find": "Facts never change warmth [E5].", "replace": "", "why": "about something else", "drop": ["E5"]}]
+        return [{"find": "Correcting what people believe about the other party lowers hostility [E1].", "replace": "It helps.", "why": "a study would be lost"}]
+    if tag == "wiki_second_look": return []
+    if tag == "dream_round":
+        assert ("The two pages measure different things." if CALLS[tag] == 1 and not SEEN.get("second") else "Nobody compared the two [E1] [E2].") in prompt
+        return [{"kind": "contradiction", "pages": ["correct-beliefs", "talk-to-them"], "passages": ["**In the United States:** a short text lowered hostility [E1].", "Talking to the other party raises warmth by 5 points [E2]."], "problem": "Which one works?"},
+                {"kind": "contradiction", "pages": ["correct-beliefs", "talk-to-them"], "passages": ["A sentence that stands nowhere.", "Neither does this one."], "problem": "made up"},
+                {"kind": "page", "title": "How long does it last?", "pages": ["talk-to-them"], "problem": "How long effects last"}, {"kind": "link", "pages": ["talk-to-them", "correct-beliefs"], "problem": "the other remedy"},
+                {"kind": "search", "pages": ["talk-to-them"], "problem": "Do letters help?", "words": "letters between partisans"}]
+    if tag == "dream_settle":
+        return {"verdict": "open", "why": "Nobody compared the two [E1] [E2].", "changes": [{"page": "correct-beliefs", "find": "Nothing yet.", "replace": "Whether talking does more is open [E1, E2].", "why": "says what is open"}]}
+    if tag == "dream_page_studies": return [{"ref": f"E{n}"} for n in (4, 5, 6, 7, 8, 9)] + [{"ref": "E77"}]
+    if tag == "wiki_in": return "# How long does it last?\\n\\n## In short\\nNobody knows [E4, E5, E6, E7, E8, E9].\\n"
+    if tag == "dream_file": return [{"ref": "E12", "pages": ["talk-to-them", "no-such-page"], "why": "news"}]
+    if tag == "wiki_change":
+        new = "E13" if "A NEW PAPER" in prompt else "E12"
+        now = __import__("re").search(r"Talking to the other party raises warmth by 5 points \\[[^\\]]*\\]", prompt).group(0)
+        return [{"find": now, "replace": now[:-1] + f", {new}]", "why": "one more"}]
+    if tag == "dream_papers": return []                       # the search finds it only while an idea is checked; the next dream reads it
+    if tag in ("wiki_read", "wiki_reread"): return NOTES
+    if tag == "wiki_route": return [{"page": "talk-to-them", "how": "adds", "why": "letters"}]
+    if tag == "dream_rules": return [{"rule": "Say in which country a treatment was tried.", "faults": [1, 2, 3]}, {"rule": "Too few faults stand behind this rule.", "faults": [1, 1, 99]}]
+    if tag == "dream_aim": return [{"ref": r, "aim": "lower", "what": "x"} for r in sorted(set(__import__("re").findall(r"\\[(E\\d+)\\]", prompt.split("\\n\\n")[-1])))]
+    if tag == "dream_kinds": return [{"kind": "Give facts", "means": "facts", "not": "talk"}, {"kind": "Make them talk", "means": "talk", "not": "facts"}]
+    if tag == "dream_place": return [{"ref": r, "kind": 2 if int(r[1:]) > 7 else 1} for r in sorted(set(__import__("re").findall(r"\\[(E\\d+)\\]", prompt.split("\\n\\n")[-1])))]
+    if tag == "dream_clash": return {"sums_up": "They agree [E4].", "disagreements": []}
+    if tag == "dream_ideas":
+        SEEN.setdefault("ideas", []).append(prompt)
+        if "HAVE BEEN TESTED ALREADY" in prompt: return [{"title": "Read a diary", "idea": "People read a diary.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "dull"}]
+        return [{"title": "Swap letters", "idea": "People read a letter from the other side.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "boring"},
+                {"title": "One kind only", "idea": "x", "why": "[E4] [E5]", "refs": ["E4", "E5"]}, {"title": "No such study", "idea": "x", "why": "[E4] [E9] [E99]", "refs": ["E99"]}]
+    if tag == "twin_q": return [{"search": "letters between voters"}]
+    if tag == "twin_judge": return [{"n": 1, "verdict": "same" if "letter" in prompt.split("PAPERS")[0] else "near", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "nothing"}]
+    raise AssertionError(tag)
+def model(system, prompt, tag, max_tokens=0, **k):
+    CALLS[tag] += 1
+    a = answer(tag, prompt)
+    return (a if isinstance(a, str) else json.dumps(a)), "fake", False
+LS.ask = model
+'''
+
+
+def test_a_dream_repairs_the_wiki_and_the_next_one_starts_from_it(folder):  # noqa: F811
+    got = run(folder, MODEL + '''
+first = DR.dream("map"); one = dict(CALLS); d1 = json.load(open(first / "dream.json")); md = open(first / "DREAM.md").read()
+pages = lambda: {p: open(f"map/wiki/{p}.md").read() for p in ("talk-to-them", "correct-beliefs", "how-long-does-it-last", "index", "log", "SCHEMA")}
+wiki1 = pages()
+shutil.move(str(first), "map/dreams/2026-01-01-0900-fake"); CALLS.clear(); SEEN["second"] = True
+second = DR.dream("map"); d2 = json.load(open(second / "dream.json"))
+print("RESULT", json.dumps({"d1": d1, "md": md, "wiki": wiki1, "wiki2": pages(), "one": one, "two": dict(CALLS), "d2": d2, "ideas": SEEN["ideas"][-1], "added": open("map/added.jsonl").read(), "check": Wiki("map").check()}))
+''')
+    d, talk, facts = got["d1"], got["wiki"]["talk-to-them"], got["wiki"]["correct-beliefs"]
+    assert "It worked in one American sample [E4]." in talk and "in every country" not in talk                      # a sentence that said too much is corrected
+    assert "Facts never change warmth" not in talk and "lowers hostility [E1]." in facts and "It helps." not in facts      # a study leaves only when the model names it
+    assert [c["verdict"] for c in d["contradictions"]] == ["open"] and "Whether talking does more is open [E1, E2]." in facts      # passages that stand nowhere are no contradiction
+    assert "Correct beliefs / Talk to them: Nobody compared the two [E1] [E2]." in got["wiki"]["index"] and "measure different things" not in got["wiki"]["index"]
+    assert d["new pages"][0]["page"] == "how-long-does-it-last" and "(how-long-does-it-last.md)" in talk and "E77" not in got["wiki"]["how-long-does-it-last"]
+    assert "[E2, E12]" in talk and d["studies filed"]["filed"] >= 1 and d["taken in"] == []
+    assert "(correct-beliefs.md)" in talk.split("## See also")[1] and not got["check"]["dead links"]
+    assert "- Say in which country a treatment was tried. (seen 3 times by 20" in got["wiki"]["SCHEMA"] and "Too few faults" not in got["wiki"]["SCHEMA"]
+    # ideas: one was done before, its paper is handed on; one joins a single kind and one names a study that does not exist, both are dropped
+    assert [o["title"] for o in d["ideas"]] == ["Read a diary"] and [o["title"] for o in d["done_before"]] == ["Swap letters"] and d["dropped"] == 2
+    order = [got["md"].index(x) for x in ("## What the treatments were meant to do", "## What has been tried to lower it", "## Where the results disagree", "## Connections nobody in the map has made", "**I1. Read a diary.**",
+                                          "### Thought of, and then found to be done", "## To read next", "## What this dream changed in the wiki")]
+    assert order == sorted(order) and "Why: " in got["md"] and "Closest already tested: " in got["md"] and "Could fail because: dull" in got["md"]
+    assert got["wiki"]["log"].rstrip().splitlines()[0].startswith("## [20") and "] dream | [" in got["wiki"]["log"]
+    # the second dream: unchanged pages are not checked again, nothing is sorted again, and no idea comes twice
+    assert got["two"].get("dream_aim", 0) <= 1 and "dream_kinds" not in got["two"] and got["d2"]["kinds"] == d["kinds"] and got["d2"]["after"] == "2026-01-01-0900-fake"
+    assert got["one"]["dream_check"] == 2 and "- Read a diary: People read a diary." in got["ideas"] and "- Swap letters: " in got["ideas"]
+    # the paper that had an idea before the first dream is read by the second; a page is checked again only when something changed it after the first check
+    assert d["to_read"][0]["title"].startswith("Letters") and "the next dream reads it" in got["md"] and got["d2"]["taken in"][0]["ref"] == "E13" and "[E2, E12, E13]" in got["wiki2"]["talk-to-them"]
+    assert got["d2"]["to_read"] == [] and d["pages"] != got["d2"]["pages"] and got["d2"]["contradictions"][0]["verdict"] == "open" and "abstract" not in json.dumps(d["done_before"])
+    assert len(got["added"].splitlines()) == 1                                                      # the paper came in once
+
+
+def test_a_page_is_cut_in_two_only_when_nothing_is_lost(folder):  # noqa: F811
+    got = run(folder, '''
+import dream as DR
+w = Wiki("map"); w.studies = {f"E{n}": {"ref": f"E{n}", "short": "x", "title": "t"} for n in range(1, 11)}
+w.pages["big"] = "# The big page\\n\\n## In short\\nA lot is known [E1, E2, E3, E4, E5].\\n\\n## What the studies show\\nIn 2,846 people [E6, E7, E8, E9, E10]."; w.lists = {"L": ["big"]}
+A = "# The big page\\n\\n## In short\\nA lot is known [E1, E2, E3, E4, E5]."
+answers = iter([A + "\\n\\n# Who was studied\\n\\n## In short\\nIn 2,846 people [E6, E7, E8, E9].", A + "\\n\\n# Who was studied\\n\\n### In short\\nIn 2,846 people [E6, E7, E8, E9, E10]."])
+asked = []
+LS.ask = lambda s, p, tag, *a, **k: (asked.append(p) or next(answers), "fake", False)
+r = DR.cut(w, ["big"])[0]
+bad = iter([A + "\\n\\n# Who was studied\\n\\n## In short\\nIn 3,000 people [E6, E7, E8, E9, E10]."] * 2)
+w2 = Wiki("map"); w2.studies = w.studies; w2.pages["big"] = "# The big page\\n\\n## In short\\nA lot is known [E1, E2, E3, E4, E5].\\n\\n## What the studies show\\nIn 2,846 people [E6, E7, E8, E9, E10]."
+LS.ask = lambda *a, **k: (next(bad), "fake", False)
+print("RESULT", json.dumps({"r": r, "again": asked[1][-120:], "pages": w.pages, "lists": w.lists, "refused": DR.cut(w2, ["big"]), "kept": w2.pages["big"], "lists_read": [LS.parse_json_list(x) for x in
+      ('{"a": "see [E1]"}\\n{"a": "b"}', '```json\\n[{"a": 1}]\\n```', '[]', 'no list [E2]', '{"list": [{"a": 1}, {"a": 2}]}', '[{"a": 1}, {"a": ')]}))
+''')
+    assert got["r"]["new"] == "who-was-studied" and "lost: E10" in got["again"] and got["lists"] == {"L": ["big", "who-was-studied"]}
+    assert "## In short\nIn 2,846 people" in got["pages"]["who-was-studied"] and "(big.md)" in got["pages"]["who-was-studied"] and "(who-was-studied.md)" in got["pages"]["big"]
+    assert got["refused"] == [] and "2,846" in got["kept"]
+    assert got["lists_read"] == [[{"a": "see [E1]"}, {"a": "b"}], [{"a": 1}], [], None, [{"a": 1}, {"a": 2}], [{"a": 1}]]
