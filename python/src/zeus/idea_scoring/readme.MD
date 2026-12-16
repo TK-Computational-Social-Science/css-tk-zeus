@@ -26,7 +26,7 @@ python/src/zeus/idea_scoring/
 │   ├── cards/                              # Mechanism and study/outcome concept cards (YAML)
 │   ├── probes/                             # Fixed novelty and identification probe sets (CSV)
 │   ├── index/                              # Frozen anchors.json & .npy directions (corpus gitignored)
-│   └── reports/                            # Outputs (novelty_scores.csv, idea_neighbors_all.csv, etc.)
+│   └── reports/                            # Outputs — per-file inventory in reports/README.md
 ├── ethical_prescreening/                   # Standalone single-LLM ethical prescreening
 │   ├── prescreen.py                        # CLI & reusable API (`prescreen_text`, `prescreen_items`, `prescreen_csv`)
 │   ├── ethical_guidelines.txt              # Default plain-text ethical guidelines document

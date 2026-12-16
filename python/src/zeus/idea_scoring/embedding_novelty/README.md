@@ -103,6 +103,7 @@ flowchart LR
 
 | File | Contents |
 |---|---|
+| [`reports/README.md`](reports/README.md) | Per-file index of everything in `reports/` — what each report is, which pipeline stage produces it, what is frozen. |
 | `reports/novelty_scores.csv` | One row per idea: idea text, identified mechanism (+ runner-up, `p_mech`), `z_mech` + margin, **novelty** (+ `novelty_hard`), verdict, `z_outcome`, `direction_ok`, `bestmin`, top-mass, three nearest combination works (arXiv ids + min corpus-z), `intended_quality` (validation column). |
 | `reports/novelty_summary.md` | Human-readable: method parameters, probe results, mechanism×outcome joint-evidence table, novelty ranking, validation against the test set's quality ladder. |
 | `reports/novelty_probes.json` | v2.1 probe gate record (incremental / bridge / short-text / nonsense). |

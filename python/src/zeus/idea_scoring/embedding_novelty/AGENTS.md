@@ -412,7 +412,8 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   `reports/idea_neighbors_by_novelty.{csv,md}`.
 - `probes/`: `novelty_probes.csv` (fixed v2.1 probe input),
   `identification_probes.csv` (fixed v2.2 identification-probe input).
-- `reports/`: `novelty_scores.csv` + `novelty_summary.md` (v2.1 primary,
+- `reports/`: per-file inventory in `reports/README.md`. Highlights:
+  `novelty_scores.csv` + `novelty_summary.md` (v2.1 primary,
   canonical), `novelty_probes.json` (v2.1 probes),
   `identification_probes.json` (v2.2 gate record — FAIL), `scores.csv` +
   `summary.md` (v1 baseline, no cap), `probes.json` (v1 probes),
