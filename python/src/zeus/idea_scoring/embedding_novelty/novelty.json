@@ -1,0 +1,60 @@
+{
+  "embedder": "Alibaba-NLP/gte-base-en-v1.5",
+  "ref_dataset": "bluuebunny-gte",
+  "ref_source": "bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5",
+  "embedding": {
+    "style": "plain",
+    "model_path": ".models/gte-base-en-v1.5"
+  },
+  "K": 150,
+  "K_note": "K chosen by the probe gate: smallest K at which BOTH mandatory probes pass the fixed thresholds on the full reference (K=100: bridge probe FOCUSED, mix 0.40; K=150: incremental INCREMENTAL + bridge BRIDGING mix 0.60). Never adjust thresholds to force a probe to pass.",
+  "ref_cluster_n": 100000,
+  "knn": 10,
+  "batch": 32,
+  "thresholds": {
+    "anchor_min": 0.55,
+    "span_min": 0.3,
+    "mix_min": 0.5,
+    "bridge_hi": 0.2
+  },
+  "cards": {
+    "study_card": "cards/study_affective_polarization.yaml",
+    "mechanism_cards": "cards/mechanisms.yaml",
+    "placebo_n": 100,
+    "identification": "field_max",
+    "soft_temperature": 1.0,
+    "ident_probe_min_accuracy": 0.8,
+    "identification_probes": "probes/identification_probes.csv",
+    "gates": {
+      "z_mech_min": 2.0,
+      "z_outcome_min": 1.0,
+      "novelty_bridging": 0.5,
+      "card_auc_min": 0.8,
+      "card_pair_cos_max": 0.85,
+      "field_min_papers": 10,
+      "field_max_median_rank": 500,
+      "topmass_tau": 3.5,
+      "focus_min_topmass": 500,
+      "incremental_mech": "perspective_taking"
+    },
+    "note": "Method v2.2 (combination novelty via best joint evidence + robust identification): AnchorSAE-style concept cards; the outcome direction blends the card contrast with a deterministic seed-term field contrast (the study card's seed_terms are the text-match scorer h(s) over the corpus); combination evidence per mechanism = max over corpus papers of min(corpus-z on the mechanism direction, corpus-z on the outcome direction); novelty_hard = clip((z_hi - bestmin)/(z_hi - z_lo)) calibrated by probes: z_hi = bestmin of the incremental-probe mechanism (perspective_taking), z_lo = lowest bestmin among mechanisms with direction top-mass >= focus_min_topmass. v2.2 adds: field-wise mechanism identification (per card, max placebo-z over the four idea text fields embedded separately) and soft novelty assignment (expected novelty under softmax(z/T) over the 18 cards, T calibrated on the identification probes so mean p_top = probe top-1 accuracy — never on the test set). Verdicts stay on the hard best-guess mechanism. Cards are the resolution lever — if a gate fails, rewrite the card, never the thresholds. STATUS: the v2.2 identification-probe gate FAILED (0.31 top-1 vs >= 0.80; reports/identification_probes.json) — v2.1 remains the validated method; v2.2 scoring output must not be used as results."
+  },
+  "legacy_topic_baseline": {
+    "arxiv_query": "abs:\"affective polarization\"",
+    "aux_queries": [
+      {
+        "query": "abs:\"affective\" AND abs:\"partisan\" AND NOT abs:\"affective polarization\"",
+        "note": "13 ids accepted (see legacy literature/) — superseded by the whole-arXiv reference"
+      },
+      {
+        "query": "abs:\"outgroup\" AND abs:\"polarization\"",
+        "note": "2 ids accepted (see legacy literature/) — superseded by the whole-arXiv reference"
+      }
+    ],
+    "note": "First-attempt 56-paper single-topic baseline (index/sentences.*). Superseded: a single-topic reference cannot differentiate ideas (all fell in one concept region)."
+  },
+  "rejected_reference_attempt": {
+    "ref_source": "Qdrant/arxiv-abstracts-instructorxl-embeddings",
+    "note": "2,254,000 pre-made arXiv abstract embeddings (hkunlp/instructor-xl). Rejected because the stored vectors could not be reproduced by the public hkunlp/instructor-xl checkpoint (best mean cosine 0.858 across instruction/pooling/truncation variants; far below the 0.99 gate). A whole-literature reference that cannot be re-embedded locally fails the 'embed only our ideas with the matching model' requirement. Raw parquets kept in index/ref_raw/."
+  }
+}
