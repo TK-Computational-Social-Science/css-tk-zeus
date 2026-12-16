@@ -1,73 +1,73 @@
 # EMBEDDER=gte-base-en-v1.5:cpu:st6.3.0
-# method=neighbor-retrieval; mechanisms = v2.1 identification run after the blind run (NOT part of the validated reports; see neighbors.py)
-idea_id,list,rank,arxiv_id,title,score,identified_mechanism
-T11,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,7.289699,superordinate_identity
-T11,combination_evidence,2,2404.02338,Why do people think liberals drink lattes? How social media afforded self-presentation can shape subjective social sorting,7.161891,superordinate_identity
-T11,combination_evidence,3,1908.10870,Intergroup Contact in the Wild: Characterizing Language Differences between Intergroup and Single-group Members in NBA-related Discussion Forums,6.171040,superordinate_identity
-T11,combination_evidence,4,1911.10419,Falling Through the Cracks: Modeling the Formation of Social Category Boundaries,5.985785,superordinate_identity
-T11,combination_evidence,5,1908.08203,Outgroup Homogeneity Bias Causes Ingroup Favoritism,5.873837,superordinate_identity
-T11,semantic_nearest,1,2010.15669,Using Twitter to Analyze Political Polarization During National Crises,0.595149,superordinate_identity
-T11,semantic_nearest,2,2109.13129,Disentangling positive and negative partisanship in social media interactions using a coevolving latent space network with attractors model,0.587283,superordinate_identity
-T11,semantic_nearest,3,2310.09618,Moral consensus and divergence in partisan language use,0.565053,superordinate_identity
-T11,semantic_nearest,4,2403.16940,Dynamics of Affective Polarization: From Consensus to Partisan Divides,0.545200,superordinate_identity
-T11,semantic_nearest,5,1810.11489,Negative Representation and Instability in Democratic Elections,0.544216,superordinate_identity
-T12,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,7.289699,superordinate_identity
-T12,combination_evidence,2,2404.02338,Why do people think liberals drink lattes? How social media afforded self-presentation can shape subjective social sorting,7.161891,superordinate_identity
-T12,combination_evidence,3,1908.10870,Intergroup Contact in the Wild: Characterizing Language Differences between Intergroup and Single-group Members in NBA-related Discussion Forums,6.171040,superordinate_identity
-T12,combination_evidence,4,1911.10419,Falling Through the Cracks: Modeling the Formation of Social Category Boundaries,5.985785,superordinate_identity
-T12,combination_evidence,5,1908.08203,Outgroup Homogeneity Bias Causes Ingroup Favoritism,5.873837,superordinate_identity
-T12,semantic_nearest,1,2305.12537,Word differences in news media of lower and higher peace countries revealed by natural language processing and machine learning,0.546889,superordinate_identity
-T12,semantic_nearest,2,1410.6059,Integer percentages as electoral falsification fingerprints,0.524350,superordinate_identity
-T12,semantic_nearest,3,1812.11841,A Peculiarity in the Parity of Primes,0.522935,superordinate_identity
-T12,semantic_nearest,4,2209.01034,A taxonomy of surprise definitions,0.513520,superordinate_identity
-T12,semantic_nearest,5,0911.3038,On a curious property of 3435,0.511701,superordinate_identity
-T13,combination_evidence,1,2110.05596,Perspective-taking to Reduce Affective Polarization on Social Media,6.155715,perspective_taking
-T13,combination_evidence,2,2205.12698,Empathic Conversations: A Multi-level Dataset of Contextualized Conversations,6.074254,perspective_taking
-T13,combination_evidence,3,2010.01454,MIME: MIMicking Emotions for Empathetic Response Generation,5.958225,perspective_taking
-T13,combination_evidence,4,2208.07178,Computational Empathy Counteracts the Negative Effects of Anger on Creative Problem Solving,5.553496,perspective_taking
-T13,combination_evidence,5,1908.11706,The OMG-Empathy Dataset: Evaluating the Impact of Affective Behavior in Storytelling,5.470894,perspective_taking
-T13,semantic_nearest,1,2310.18553,Affective Polarization in Social Networks,0.702614,perspective_taking
-T13,semantic_nearest,2,2403.16940,Dynamics of Affective Polarization: From Consensus to Partisan Divides,0.685459,perspective_taking
-T13,semantic_nearest,3,2110.05596,Perspective-taking to Reduce Affective Polarization on Social Media,0.658461,perspective_taking
-T13,semantic_nearest,4,2311.18535,Affective and interactional polarization align across countries,0.626648,perspective_taking
-T13,semantic_nearest,5,2306.14335,"Unanimity, Coexistence and Rigidity: Three Sides of Polarization",0.617436,perspective_taking
-T14,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,6.483665,outgroup_threat
-T14,combination_evidence,2,2310.07779,Social Approval and Network Homophily as Motivators of Online Toxicity,6.028482,outgroup_threat
-T14,combination_evidence,3,1407.5521,Spreading of intolerance under economic stress: results from a model with reputation,5.667188,outgroup_threat
-T14,combination_evidence,4,1805.10109,Resisting hostility generated by terror: An agent-based study,5.575686,outgroup_threat
-T14,combination_evidence,5,2211.15262,HERDPhobia: A Dataset for Hate Speech against Fulani in Nigeria,5.466099,outgroup_threat
-T14,semantic_nearest,1,2404.12075,"E-Vote Your Conscience: Perceptions of Coercion and Vote Buying, and the Usability of Fake Credentials in Online Voting",0.575641,outgroup_threat
-T14,semantic_nearest,2,2202.06692,TRIP: Trust-Limited Coercion-Resistant In-Person Voter Registration,0.534175,outgroup_threat
-T14,semantic_nearest,3,2003.04997,"Voter Verification of BMD Ballots Is a Two-Part Question: Can They? Mostly, They Can. Do They? Mostly, They Don't",0.513150,outgroup_threat
-T14,semantic_nearest,4,1710.02452,Equity in 311 Reporting: Understanding Socio-Spatial Differentials in the Propensity to Complain,0.510295,outgroup_threat
-T14,semantic_nearest,5,2210.14833,Ballot stuffing and participation privacy in pollsite voting,0.509813,outgroup_threat
-T15,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,8.124565,partisan_media_cues
-T15,combination_evidence,2,2008.13051,Affective Polarization in Online Climate Change Discourse on Twitter,8.017518,partisan_media_cues
-T15,combination_evidence,3,1908.10870,Intergroup Contact in the Wild: Characterizing Language Differences between Intergroup and Single-group Members in NBA-related Discussion Forums,7.901800,partisan_media_cues
-T15,combination_evidence,4,2403.16940,Dynamics of Affective Polarization: From Consensus to Partisan Divides,7.673384,partisan_media_cues
-T15,combination_evidence,5,2310.07779,Social Approval and Network Homophily as Motivators of Online Toxicity,7.545707,partisan_media_cues
-T15,semantic_nearest,1,2307.13912,Embedding Democratic Values into Social Media AIs via Societal Objective Functions,0.657192,partisan_media_cues
-T15,semantic_nearest,2,2110.11010,Algorithmic Amplification of Politics on Twitter,0.656466,partisan_media_cues
-T15,semantic_nearest,3,2201.00074,Engagement Outweighs Exposure to Partisan and Unreliable News within Google Search,0.644759,partisan_media_cues
-T15,semantic_nearest,4,2005.04412,Characterizing Twitter Users Who Engage in Adversarial Interactions against Political Candidates,0.638724,partisan_media_cues
-T15,semantic_nearest,5,2211.14388,Non-Polar Opposites: Analyzing the Relationship Between Echo Chambers and Hostile Intergroup Interactions on Reddit,0.637162,partisan_media_cues
-T16,combination_evidence,1,1903.04786,Statistical Physics Of Opinion Formation: is it a SPOOF?,5.865879,impression_management
-T16,combination_evidence,2,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,5.846492,impression_management
-T16,combination_evidence,3,2304.13354,Exploring the formation dynamics of affective polarization by considering a coupled feedback,5.579419,impression_management
-T16,combination_evidence,4,1907.13471,The Effect of Social Information in the Dictator Game with a Taking Option,5.562386,impression_management
-T16,combination_evidence,5,1308.0237,Leadership without Leaders? Starters and Followers in Online Collective Action,5.528570,impression_management
-T16,semantic_nearest,1,1711.10602,The Effect of Partisanship and Political Advertising on Close Family Ties,0.663806,impression_management
-T16,semantic_nearest,2,2108.06830,'Walking Into a Fire Hoping You Don't Catch': Strategies and Designs to Facilitate Cross-Partisan Online Discussions,0.636711,impression_management
-T16,semantic_nearest,3,2401.14608,Deliberate Exposure to Opposing Views and its Association with Behavior and Rewards on Political Communities,0.631504,impression_management
-T16,semantic_nearest,4,1410.1314,The emergence of hyper-altruistic behaviour in conflictual situations,0.629003,impression_management
-T16,semantic_nearest,5,2010.15669,Using Twitter to Analyze Political Polarization During National Crises,0.623259,impression_management
-T17,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,5.101752,cross_cutting_exposure
-T17,combination_evidence,2,1407.5521,Spreading of intolerance under economic stress: results from a model with reputation,4.944269,cross_cutting_exposure
-T17,combination_evidence,3,1805.10109,Resisting hostility generated by terror: An agent-based study,4.694793,cross_cutting_exposure
-T17,combination_evidence,4,2206.13652,"Reducing Polarization on Abortion, Guns and Immigration: An Experimental Study",4.684428,cross_cutting_exposure
-T17,combination_evidence,5,1612.04369,Dynamics of two-group conflicts: A statistical physics model,4.657609,cross_cutting_exposure
-T17,semantic_nearest,1,2404.02338,Why do people think liberals drink lattes? How social media afforded self-presentation can shape subjective social sorting,0.648287,cross_cutting_exposure
-T17,semantic_nearest,2,2108.05943,Partisan affect and political outsiders,0.638559,cross_cutting_exposure
-T17,semantic_nearest,3,2311.06096,Charting multidimensional ideological polarization across demographic groups in the United States,0.597155,cross_cutting_exposure
-T17,semantic_nearest,4,2203.00710,Understanding Effects of Algorithmic vs. Community Label on Perceived Accuracy of Hyper-partisan Misinformation,0.594067,cross_cutting_exposure
-T17,semantic_nearest,5,2308.05912,Ideological Ambiguity and Political Spectrum,0.590997,cross_cutting_exposure
+# method=neighbor-retrieval; mechanisms = v2.1 identification run after the blind run (NOT part of the validated reports; per-idea columns bestmin = rank-1 combination-evidence score, semantic_nearest_top = rank-1 semantic cosine; see neighbors.py)
+idea_id,list,rank,arxiv_id,title,score,identified_mechanism,bestmin,semantic_nearest_top
+T11,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,7.289699,superordinate_identity,7.289699,0.595149
+T11,combination_evidence,2,2404.02338,Why do people think liberals drink lattes? How social media afforded self-presentation can shape subjective social sorting,7.161891,superordinate_identity,7.289699,0.595149
+T11,combination_evidence,3,1908.10870,Intergroup Contact in the Wild: Characterizing Language Differences between Intergroup and Single-group Members in NBA-related Discussion Forums,6.171040,superordinate_identity,7.289699,0.595149
+T11,combination_evidence,4,1911.10419,Falling Through the Cracks: Modeling the Formation of Social Category Boundaries,5.985785,superordinate_identity,7.289699,0.595149
+T11,combination_evidence,5,1908.08203,Outgroup Homogeneity Bias Causes Ingroup Favoritism,5.873837,superordinate_identity,7.289699,0.595149
+T11,semantic_nearest,1,2010.15669,Using Twitter to Analyze Political Polarization During National Crises,0.595149,superordinate_identity,7.289699,0.595149
+T11,semantic_nearest,2,2109.13129,Disentangling positive and negative partisanship in social media interactions using a coevolving latent space network with attractors model,0.587283,superordinate_identity,7.289699,0.595149
+T11,semantic_nearest,3,2310.09618,Moral consensus and divergence in partisan language use,0.565053,superordinate_identity,7.289699,0.595149
+T11,semantic_nearest,4,2403.16940,Dynamics of Affective Polarization: From Consensus to Partisan Divides,0.545200,superordinate_identity,7.289699,0.595149
+T11,semantic_nearest,5,1810.11489,Negative Representation and Instability in Democratic Elections,0.544216,superordinate_identity,7.289699,0.595149
+T12,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,7.289699,superordinate_identity,7.289699,0.546889
+T12,combination_evidence,2,2404.02338,Why do people think liberals drink lattes? How social media afforded self-presentation can shape subjective social sorting,7.161891,superordinate_identity,7.289699,0.546889
+T12,combination_evidence,3,1908.10870,Intergroup Contact in the Wild: Characterizing Language Differences between Intergroup and Single-group Members in NBA-related Discussion Forums,6.171040,superordinate_identity,7.289699,0.546889
+T12,combination_evidence,4,1911.10419,Falling Through the Cracks: Modeling the Formation of Social Category Boundaries,5.985785,superordinate_identity,7.289699,0.546889
+T12,combination_evidence,5,1908.08203,Outgroup Homogeneity Bias Causes Ingroup Favoritism,5.873837,superordinate_identity,7.289699,0.546889
+T12,semantic_nearest,1,2305.12537,Word differences in news media of lower and higher peace countries revealed by natural language processing and machine learning,0.546889,superordinate_identity,7.289699,0.546889
+T12,semantic_nearest,2,1410.6059,Integer percentages as electoral falsification fingerprints,0.524350,superordinate_identity,7.289699,0.546889
+T12,semantic_nearest,3,1812.11841,A Peculiarity in the Parity of Primes,0.522935,superordinate_identity,7.289699,0.546889
+T12,semantic_nearest,4,2209.01034,A taxonomy of surprise definitions,0.513520,superordinate_identity,7.289699,0.546889
+T12,semantic_nearest,5,0911.3038,On a curious property of 3435,0.511701,superordinate_identity,7.289699,0.546889
+T13,combination_evidence,1,2110.05596,Perspective-taking to Reduce Affective Polarization on Social Media,6.155715,perspective_taking,6.155715,0.702614
+T13,combination_evidence,2,2205.12698,Empathic Conversations: A Multi-level Dataset of Contextualized Conversations,6.074254,perspective_taking,6.155715,0.702614
+T13,combination_evidence,3,2010.01454,MIME: MIMicking Emotions for Empathetic Response Generation,5.958225,perspective_taking,6.155715,0.702614
+T13,combination_evidence,4,2208.07178,Computational Empathy Counteracts the Negative Effects of Anger on Creative Problem Solving,5.553496,perspective_taking,6.155715,0.702614
+T13,combination_evidence,5,1908.11706,The OMG-Empathy Dataset: Evaluating the Impact of Affective Behavior in Storytelling,5.470894,perspective_taking,6.155715,0.702614
+T13,semantic_nearest,1,2310.18553,Affective Polarization in Social Networks,0.702614,perspective_taking,6.155715,0.702614
+T13,semantic_nearest,2,2403.16940,Dynamics of Affective Polarization: From Consensus to Partisan Divides,0.685459,perspective_taking,6.155715,0.702614
+T13,semantic_nearest,3,2110.05596,Perspective-taking to Reduce Affective Polarization on Social Media,0.658461,perspective_taking,6.155715,0.702614
+T13,semantic_nearest,4,2311.18535,Affective and interactional polarization align across countries,0.626648,perspective_taking,6.155715,0.702614
+T13,semantic_nearest,5,2306.14335,"Unanimity, Coexistence and Rigidity: Three Sides of Polarization",0.617436,perspective_taking,6.155715,0.702614
+T14,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,6.483665,outgroup_threat,6.483665,0.575641
+T14,combination_evidence,2,2310.07779,Social Approval and Network Homophily as Motivators of Online Toxicity,6.028482,outgroup_threat,6.483665,0.575641
+T14,combination_evidence,3,1407.5521,Spreading of intolerance under economic stress: results from a model with reputation,5.667188,outgroup_threat,6.483665,0.575641
+T14,combination_evidence,4,1805.10109,Resisting hostility generated by terror: An agent-based study,5.575686,outgroup_threat,6.483665,0.575641
+T14,combination_evidence,5,2211.15262,HERDPhobia: A Dataset for Hate Speech against Fulani in Nigeria,5.466099,outgroup_threat,6.483665,0.575641
+T14,semantic_nearest,1,2404.12075,"E-Vote Your Conscience: Perceptions of Coercion and Vote Buying, and the Usability of Fake Credentials in Online Voting",0.575641,outgroup_threat,6.483665,0.575641
+T14,semantic_nearest,2,2202.06692,TRIP: Trust-Limited Coercion-Resistant In-Person Voter Registration,0.534175,outgroup_threat,6.483665,0.575641
+T14,semantic_nearest,3,2003.04997,"Voter Verification of BMD Ballots Is a Two-Part Question: Can They? Mostly, They Can. Do They? Mostly, They Don't",0.513150,outgroup_threat,6.483665,0.575641
+T14,semantic_nearest,4,1710.02452,Equity in 311 Reporting: Understanding Socio-Spatial Differentials in the Propensity to Complain,0.510295,outgroup_threat,6.483665,0.575641
+T14,semantic_nearest,5,2210.14833,Ballot stuffing and participation privacy in pollsite voting,0.509813,outgroup_threat,6.483665,0.575641
+T15,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,8.124565,partisan_media_cues,8.124565,0.657192
+T15,combination_evidence,2,2008.13051,Affective Polarization in Online Climate Change Discourse on Twitter,8.017518,partisan_media_cues,8.124565,0.657192
+T15,combination_evidence,3,1908.10870,Intergroup Contact in the Wild: Characterizing Language Differences between Intergroup and Single-group Members in NBA-related Discussion Forums,7.901800,partisan_media_cues,8.124565,0.657192
+T15,combination_evidence,4,2403.16940,Dynamics of Affective Polarization: From Consensus to Partisan Divides,7.673384,partisan_media_cues,8.124565,0.657192
+T15,combination_evidence,5,2310.07779,Social Approval and Network Homophily as Motivators of Online Toxicity,7.545707,partisan_media_cues,8.124565,0.657192
+T15,semantic_nearest,1,2307.13912,Embedding Democratic Values into Social Media AIs via Societal Objective Functions,0.657192,partisan_media_cues,8.124565,0.657192
+T15,semantic_nearest,2,2110.11010,Algorithmic Amplification of Politics on Twitter,0.656466,partisan_media_cues,8.124565,0.657192
+T15,semantic_nearest,3,2201.00074,Engagement Outweighs Exposure to Partisan and Unreliable News within Google Search,0.644759,partisan_media_cues,8.124565,0.657192
+T15,semantic_nearest,4,2005.04412,Characterizing Twitter Users Who Engage in Adversarial Interactions against Political Candidates,0.638724,partisan_media_cues,8.124565,0.657192
+T15,semantic_nearest,5,2211.14388,Non-Polar Opposites: Analyzing the Relationship Between Echo Chambers and Hostile Intergroup Interactions on Reddit,0.637162,partisan_media_cues,8.124565,0.657192
+T16,combination_evidence,1,1903.04786,Statistical Physics Of Opinion Formation: is it a SPOOF?,5.865879,impression_management,5.865879,0.663806
+T16,combination_evidence,2,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,5.846492,impression_management,5.865879,0.663806
+T16,combination_evidence,3,2304.13354,Exploring the formation dynamics of affective polarization by considering a coupled feedback,5.579419,impression_management,5.865879,0.663806
+T16,combination_evidence,4,1907.13471,The Effect of Social Information in the Dictator Game with a Taking Option,5.562386,impression_management,5.865879,0.663806
+T16,combination_evidence,5,1308.0237,Leadership without Leaders? Starters and Followers in Online Collective Action,5.528570,impression_management,5.865879,0.663806
+T16,semantic_nearest,1,1711.10602,The Effect of Partisanship and Political Advertising on Close Family Ties,0.663806,impression_management,5.865879,0.663806
+T16,semantic_nearest,2,2108.06830,'Walking Into a Fire Hoping You Don't Catch': Strategies and Designs to Facilitate Cross-Partisan Online Discussions,0.636711,impression_management,5.865879,0.663806
+T16,semantic_nearest,3,2401.14608,Deliberate Exposure to Opposing Views and its Association with Behavior and Rewards on Political Communities,0.631504,impression_management,5.865879,0.663806
+T16,semantic_nearest,4,1410.1314,The emergence of hyper-altruistic behaviour in conflictual situations,0.629003,impression_management,5.865879,0.663806
+T16,semantic_nearest,5,2010.15669,Using Twitter to Analyze Political Polarization During National Crises,0.623259,impression_management,5.865879,0.663806
+T17,combination_evidence,1,1708.03917,About renegades and outgroup-haters: Modelling the link between social influence and intergroup attitudes,5.101752,cross_cutting_exposure,5.101752,0.648287
+T17,combination_evidence,2,1407.5521,Spreading of intolerance under economic stress: results from a model with reputation,4.944269,cross_cutting_exposure,5.101752,0.648287
+T17,combination_evidence,3,1805.10109,Resisting hostility generated by terror: An agent-based study,4.694793,cross_cutting_exposure,5.101752,0.648287
+T17,combination_evidence,4,2206.13652,"Reducing Polarization on Abortion, Guns and Immigration: An Experimental Study",4.684428,cross_cutting_exposure,5.101752,0.648287
+T17,combination_evidence,5,1612.04369,Dynamics of two-group conflicts: A statistical physics model,4.657609,cross_cutting_exposure,5.101752,0.648287
+T17,semantic_nearest,1,2404.02338,Why do people think liberals drink lattes? How social media afforded self-presentation can shape subjective social sorting,0.648287,cross_cutting_exposure,5.101752,0.648287
+T17,semantic_nearest,2,2108.05943,Partisan affect and political outsiders,0.638559,cross_cutting_exposure,5.101752,0.648287
+T17,semantic_nearest,3,2311.06096,Charting multidimensional ideological polarization across demographic groups in the United States,0.597155,cross_cutting_exposure,5.101752,0.648287
+T17,semantic_nearest,4,2203.00710,Understanding Effects of Algorithmic vs. Community Label on Perceived Accuracy of Hyper-partisan Misinformation,0.594067,cross_cutting_exposure,5.101752,0.648287
+T17,semantic_nearest,5,2308.05912,Ideological Ambiguity and Political Spectrum,0.590997,cross_cutting_exposure,5.101752,0.648287
