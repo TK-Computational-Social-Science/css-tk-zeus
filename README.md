@@ -1,4 +1,4 @@
-# Literature-review workflow (Semantic Scholar + a language model)
+# Literature-review workflow (Semantic Scholar, OpenAlex, CORE + a language model)
 
 Three steps that review the literature for a research idea:
 
@@ -12,24 +12,30 @@ inputs, codes candidate studies in step 3, and writes step 3's discussion.
 
 ## Setup
 
-Requirements: R with the packages `httr`, `jsonlite`, `dplyr`, `purrr`, `tibble`, `tidyr`.
+Requirements: R with the packages `httr`, `jsonlite`, `dplyr`, `purrr`, `tibble`, `tidyr`, `pdftools`,
+`xml2` (Linux or macOS: model requests run in parallel with forked processes).
 
 ```r
-install.packages(c("httr", "jsonlite", "dplyr", "purrr", "tibble", "tidyr"))
+install.packages(c("httr", "jsonlite", "dplyr", "purrr", "tibble", "tidyr", "pdftools", "xml2"))
 ```
 
 ### API keys
 
 You need two keys: one for **Semantic Scholar** (the searches) and one for a **language model**
-(search terms, coding of studies, discussion). Each goes in its own file in the project folder.
-Example files with placeholder values are included; copy them and put in your own keys:
+(search terms, coding of studies, discussion). Two more are optional but recommended: **OpenAlex**
+(reference lists, extra search, full-text locations) and **CORE** (full texts). Each goes in its own
+file in the project folder. Example files with placeholder values are included; copy them and put in
+your own keys:
 
 ```
-cp .key.example .key     # Semantic Scholar
-cp .env.example .env     # language model
+cp .key.example .key                    # Semantic Scholar (required)
+cp .env.example .env                    # language model (required)
+cp .openalex_key.example .openalex_key  # OpenAlex (optional)
+cp .core_key.example .core_key          # CORE (optional)
 ```
 
-The real files (`.key`, `.env`, `.anthropic_key`) are git-ignored and never printed by the code.
+The real files (`.key`, `.env`, `.anthropic_key`, `.openalex_key`, `.core_key`) are git-ignored and
+never printed by the code.
 Never commit them. The example keys (`EXAMPLE-not-a-real-key-…`) are placeholders; the code refuses
 to run with them.
 
@@ -63,14 +69,31 @@ to run with them.
 - Alternatively, Anthropic's Claude: with no `.env`, the workflow uses a Claude key from
   `.anthropic_key` (see `.anthropic_key.example`; keys from <https://console.anthropic.com>).
 
+**3. OpenAlex — `.openalex_key`** (optional)
+
+- Free key: <https://openalex.org/settings/api>. It gives its own budget of $1 a day; a full step 1
+  uses well under $0.10.
+- Used for reference lists (OpenAlex has them for most papers whose publishers withhold them from
+  Semantic Scholar), a search that adds books, chapters and non-English work, and the locations of
+  open-access copies. Without a key, OpenAlex shares a small free daily budget with everyone on your IP
+  address; when that runs out, the workflow carries on with Semantic Scholar only.
+
+**4. CORE — `.core_key`** (optional)
+
+- Free key: <https://core.ac.uk/services/api>.
+- CORE returns the full text of open-access papers it aggregates from repositories, without
+  downloading PDFs. Step 1 uses it first when reading full texts for future research directions.
+  Without a key, CORE is skipped and full texts come from open-access PDFs and Europe PMC only.
+
 ### Check the setup
 
 ```
 Rscript check_setup.R
 ```
 
-checks both keys without printing them: that Semantic Scholar accepts your key, and that the language
-model endpoint answers, offers your model, and returns JSON-schema output.
+checks the keys without printing them: that Semantic Scholar accepts your key, that the language
+model endpoint answers, offers your model, and returns JSON-schema output, and that OpenAlex and CORE
+accept their keys (a missing optional key is a note, not a failure).
 (`python3 test_key.py` checks only the Semantic Scholar key.)
 
 ## Inputs
@@ -128,6 +151,29 @@ Each step writes to `output/stepN_*/` (git-ignored; regenerate by running the wo
 | `coded_papers.json`, `synthesis.json` | Step 3 only: the model's coding (cached per study) and its discussion |
 | `search_meta.json` | Step 3 only: records the searches behind `candidates.csv`; delete it to search again |
 
+Step 1 has two parts. Part 1 (report sections 1-9) reviews the concept: most-cited and foundational
+works, reviews, definitions, measurement, synonyms, works found only in OpenAlex. Part 2 (sections
+10-16) asks what explains the concept. The language model codes every study that mentions the concept
+for the predictors it tests, where the concept is the outcome or a link in a causal chain (not what
+it predicts), as causal or correlational evidence with a direction. The predictors are grouped into
+clusters, and each cluster's evidence is judged by rule as confident, mixed or mostly null. The
+model also reads the closing sections of the open-access full texts (CORE, open-access PDFs, Europe
+PMC; full-text passages otherwise) for the future research the authors suggest. Part 2's files in
+`output/step1_concept/`:
+
+| File | What it is |
+|---|---|
+| `explanations_coded.json` | The model's coding of each study (cached per study) |
+| `predictor_clusters.json` | The clusters and each predictor's cluster and polarity (editable) |
+| `explanation_findings.csv`, `explanation_clusters.csv` | One row per study x predictor; one row per cluster with counts and verdicts |
+| `future_directions.json` | Future directions and limitations per study, with their source |
+| `explanations_synthesis.json`, `directions_themes.json` | The model's discussion and the themes of the future directions |
+
+Full texts are cached in `output/fulltext/`. Part 2 codes every study (2,000 or more for a broad
+concept), so a first run takes hours; it saves after every round, so an interrupted run continues
+where it stopped. Model requests run in parallel: 6 at a time, or set `parallel=` in `.env` or the
+`LLM_PARALLEL` environment variable (e.g. `LLM_PARALLEL=12 Rscript run_workflow.R 1`).
+
 Step 3 with ~150 candidates takes about 35 minutes on `glm-5.3` the first time. After that it reuses
 its searches and codings: a re-run with unchanged inputs takes seconds. If the coding instructions
 change (`CODING_VERSION` in `R/step3_link.R`), only relevant studies whose labels fail the consistency
@@ -139,11 +185,13 @@ checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 |---|---|
 | `run_workflow.R` | Runs the steps in order |
 | `R/step1_concept.R`, `R/step2_predictor.R`, `R/step3_link.R` | The steps |
+| `R/step1_explanations.R` | Step 1, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
+| `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |
 | `R/llm.R` | Language-model client (OpenAI-compatible or Claude), JSON-schema output, caching |
-| `check_setup.R` | Checks both API keys |
+| `check_setup.R` | Checks the API keys |
 | `test_key.py` | Checks the Semantic Scholar key only |
-| `.key.example`, `.env.example`, `.anthropic_key.example` | Example credential files (placeholders) |
+| `.key.example`, `.env.example`, `.anthropic_key.example`, `.openalex_key.example`, `.core_key.example` | Example credential files (placeholders) |
 
 ## Caveats
 

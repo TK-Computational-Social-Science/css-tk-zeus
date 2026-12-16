@@ -1,17 +1,20 @@
 # fulltext.R -- open-access full texts (shared by all steps)
 #
-# For each paper, tries the open-access copies Semantic Scholar and OpenAlex know
-# of (publisher PDFs, repositories, preprint servers) and Europe PMC's text for
+# For each paper, first asks CORE (R/core.R) for its full text, then tries the
+# open-access copies Semantic Scholar and OpenAlex know of (publisher PDFs, repositories, preprint servers) and Europe PMC's text for
 # papers in PubMed Central. Many publishers refuse scripted downloads, so expect
 # full text for roughly half to two-thirds of open-access papers and none for
 # paywalled ones. Texts are cached in output/fulltext/ (one .txt per paper; a
-# .none file marks papers where nothing could be downloaded, so they are not
-# retried on every run: delete it to try again).
+# .none file marks papers where nothing could be downloaded and a .core file
+# papers already asked of CORE, so they are not retried on every run: delete the
+# marker to try again).
 #
 # Usage:  source("R/semantic_scholar_lit_review.R"); source("R/openalex.R"); source("R/fulltext.R")
+#         (loads R/core.R itself)
 # Needs:  pdftools, xml2
 
 suppressPackageStartupMessages({ library(pdftools); library(xml2) })
+source("R/core.R")
 
 FT_DIR <- "output/fulltext"
 FT_PARALLEL <- 8          # downloads at once (different hosts, so this is gentle per host)
@@ -65,13 +68,25 @@ ft_sources <- function(d) {
 }
 
 # Full texts for the papers in d (columns paperId, doi, pdf). Returns a tibble
-# paperId, ft_source ("Europe PMC", "PDF" or NA) and the cached text file.
+# paperId, ft_source ("CORE", "Europe PMC", "PDF" or NA) and the cached text file.
 ft_get <- function(d) {
   dir.create(FT_DIR, recursive = TRUE, showWarnings = FALSE)
   d <- distinct(d, paperId, .keep_all = TRUE)
+  # CORE first: it returns the text itself, 10 papers per request. Papers already
+  # asked are marked with a .core file (also papers whose download failed earlier).
+  ask_core <- d[!file.exists(ft_file(d$paperId, ".txt")) & !file.exists(ft_file(d$paperId, ".core")) & !is.na(d$doi), ]
+  if (nrow(ask_core) && core_available()) {
+    core <- core_fulltexts(ask_core$doi)
+    for (i in which(tolower(ask_core$doi) %in% names(core))) {
+      writeLines(c("# source: CORE", core[[tolower(ask_core$doi[i])]]), ft_file(ask_core$paperId[i], ".txt"))
+      unlink(ft_file(ask_core$paperId[i], ".none"))
+    }
+    file.create(ft_file(ask_core$paperId, ".core"))
+    message(sprintf("  CORE: full text for %d of %d papers asked", length(core), nrow(ask_core)))
+  } else if (nrow(ask_core)) message("  CORE skipped (no key in .core_key)")
   done <- file.exists(ft_file(d$paperId, ".txt")) | file.exists(ft_file(d$paperId, ".none"))
   todo <- d[!done, ]
-  message(sprintf("  full texts: %d cached or tried before, %d to download", sum(done), nrow(todo)))
+  message(sprintf("  downloads: %d papers have a text or were tried before, %d to try", sum(done), nrow(todo)))
   if (nrow(todo)) {
     src <- ft_sources(todo)
     invisible(parallel::mclapply(seq_len(nrow(todo)), function(i) {

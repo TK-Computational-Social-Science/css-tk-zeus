@@ -1,0 +1,10 @@
+# OpenAlex API key (optional), used for reference lists, an extra search and
+# open-access full-text locations. Copy this file to .openalex_key and replace the
+# example line below with your own key. Never commit .openalex_key.
+# Lines starting with # are ignored.
+#
+# Get a free key (it gives its own budget of $1 a day; a list request costs $0.001):
+# https://openalex.org/settings/api
+# Without a key, the workflow still runs, sharing a small free daily budget with
+# everyone on your IP address; if that runs out, it continues with Semantic Scholar only.
+EXAMPLE-not-a-real-key-replace-with-your-own

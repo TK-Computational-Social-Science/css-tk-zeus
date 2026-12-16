@@ -6,12 +6,15 @@
 #   1. .key  -- the Semantic Scholar API key is accepted
 #   2. .env  -- the language-model endpoint answers, offers the chosen model, and
 #               returns JSON-schema output (or, without .env, a Claude key in .anthropic_key)
+#   3. .openalex_key -- optional: OpenAlex accepts the key (reference lists, full-text locations)
+#   4. .core_key     -- optional: CORE accepts the key (full texts)
 
 suppressPackageStartupMessages({ library(httr); library(jsonlite) })
 args_all <- commandArgs(trailingOnly = FALSE)
 this <- sub("^--file=", "", args_all[grepl("^--file=", args_all)])
 if (length(this)) setwd(dirname(normalizePath(this)))
 ok <- TRUE
+`%||%` <- function(a, b) if (is.null(a)) b else a
 say <- function(pass, msg) { cat(if (pass) "  OK    " else "  FAIL  ", msg, "\n", sep = ""); if (!pass) ok <<- FALSE }
 
 cat("1. Semantic Scholar (.key)\n")
@@ -66,6 +69,40 @@ if (file.exists(".env") && llm_loaded) {
                                else sprintf("Claude (%s) answers with JSON-schema output", CLAUDE_MODEL))
 } else if (!file.exists(".env") && !file.exists(".anthropic_key")) {
   say(FALSE, "no .env (or .anthropic_key): copy .env.example to .env and fill in your key")
+}
+
+# Optional keys: a missing one is a note, not a failure.
+read_opt_key <- function(path) {
+  if (!file.exists(path)) return("")
+  l <- trimws(readLines(path, warn = FALSE)); c(l[nzchar(l) & !startsWith(l, "#")], "")[1]
+}
+note <- function(msg) cat("  NOTE  ", msg, "\n", sep = "")
+
+cat("3. OpenAlex (.openalex_key, optional)\n")
+k <- read_opt_key(".openalex_key")
+if (!nzchar(k) || startsWith(k, "EXAMPLE-")) {
+  note("no key: OpenAlex runs on a small shared free budget. A free key: https://openalex.org/settings/api (see .openalex_key.example)")
+} else {
+  r <- GET("https://api.openalex.org/works", add_headers(Authorization = paste("Bearer", k)),
+           query = list(search = "polarization", `per-page` = 1, select = "id"), timeout(60))
+  m <- if (status_code(r) == 200) fromJSON(content(r, "text", encoding = "UTF-8"))$meta else NULL
+  say(status_code(r) == 200 && is.null(m$notice),
+      if (status_code(r) != 200) sprintf("request failed (HTTP %d): check the key in .openalex_key", status_code(r))
+      else if (!is.null(m$notice)) "OpenAlex did not recognise the key (it answered as for anonymous use)"
+      else "key accepted")
+}
+
+cat("4. CORE (.core_key, optional)\n")
+k <- read_opt_key(".core_key")
+if (!nzchar(k) || startsWith(k, "EXAMPLE-")) {
+  note("no key: full texts come only from open-access PDFs and Europe PMC. A free key: https://core.ac.uk/services/api (see .core_key.example)")
+} else {
+  r <- GET("https://api.core.ac.uk/v3/search/works/", add_headers(Authorization = paste("Bearer", k)),
+           query = list(q = "polarization", limit = 1), timeout(60))
+  say(status_code(r) == 200, switch(as.character(status_code(r)), "200" = sprintf("key accepted (limit: %s requests per window)",
+                                    headers(r)[["x-ratelimit-limit"]] %||% "?"),
+                                    "401" = "key rejected (HTTP 401): check .core_key",
+                                    sprintf("request failed (HTTP %d)", status_code(r))))
 }
 
 cat(if (ok) "\nAll set: run  Rscript run_workflow.R\n" else "\nFix the items marked FAIL, then run this check again.\n")

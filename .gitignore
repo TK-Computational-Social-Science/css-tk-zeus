@@ -11,3 +11,4 @@ output/
 .RData
 .Rproj.user/
 .openalex_key
+.core_key
