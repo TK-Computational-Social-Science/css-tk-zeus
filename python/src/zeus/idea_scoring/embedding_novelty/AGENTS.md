@@ -30,7 +30,11 @@ added to `tk-glm/ideas.csv` (T11–T14 "smoke test" ideas, intended_quality 0;
 T15–T17 "brilliant_test" ideas, intended_quality 10); T01–T10 are unchanged
 and every canonical report refers to them. T11–T17 have NEVER been scored
 with this method — a rerun would score all 17 rows, which is a new
-experiment, not a refresh.
+experiment, not a refresh. A post-hoc v2.1 identification + neighbor
+retrieval HAS been run for them (on request;
+`reports/idea_neighbors_t11_t17.*`, `reports/idea_neighbors_all.csv`) —
+no scores or verdicts, but their identified mechanisms are now known to
+this project, so their value as a fresh blind set is reduced.
 
 ## Pipeline
 
@@ -328,9 +332,12 @@ bridge probe; see `K_note` in novelty.json). Probes live in
 - `eval_ident_probes.py`: v2.2 identification-probe gate + soft-temperature
   calibration (exits 1 on gate failure by design).
 - `neighbors.py`: top-5 closest articles per idea — read-only retrieval
-  over the canonical v2.1 results + frozen anchors (combination-evidence
-  works and semantic-nearest abstracts; no scores computed,
-  score_ideas.py untouched).
+  over the frozen anchors + reference memmap (combination-evidence works
+  and semantic-nearest abstracts; no scores computed, score_ideas.py
+  untouched). Modes: `t01-t10` (default; mechanisms from the canonical
+  report), `t11-t17` (mechanisms by the v2.1 whole-text identification
+  rule, self-tested every run against the canonical T01-T10 values;
+  post-blind-run, indicative), `all` (17-idea combined CSV).
 - `probes/`: `novelty_probes.csv` (fixed v2.1 probe input),
   `identification_probes.csv` (fixed v2.2 identification-probe input).
 - `reports/`: `novelty_scores.csv` + `novelty_summary.md` (v2.1 primary,
@@ -338,7 +345,9 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   `identification_probes.json` (v2.2 gate record — FAIL), `scores.csv` +
   `summary.md` (v1 baseline, no cap), `probes.json` (v1 probes),
   `idea_neighbors.csv` + `idea_neighbors.md` (top-5 closest articles per
-  idea, T01–T10, retrieval only),
+  idea, T01–T10, retrieval only), `idea_neighbors_t11_t17.csv` + `.md`
+  (same for T11–T17; mechanisms v2.1-identified post blind run),
+  `idea_neighbors_all.csv` (all 17 ideas),
   `archive/v2.1/` (canonical v2.1 report copies),
   `archive/v2.2-gate-fail/` (v2.2 probe rerun, field diagnostics + script,
   reversible v2.1->v2.2 code patch), `archive/` top level (v1 capped run).
