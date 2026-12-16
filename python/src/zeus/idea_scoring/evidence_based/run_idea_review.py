@@ -15,11 +15,15 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime as dt
+import difflib
 import json
 import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+
+import requests
+import yaml
 
 if __package__ in (None, ""):
     _src_dir = str(Path(__file__).resolve().parents[3])
@@ -28,7 +32,7 @@ if __package__ in (None, ""):
     __package__ = "zeus.idea_scoring.evidence_based"
 
 from ...config import load_dotenv, load_models
-from ...llm import check_models, chat_many, model_config
+from ...llm import _base_url, _headers, check_models, chat_many, model_config
 from ...run import Run
 from .analyze_idea_reviews import analyze_run
 from .io_utils import (
@@ -115,6 +119,7 @@ def register_remote_model(
     temperature: Optional[float] = None,
     max_tokens: Optional[int] = None,
     timeout: Optional[int] = None,
+    extra_body: Optional[Mapping[str, Any]] = None,
 ) -> str:
     """Register or override an arbitrary remote model (with optional base_url & api_key) in models_cfg."""
     clean_name, inline_url = _split_inline_base_url(model)
@@ -146,6 +151,7 @@ def register_remote_model(
         and temperature is None
         and max_tokens is None
         and timeout is None
+        and extra_body is None
     ):
         return clean_name
 
@@ -185,6 +191,10 @@ def register_remote_model(
         new_mcfg["temperature"] = temperature
     if max_tokens is not None:
         new_mcfg["max_tokens"] = max_tokens
+    if extra_body is not None:
+        merged_extra = dict(new_mcfg.get("extra_body") or {})
+        merged_extra.update(dict(extra_body))
+        new_mcfg["extra_body"] = merged_extra
 
     models[clean_name] = new_mcfg
     return clean_name
@@ -250,6 +260,157 @@ def _build_raw_record(
     }
 
 
+def run_sanity_checks(
+    run: Run,
+    *,
+    in_path: Path,
+    sys_prompt_path: Path,
+    usr_prompt_path: Path,
+    ideas: Sequence[Dict[str, Any]],
+    model_names: Sequence[str],
+    compare_csv: Optional[str | Path] = None,
+    neighbors_by_id: Optional[Mapping[str, List[Dict[str, str]]]] = None,
+    workers: Optional[int] = None,
+    replicates: int = 1,
+    timeout: Optional[int] = None,
+    dry_run: bool = False,
+    ping_endpoints: bool = True,
+    log_fn: Any = None,
+) -> Dict[str, Any]:
+    """Run fast preflight checks on files, inputs, parameters, credentials, and LLM endpoints."""
+    def _log(msg: str) -> None:
+        if log_fn is not None:
+            log_fn(msg)
+
+    if int(replicates) < 1:
+        raise ValueError(f"Sanity check failed: repeats must be >= 1 (got {replicates}).")
+    eff_workers = workers if workers is not None else run.workers
+    if int(eff_workers) < 1:
+        raise ValueError(f"Sanity check failed: workers must be >= 1 (got {eff_workers}).")
+    if timeout is not None and int(timeout) <= 0:
+        raise ValueError(f"Sanity check failed: timeout must be > 0 (got {timeout}).")
+
+    if not in_path.is_file():
+        raise FileNotFoundError(f"Sanity check failed: input ideas file not found: {in_path}")
+    if not ideas:
+        raise ValueError(f"Sanity check failed: no ideas loaded from {in_path}")
+    _log(f"[sanity] OK: input ideas -> {in_path} ({len(ideas)} idea(s))")
+
+    for label, p in (("system prompt", sys_prompt_path), ("user prompt", usr_prompt_path)):
+        if not p.is_file():
+            raise FileNotFoundError(f"Sanity check failed: {label} template not found: {p}")
+    _log(f"[sanity] OK: prompt templates -> {sys_prompt_path.name}, {usr_prompt_path.name}")
+
+    if compare_csv is not None:
+        cmp_p = Path(compare_csv)
+        if not cmp_p.is_file():
+            raise FileNotFoundError(f"Sanity check failed: compare_csv file not found: {cmp_p}")
+        nb = neighbors_by_id or {}
+        matched_ideas = 0
+        matched_papers = 0
+        empty_abstracts = 0
+        for idea in ideas:
+            lookup_id = str(idea.get("original_idea_id") or idea["idea_id"])
+            refs = nb.get(lookup_id) or []
+            if refs:
+                matched_ideas += 1
+                matched_papers += len(refs)
+                empty_abstracts += sum(1 for r in refs if not str(r.get("abstract") or "").strip())
+        if matched_ideas == 0:
+            _log(
+                f"[sanity] WARN: compare_csv exists ({cmp_p}) but matched 0/{len(ideas)} idea(s); "
+                "continuing standalone."
+            )
+        elif empty_abstracts > 0:
+            _log(
+                f"[sanity] WARN: compare_csv matched {matched_ideas}/{len(ideas)} ideas "
+                f"({matched_papers} papers), but {empty_abstracts} paper(s) have empty abstract."
+            )
+        else:
+            _log(
+                f"[sanity] OK: compare_csv matched {matched_ideas}/{len(ideas)} ideas "
+                f"({matched_papers} neighbor papers with abstracts)."
+            )
+
+    ping_cache: Dict[Tuple[str, Tuple[Tuple[str, str], ...]], Tuple[int, Optional[set[str]]]] = {}
+    results: List[Dict[str, Any]] = []
+
+    for name in model_names:
+        mcfg, pcfg = model_config(run, name)
+        prov = str(mcfg.get("provider") or "")
+        model_id = str(mcfg.get("model") or name)
+
+        if pcfg.get("mock"):
+            _log(f"[sanity] OK: model '{name}' -> mock (offline)")
+            results.append({"model": name, "status": "mock"})
+            continue
+
+        base = _base_url(pcfg, prov)
+        if not (base.startswith("http://") or base.startswith("https://")):
+            raise ValueError(f"Sanity check failed: invalid base_url '{base}' for model '{name}'.")
+        headers = _headers(pcfg)
+
+        if dry_run or not ping_endpoints:
+            _log(f"[sanity] OK: model '{name}' -> credentials/config ready ({base}, ping skipped)")
+            results.append({"model": name, "status": "skipped_ping", "base_url": base})
+            continue
+
+        cache_key = (base, tuple(sorted((str(k), str(v)) for k, v in headers.items())))
+        if cache_key not in ping_cache:
+            ping_timeout = min(10.0, float(timeout or pcfg.get("timeout") or 10.0))
+            try:
+                resp = requests.get(f"{base}/models", headers=headers, timeout=ping_timeout)
+            except requests.RequestException as exc:
+                raise ConnectionError(
+                    f"Sanity check failed: cannot reach LLM endpoint for '{name}' at {base} "
+                    f"({type(exc).__name__}: {exc})"
+                ) from exc
+
+            served_ids: Optional[set[str]] = None
+            if resp.status_code == 200:
+                try:
+                    payload = resp.json()
+                    if isinstance(payload, dict) and isinstance(payload.get("data"), list):
+                        served_ids = {
+                            str(item["id"])
+                            for item in payload["data"]
+                            if isinstance(item, dict) and item.get("id") is not None
+                        }
+                except ValueError:
+                    served_ids = None
+            ping_cache[cache_key] = (resp.status_code, served_ids)
+
+        status_code, served_ids = ping_cache[cache_key]
+        if status_code in (401, 403):
+            raise RuntimeError(
+                f"Sanity check failed: authentication rejected (HTTP {status_code}) for '{name}' "
+                f"at {base} (check API key / auth header)."
+            )
+        if status_code >= 500:
+            raise ConnectionError(
+                f"Sanity check failed: LLM endpoint for '{name}' returned HTTP {status_code} at {base}."
+            )
+        if status_code == 200:
+            if served_ids and model_id not in served_ids:
+                low_map = {s.lower(): s for s in served_ids}
+                near = [low_map[x] for x in difflib.get_close_matches(model_id.lower(), list(low_map), n=3, cutoff=0.6)]
+                hint = f"; similar: {', '.join(near)}" if near else ""
+                _log(
+                    f"[sanity] WARN: endpoint for '{name}' ({base}) reachable (HTTP 200), "
+                    f"but '{model_id}' not listed in /models{hint}"
+                )
+            else:
+                _log(f"[sanity] OK: endpoint for '{name}' ({base}) reachable (HTTP 200)")
+        else:
+            _log(
+                f"[sanity] WARN: endpoint for '{name}' ({base}) reachable "
+                f"(GET /models -> HTTP {status_code}), proceeding."
+            )
+        results.append({"model": name, "status": f"http_{status_code}", "base_url": base})
+
+    return {"ok": True, "models": results}
+
+
 def review_ideas(
     run: Run,
     models: Sequence[str] | str,
@@ -274,8 +435,10 @@ def review_ideas(
     auth_header: Optional[str] = None,
     auth_prefix: Optional[str] = None,
     timeout: Optional[int] = None,
+    extra_body: Optional[Mapping[str, Any]] = None,
     retry_errors: bool = False,
     dry_run: bool = False,
+    sanity_check: bool = True,
     raise_if_all_failed: bool = True,
     verbose: bool = True,
 ) -> Dict[str, Any]:
@@ -289,9 +452,17 @@ def review_ideas(
         raise ValueError("At least one model must be provided.")
 
     in_path = Path(ideas_path) if ideas_path is not None else run.path("ideas.csv")
-    _log(f"[ideas_review] Loading ideas from {in_path}...")
+    if not in_path.is_file():
+        raise FileNotFoundError(f"Input ideas file not found: {in_path}")
 
-    if any(x is not None for x in (base_url, api_key, auth_header, auth_prefix, timeout)) or any(
+    sys_p_path = Path(system_prompt_path) if system_prompt_path is not None else DEFAULT_SYSTEM_PROMPT_PATH
+    usr_p_path = Path(user_prompt_path) if user_prompt_path is not None else DEFAULT_USER_PROMPT_PATH
+    if not sys_p_path.is_file():
+        raise FileNotFoundError(f"System prompt template not found: {sys_p_path}")
+    if not usr_p_path.is_file():
+        raise FileNotFoundError(f"User prompt template not found: {usr_p_path}")
+
+    if any(x is not None for x in (base_url, api_key, auth_header, auth_prefix, timeout, extra_body)) or any(
         _split_inline_base_url(m)[1] is not None for m in raw_model_names
     ):
         run = copy.copy(run)
@@ -315,14 +486,11 @@ def review_ideas(
                 auth_header=auth_header,
                 auth_prefix=auth_prefix,
                 timeout=timeout,
+                extra_body=extra_body,
             )
         )
 
-    out_dir = Path(output_dir).resolve() if output_dir is not None else (run.dir / "ideas_review").resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    sys_p_path = Path(system_prompt_path) if system_prompt_path is not None else DEFAULT_SYSTEM_PROMPT_PATH
-    usr_p_path = Path(user_prompt_path) if user_prompt_path is not None else DEFAULT_USER_PROMPT_PATH
+    _log(f"[ideas_review] Loading ideas from {in_path}...")
     system_tmpl, user_tmpl = load_prompt_pair(sys_p_path, usr_p_path)
 
     ideas_raw = load_ideas(in_path)
@@ -333,14 +501,27 @@ def review_ideas(
     ideas = prepare_ideas_for_run(ideas_raw, blind_ids=blind_ids, seed=seed)
 
     neighbors_by_id = load_comparison_neighbors(compare_csv)
-    if compare_csv is not None and not neighbors_by_id:
-        _log(f"[ideas_review] Compare CSV missing or empty ({compare_csv}); running standalone.")
-    elif neighbors_by_id:
-        total_refs = sum(len(v) for v in neighbors_by_id.values())
-        _log(
-            f"[ideas_review] Loaded {total_refs} neighbor paper(s) across {len(neighbors_by_id)} idea(s) "
-            f"from {compare_csv} (mode={'one_by_one' if compare_one_by_one else 'batch'})."
+
+    if sanity_check:
+        run_sanity_checks(
+            run,
+            in_path=in_path,
+            sys_prompt_path=sys_p_path,
+            usr_prompt_path=usr_p_path,
+            ideas=ideas,
+            model_names=model_names,
+            compare_csv=compare_csv,
+            neighbors_by_id=neighbors_by_id,
+            workers=workers,
+            replicates=replicates,
+            timeout=timeout,
+            dry_run=dry_run,
+            ping_endpoints=True,
+            log_fn=_log,
         )
+
+    out_dir = Path(output_dir).resolve() if output_dir is not None else (run.dir / "ideas_review").resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     if theoretical_context is not None and theoretical_context.strip():
         eff_ctx: Optional[str] = theoretical_context.strip()
@@ -511,7 +692,127 @@ def review_ideas(
 score_ideas = review_ideas
 
 
+_CONFIG_ALIASES = {
+    "model": "models",
+    "ideas_path": "input",
+    "replicates": "repeats",
+    "api_key": "api_keys",
+    "system_prompt_path": "system_prompt",
+    "user_prompt_path": "user_prompt",
+}
+
+_CONFIG_BOOL_KEYS = {
+    "retry_errors",
+    "blind_ids",
+    "compare_one_by_one",
+    "mock_theoretical_context",
+    "check_models",
+    "dry_run",
+    "skip_sanity_check",
+}
+
+_CONFIG_ALLOWED_KEYS = {
+    "input",
+    "output_dir",
+    "run_id",
+    "resume_run",
+    "limit",
+    "repeats",
+    "seed",
+    "models",
+    "base_url",
+    "api_keys",
+    "auth_header",
+    "auth_prefix",
+    "timeout",
+    "models_yaml",
+    "env_file",
+    "extra_body",
+    "compare_csv",
+    "theoretical_context",
+    "theoretical_context_file",
+    "system_prompt",
+    "user_prompt",
+    "temperature",
+    "max_tokens",
+    "workers",
+    "max_calls",
+    *_CONFIG_BOOL_KEYS,
+}
+
+
+def load_run_config(config_path: str | Path) -> Dict[str, Any]:
+    """Load and validate a YAML (or JSON) config file for `run_idea_review.py`."""
+    p = Path(config_path)
+    if not p.exists():
+        raise FileNotFoundError(f"Config file not found: {p}")
+    raw = yaml.safe_load(p.read_text(encoding="utf-8-sig"))
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"Config file {p} must define a YAML mapping (key: value) at top level.")
+
+    normalized: Dict[str, Any] = {}
+    unknown: List[str] = []
+    for k, v in raw.items():
+        if str(k).startswith(("_", "$")):
+            continue
+        key = str(k).strip().replace("-", "_")
+        key = _CONFIG_ALIASES.get(key, key)
+        if key not in _CONFIG_ALLOWED_KEYS:
+            unknown.append(str(k))
+            continue
+        if key in _CONFIG_BOOL_KEYS and not isinstance(v, bool):
+            raise ValueError(f"Config key '{k}' must be a boolean (true/false), got {type(v).__name__}.")
+        normalized[key] = v
+
+    if unknown:
+        raise ValueError(
+            f"Unknown key(s) in config {p}: {sorted(unknown)}. "
+            f"Valid keys: {sorted(_CONFIG_ALLOWED_KEYS)}"
+        )
+
+    if "models" in normalized and normalized["models"] is not None:
+        m = normalized["models"]
+        if isinstance(m, str):
+            normalized["models"] = [m] if m.strip() else []
+        elif isinstance(m, list):
+            normalized["models"] = [str(x) for x in m if str(x).strip()]
+        else:
+            raise ValueError("Config key 'models' must be a string or list of strings.")
+
+    if "extra_body" in normalized and normalized["extra_body"] is not None:
+        if not isinstance(normalized["extra_body"], Mapping):
+            raise ValueError("Config key 'extra_body' must be a mapping/object.")
+
+    cfg_dir = p.resolve().parent
+    for path_key in (
+        "input",
+        "models_yaml",
+        "env_file",
+        "compare_csv",
+        "theoretical_context_file",
+        "system_prompt",
+        "user_prompt",
+        "resume_run",
+    ):
+        raw_val = normalized.get(path_key)
+        if isinstance(raw_val, str) and raw_val.strip():
+            cand = Path(raw_val)
+            if not cand.is_absolute() and not cand.exists():
+                rel_to_cfg = (cfg_dir / cand).resolve()
+                if rel_to_cfg.exists():
+                    normalized[path_key] = str(rel_to_cfg)
+
+    return normalized
+
+
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--config", default=None)
+    pre_args, _ = pre.parse_known_args(argv)
+    cfg = load_run_config(pre_args.config) if pre_args.config else {}
+
     epilog = """Examples:
   1) Offline test with mock models on the first 3 ideas:
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
@@ -540,6 +841,10 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
        --resume-run python/runs/ideas_review_20261216_105007Z --model glm-5.3 --retry-errors
 
+  6) Run from a YAML config file (CLI flags override any field in config.yaml):
+     python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
+       --config python/src/zeus/idea_scoring/evidence_based/example_config.yaml --limit 3
+
 Python module integration (inside Zeus):
   import zeus
   from zeus.idea_scoring.evidence_based.run_idea_review import review_ideas
@@ -560,6 +865,11 @@ Python module integration (inside Zeus):
     )
 
     io_grp = parser.add_argument_group("Input, output & subsetting")
+    io_grp.add_argument(
+        "--config",
+        default=None,
+        help="Path to a YAML config file with run parameters (CLI flags override config values).",
+    )
     io_grp.add_argument(
         "--input",
         required=False,
@@ -582,7 +892,8 @@ Python module integration (inside Zeus):
     )
     io_grp.add_argument(
         "--retry-errors",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="With --resume-run, re-run calls that previously recorded an error.",
     )
     io_grp.add_argument(
@@ -599,7 +910,8 @@ Python module integration (inside Zeus):
     )
     io_grp.add_argument(
         "--blind-ids",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Replace idea_id with BLIND_001... and shuffle presentation order deterministically.",
     )
     io_grp.add_argument(
@@ -614,7 +926,7 @@ Python module integration (inside Zeus):
         "--model",
         action="append",
         dest="models",
-        default=[],
+        default=None,
         help=(
             "Repeatable model specification: a short name from models.yaml ('tk-mistral', 'mock-a'), "
             "'provider:model_id' ('openai:gpt-4o', 'bifrost:vllm/Qwen3.6-27B'), or "
@@ -630,7 +942,7 @@ Python module integration (inside Zeus):
         "--api-key",
         action="append",
         dest="api_keys",
-        default=[],
+        default=None,
         help=(
             "API key for remote model(s) kept in memory only (never saved to disk). "
             "Pass 'KEY' for all models, or repeat 'model_or_provider=KEY'."
@@ -677,7 +989,8 @@ Python module integration (inside Zeus):
     )
     cmp_grp.add_argument(
         "--compare-one-by-one",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help=(
             "Only used with --compare-csv: run a separate LLM call for each matched neighbor paper "
             "instead of one combined batch call per target idea (default: batch)."
@@ -697,7 +1010,8 @@ Python module integration (inside Zeus):
     )
     ctx_grp.add_argument(
         "--mock-theoretical-context",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Inject a built-in 2-paragraph mock theoretical context for testing (off by default).",
     )
 
@@ -737,32 +1051,96 @@ Python module integration (inside Zeus):
         help="Safety cap on total new LLM calls in this run.",
     )
     inf_grp.add_argument(
+        "--extra-body",
+        default=None,
+        help=(
+            "Optional JSON object merged into the chat/completions request body "
+            "(e.g. '{\"chat_template_kwargs\": {\"enable_thinking\": false}}')."
+        ),
+    )
+    inf_grp.add_argument(
         "--check-models",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Verify that the specified --model names are served by their providers and exit (no cost).",
     )
     inf_grp.add_argument(
         "--dry-run",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Render prompts and write dry_run_prompt_preview.txt without calling any LLM.",
     )
+    inf_grp.add_argument(
+        "--skip-sanity-check",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Skip preflight sanity checks (file checks and LLM endpoint /models ping).",
+    )
 
-    return parser.parse_args(argv)
+    scalar_defaults = {
+        k: v
+        for k, v in cfg.items()
+        if k not in {"models", "api_keys", "extra_body"}
+    }
+    if scalar_defaults:
+        parser.set_defaults(**scalar_defaults)
+
+    args = parser.parse_args(argv)
+    args.config = pre_args.config
+    if args.models is None:
+        args.models = list(cfg.get("models") or [])
+    args.config_api_key = cfg.get("api_keys") if args.api_keys is None else None
+    if args.extra_body is not None:
+        parsed_eb = json.loads(args.extra_body)
+        if not isinstance(parsed_eb, Mapping):
+            raise ValueError("--extra-body must be a JSON object.")
+        args.extra_body = dict(parsed_eb)
+    elif cfg.get("extra_body") is not None:
+        args.extra_body = dict(cfg["extra_body"])
+
+    return args
+
+
+def _resolve_cli_or_config_api_keys(
+    cli_api_keys: Optional[Sequence[str]],
+    config_api_key: Any,
+    model_specs: Sequence[str],
+) -> Optional[str | Dict[str, str]]:
+    if cli_api_keys is not None:
+        raw_list = list(cli_api_keys)
+    elif config_api_key is None:
+        return None
+    elif isinstance(config_api_key, Mapping):
+        return {str(k): str(v) for k, v in config_api_key.items() if str(v).strip()}
+    elif isinstance(config_api_key, str):
+        return config_api_key.strip() or None
+    elif isinstance(config_api_key, Sequence):
+        raw_list = [str(x) for x in config_api_key]
+    else:
+        raise ValueError("Config key 'api_keys' must be a string, list of strings, or object mapping.")
+
+    default_key, per_target_keys = _parse_api_key_args(raw_list, model_specs)
+    if per_target_keys:
+        out: Dict[str, str] = dict(per_target_keys)
+        if default_key is not None:
+            out["*"] = default_key
+        return out
+    return default_key
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     args = parse_args(argv)
+    if args.models_yaml and not Path(args.models_yaml).is_file():
+        print(f"ERROR: --models-yaml file not found: {args.models_yaml}", file=sys.stderr)
+        sys.exit(1)
+    if args.env_file and args.env_file != ".env" and not Path(args.env_file).is_file():
+        print(f"ERROR: --env-file not found: {args.env_file}", file=sys.stderr)
+        sys.exit(1)
+
     load_dotenv(args.env_file)
     models_cfg = copy.deepcopy(load_models(args.models_yaml))
 
-    default_key, per_target_keys = _parse_api_key_args(args.api_keys, args.models)
-    api_key_arg: Optional[str | Dict[str, str]]
-    if per_target_keys:
-        api_key_arg = dict(per_target_keys)
-        if default_key is not None:
-            api_key_arg["*"] = default_key
-    else:
-        api_key_arg = default_key
+    api_key_arg = _resolve_cli_or_config_api_keys(args.api_keys, args.config_api_key, args.models)
 
     if args.check_models:
         if not args.models:
@@ -772,16 +1150,18 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         for raw_name in args.models:
             clean_name, _ = _split_inline_base_url(raw_name)
             base_prov = clean_name.split(":", 1)[0] if ":" in clean_name else None
+            eff_url = _resolve_per_model_override(args.base_url, raw_name, clean_name, base_prov)
             eff_key = _resolve_per_model_override(api_key_arg, raw_name, clean_name, base_prov)
             checked_names.append(
                 register_remote_model(
                     models_cfg,
                     raw_name,
-                    base_url=args.base_url,
+                    base_url=eff_url,
                     api_key=eff_key,
                     auth_header=args.auth_header,
                     auth_prefix=args.auth_prefix,
                     timeout=args.timeout,
+                    extra_body=args.extra_body,
                 )
             )
         rows = check_models(checked_names, models=models_cfg)
@@ -797,12 +1177,14 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     if args.resume_run:
         run_dir = Path(args.resume_run).resolve()
+        if not run_dir.is_dir():
+            print(f"ERROR: --resume-run directory not found: {run_dir}", file=sys.stderr)
+            sys.exit(1)
         run_id = run_dir.name
     else:
         run_id = args.run_id or dt.datetime.now(dt.timezone.utc).strftime("ideas_review_%Y%m%d_%H%M%SZ")
         run_dir = (Path(args.output_dir) / run_id).resolve()
 
-    run_dir.mkdir(parents=True, exist_ok=True)
     input_path = Path(args.input).resolve() if args.input else None
     if input_path is None:
         meta_file = run_dir / "run_meta.json"
@@ -810,10 +1192,19 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             print(f"ERROR: --input not provided and {meta_file} not found.", file=sys.stderr)
             sys.exit(1)
         input_path = Path(json.loads(meta_file.read_text(encoding="utf-8"))["input_path"])
+    elif not input_path.is_file():
+        print(f"ERROR: --input file not found: {input_path}", file=sys.stderr)
+        sys.exit(1)
 
     ctx_text = args.theoretical_context
     if args.theoretical_context_file:
-        ctx_text = Path(args.theoretical_context_file).read_text(encoding="utf-8")
+        ctx_file = Path(args.theoretical_context_file)
+        if not ctx_file.is_file():
+            print(f"ERROR: --theoretical-context-file not found: {ctx_file}", file=sys.stderr)
+            sys.exit(1)
+        ctx_text = ctx_file.read_text(encoding="utf-8")
+
+    run_dir.mkdir(parents=True, exist_ok=True)
 
     run = Run(
         run_dir,
@@ -846,8 +1237,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         auth_header=args.auth_header,
         auth_prefix=args.auth_prefix,
         timeout=args.timeout,
+        extra_body=args.extra_body,
         retry_errors=args.retry_errors,
         dry_run=args.dry_run,
+        sanity_check=not args.skip_sanity_check,
     )
 
     if args.dry_run:

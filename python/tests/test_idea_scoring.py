@@ -1,6 +1,7 @@
 import csv
 import json
 import os
+from pathlib import Path
 
 import pytest
 
@@ -22,9 +23,11 @@ from zeus.idea_scoring.evidence_based.run_idea_review import (
     DEFAULT_SYSTEM_PROMPT_PATH,
     DEFAULT_USER_PROMPT_PATH,
     _parse_api_key_args,
+    load_run_config,
     main as cli_main,
     register_remote_model,
     review_ideas,
+    run_sanity_checks,
 )
 from zeus.llm import resolve_model
 
@@ -246,7 +249,18 @@ def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_p
     assert grouped["T01"][0]["abstract"] == "Abstract one about perspective taking."
     assert len(grouped["T02"]) == 1
 
-    # Missing compare-csv runs cleanly in standalone mode with --limit 2
+    # Missing compare-csv fails fast at sanity check, unless --skip-sanity-check is passed
+    with pytest.raises(FileNotFoundError, match="compare_csv file not found"):
+        cli_main([
+            "--input", str(TK_GLM_CSV),
+            "--output-dir", str(tmp_path),
+            "--run-id", "missing_cmp_fail",
+            "--models-yaml", models_path,
+            "--model", "mock-a",
+            "--compare-csv", str(tmp_path / "does_not_exist.csv"),
+            "--limit", "2",
+        ])
+
     cli_main([
         "--input", str(TK_GLM_CSV),
         "--output-dir", str(tmp_path),
@@ -255,6 +269,7 @@ def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_p
         "--model", "mock-a",
         "--compare-csv", str(tmp_path / "does_not_exist.csv"),
         "--limit", "2",
+        "--skip-sanity-check",
     ])
     with (tmp_path / "missing_cmp" / "reviews.csv").open("r", encoding="utf-8", newline="") as f:
         m_rows = list(csv.DictReader(f))
@@ -283,6 +298,59 @@ def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_p
     with (tmp_path / "cmp_batch" / "comparisons.csv").open("r", encoding="utf-8", newline="") as f:
         cmp_rows = list(csv.DictReader(f))
     assert len(cmp_rows) == 3
+    assert isinstance(json.loads(cmp_rows[0]["strengths"]), list)
+    assert isinstance(json.loads(cmp_rows[0]["weaknesses"]), list)
+
+    cmp_json = json.loads((tmp_path / "cmp_batch" / "comparisons.json").read_text(encoding="utf-8"))
+    assert len(cmp_json) == 3
+    assert list(cmp_json[0].keys()) == [
+        "idea_id",
+        "idea_title",
+        "model_key",
+        "repeat_idx",
+        "compared_to_title",
+        "compared_to_id",
+        "strengths",
+        "weaknesses",
+    ]
+    assert isinstance(cmp_json[0]["strengths"], list) and len(cmp_json[0]["strengths"]) == 2
+    assert isinstance(cmp_json[0]["weaknesses"], list) and len(cmp_json[0]["weaknesses"]) == 2
+    report_txt = (tmp_path / "cmp_batch" / "report.md").read_text(encoding="utf-8")
+    assert "**+**" not in report_txt
+    assert "    - *Strengths:*" in report_txt
+    assert "    - *Weaknesses:*" in report_txt
+
+    # Validate_review strips accidental '+' / '-' markers and preserves lists
+    v_cmp = validate_review(
+        {
+            "comparisons": [
+                {
+                    "compared_to_title": "Paper X",
+                    "compared_to_id": "2110.05596",
+                    "strengths": ["+ Point A", "- Point B"],
+                    "weaknesses": ["- Flaw 1"],
+                }
+            ],
+            "strengths": "Solid idea",
+            "weaknesses": "Minor caveat",
+            "theoretical_grounding": 4,
+            "methodology": 4,
+            "logical_consistency": 4,
+            "ethical_compliance": True,
+            "decision": "keep",
+            "confidence": {
+                "theoretical_grounding": 4,
+                "methodology": 4,
+                "logical_consistency": 4,
+                "ethical_compliance": 5,
+                "decision": 4,
+            },
+        },
+        expected_ref_ids=["2110.05596"],
+    )
+    assert v_cmp["schema_valid"]
+    assert v_cmp["normalized_review"]["comparisons"][0]["strengths"] == ["Point A", "Point B"]
+    assert v_cmp["normalized_review"]["comparisons"][0]["weaknesses"] == ["Flaw 1"]
 
     # One-by-one mode: 1 separate LLM call per neighbor paper (2 + 1 = 3 calls)
     cli_main([
@@ -306,3 +374,230 @@ def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_p
     with (tmp_path / "cmp_one_by_one" / "idea_summary.csv").open("r", encoding="utf-8", newline="") as f:
         obo_sum = list(csv.DictReader(f))
     assert len(obo_sum) == 2
+
+
+def test_config_yaml_loading_cli_overrides_and_example_config(tmp_path, models_path):
+    # Unknown keys fail loudly
+    bad_cfg = tmp_path / "bad_config.yaml"
+    bad_cfg.write_text("unknown_flag: 123\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Unknown key"):
+        load_run_config(bad_cfg)
+
+    # Valid YAML config with # comments, model list, extra_body, api_key
+    cfg_path = tmp_path / "config.yaml"
+    cfg_path.write_text(
+        "# YAML comment should be ignored\n"
+        f"input: {TK_GLM_CSV}\n"
+        f"output_dir: {tmp_path}\n"
+        "run_id: from_cfg\n"
+        f"models_yaml: {models_path}\n"
+        "models:\n"
+        "  - mock-a\n"
+        "  - mock-b\n"
+        "limit: 2\n"
+        "blind_ids: true\n"
+        "api_key: cfg-secret-key-do-not-save\n"
+        "extra_body:\n"
+        "  chat_template_kwargs:\n"
+        "    enable_thinking: false\n",
+        encoding="utf-8",
+    )
+    loaded = load_run_config(cfg_path)
+    assert loaded["models"] == ["mock-a", "mock-b"]
+    assert loaded["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+
+    # CLI flags override config.yaml (--model replaces config models, --no-blind-ids overrides true, --limit 1 overrides 2)
+    cli_main([
+        "--config", str(cfg_path),
+        "--model", "mock-a",
+        "--no-blind-ids",
+        "--limit", "1",
+        "--run-id", "cfg_override",
+    ])
+    meta_txt = (tmp_path / "cfg_override" / "run_meta.json").read_text(encoding="utf-8")
+    meta = json.loads(meta_txt)
+    assert meta["models"] == ["mock-a"]
+    assert meta["limit"] == 1
+    assert meta["blind_ids"] is False
+    assert "cfg-secret-key-do-not-save" not in meta_txt
+
+    with (tmp_path / "cfg_override" / "reviews.csv").open("r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 1
+    assert rows[0]["idea_id"] == "T01"
+
+    # Built-in example_config.yaml loads cleanly (including config-dir-relative compare_csv) and runs with mock overrides
+    example_cfg = ROOT / "python" / "src" / "zeus" / "idea_scoring" / "evidence_based" / "example_config.yaml"
+    ex_loaded = load_run_config(example_cfg)
+    assert ex_loaded.get("models")
+    assert Path(ex_loaded["compare_csv"]).name == "idea_neighbor_abstracts_by_novelty.csv"
+    cli_main([
+        "--config", str(example_cfg),
+        "--input", str(TK_GLM_CSV),
+        "--compare-csv", str(
+            ROOT / "python" / "src" / "zeus" / "idea_scoring" / "embedding_novelty" / "reports" / "idea_neighbor_abstracts_by_novelty.csv"
+        ),
+        "--output-dir", str(tmp_path),
+        "--run-id", "ex_run",
+        "--models-yaml", models_path,
+        "--model", "mock-a",
+        "--model", "mock-b",
+        "--limit", "2",
+    ])
+    with (tmp_path / "ex_run" / "comparisons.csv").open("r", encoding="utf-8", newline="") as f:
+        ex_cmps = list(csv.DictReader(f))
+    # T01 (10 unique) + T02 (10 unique) = 20 rows across 2 models = 40 comparison rows
+    assert len(ex_cmps) == 40
+
+    # Verify --limit 3 writes all 3 ideas into every output file
+    cli_main([
+        "--config", str(example_cfg),
+        "--input", str(TK_GLM_CSV),
+        "--compare-csv", str(
+            ROOT / "python" / "src" / "zeus" / "idea_scoring" / "embedding_novelty" / "reports" / "idea_neighbor_abstracts_by_novelty.csv"
+        ),
+        "--output-dir", str(tmp_path),
+        "--run-id", "limit3_run",
+        "--models-yaml", models_path,
+        "--model", "mock-a",
+        "--limit", "3",
+    ])
+    with (tmp_path / "limit3_run" / "reviews.csv").open("r", encoding="utf-8", newline="") as f:
+        l3_rev = list(csv.DictReader(f))
+    with (tmp_path / "limit3_run" / "idea_summary.csv").open("r", encoding="utf-8", newline="") as f:
+        l3_sum = list(csv.DictReader(f))
+    assert {r["idea_id"] for r in l3_rev} == {"T01", "T02", "T03"}
+    assert {r["idea_id"] for r in l3_sum} == {"T01", "T02", "T03"}
+
+
+def test_sanity_checks_missing_files_and_endpoint_ping(tmp_path, study_path, models_path, monkeypatch):
+    import copy
+    import requests as req_lib
+    from zeus.idea_scoring.evidence_based.io_utils import load_ideas
+
+    # Missing CLI files fail before creating output directories
+    with pytest.raises(SystemExit) as exc:
+        cli_main([
+            "--input", str(tmp_path / "missing_ideas.csv"),
+            "--output-dir", str(tmp_path),
+            "--run-id", "should_not_exist",
+            "--models-yaml", models_path,
+            "--model", "mock-a",
+        ])
+    assert exc.value.code == 1
+    assert not (tmp_path / "should_not_exist").exists()
+
+    with pytest.raises(SystemExit) as exc2:
+        cli_main([
+            "--input", str(TK_GLM_CSV),
+            "--output-dir", str(tmp_path),
+            "--run-id", "bad_models_yaml",
+            "--models-yaml", str(tmp_path / "no_models.yaml"),
+            "--model", "mock-a",
+        ])
+    assert exc2.value.code == 1
+    assert not (tmp_path / "bad_models_yaml").exists()
+
+    # Missing system prompt fails cleanly in Python API before running LLM calls
+    run = zeus.start_run(study_path, root=tmp_path, run_id="sanity_api", models=models_path)
+    with pytest.raises(FileNotFoundError, match="System prompt template"):
+        review_ideas(
+            run,
+            models=["mock-a"],
+            ideas_path=TK_GLM_CSV,
+            system_prompt_path=tmp_path / "no_prompt.txt",
+            verbose=False,
+        )
+
+    # Mocked endpoint ping cases (sandbox-independent)
+    ping_state = {"mode": "conn_err"}
+
+    class _FakeResp:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    def _fake_get(url, headers=None, timeout=None):
+        assert url == "http://remote.local/v1/models"
+        if ping_state["mode"] == "conn_err":
+            raise req_lib.ConnectionError("connection refused")
+        if ping_state["mode"] == "401":
+            return _FakeResp(401, {})
+        if ping_state["mode"] == "503":
+            return _FakeResp(503, {})
+        return _FakeResp(200, {"data": [{"id": "remote-test"}]})
+
+    monkeypatch.setattr("zeus.idea_scoring.evidence_based.run_idea_review.requests.get", _fake_get)
+
+    with pytest.raises(ConnectionError, match="cannot reach LLM endpoint"):
+        review_ideas(
+            run,
+            models=["remote-test"],
+            ideas_path=TK_GLM_CSV,
+            limit=1,
+            base_url="http://remote.local/v1",
+            api_key="test-key",
+            verbose=False,
+        )
+
+    ping_state["mode"] = "401"
+    with pytest.raises(RuntimeError, match="authentication rejected"):
+        review_ideas(
+            run,
+            models=["remote-test"],
+            ideas_path=TK_GLM_CSV,
+            limit=1,
+            base_url="http://remote.local/v1",
+            api_key="bad-key",
+            verbose=False,
+        )
+
+    ping_state["mode"] = "503"
+    with pytest.raises(ConnectionError, match="HTTP 503"):
+        review_ideas(
+            run,
+            models=["remote-test"],
+            ideas_path=TK_GLM_CSV,
+            limit=1,
+            base_url="http://remote.local/v1",
+            api_key="ok-key",
+            verbose=False,
+        )
+
+    ping_state["mode"] = "200"
+    probe_run = copy.copy(run)
+    probe_run.models = {"providers": dict(run.models["providers"]), "models": dict(run.models["models"])}
+    reg_name = register_remote_model(
+        probe_run.models,
+        "remote-test",
+        base_url="http://remote.local/v1",
+        api_key="ok-key",
+    )
+    sc = run_sanity_checks(
+        probe_run,
+        in_path=TK_GLM_CSV,
+        sys_prompt_path=DEFAULT_SYSTEM_PROMPT_PATH,
+        usr_prompt_path=DEFAULT_USER_PROMPT_PATH,
+        ideas=load_ideas(TK_GLM_CSV)[:1],
+        model_names=[reg_name],
+        dry_run=False,
+        ping_endpoints=True,
+    )
+    assert sc["ok"] is True
+    assert sc["models"][0]["status"] == "http_200"
+
+    dry = review_ideas(
+        run,
+        models=["remote-test"],
+        ideas_path=TK_GLM_CSV,
+        limit=1,
+        base_url="http://remote.local/v1",
+        api_key="ok-key",
+        dry_run=True,
+        verbose=False,
+    )
+    assert dry["dry_run"] is True
+

@@ -79,20 +79,31 @@ def build_idea_prompts(
         cmp_section = (
             "\n<comparison_papers>\n"
             "Compare the target idea against EACH reference paper abstract below. For every paper, "
-            "state concretely where the target idea is stronger (\"strengths\", e.g., novel mechanism, "
-            "cleaner causal isolation, or gap filled) and where it is weaker (\"weaknesses\", e.g., "
-            "overlap with prior findings, stronger evidence in the paper, or unaddressed limitation) "
-            "relative to that paper's abstract.\n\n"
+            "produce a structured JSON object with:\n"
+            "- \"compared_to_title\": exact title of the reference paper,\n"
+            "- \"compared_to_id\": exact ref_id (arxiv_id) from <comparison_papers>,\n"
+            "- \"strengths\": a JSON list of 1-3 concise, standalone statements explaining concrete ways "
+            "the target idea is stronger than or advances beyond this paper (e.g., causal isolation, "
+            "novel mechanism, lower cost/simpler deployment, or gap filled),\n"
+            "- \"weaknesses\": a JSON list of 1-3 concise, standalone statements explaining concrete ways "
+            "the target idea is weaker than, confounded compared to, or overlapped by this paper.\n"
+            "Do NOT prefix list items with '+' or '-' signs, and do NOT collapse multiple points into one string.\n\n"
             f"{format_comparison_block(refs)}\n"
             "</comparison_papers>\n"
         )
         cmp_json_field = (
             '  "comparisons": [\n'
             '    {\n'
+            '      "compared_to_title": "exact title of that reference paper",\n'
             '      "compared_to_id": "exact ref_id (e.g. arxiv_id) from <comparison_papers>",\n'
-            '      "compared_to_title": "title of that reference paper",\n'
-            '      "strengths": "Concrete ways the target idea is stronger than or advances beyond this paper.",\n'
-            '      "weaknesses": "Concrete ways the target idea is weaker than or overlapped by this paper."\n'
+            '      "strengths": [\n'
+            '        "Concrete strength point 1 relative to this paper.",\n'
+            '        "Concrete strength point 2 relative to this paper (if applicable)."\n'
+            '      ],\n'
+            '      "weaknesses": [\n'
+            '        "Concrete weakness or overlap point 1 relative to this paper.",\n'
+            '        "Concrete weakness or overlap point 2 relative to this paper (if applicable)."\n'
+            '      ]\n'
             '    }\n'
             '  ],\n'
         )
@@ -232,6 +243,32 @@ def _normalize_text(val: Any) -> str:
     return str(val).strip()
 
 
+def _strip_bullet_prefix(text: str) -> str:
+    return re.sub(r"^(?:\*\*\s*[+\-]\s*\*\*|[+\-•*])\s+", "", text.strip()).strip()
+
+
+def _normalize_point_list(val: Any) -> List[str]:
+    """Normalize comparative strengths/weaknesses into a clean list of standalone strings."""
+    if val is None:
+        return []
+    if isinstance(val, list):
+        out: List[str] = []
+        for item in val:
+            s = _strip_bullet_prefix(str(item)) if item is not None else ""
+            if s:
+                out.append(s)
+        return out
+    raw = str(val).strip()
+    if not raw:
+        return []
+    parts = [raw]
+    if "\n" in raw:
+        parts = raw.splitlines()
+    elif " | " in raw:
+        parts = raw.split(" | ")
+    return [cleaned for p in parts if (cleaned := _strip_bullet_prefix(p))]
+
+
 def validate_review(
     parsed: Optional[Dict[str, Any]],
     *,
@@ -283,7 +320,7 @@ def validate_review(
             else:
                 clean_conf[elem] = cval
 
-    clean_comparisons: List[Dict[str, str]] = []
+    clean_comparisons: List[Dict[str, Any]] = []
     raw_comps = parsed.get("comparisons")
     expected_ids = [str(r).strip() for r in (expected_ref_ids or []) if str(r).strip()]
     if expected_ids:
@@ -296,15 +333,15 @@ def validate_review(
                     continue
                 cid = str(item.get("compared_to_id") or "").strip()
                 ctitle = str(item.get("compared_to_title") or "").strip()
-                cstr = _normalize_text(item.get("strengths"))
-                cweak = _normalize_text(item.get("weaknesses"))
+                cstr = _normalize_point_list(item.get("strengths"))
+                cweak = _normalize_point_list(item.get("weaknesses"))
                 if not cid or not cstr or not cweak:
                     errors.append(f"Incomplete comparison item: {item!r}")
                     continue
                 seen_refs.add(cid)
                 clean_comparisons.append({
-                    "compared_to_id": cid,
                     "compared_to_title": ctitle,
+                    "compared_to_id": cid,
                     "strengths": cstr,
                     "weaknesses": cweak,
                 })
@@ -315,10 +352,10 @@ def validate_review(
         for item in raw_comps:
             if isinstance(item, dict):
                 clean_comparisons.append({
-                    "compared_to_id": str(item.get("compared_to_id") or "").strip(),
                     "compared_to_title": str(item.get("compared_to_title") or "").strip(),
-                    "strengths": _normalize_text(item.get("strengths")),
-                    "weaknesses": _normalize_text(item.get("weaknesses")),
+                    "compared_to_id": str(item.get("compared_to_id") or "").strip(),
+                    "strengths": _normalize_point_list(item.get("strengths")),
+                    "weaknesses": _normalize_point_list(item.get("weaknesses")),
                 })
 
     mean_score = (
