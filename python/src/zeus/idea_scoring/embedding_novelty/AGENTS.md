@@ -25,34 +25,40 @@ Methods, in validation order:
 Test set (read-only): `tests/idea_test_set/affective_polarization/` — 10 ideas
 T01–T10 written to rise in quality from horrible to brilliant (4–7
 "textbook/tested", 8–10 "new"). `flaw` and `intended_quality` are validation
-targets only, NEVER scoring inputs.
+targets only, NEVER scoring inputs. After the v2.1 blind run, T11–T17 were
+added to `tk-glm/ideas.csv` (T11–T14 "smoke test" ideas, intended_quality 0;
+T15–T17 "brilliant_test" ideas, intended_quality 10); T01–T10 are unchanged
+and every canonical report refers to them. T11–T17 have NEVER been scored
+with this method — a rerun would score all 17 rows, which is a new
+experiment, not a refresh.
 
 ## Pipeline
 
 ```bash
 # one-time setup (already done): 18 year-parquets in index/ref_raw_gte/
 # (bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5);
-# model in .models/gte-base-en-v1.5; then:
-.venv/bin/python score_ideas.py ref         # parquets -> index/ref_embeddings.npy + ref_meta.jsonl
-.venv/bin/python score_ideas.py validate    # local embedding must reproduce the ref space (mean cos >= 0.99)
+# model in ../.models/gte-base-en-v1.5, venv in ../.venv (both one level up);
+# commands below run from this folder; then:
+../.venv/bin/python score_ideas.py ref         # parquets -> index/ref_embeddings.npy + ref_meta.jsonl
+../.venv/bin/python score_ideas.py validate    # local embedding must reproduce the ref space (mean cos >= 0.99)
 
 # primary method (v2.1; the anchors are unchanged by the v2.2 code change):
-.venv/bin/python score_ideas.py anchor      # cards -> index/anchors.json (gated + calibrated)
+../.venv/bin/python score_ideas.py anchor      # cards -> index/anchors.json (gated + calibrated)
 # CAUTION: score-novelty / score-ideas-novelty now run v2.2 code, whose
 # identification gate FAILED — do not use their output as results. The
 # canonical reports/ were produced by the v2.1 code; to reproduce them,
 # reverse reports/archive/v2.2-gate-fail/patch_v21_to_v22.py first.
-.venv/bin/python score_ideas.py score-novelty --file probes/novelty_probes.csv --out reports/novelty_probes.json
-.venv/bin/python score_ideas.py score-ideas-novelty   # -> reports/novelty_scores.csv + novelty_summary.md
+../.venv/bin/python score_ideas.py score-novelty --file probes/novelty_probes.csv --out reports/novelty_probes.json
+../.venv/bin/python score_ideas.py score-ideas-novelty   # -> reports/novelty_scores.csv + novelty_summary.md
 
 # v2.2 identification-probe gate (currently FAILING; exits 1 by design):
-.venv/bin/python eval_ident_probes.py       # -> reports/identification_probes.json
+../.venv/bin/python eval_ident_probes.py       # -> reports/identification_probes.json
 
 # baseline method (v1):
-.venv/bin/python score_ideas.py build       # k-means -> index/concepts.json
-.venv/bin/python score_ideas.py concepts    # print concept list (sanity check)
-.venv/bin/python score_ideas.py score --file F.csv [--id-column ID] [--text-columns a,b] [--out out.json]
-.venv/bin/python score_ideas.py score-ideas # -> reports/scores.csv + summary.md
+../.venv/bin/python score_ideas.py build       # k-means -> index/concepts.json
+../.venv/bin/python score_ideas.py concepts    # print concept list (sanity check)
+../.venv/bin/python score_ideas.py score --file F.csv [--id-column ID] [--text-columns a,b] [--out out.json]
+../.venv/bin/python score_ideas.py score-ideas # -> reports/scores.csv + summary.md
 ```
 
 Config: `novelty.json` (embedder, reference, K, thresholds, card gates).
@@ -64,7 +70,8 @@ numpy/torch are imported — runs are deterministic on this machine.
 - Reference: `bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5` —
   precomputed arXiv abstract embeddings, **Alibaba-NLP/gte-base-en-v1.5**
   (768-dim, plain encode, no prompt), one parquet per year (2007–2024), each
-  row: id (arXiv), title, abstract, categories, embedding. 2,058,751 rows.
+  row: id (arXiv), title, abstract, categories, abstract_embedding
+  (768-float list). 2,058,751 rows.
 - Ideas/probes/cards are embedded LOCALLY (CPU, pinned threads) with the same
   model via plain `SentenceTransformer.encode(..., normalize_embeddings=True)`
   — exactly how the reference was built, so everything lives in one space.
@@ -329,11 +336,13 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   `archive/v2.1/` (canonical v2.1 report copies),
   `archive/v2.2-gate-fail/` (v2.2 probe rerun, field diagnostics + script,
   reversible v2.1->v2.2 code patch), `archive/` top level (v1 capped run).
-- `index/` (gitignored): `ref_raw_gte/` (18 year-parquets, active reference),
+- `index/` (tracked): `ref_info.json`, `validate.json`, `concepts.json`,
+  `cluster_indices.npy` (v1), `anchors.json`, `anchors_dir.npy`,
+  `anchors_placebo.npy` (frozen v2.1 state). Gitignored (heavy,
+  re-derivable): `ref_raw_gte/` (18 year-parquets, active reference),
   `ref_raw/` (rejected instructor-xl set), `ref_embeddings.npy` (memmap,
-  2,058,751 x 768), `ref_meta.jsonl`, `ref_offsets.npy`, `ref_info.json`,
-  `validate.json`, `concepts.json`, `cluster_indices.npy`, `anchors.json`,
-  `anchors_dir.npy`, `anchors_placebo.npy` (v2.1).
-- `.models/` (gitignored): `gte-base-en-v1.5` (active),
+  2,058,751 x 768), `ref_meta.jsonl`, `ref_offsets.npy`.
+- `../.models/` (one level up, gitignored): `gte-base-en-v1.5` (active),
   `hkunlp_instructor-xl` (rejected attempt).
-- `.venv/`: run environment (sentence-transformers 6.3.0, pyyaml).
+- `../.venv/` (one level up): run environment (Python 3.10,
+  torch 2.14.1+cpu, sentence-transformers 6.3.0, pyyaml).
