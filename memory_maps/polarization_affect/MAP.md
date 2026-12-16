@@ -5,6 +5,8 @@
 
 184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 132 experiments read in full with 338 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
 
+7 of the 879 are preprints or data deposits of another one; the wiki and the dreams count them once.
+
 19 more papers came in one by one after the map was built; they stand in [the wiki](wiki/index.md#papers-read-one-by-one) and in `added.jsonl`, not in the tables below.
 
 ## What has been tried to change it

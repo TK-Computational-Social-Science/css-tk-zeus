@@ -31,6 +31,7 @@ import numpy as np
 import derive_structure as DS
 import lit_search as LS
 from map_records import numbers, printed, quoted, short as short_name, squash
+from publish_map import mark_twins
 
 try:
     from zeus import map_search, memory_map
@@ -211,6 +212,7 @@ class Wiki:
 
     def load_studies(self):
         self.studies = {r["ref"]: r for r in memory_map.load_memory_map(self.map)["evidence"]}
+        self.twin = {a: b for a, b in mark_twins(self.studies.values())}      # a preprint and its article are one study
 
     def known(self, p):
         """The record of this paper, if the map has it: by ref, DOI or title."""
@@ -258,10 +260,17 @@ class Wiki:
             return f"[{title(self.pages[n])}]({'../' if '/' in own else ''}{n}.md)" if n else m.group(1)
         return re.sub(r"\[\[([^\]]+)\]\]", to, text)
 
+    def one_study(self, text):
+        """A study is cited once and by its article: the ref of a preprint or of a data deposit gives way to it."""
+        def to(m):
+            rs = re.findall(r"E\d+", m[0])
+            return "[" + ", ".join(dict.fromkeys(self.twin.get(r, r) for r in rs)) + "]" if set(rs) & set(self.twin) else m[0]
+        return re.sub(r"\bE\d+\b", lambda m: self.twin.get(m[0], m[0]), re.sub(r"\[E\d+(?:[,;]\s*E\d+)*\]", to, text))
+
     def save(self, pulls=None):
         """Write every page with its list of sources, and the index. pulls = the places where pages pull against each other."""
         for n, t in self.pages.items():
-            t = self.link(body(t), n)
+            t = self.link(self.one_study(body(t)), n)
             src = self.source_list(t)
             f = self.dir / f"{n}.md"; f.parent.mkdir(exist_ok=True)
             self.pages[n] = t + (src.replace("](sources/", "](../sources/") if "/" in n else src)
@@ -284,10 +293,10 @@ class Wiki:
         (self.dir / "index.md").write_text("\n".join(out), encoding="utf-8")
 
     def record(self, ref):
-        """What the map knows about a study: its row, its quote and, when the paper was read in full, everything it found."""
-        s, f = self.studies[ref], self.dir / "sources" / f"{ref}.md"
-        more = re.search(r"(?ms)^## What it found\n+(.*?)(?=^## |\Z)", f.read_text(encoding="utf-8")) if f.exists() else None
-        return f"{line(s)} \"{s.get('quote') or ''}\"" + (f" The whole paper says: {' '.join(more[1].split())}" if more else "")
+        """What the map knows about a study: its row, its quote and, when the paper came in by itself, everything it found and what it cannot show."""
+        s, f = self.studies[ref], self.dir / "sources" / f"{ref}.md"; t = f.read_text(encoding="utf-8") if f.exists() else ""
+        more = [(says, re.search(rf"(?ms)^## {head}\n+(.*?)(?=^## |\Z)", t)) for head, says in (("What it found", "The whole paper says"), ("What it cannot show", "Its limits"))]
+        return f"{line(s)} \"{s.get('quote') or ''}\"" + "".join(f" {says}: {' '.join(m[1].split())}" for says, m in more if m)
 
     def see_also(self, name, to):
         """Link a page from another one, under 'See also'; nothing happens when the link is there already."""
@@ -327,10 +336,11 @@ class Wiki:
                 elif not x.startswith("sources/"):
                     dead.append((n, x))
         cited = set().union(*(refs(body(t)) for t in self.pages.values())) if self.pages else set()
+        own = set(self.studies) - set(self.twin)
         return {"dead links": dead, "pages nobody links to": [n for n in self.pages if not linked[n] and "/" not in n],
-                "studies no page cites": sorted(set(self.studies) - cited, key=lambda r: -(self.studies[r].get("citations") or 0)),
+                "studies no page cites": sorted(own - cited, key=lambda r: -(self.studies[r].get("citations") or 0)),
                 "long pages": sorted(((len(body(t).split()), n) for n, t in self.pages.items() if len(body(t).split()) > 900), reverse=True),
-                "cited": len(cited), "studies": len(self.studies)}
+                "cited": len(cited & own), "studies": len(own)}
 
 
 def cut(t, n):
@@ -532,9 +542,9 @@ def sum_up(w, name):
 def second_look(w, name, made, found, source, must=(), closed=False, ask="Compare each passage with what the studies found. Name only passages that are wrong, stronger than the studies, or hide for whom or where it holds."):
     """Each changed passage is compared with what was found; a wrong one is corrected or taken back. Returns (the changes that stay, what was wrong)."""
     looked = ask_list(w.system, f"WHAT WAS FOUND\n{found}\n\nSENTENCES CHANGED ON THE PAGE \"{title(w.pages[name])}\"\n" + "\n".join(f"{i}. {m['replace']}" for i, m in enumerate(made, 1)) + f"\n\n{ask}\n"
-                      'Return a list: {"n": 1, "problem": "<one sentence>", "better": "<the whole passage, corrected, every ref kept, no longer than it must be>"}. An empty list when all are right.', "wiki_second_look", 24000) if made else []
-    made, said = made[:], []
-    for o in looked:
+                      'Return a list: {"n": 1, "problem": "<one sentence>", "better": "<the whole passage, corrected, every ref kept, no longer than it must be>"}. An empty list when all are right.', "wiki_second_look", 24000, must=True) if made else []
+    made, said = made[:], ["no second look: the model gave no answer"] if looked is None else []
+    for o in looked or []:
         i = which(o, [m["replace"] if m else "" for m in made])
         if i is not None and made[i]:
             m = made[i]

@@ -10,7 +10,7 @@ import pytest
 from .conftest import ROOT
 
 BUILD = ROOT / "tools" / "map_build"
-FILES = ["lit_search.py", "derive_structure.py", "map_records.py", "wiki.py", "dream.py", "idea_twins.py", "check_findings.py", "label_hostility.py"]
+FILES = ["lit_search.py", "derive_structure.py", "map_records.py", "wiki.py", "dream.py", "idea_twins.py", "check_findings.py", "label_hostility.py", "publish_map.py"]
 
 
 @pytest.fixture
@@ -200,6 +200,20 @@ print("RESULT", json.dumps([look("field experiment", True), look("field experime
                             look("survey experiment", ""), look("panel survey", "")]))
 ''')
     assert got == [["", False, True], ["people were assigned at random to one of two texts", True, False], ["", False, True], ["by design", True, False], ["", False, False]]
+
+
+def test_a_preprint_and_its_article_are_one_study(folder):
+    got = run(folder, '''
+D = json.load(open("map/evidence.json")); E = D["evidence"]; base = E[0]
+add = lambda ref, short, title, doi: E.append({**base, "ref": ref, "short": short, "title": title, "doi": doi})
+add("E4", "One et al. (2019)", "Correcting Beliefs About the Other Party: A Test", "10.31219/osf.io/abc12"); add("E5", "One (2023)", "A wholly different paper on trust", "10.31219/osf.io/zz9"); add("E6", "Two (2020)", "Correcting beliefs about the other party", "10.31219/osf.io/zz8")
+json.dump(D, open("map/evidence.json", "w")); w = Wiki("map")
+w.pages["talk-to-them"] = "# Talk to them\\n\\n## In short\\nIt helps [E4, E1, E2]. It also helps alone [E4]. Two more say so [E2; E5]."; w.save()
+print("RESULT", json.dumps({"twin": w.twin, "page": open("map/wiki/talk-to-them.md").read(), "check": w.check()}))
+''')
+    assert got["twin"] == {"E4": "E1"}                                    # the same author and title; another title or another author is another study
+    assert "It helps [E1, E2]. It also helps alone [E1]. Two more say so [E2; E5]." in got["page"] and "- [E4]" not in got["page"]
+    assert got["check"]["studies"] == 5 and "E4" not in got["check"]["studies no page cites"]
 
 
 def test_one_paper_changes_every_page_it_affects_and_leaves_a_trail(folder):

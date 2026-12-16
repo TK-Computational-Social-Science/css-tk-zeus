@@ -253,7 +253,7 @@ Judge the treatment, not the result. Return a list: {{"ref": "E1", "aim": "lower
 def sort_treatments(w, last):
     """(aims, kinds, kind of each study, disagreements inside each kind). What the last dream sorted is kept; only new studies are sorted, and only
     kinds that changed are read again for disagreements."""
-    E = w.studies; rnd = [r for r in E.values() if r["role"] == "threat"]
+    E = {r: e for r, e in w.studies.items() if r not in w.twin}; rnd = [r for r in E.values() if r["role"] == "threat"]
     A = {r: a for r, a in (last.get("aims") or {}).items() if r in E}
     A.update({o["ref"]: o for got in each(aim, batches([r for r in rnd if r["ref"] not in A], 12)) for o in got if o.get("ref") in E and o.get("aim") in AIMS})
     low = [r for r in rnd if A.get(r["ref"], {}).get("aim") == "lower"]
@@ -414,7 +414,7 @@ def repair(w, last):
 def faults(w, D):
     """Everything that had to be corrected since the last dream, in a few words each."""
     out = [m["why"] for c in D["checked"] for m in c["made"] if m["why"]] + [o["problem"] for o in D["contradictions"] if o["verdict"] == "settled"]
-    out += re.findall(r"(?:corrected|taken back): ([^;)]+)", w.since_last_dream()) + [s.split(": ", 1)[-1] for s in D["second look"] + [s for c in D["checked"] + D["studies filed"]["pages"] for s in c["second look"]]]
+    out += re.findall(r"(?:corrected|taken back): ([^;)]+)", w.since_last_dream()) + [s.split(": ", 1)[-1] for s in D["second look"] + [s for c in D["checked"] + D["studies filed"]["pages"] for s in c["second look"]] if not s.startswith("no second")]
     return [" ".join(str(x).split())[:200] for x in out][-150:]
 
 

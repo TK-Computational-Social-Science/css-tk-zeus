@@ -4861,7 +4861,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "less"
+   "hostility": "less",
+   "same_study_as": "E307"
   },
   {
    "ref": "E176",
@@ -5966,7 +5967,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "less"
+   "hostility": "less",
+   "same_study_as": "E18"
   },
   {
    "ref": "E217",
@@ -7953,7 +7955,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "more"
+   "hostility": "more",
+   "same_study_as": "E90"
   },
   {
    "ref": "E290",
@@ -15740,7 +15743,8 @@
    "sections": [],
    "read": "abstract",
    "hostility": "mixed",
-   "said_before": "In contexts of political violence, strategies focused on outgroup discrimination and past-oriented focus increase affective polarization."
+   "said_before": "In contexts of political violence, strategies focused on outgroup discrimination and past-oriented focus increase affective polarization.",
+   "same_study_as": "E208"
   },
   {
    "ref": "E578",
@@ -19671,7 +19675,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "none"
+   "hostility": "none",
+   "same_study_as": "E869"
   },
   {
    "ref": "E723",
@@ -20213,7 +20218,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "other"
+   "hostility": "other",
+   "same_study_as": "E685"
   },
   {
    "ref": "E743",
@@ -20399,7 +20405,8 @@
    ],
    "sections": [],
    "read": "abstract",
-   "hostility": "none"
+   "hostility": "none",
+   "same_study_as": "E706"
   },
   {
    "ref": "E750",

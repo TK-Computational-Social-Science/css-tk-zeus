@@ -41,16 +41,29 @@ the reviews that use it (with a quote from each) or is marked as coming from the
 The content never comes from these: they give the form. The content comes from the field's own
 syntheses, found by the `reviews` stage.
 
+### From the frame to the map
+
+| script | what it does | what it writes |
+|---|---|---|
+| `map_records.py --stage reviews` | Reads every synthesis for its conclusions, pooled effects and the gaps it names. | `records/reviews.json` |
+| `map_records.py --stage findings` | Reads the abstract of every study on the concept: one coded finding each, with the fields and labels of the literature-review workflow. | `records/findings_abs.json` |
+| `map_records.py --stage fulltext` | Reads the experiments in full where a text can be had: what people read or did, its wording, the estimate. | `records/experiments.json` |
+| `map_records.py --stage cards` | Merges the reviews' own categories into cards and places the studies. | `records/grid.json` |
+| `map_records.py --stage tables` | Writes the tables of the map. No model. | `records/map/` |
+| `publish_map.py` | Puts the tables into `memory_maps/<name>/` in the format the modules read. No model. | `evidence.json` and the tables |
+| `check_findings.py` | A second model compares each finding with its abstract and corrects what the first one misread. | `said_before` in `evidence.json`, `checked_findings.json` |
+| `label_hostility.py` | Says for each study what happened to hostility itself. | `hostility` in `evidence.json` |
+| `read_map.py` | Writes the page to read. No model. | `MAP.md` |
+
+An item is kept only with a sentence that a script finds in the source.
+
 ### Not built yet
 
 - The pool is still the one the first builder gathered; the reference lists of the syntheses are
-  followed for other syntheses only, not yet for primary studies.
-- One evidence record per tested relation (treatment or cause, outcome, design, sample, country,
-  direction, size, quote) for every paper on the concept, in the new categories. `map_evidence.py`
-  still writes the old rows for the 420 best-ranked papers.
-- The three kinds of gap side by side: cells with no study; cells with studies and no synthesis;
-  gaps a review names, each checked against the studies that came after that review.
-- `zeus.map_review` still reads the maps of the first builder.
+  followed for other syntheses only, not yet for primary studies. New papers come in through the wiki (below).
+- One record per paper, not one per tested relation; only the experiments read in full have several.
+- Gaps that a review names are counted against the coded studies, but not yet only against the studies
+  that came after that review.
 
 ## The first builder (the maps of 15 December 2026)
 

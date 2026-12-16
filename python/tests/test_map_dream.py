@@ -84,7 +84,8 @@ shutil.move(str(first), "map/dreams/2026-01-01-0900-fake"); CALLS.clear(); SEEN[
 second = DR.dream("map"); d2 = json.load(open(second / "dream.json"))
 rooms = []; LS.ask = lambda s, p, tag, room, **k: rooms.append(room) or (None, None, True)
 silent = DR.check_page(Wiki("map"), "talk-to-them")
-print("RESULT", json.dumps({"silent": silent, "rooms": rooms, "d1": d1, "md": md, "wiki": wiki1, "wiki2": pages(), "one": one, "two": dict(CALLS), "d2": d2, "ideas": SEEN["ideas"][-1], "added": open("map/added.jsonl").read(), "check": Wiki("map").check()}))
+unlooked = DR.W.second_look(Wiki("map"), "talk-to-them", [{"find": "a", "replace": "b [E1].", "why": "c"}], "", "")
+print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": rooms, "d1": d1, "md": md, "wiki": wiki1, "wiki2": pages(), "one": one, "two": dict(CALLS), "d2": d2, "ideas": SEEN["ideas"][-1], "added": open("map/added.jsonl").read(), "check": Wiki("map").check()}))
 ''')
     d, talk, facts = got["d1"], got["wiki"]["talk-to-them"], got["wiki"]["correct-beliefs"]
     assert "It worked in one American sample [E4]." in talk and "in every country" not in talk                      # a sentence that said too much is corrected
@@ -110,6 +111,7 @@ print("RESULT", json.dumps({"silent": silent, "rooms": rooms, "d1": d1, "md": md
     assert got["d2"]["to_read"] == [] and d["pages"] != got["d2"]["pages"] and got["d2"]["contradictions"][0]["verdict"] == "open" and "abstract" not in json.dumps(d["done_before"])
     assert len(got["added"].splitlines()) == 1                                                      # the paper came in once
     assert got["silent"]["no answer"] and got["silent"]["made"] == [] and got["rooms"][1] == got["rooms"][0] * 3 // 2      # no answer is not a clean page
+    assert got["unlooked"][0][0]["replace"] == "b [E1]." and got["unlooked"][1][0].startswith("no second look") and not any("no answer" in o["rule"] for o in got["d2"]["rules"])
 
 
 def test_a_page_is_cut_in_two_only_when_nothing_is_lost(folder):  # noqa: F811
