@@ -397,9 +397,11 @@ bridge probe; see `K_note` in novelty.json). Probes live in
 - `neighbors.py`: top-5 closest articles per idea — read-only retrieval
   over the frozen anchors + reference memmap (combination-evidence works
   and semantic-nearest abstracts; no novelty scores computed, score_ideas.py
-  untouched). All neighbour CSVs carry per-idea `bestmin` (rank-1
-  combination-evidence score, hard-checked against the canonical report)
-  and `semantic_nearest_top` (rank-1 semantic cosine) columns. Modes:
+  untouched). Every neighbour row carries `semantic_cosine` (that
+  paper's raw cosine to the idea text; the combination-evidence rows'
+  values come from the same cosine matrix that ranks the semantic list)
+  plus the per-idea `bestmin` (rank-1 combination-evidence score,
+  hard-checked against the canonical report). Modes:
   `t01-t10` (default; mechanisms from the canonical
   report), `t11-t17` (mechanisms by the v2.1 whole-text identification
   rule, self-tested every run against the canonical T01-T10 values;
