@@ -59,11 +59,11 @@ Return a JSON list: {"find": "<EXACT copy of the sentence or bullet, complete, f
 
 def check_page(w, n):
     known = "\n".join(map(w.record, by_number(refs(body(w.pages[n])))))
-    edits = W.ask_list(w.system, f"THE PAGE ({n})\n{body(w.pages[n])}\n\nWHAT THE MAP KNOWS ABOUT ITS STUDIES\n{known}\n\n{CHECK}", "dream_check", ROOM * 8000)
+    edits = W.ask_list(w.system, f"THE PAGE ({n})\n{body(w.pages[n])}\n\nWHAT THE MAP KNOWS ABOUT ITS STUDIES\n{known}\n\n{CHECK}", "dream_check", ROOM * 10000, must=True)
     w.pages[n], made, refused = apply(w.pages[n], edits, w.studies, known, room=140, may_drop=4)
     found = "\n".join(map(w.record, by_number(refs(" ".join(m["replace"] for m in made)))))
     made, said = W.second_look(w, n, made, found, known)
-    return {"page": n, "made": made, "refused": [why for _, why in refused], "second look": said}
+    return {"page": n, "made": made, "refused": [why for _, why in refused], "second look": said, **({"no answer": True} if edits is None else {})}
 
 
 # ------------------------------------------------------------------ 2 all pages side by side
@@ -386,7 +386,8 @@ def repair(w, last):
     """Steps 1 to 4. Returns what was done."""
     then = {n: below(t) for n, t in w.pages.items()}
     D = {"checked": each(lambda n: check_page(w, n), [n for n, t in w.pages.items() if (last.get("pages") or {}).get(n) != mark(t)])}
-    w.save(); D["pages"] = {n: mark(t) for n, t in w.pages.items()}            # what changes after this is checked by the next dream
+    silent = {c["page"] for c in D["checked"] if c.get("no answer")}
+    w.save(); D["pages"] = {n: mark(t) for n, t in w.pages.items() if n not in silent}      # the next dream checks what changes after this, and what got no answer
     seen = look_round(w, last)
     D["contradictions"], D["second look"] = carry_out(w, each(lambda o: settle(w, o), seen["contradiction"][:12]))
     D["links"] = [{"pages": o["pages"][:2], "why": o["problem"]} for o in seen["link"] if w.see_also(*o["pages"][:2])]
@@ -457,7 +458,9 @@ def report(w, D, last, when):
     for c in D["checked"]:
         if c["made"]:
             L.append(f"- {page_link(w, c['page'])}: {many(len(c['made']), 'sentence')} corrected ({wording(c['made'])})")
-    L.append(f"\n{many(len(D['checked']), 'page')} checked against the records of the studies cited there, {sum(not c['made'] for c in D['checked'])} needed nothing.\n")
+    silent = [c["page"] for c in D["checked"] if c.get("no answer")]
+    L.append(f"\n{many(len(D['checked']) - len(silent), 'page')} checked against the records of the studies cited there, {sum(not c['made'] for c in D['checked']) - len(silent)} needed nothing."
+             + (f" The model gave no answer about {', '.join(page_link(w, n) for n in silent)}: the next dream checks {'it' if len(silent) == 1 else 'them'}." if silent else "") + "\n")
     for o in D["contradictions"]:
         if o["verdict"] in ("settled", "open"):
             L.append(f"- **{'Settled' if o['verdict'] == 'settled' else 'Open'}**, {' and '.join(page_link(w, n) for n in o['pages'])}: {named(o['why'])}")

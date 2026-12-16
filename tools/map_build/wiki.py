@@ -79,14 +79,16 @@ def each(fn, xs):
         return list(ex.map(fn, list(xs)))
 
 
-def ask_list(system, prompt, tag, max_tokens):
-    """A JSON list from the model. An empty list is an answer too; only what cannot be read is asked for once more."""
+def ask_list(system, prompt, tag, max_tokens, must=False):
+    """A JSON list from the model. An empty list is an answer too; only what cannot be read is asked for once more, with more room when the thinking had
+    used it all up. No answer at all gives an empty list, or None with must."""
     for extra, t in (("", tag), ("\n\nReturn ONLY valid JSON.", tag + "1")):
         ans = LS.ask(system, prompt + extra, t, max_tokens)[0]
         got = LS.parse_json_list(ans)
         if got or re.search(r"\[\s*\]", ans or ""):
             return got or []
-    return []
+        max_tokens = max_tokens if ans else max_tokens * 3 // 2
+    return None if must else []
 
 
 # ------------------------------------------------------------------ changing a page
