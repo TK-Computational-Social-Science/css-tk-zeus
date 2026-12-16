@@ -6,9 +6,13 @@
 #            generated.json  what the language model generated from the input (synonyms); editable
 #            result.json     inputs + generated content, read by step 2
 #            report.md, all_papers.csv, key_papers.bib
+# Sources: Semantic Scholar (searches, abstracts, recommendations) and OpenAlex
+#          (reference lists for the foundational works; an extra search that mainly
+#          adds books, chapters and non-English work). OpenAlex is optional.
 # Run from the project folder:  Rscript R/step1_concept.R   (or via run_workflow.R)
 
 source("R/semantic_scholar_lit_review.R")
+source("R/openalex.R")
 source("R/llm.R")
 
 IN  <- "inputs/step1_concept.json"
@@ -71,15 +75,47 @@ pool <- merge_found(core, meas, rel_def, rel_item)
 # ---- 4. Foundational works: what the most-cited core papers themselves cite.
 seeds <- core %>% arrange(desc(citations)) %>% head(100)
 message("\n[4/6] Reading reference lists of the ", nrow(seeds), " most-cited core papers")
-foundational <- foundational_works(seeds$paperId)
+foundational <- foundational_works(seeds$paperId, seed_dois = seeds$doi)
 n_reflists <- attr(foundational, "n_lists")
+n_by_src <- attr(foundational, "n_lists_by_source")
 seeds <- head(seeds, 10)
 
 # ---- 5. Recent work similar to the key papers (recommender)
 message("\n[5/6] Recommendations")
 recent <- recommend(seeds$paperId, limit = 100) %>% mutate(found_by = "recommended")
 
+# ---- OpenAlex search for the concept's names: adds what Semantic Scholar lacks
+#      (mostly books, chapters and non-English work). Works already in the pool,
+#      by DOI or title, are dropped; the rest get their Semantic Scholar record
+#      where one exists (by DOI), and stay OpenAlex records otherwise.
+message("\n[5b/6] OpenAlex search for the concept's names")
+norm_title <- function(x) gsub("[^a-z0-9]", "", tolower(x))
+oa_extra <- oa_try({
+  w <- oa_works(paste0("title_and_abstract.search:", paste0('"', names_all, '"', collapse = "|")),
+                OA_SELECT, max = 400, sort = "cited_by_count:desc")
+  d <- oa_to_df(w)
+  d <- d %>% filter(!(!is.na(doi) & tolower(doi) %in% tolower(na.omit(pool$doi))),
+                    !norm_title(title) %in% norm_title(pool$title))
+  d
+}, tibble())
+if (nrow(oa_extra)) {
+  # Prefer the Semantic Scholar record (it has an abstract more often) when there is one.
+  s2all <- if (any(!is.na(oa_extra$doi))) get_papers(paste0("DOI:", na.omit(oa_extra$doi))) else tibble()
+  s2all <- if (nrow(s2all)) filter(s2all, !is.na(doi)) %>% mutate(doi_l = tolower(doi))
+           else tibble(doi_l = character(), paperId = character())
+  # Same paper already in the pool under Semantic Scholar's record: drop it.
+  oa_extra <- filter(oa_extra, is.na(doi) | !tolower(doi) %in% s2all$doi_l[s2all$paperId %in% pool$paperId])
+  s2m <- filter(s2all, !paperId %in% pool$paperId)
+  oa_extra <- bind_rows(
+    oa_extra %>% filter(tolower(doi) %in% s2m$doi_l) %>% select(doi, oa_type, language) %>%
+      mutate(doi_l = tolower(doi)) %>% select(-doi) %>% inner_join(s2m, by = "doi_l") %>% select(-doi_l),
+    oa_extra %>% filter(is.na(doi) | !tolower(doi) %in% s2m$doi_l)) %>%
+    distinct(paperId, .keep_all = TRUE) %>% mutate(found_by = "openalex")
+}
+message(sprintf("  %d works added from OpenAlex", nrow(oa_extra)))
+
 pool <- bind_rows(pool,
+                  oa_extra,
                   foundational %>% filter(!paperId %in% pool$paperId) %>%
                     select(-cited_by_n) %>% mutate(found_by = "foundational"),
                   recent %>% filter(!paperId %in% pool$paperId)) %>%
@@ -109,6 +145,7 @@ sec <- list(
   definition   = pool %>% filter(!is.na(abstract)) %>% arrange(desc(sim_definition)) %>% head(15),
   measurement  = pool %>% filter(measurement, names_concept | sim_item > 0.1) %>%
                    arrange(desc(sim_item + sim_definition / 2), desc(citations)) %>% head(20),
+  openalex     = pool %>% filter(found_by == "openalex") %>% arrange(desc(citations)) %>% head(15),
   item_close   = pool %>% filter(!is.na(abstract)) %>% arrange(desc(sim_item)) %>% head(10),
   recent       = on_topic %>% filter(year >= as.integer(format(Sys.Date(), "%Y")) - 2) %>%
                    arrange(desc(citations)) %>% head(15),
@@ -120,8 +157,8 @@ first_use <- on_topic %>% filter(!is.na(year)) %>% arrange(year) %>% head(5)
 
 report <- c(
   paste("# Step 1 — Literature review:", concept), "",
-  sprintf("_Generated %s from Semantic Scholar. %d papers collected; %d use the concept's name(s)._",
-          Sys.Date(), nrow(pool), nrow(on_topic)), "",
+  sprintf("_Generated %s from Semantic Scholar and OpenAlex. %d papers collected; %d use the concept's name(s). %s_",
+          Sys.Date(), nrow(pool), nrow(on_topic), oa_note()), "",
   "**Definition:** ", definition, "",
   "**Desired direction:** ", desired_direction, "",
   "**Survey item:** ", question, "",
@@ -130,7 +167,8 @@ report <- c(
   paste(names_all, collapse = "; "), "",
   "## 1. Most-cited papers on the concept", cite_md(sec$most_cited), "",
   "## 2. Foundational works",
-  sprintf("_Papers most often cited by the most-cited papers on the concept (the field's classics). Based on the %d of the top 100 papers whose reference lists Semantic Scholar provides._", n_reflists), "",
+  sprintf("_Papers most often cited by the most-cited papers on the concept (the field's classics). Based on the %d of the top 100 papers with a reference list available (%d from OpenAlex, %d from Semantic Scholar)._",
+          n_reflists, n_by_src[["openalex"]], n_by_src[["semantic_scholar"]]), "",
   cite_md(sec$foundational, if (nrow(sec$foundational))
     sprintf("cited by %d of %d", sec$foundational$cited_by_n, n_reflists)), "",
   "## 3. Reviews and overviews", cite_md(sec$reviews), "",
@@ -145,12 +183,17 @@ report <- c(
   "_Close to your definition but not using the names searched. Possible synonyms or neighbouring concepts._", "",
   cite_md(sec$other_names), "",
   "## 7. Recent work (last 3 years), most cited", cite_md(sec$recent), "",
-  "## 8. Growth of the literature",
+  "## 8. Found through OpenAlex only",
+  "_Works using the concept's name(s) that the Semantic Scholar searches missed, most cited first. Often books, chapters and non-English work; many have no abstract, so they are not scored in sections 4-6._", "",
+  if (nrow(sec$openalex)) cite_md(sec$openalex, sprintf("[%s%s]", sec$openalex$oa_type,
+    ifelse(is.na(sec$openalex$language) | sec$openalex$language == "en", "", paste0(", ", sec$openalex$language))))
+  else "_None._", "",
+  "## 9. Growth of the literature",
   "Papers per year using the concept's name(s) (in this sample):", "", "```", year_bars(on_topic$year), "```", "",
   "Earliest papers in the sample using the name(s):", "", cite_md(first_use), "",
   "---",
   "_Caveats: similarity scores are word overlap, not meaning. Semantic Scholar covers books and",
-  "non-English work poorly. The core search returns the most-cited papers first, so it is capped at",
+  "non-English work poorly; section 8 adds what OpenAlex has of them. The core search returns the most-cited papers first, so it is capped at",
   sprintf("%d; very recent or rarely cited work is under-represented in sections 1 and 8._", max_core))
 writeLines(report, file.path(OUT, "report.md"))
 

@@ -10,3 +10,4 @@ output/
 .Rhistory
 .RData
 .Rproj.user/
+.openalex_key

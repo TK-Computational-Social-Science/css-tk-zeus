@@ -134,6 +134,8 @@ snowball <- function(id, direction = c("citations", "references"), max_results =
 # e.g. "references.paperId" to get reference lists.
 get_papers <- function(ids, fields = S2_FIELDS, raw = FALSE) {
   ids <- unique(na.omit(ids))
+  ids <- ids[!startsWith(ids, "OpenAlex:")]       # OpenAlex-only works have no Semantic Scholar record
+  if (!length(ids)) return(if (raw) list() else tibble())
   res <- unlist(map(split(ids, ceiling(seq_along(ids) / 500)), function(chunk)
     s2_request(paste0(S2_GRAPH, "/paper/batch"), list(fields = fields),
                body = list(ids = as.list(chunk)))), recursive = FALSE)
@@ -223,19 +225,60 @@ merge_found <- function(...) {
 }
 
 # Papers most often cited by the given seed papers. Many publishers withhold
-# reference lists, so returns the number of lists that were available too.
-foundational_works <- function(seed_ids, top = 100) {
-  rl <- get_papers(seed_ids, fields = "references.paperId", raw = TRUE)
-  rl <- keep(map(compact(rl), ~ unique(na.omit(map_chr(.x$references, ~ .x$paperId %||% NA)))),
-             ~ length(.x) > 0)
-  n <- length(rl)
-  message(sprintf("  %d of %d reference lists available", n, length(seed_ids)))
-  f <- tibble(paperId = unlist(rl)) %>% count(paperId, name = "cited_by_n") %>%
-    filter(cited_by_n >= max(2, ceiling(n / 5))) %>% arrange(desc(cited_by_n)) %>% head(top)
-  f <- if (nrow(f)) inner_join(f, get_papers(f$paperId), by = "paperId") %>%
-         arrange(desc(cited_by_n), desc(citations))
-       else tibble(paperId = character(), cited_by_n = integer())
+# reference lists from Semantic Scholar; when `seed_dois` are given and R/openalex.R
+# is loaded, OpenAlex's lists are used where it has them (they are usually more
+# complete) and Semantic Scholar's for the rest. Cited works are mapped to Semantic
+# Scholar records by DOI, or by title for works without one; the rest are kept as
+# OpenAlex records. Attributes: n_lists (lists used) and n_lists_by_source.
+foundational_works <- function(seed_ids, top = 100, seed_dois = NULL) {
+  rl <- compact(get_papers(seed_ids, fields = "references.paperId", raw = TRUE))
+  rl <- set_names(map(rl, ~ unique(na.omit(map_chr(.x$references, ~ .x$paperId %||% NA)))),
+                  map_chr(rl, ~ .x$paperId %||% NA))
+  rl <- keep(rl, ~ length(.x) > 0)
+  oa_rl <- list()
+  if (!is.null(seed_dois) && exists("oa_reference_lists")) {
+    doi_of <- set_names(tolower(seed_dois), seed_ids)
+    doi_of <- doi_of[!is.na(doi_of) & nzchar(doi_of)]
+    oa_rl <- oa_try(oa_reference_lists(doi_of), list())
+    # Use OpenAlex's list for a seed when it has one, Semantic Scholar's otherwise.
+    covered <- names(doi_of)[doi_of %in% names(oa_rl)]
+    rl <- rl[!names(rl) %in% covered]
+  }
+  n <- length(rl) + length(oa_rl)
+  message(sprintf("  %d of %d reference lists available (%d from OpenAlex, %d from Semantic Scholar)",
+                  n, length(seed_ids), length(oa_rl), length(rl)))
+  th <- max(2, ceiling(n / 10))     # cited by at least 10% of the lists
+  counts <- tibble(paperId = unlist(rl)) %>% count(paperId, name = "n")
+  extra <- tibble()
+  if (length(oa_rl)) {
+    oa_counts <- tibble(oa_id = unlist(oa_rl)) %>% count(oa_id, name = "n") %>%
+      filter(n >= 2) %>% arrange(desc(n)) %>% head(5 * top)
+    mapped <- oa_try(oa_to_s2(oa_counts$oa_id, keep_unmatched = TRUE), tibble())
+    if (nrow(mapped)) {
+      mapped <- inner_join(mapped, oa_counts, by = "oa_id")
+      # Works OpenAlex has without a DOI (often books and chapters): try a title match
+      # in Semantic Scholar for the ones frequent enough to be listed.
+      for (i in which(startsWith(mapped$paperId, "OpenAlex:") & mapped$n >= th)) {
+        m <- tryCatch(get_paper(mapped$title[i]), error = function(e) tibble())
+        if (nrow(m) && !is.na(m$paperId[1]) &&
+            tolower(gsub("[^a-z]", "", tolower(m$title[1]))) == gsub("[^a-z]", "", tolower(mapped$title[i])))
+          mapped[i, intersect(names(m), names(mapped))] <- m[1, intersect(names(m), names(mapped))]
+      }
+      counts <- bind_rows(counts, select(mapped, paperId, n))
+      extra <- select(mapped, -n, -oa_id) %>% distinct(paperId, .keep_all = TRUE)
+    }
+  }
+  f <- counts %>% group_by(paperId) %>% summarise(cited_by_n = sum(n), .groups = "drop") %>%
+    filter(cited_by_n >= th) %>% arrange(desc(cited_by_n)) %>% head(top)
+  if (nrow(f)) {
+    have <- if (nrow(extra)) extra else tibble(paperId = character())
+    details <- bind_rows(filter(have, paperId %in% f$paperId),
+                         get_papers(setdiff(f$paperId, have$paperId)))
+    f <- inner_join(f, distinct(details, paperId, .keep_all = TRUE), by = "paperId") %>%
+      arrange(desc(cited_by_n), desc(citations))
+  } else f <- tibble(paperId = character(), cited_by_n = integer())
   attr(f, "n_lists") <- n
+  attr(f, "n_lists_by_source") <- c(openalex = length(oa_rl), semantic_scholar = length(rl))
   f
 }
 
@@ -269,6 +312,7 @@ save_csv <- function(df, file) { write.csv(df, file, row.names = FALSE); invisib
 # BibTeX straight from Semantic Scholar (batch endpoint, 500 ids per call).
 save_bibtex <- function(df, file) {
   ids <- unique(na.omit(df$paperId))
+  ids <- ids[!startsWith(ids, "OpenAlex:")]       # BibTeX comes from Semantic Scholar
   bibs <- unlist(map(split(ids, ceiling(seq_along(ids) / 500)), function(chunk) {
     res <- s2_request(paste0(S2_GRAPH, "/paper/batch"), list(fields = "citationStyles"),
                       body = list(ids = as.list(chunk)))
