@@ -67,7 +67,7 @@ Return a list: {{"search": "<words>"}}""", "twin_q", 9000)
         top += [rows[i] for i in np.argsort(-(X[1:] @ X[0]))[:14]]
 
     def judge(papers):
-        got, by = DS.ask_list(SYS, f"IDEA: {title}. {text}\n\nPAPERS\n" + "\n\n".join(f"[{n}] {r['title']} ({r.get('year')}). {r['abstract'][:1600]}" for n, r in enumerate(papers, 1)) + "\n\n" + JUDGE, "twin_judge", 24000)
+        got, by = DS.ask_list(SYS, f"IDEA: {title}. {text}\n\nPAPERS\n" + "\n\n".join(f"[{n}] {r['title']} ({r.get('year')}). {r['abstract'][:1600]}" for n, r in enumerate(papers, 1)) + "\n\n" + JUDGE, "twin_judge", 36000)
         return [(papers[o["n"] - 1], o) for o in got if isinstance(o, dict) and type(o.get("n")) is int and 1 <= o["n"] <= len(papers)], bool(by)
     with cf.ThreadPoolExecutor(2) as ex:                     # the studies of the map are in the first half
         parts = list(ex.map(judge, [x for x in (top[:9], top[9:]) if x]))
