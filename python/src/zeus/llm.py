@@ -386,10 +386,10 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         if compare_refs:
             payload["comparisons"] = [
                 {
-                    "compared_to_id": str(ref.get("idea_id", "")),
                     "compared_to_title": str(ref.get("title", "")),
-                    "strengths": _text(rng, 6, 12),
-                    "weaknesses": _text(rng, 6, 12),
+                    "compared_to_id": str(ref.get("idea_id", "")),
+                    "strengths": [_text(rng, 4, 8), _text(rng, 4, 8)],
+                    "weaknesses": [_text(rng, 4, 8), _text(rng, 4, 8)],
                 }
                 for ref in compare_refs
             ]
