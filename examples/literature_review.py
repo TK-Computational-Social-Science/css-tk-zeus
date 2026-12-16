@@ -13,7 +13,7 @@ from zeus.literature import list_memory_maps, literature_review
 HERE = Path(__file__).resolve().parent
 MAPS = HERE.parent / "memory_maps"
 OUT = HERE.parent / "runs" / "literature_review_example"
-STUDIES = ["affective_polarization", "prejudice_immigrants", "school_funding"]   # examples/<name>/study.yaml
+STUDIES = ["affective_polarization"]   # examples/<name>/study.yaml
 MODEL = "tk-gemma" if "--tk" in sys.argv else None
 IDEA = {"title": "Seeing the other side's real views",
         "mechanism": "People overestimate how extreme the other party's voters are; an accurate picture lowers "

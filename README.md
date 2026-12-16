@@ -249,7 +249,7 @@ memory_maps/        literature maps: read and written by the memory map module (
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
 tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, map_readme.py,
-                    map_build/ (the scripts that build a memory map, and the topic file of each of the three maps)
+                    map_build/ (the scripts that build a memory map, and topic files for further maps)
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 

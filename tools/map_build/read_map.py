@@ -26,7 +26,7 @@ for f in good:
     for c in f["cards"].split(";"):
         by[c].append(f)
 for side, head in (("treatments", "What has been tried to change it"), ("causes", "What is used to explain it")):
-    cs = [c for c in C if c["side"] == side]
+    cs = [c for c in C if c["side"] == side and c["n_papers"]]
     if cs:
         print(f"## {head}\n\n| Category | Meaning | Papers | Randomized | Their direction |\n|---|---|---|---|---|")
         for c in cs:

@@ -8,36 +8,22 @@ write to it (`zeus.memory_map`, Python). The literature component
 ```
 memory_maps/
   polarization_affect/
-    evidence.json      the built map: a header and one row per paper
-    added.jsonl        papers that modules added later, one per line (appears with the first one)
-    notes.jsonl        what modules remember about their own work, one note per line (same)
-    references.bib     BibTeX of the built rows, keyed by their ids (E1, E2, ...)
-    README.md          what the map covers, its counts and limits (written by tools/map_readme.py)
-    brief.md           the written brief of the literature, by claim, with the key papers
-    contested.md       papers that contradict a claim of the map, or that already tested it
-    gaps.md            limitations and open questions as the papers state them, by claim
-    designs.md         how many papers bear on each claim, by research design
-    sections/          one page per theme: every paper of the theme with finding, mechanism, design, data, measures, effect
-  prejudice_immigrants/
-  school_funding/
+    MAP.md            the whole map on one page: START HERE
+    idea_notes/       a one-page literature note for each idea of the test set (between idea generation and review)
+    evidence.json     one row per study, the file the modules read; its "claims" are the map's categories
+    findings.csv      the coded studies            treatments.jsonl  what participants did, wording, effect
+    benchmarks.csv    effect sizes with units      measures.jsonl    wording of outcome questions
+    reviews.csv       the works read               conclusions.json  what the reviews conclude, put together
+    gaps.json         gaps named and gaps counted  cards.yaml        the categories      stats.json  the counts
 ```
 
-| map | what it covers | the example study it serves |
-|---|---|---|
-| `polarization_affect` | affective and ideological polarization, partisan identity and political emotions of individuals | `examples/affective_polarization` |
-| `prejudice_immigrants` | prejudice towards immigrants and its reduction | `examples/prejudice_immigrants` |
-| `school_funding` | public support for public school funding | `examples/school_funding` |
+There is one map, affective polarization, for `examples/affective_polarization`. The studies on prejudice towards
+immigrants and on school funding have no map at present, and `literature_review()` says so for them.
 
-The maps are built with the scripts in `tools/map_build/` (a literature search, screening, reading
-of the papers, and a check of every quote against the paper's text; see the README there for the
-steps and for building a map on a new area). No step of Zeus runs the build. `evidence.json` holds
-its result and is never rewritten by a module: what modules write is appended to the two `.jsonl`
-files.
-
-The pages (`brief.md`, `contested.md`, `gaps.md`, `designs.md`, `sections/`) are the same map
-written out for people to read. They come from the build (`tools/map_build/build_map.py` writes them from `evidence.json`, and a
-test checks that it still gives exactly these pages) and say nothing that `evidence.json` does
-not hold; the modules read `evidence.json`, not the pages.
+The categories come from the field's own reviews, not from claims written beforehand. They are named by a model and some
+overlap. Every item has a sentence that a script found in its source; nobody has checked the meaning. The map is built by
+`tools/map_build/` (`derive_structure.py`, `map_records.py`, `publish_map.py`, `read_map.py`, `idea_page.py`). Modules never
+rewrite `evidence.json`: what they add goes to `added.jsonl` and `notes.jsonl`.
 
 ## Reading and writing from a module
 

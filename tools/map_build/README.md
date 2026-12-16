@@ -1,6 +1,60 @@
 # How a memory map is built
 
-The three maps in `memory_maps/` were built with the scripts in this folder. They are here so that
+There are two generations of the builder in this folder. The second one, `derive_structure.py`, is the
+one to use: it takes the structure of a map from the literature itself. The first one (`lit_search.py`
+and the scope files, described further down) built the three maps of 15 December 2026 around claims
+and sections that were written by hand before the search; it stays here because the second builder
+reuses its search, cache, model calls and quote check.
+
+## The pipeline: from a study file to a map whose structure the literature gives
+
+Input: a Zeus `study.yaml` (the name of the dependent variable and its three-paragraph definition)
+and a pool of candidate papers (`out/gathered.json`, written by the search of `lit_search.py`).
+Nobody writes a claim, a category or a section. The definition is the only yardstick for what is
+on the topic.
+
+| stage | what it does | what it writes |
+|---|---|---|
+| `reviews` | **Finds the field's syntheses**: reviews, meta-analyses, megastudies, handbooks and their chapters, evidence maps. Search phrases are taken from the definition by the text model. Routes: review-type works in Semantic Scholar (by relevance and in bulk) and OpenAlex; works whose title says review, meta-analysis, megastudy, handbook, evidence map, scoping review; the review journals of the social sciences; book chapters and every chapter of a handbook on the concept (Crossref); then two rounds of snowballing from what passed (the review-like works in each synthesis's reference list, and the review-like works that cite a synthesis on the concept itself). Every candidate is screened by the text model against the definition. | `review_set.json`, `review_flow.json` (candidates and passes per route and round), `review_screen.json` |
+| (texts) | `fetch_review_texts.py` fetches full texts that need a key: Elsevier's Article Retrieval API, Springer Nature's Open Access API, CORE. It runs on the machine where the keys are and its output is copied into the work folder as `texts_extra/`. | `texts_extra/index.json` and text files (never committed) |
+| `read` | **Reads each synthesis**, in full where a text can be had (a PDF at hand, `texts_extra/`, an open copy named by Semantic Scholar or OpenAlex, a preprint server, Europe PMC), otherwise from its abstract. Takes from it: the schemes by which it sorts the literature with all their categories, the statements it makes about what is established, contested or open, and the gaps it names. An item is kept only if its quote is found in the text. | `reviews.json`, `review_wanted.json` (the most cited syntheses with no full text: to fetch by hand) |
+| `opencode` | **Codes every paper of the pool openly** from its abstract, with no category list: is it on the concept, what it varies or uses to explain, what it explains, whether it tests a treatment, mechanism, design, countries. | `opencodes.json` |
+| `induce` | **Builds the frame of the map.** Three sides: treatments (rows, part 1), causes and contexts (rows, part 2), outcomes (columns). On each side: (1) the categories of the reviews' own schemes are bundled by meaning and named; (2) each group of the papers' index terms is placed in the one review category that covers it, or in none; (3) what the papers study and no review names is named apart and marked as such; (4) the families are adopted from a published scheme: every scheme of a synthesis on the concept that was read in full is tried, and the one that holds the largest share of the papers is taken. The reviews' statements are grouped where several say the same, with every review's own wording and quote kept. | `structure.json` |
+| `page` | Writes the page to read. No model. | `structure.md` |
+
+    python3 derive_structure.py --stage reviews|read|opencode|induce|page|all
+
+What the text model does, and what it does not: it screens, extracts with quotes, names bundles
+that were put together by similarity, and places items into categories that are given to it. It
+is never asked what the categories of a field are. A category of the map therefore always names
+the reviews that use it (with a quote from each) or is marked as coming from the papers alone.
+
+### What the design follows
+
+| element | taken from |
+|---|---|
+| a matrix of what is varied against outcomes, with thin and empty cells as gaps; the frame taken from the field's existing typologies and then piloted on the studies | the evidence and gap map (Snilstveit et al. 2016, doi:10.1016/j.jclinepi.2016.05.015; White et al. 2020, doi:10.1002/cl2.1125; Miake-Lye et al. 2016, doi:10.1186/s13643-016-0204-x) |
+| how the search and the selection are reported (counts per route and round) | PRISMA extension for scoping reviews (Tricco et al. 2018, doi:10.7326/M18-0850) |
+| a machine-readable record per study behind each cell (planned for the evidence stage) | the Cooperation Databank (Spadaro et al. 2022, doi:10.1177/17456916211053319); MetaLab (Bergmann et al. 2018, doi:10.1111/cdev.13079); metaBUS (Bosco et al. 2017, doi:10.1016/j.hrmr.2016.09.013) |
+| treatments sorted by technique and by the mechanism they work through (planned) | the behaviour change technique taxonomy (Michie et al. 2013, doi:10.1007/s12160-013-9486-6), the Behaviour Change Intervention Ontology (Michie et al. 2020, doi:10.12688/wellcomeopenres.15902.1) and its tool linking techniques to mechanisms (Johnston et al. 2020, doi:10.1093/tbm/ibaa050) |
+
+The content never comes from these: they give the form. The content comes from the field's own
+syntheses, found by the `reviews` stage.
+
+### Not built yet
+
+- The pool is still the one the first builder gathered; the reference lists of the syntheses are
+  followed for other syntheses only, not yet for primary studies.
+- One evidence record per tested relation (treatment or cause, outcome, design, sample, country,
+  direction, size, quote) for every paper on the concept, in the new categories. `map_evidence.py`
+  still writes the old rows for the 420 best-ranked papers.
+- The three kinds of gap side by side: cells with no study; cells with studies and no synthesis;
+  gaps a review names, each checked against the studies that came after that review.
+- `zeus.literature` still reads the maps of the first builder.
+
+## The first builder (the maps of 15 December 2026)
+
+The three maps of 15 December 2026, no longer in `memory_maps/`, were built with the scripts in this folder. They are here so that
 a map can be rebuilt, checked, or built for a new research area. Building is separate from Zeus:
 no step runs these scripts, and Zeus needs none of them to read a map.
 

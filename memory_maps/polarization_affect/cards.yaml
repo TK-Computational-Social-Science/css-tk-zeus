@@ -1,0 +1,1023 @@
+# Cards of the map: categories the field's own syntheses use (named_by_reviews) and groups of papers no synthesis names.
+# Same fields as the novelty check's concept cards; positives are predictors as real studies define them.
+cards:
+- concept: democratic_principles_and_identity_cues
+  id: T01
+  side: treatments
+  display_name: Democratic principles and identity cues
+  definition: Interventions that use pro-democracy messaging, elite cues, or shared national identity to mitigate
+    polarization.
+  include: Highlighting democratic collapse threats; Endorsing democratic principles via elites; common national
+    identity; pro-democracy bipartisan elite cues; partisan cues; party cues; elite cues; out-party cues; national
+    identity priming; pandemic priming; belief priming; civic norm priming; civility and tolerance framing; common
+    ingroup framing; conflict frame civility; expressive versus instrumental party framing; elite anger appeals;
+    elite endorsement versus condemnation
+  exclude: Commonality and cross-partisan identity highlighting; Institutional and systemic interventions; Cognitive
+    and identity-based corrections
+  family: Reducing misperceptions and activating shared identities
+  named_by_reviews: true
+  n_papers: 84
+  n_randomized: 61
+  directions_randomized:
+    not reported: 2
+    not applicable: 4
+    increases outcome: 24
+    reduces outcome: 19
+    'null': 8
+    mixed/conditional: 4
+  positives:
+  - 'four dimensions of political conflict framing: (1) uncivil vs civil, (2) substantive vs personal attacks, (3)
+    ordinary vs deep, (4) normative vs factual'
+  - Depolarization interventions (correcting misperceptions, priming inter-partisan friendships, observing warm
+    cross-partisan interactions)
+  - random assignment to evaluate either their actual Prime Minister (identity-cueing) or an unnamed hypothetical
+    Prime Minister
+  - priming of ideological positions/policies vs. priming of non-programmatic party–voter linkages (community-based
+    favoritism)
+  - interventions highlighting commonalities among political parties and voters (priming common European and democratic
+    values)
+  - a social norm referencing intervention to realize political ingroup members are more open-minded and humble
+    than assumed
+  - LLM-generated debiasing (subtle lexical debiasing vs. substantive reframing) of liberal news headlines
+  - mainstream-right actors signaling willingness to govern with the radical right (coalition signals)
+- concept: commonality_and_cross_partisan_identity_highligh
+  id: T02
+  side: treatments
+  display_name: Commonality and cross-partisan identity highlighting
+  definition: Strategies that emphasize shared identities and policy similarities to bridge partisan divides.
+  include: Highlighting cross-partisan identities; Highlighting policy similarities; highlighting relatable, sympathetic
+    individuals with different political beliefs; highlighting identities connecting people across party lines;
+    highlighting policy similarities; cross-cutting identities; authentic national identity; common identities;
+    common identity emphasis; political dissimilarity; political value similarity; economic ideology similarity
+    information; following political leaders; applicant political affiliation; bipartisan agreement message; bipartisan
+    elite agreement; bipartisan legislation passage; policy disagreement; de-escalation policies
+  exclude: Democratic principles and identity cues; Institutional and systemic interventions; Cognitive and identity-based
+    corrections
+  family: Reducing misperceptions and activating shared identities
+  named_by_reviews: true
+  n_papers: 82
+  n_randomized: 58
+  directions_randomized:
+    increases outcome: 24
+    not applicable: 3
+    reduces outcome: 23
+    'null': 6
+    mixed/conditional: 2
+  positives:
+  - politician characteristics (gender, age, party) and violence severity; and interventions (perspective-taking,
+    stressing ideological pluralism)
+  - political group membership of a friend (in-group vs out-group) and relationship status (established vs potential)
+  - exposure to fictitious news stories about digital election interference (varying which party benefited)
+  - information suggesting a member of the opposing party has similar social or economic ideological views
+  - experimental treatment correcting misperceptions of group stances on single, controversial policies
+  - 'varying information: ideological affiliation, partisanship, policy stances, and political interest'
+  - manipulation of motivation and implicit political affiliations of hypothetical welfare recipients
+  - overlapping social identities (partisan, racial, religious, ideological) in a conjoint design
+- concept: mixed_psychological_and_contact_interventions
+  id: T03
+  side: treatments
+  display_name: Mixed psychological and contact interventions
+  definition: A collection of diverse approaches including threat reduction, contact, and misperception correction.
+  include: Downplaying Politics; Ameliorating outparty threat perceptions; intergroup contact; misperception correction;
+    individual-level psychological interventions; party identification; corrective information about out-party;
+    degree of party dislike; discussion with out-party politician; bridging content exposure; cib interference narratives;
+    climate threat exposure; counter-attitudinal exposure; threat perception; exposure to campaign attacks; external
+    security threats; external threat primes; exposure to outgroup feeds; extreme ingroup perspectives
+  exclude: Psychological mechanism categories; Individual psychological and behavioral treatments; Deliberation
+    and conflict management styles
+  family: Intergroup contact and structured discussions
+  named_by_reviews: true
+  n_papers: 76
+  n_randomized: 56
+  directions_randomized:
+    increases outcome: 18
+    'null': 16
+    not reported: 3
+    mixed/conditional: 3
+    reduces outcome: 15
+    not applicable: 1
+  positives:
+  - 'four dimensions of political conflict framing: (1) uncivil vs civil, (2) substantive vs personal attacks, (3)
+    ordinary vs deep, (4) normative vs factual'
+  - randomly assigned association between neutral products and the leader or supporters of the participant’s least-
+    or most-liked political party
+  - interventions to correct misperceptions of the out-party (demographics, policy attitudes, and support for undemocratic
+    practices)
+  - exposure to positive mediated intergroup contact (entertainment narrative) vs. negative intergroup contact (political
+    debate)
+  - interventions highlighting commonalities among political parties and voters (priming common European and democratic
+    values)
+  - reduction of exposure to potential sources of misinformation on WhatsApp (multimedia deactivation experiment)
+  - exposure to fictitious news stories about digital election interference (varying which party benefited)
+  - human-AI dialogues (conversational large language models) prompted to reduce affective polarization
+- concept: individual_psychological_and_behavioral_treatmen
+  id: T04
+  side: treatments
+  display_name: Individual psychological and behavioral treatments
+  definition: Methods ranging from cognitive regulation and reflection to direct social interactions and workshops.
+  include: cognitive reappraisal; down-regulation; distraction; passive persuasive messaging; personal reflection
+    and meditation; online interactions with out-partisans or AI; in-person workshops; Reality testing; Cognitive
+    reframing; Behavioral experiments; 8-week online mindfulness program; affective depolarization treatment; befriending
+    meditation; befriending meditation intervention; ai chatbot dialogues; ai versus human message source; ai vs
+    human partner; approval of ai use; defending out-partisan perspectives; defending own perspectives; empathic
+    perspective-taking prompts; perspective taking; belief in empathy's utility; empathic concern
+  exclude: Mixed psychological and contact interventions; Psychological mechanism categories; Deliberation and conflict
+    management styles
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 60
+  n_randomized: 49
+  directions_randomized:
+    'null': 5
+    increases outcome: 8
+    reduces outcome: 29
+    mixed/conditional: 6
+    not reported: 1
+  positives:
+  - politician characteristics (gender, age, party) and violence severity; and interventions (perspective-taking,
+    stressing ideological pluralism)
+  - intervention approaches (Cognitive congruence, Cognitive incongruence, and Two sided) and interaction partners
+    (Human vs. AI)
+  - affective depolarization treatment (video showing positive non-ideological biographical information from opposing
+    candidate)
+  - interventions highlighting commonalities among political parties and voters (priming common European and democratic
+    values)
+  - a social norm referencing intervention to realize political ingroup members are more open-minded and humble
+    than assumed
+  - intergroup political humour (humorous vs. non-humorous message tone) and target (in-group, out-group, or non-political)
+  - exposure to examples of out-partisans displaying deliberative traits or a deliberative bias-correcting intervention
+  - expectation-challenging conversations with an AI chatbot (manipulated partisan identity and policy stance)
+- concept: institutional_and_systemic_interventions
+  id: T05
+  side: treatments
+  display_name: Institutional and systemic interventions
+  definition: Strategies focused on reforming structural, media, and organizational systems to mitigate polarization.
+  include: Institutions; Media, journalism and technology interventions; structural and institutional reforms; maintenance
+    of procedural and distributive justice; enhancing information integrity; scaffolding institutional cooperation;
+    conduct-focused and viewpoint-neutral expression policies; manager capability to facilitate and de-escalate;
+    legal literacy with consistent enforcement; support for civic participation and wellbeing; election events timing;
+    election outcome timing; election timing; electoral competition salience; balanced news diet; conflict news
+    frames; content-based news recommendation; fear-hope headline reframing; democratic institutional attributes;
+    democratic threat warnings; downra
+  exclude: Democratic principles and identity cues; Commonality and cross-partisan identity highlighting; Protest
+    effectiveness messaging
+  family: Media, journalism and technology interventions
+  named_by_reviews: true
+  n_papers: 56
+  n_randomized: 36
+  directions_randomized:
+    increases outcome: 11
+    'null': 7
+    reduces outcome: 13
+    mixed/conditional: 5
+  positives:
+  - intergroup political humour (humorous vs. non-humorous message tone) and target (in-group, out-group, or non-political)
+  - ideological news recommendation from news recommender systems (NRS) with bias towards user preferences or balanced
+  - Algorithmic feed ranking manipulating exposure to antidemocratic attitudes and partisan animosity (AAPA) content
+  - reduction of exposure to potential sources of misinformation on WhatsApp (multimedia deactivation experiment)
+  - Social media feed ranking conditions based on anti-democratic attitude scores (removal and downranking)
+  - experimental treatment correcting misperceptions of group stances on single, controversial policies
+  - mainstream-right actors signaling willingness to govern with the radical right (coalition signals)
+  - Enhanced salience of electoral competition and priming inter-party cooperation/unity government
+- concept: intergroup_contact_and_narratives
+  id: T06
+  side: treatments
+  display_name: Intergroup contact and narratives
+  definition: Interventions using interpersonal interaction and storytelling to reduce animus.
+  include: Intergroup contact and structured discussions; sympathetic personal narratives; co-partisan versus out-partisan
+    pairing; coordinated cross-party messages; cross-ideology dialogue; cross-partisan close ties; direct contact;
+    facilitated intergroup contact; imagined contact; interpersonal contact; established versus potential friendship;
+    interpartisan friendship reflection; interparty friendship; narrative content variations; nostalgic narratives;
+    opponent life narrative
+  exclude: Deliberation and conflict management styles; Misperception correction and identity priming; Protest effectiveness
+    messaging
+  family: Intergroup contact and structured discussions
+  named_by_reviews: true
+  n_papers: 37
+  n_randomized: 26
+  directions_randomized:
+    'null': 2
+    increases outcome: 7
+    reduces outcome: 13
+    mixed/conditional: 4
+  positives:
+  - Depolarization interventions (correcting misperceptions, priming inter-partisan friendships, observing warm
+    cross-partisan interactions)
+  - exposure to three brief, scalable treatments (positive interaction portrayal, accurate information, and cross-party
+    similarities)
+  - exposure to positive mediated intergroup contact (entertainment narrative) vs. negative intergroup contact (political
+    debate)
+  - random assignment to evaluate either their actual Prime Minister (identity-cueing) or an unnamed hypothetical
+    Prime Minister
+  - Interparty contact (outparty friendships, vicarious contact, imagined contact, cooperative vs. negative interactions)
+  - political group membership of a friend (in-group vs out-group) and relationship status (established vs potential)
+  - within-group skill-building intervention (recognizing outgroup animus and challenging in-group members)
+  - vicarious intergroup contact (watching a 50-minute documentary showing an intergroup contact workshop)
+- concept: deliberation_and_conflict_management_styles
+  id: T07
+  side: treatments
+  display_name: Deliberation and conflict management styles
+  definition: Approaches focused on the structure and quality of discussion and conflict resolution.
+  include: type I deliberation; type II deliberation; reducing destructive conflict; increasing constructive conflict;
+    contrary-minded conversations; conversation modality; conversation topic; deliberative small group discussion;
+    discussion of disagreement; issue disagreement; like-minded versus opposing arguments; opinion context of social
+    media comments; deliberation; deliberation type norms; deliberation versus debate format; out-partisan deliberative
+    exemplars; aggressive debate performance; competitive team debate
+  exclude: Individual psychological and behavioral treatments; Mixed psychological and contact interventions; Intergroup
+    contact and narratives
+  family: Intergroup contact and structured discussions
+  named_by_reviews: true
+  n_papers: 28
+  n_randomized: 21
+  directions_randomized:
+    increases outcome: 10
+    'null': 1
+    reduces outcome: 9
+    mixed/conditional: 1
+  positives:
+  - exposure to examples of out-partisans displaying deliberative traits or a deliberative bias-correcting intervention
+  - expectation-challenging conversations with an AI chatbot (manipulated partisan identity and policy stance)
+  - opinion-divergence treatment (ideology exemplified by differing opinions on a specific social topic)
+  - receptiveness to opposing views (willingness to engage with information from opposing perspectives)
+  - Cross-partisan conversations on randomly assigned topics (perfect day vs. political disagreement)
+  - discourse-based interventions (longer moderated discussion vs. shorter impromptu conversation)
+  - deliberation (randomly assigned to defend own perspective or out-partisan perspective)
+  - opinion context on social media (congruent, balanced, and incongruent comments/emojis)
+- concept: cognitive_and_identity_based_corrections
+  id: T08
+  side: treatments
+  display_name: Cognitive and identity-based corrections
+  definition: Interventions aimed at correcting misconceptions and providing rational explanations for outparty
+    identities.
+  include: Correcting Misperceptions; Emphasizing Common Identity; Thoughts; Highlighting relatable outpartisans;
+    Providing reasons for partisan identities; Correcting outparty stereotypes; providing reasons why outpartisans
+    have the party identities they do; available information; competing information presence; information congeniality;
+    information levels; exposure to moral rhetoric; moral judgments; moral justification; moral learning treatment;
+    counter-stereotypic traits; counterpart type; surprise framing of counter-stereotypes; trust in contrapartisans;
+    inoculation intervention; inoculation message
+  exclude: Misperception correction and identity priming; Democratic principles and identity cues; Commonality and
+    cross-partisan identity highlighting
+  family: Reducing misperceptions and activating shared identities
+  named_by_reviews: true
+  n_papers: 26
+  n_randomized: 19
+  directions_randomized:
+    'null': 1
+    increases outcome: 9
+    not applicable: 1
+    reduces outcome: 7
+    mixed/conditional: 1
+  positives:
+  - intervention approaches (Cognitive congruence, Cognitive incongruence, and Two sided) and interaction partners
+    (Human vs. AI)
+  - random assignment to evaluate either their actual Prime Minister (identity-cueing) or an unnamed hypothetical
+    Prime Minister
+  - zero-sum asymmetry (the imbalance between endorsing opponents' gains as harmful and one's own gains as neutral)
+  - moral learning treatment (assigning moral behaviors to one political group and immoral behaviors to the other)
+  - 'varying information: ideological affiliation, partisanship, policy stances, and political interest'
+  - brief conversations with AI chatbots representing the political outgroup
+  - moral wiggle room (initially hidden payoff consequences for a partner)
+  - exposure to surprise framing of counter-stereotypes in media articles
+- concept: misperception_correction_and_identity_priming
+  id: T09
+  side: treatments
+  display_name: Misperception correction and identity priming
+  definition: Strategies aimed at correcting factual errors and activating shared group identities.
+  include: Reducing misperceptions and activating shared identities; common identity priming; corrective information;
+    bias mitigation fine-tuning; corrected norm perceptions; correcting exaggerated meta-dehumanization; dynamic
+    norm messages; ingroup norm perception; norm enforcement costs; norm violation type; accurate information about
+    out-party voters; accurate outparty information; outparty partner gameplay; outparty view distributions
+  exclude: Cognitive and identity-based corrections; Mixed psychological and contact interventions; Intergroup contact
+    and narratives
+  family: Reducing misperceptions and activating shared identities
+  named_by_reviews: true
+  n_papers: 25
+  n_randomized: 17
+  directions_randomized:
+    reduces outcome: 13
+    increases outcome: 4
+  positives:
+  - politician characteristics (gender, age, party) and violence severity; and interventions (perspective-taking,
+    stressing ideological pluralism)
+  - exposure to three brief, scalable treatments (positive interaction portrayal, accurate information, and cross-party
+    similarities)
+  - experimental treatment correcting misperceptions of group stances on single, controversial policies
+  - depolarization interventions (misperception correction and interpartisan friendship invitation)
+  - Accurate information about the views of voters from the other party (misperception correction)
+  - Correcting misperceptions about out-partisans' ideological extremity and political engagement
+  - data visualization design (Mean-Only, Mean+Interval, Mean+Points) of outparty views
+  - 25 treatments designed to reduce partisan animosity and antidemocratic attitudes
+- concept: psychological_mechanism_categories
+  id: T10
+  side: treatments
+  display_name: Psychological mechanism categories
+  definition: Classification of interventions based on the specific psychological domain they target.
+  include: Relationships; Cognitive; Motivational; Affective; Social; deep versus ordinary conflict; factual versus
+    normative conflict
+  exclude: Mixed psychological and contact interventions; Individual psychological and behavioral treatments; Deliberation
+    and conflict management styles
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 1
+  n_randomized: 1
+  directions_randomized:
+    increases outcome: 1
+  positives:
+  - 'four dimensions of political conflict framing: (1) uncivil vs civil, (2) substantive vs personal attacks, (3)
+    ordinary vs deep, (4) normative vs factual'
+- concept: protest_effectiveness_messaging
+  id: T11
+  side: treatments
+  display_name: Protest effectiveness messaging
+  definition: Arguments regarding the historical efficacy of different protest methods.
+  include: Highlighting protest ineffectiveness
+  exclude: Democratic principles and identity cues; Institutional and systemic interventions; Intergroup contact
+    and narratives
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 0
+  n_randomized: 0
+  directions_randomized: {}
+  positives: []
+- concept: social_and_partisan_sorting
+  id: X01
+  side: causes
+  display_name: Social and partisan sorting
+  definition: The process of aligning social, ideological, and partisan identities into cohesive blocks.
+  include: Sorting; Social identity theory processes; Partisan sorting; Social roots; issue alignment; sorting;
+    classification struggles; Social sorting; identity-centred theories; partisan identity; partisan identity strength;
+    partisan sorting; partisan strength; partisanship; partisanship strength; antipartisanship; concept operationalization
+    differences; party identification; party identification strength; declining party identification; faction identification;
+    party affiliation; politician party affiliation
+  exclude: Media exposure and partisan attitudes; Individual ideological and psychological traits; Affective spill-over
+  family: Social roots
+  named_by_reviews: true
+  n_papers: 195
+  n_randomized: 7
+  directions_randomized:
+    increases outcome: 7
+  positives:
+  - overestimation of the prevalence of opponents' extreme, egregious political attitudes
+  - evaluator's political orientation and politician's party affiliation
+  - conjoint experiment varying social and political identities
+  - party identity (in-party vs. out-party politicians)
+  - in-group favoritism and out-group animosity
+  - facial appearance (perceived partisanship)
+  - party cues and partisan identity
+- concept: social_identity_and_intergroup_processes
+  id: X02
+  side: causes
+  display_name: Social identity and intergroup processes
+  definition: Psychological mechanisms regarding how individuals categorize themselves and perceive group legitimacy
+    and needs.
+  include: Social identities; Perceived Illegitimacy of Group Differences; Satisfaction of the Group-Specific Need
+    for Empowerment; Levels of Categorization; Satisfaction of the Group-specific Need for Acceptance; Intergroup
+    Ideologies; social closure; ideological identity; identity alignment; moralized political identities; national
+    identity; in-group favoritism; outgroup hostility; in-group versus out-group references; out-group animosity;
+    in-party liking; absolute party sympathy levels; general party sympathy; in-party affection; democracy threat
+    perceptions; external security threat
+  exclude: Social identity and psychological mechanisms; Group perception; Evolutionary and social motivations
+  family: Identities
+  named_by_reviews: true
+  n_papers: 175
+  n_randomized: 13
+  directions_randomized:
+    mixed/conditional: 1
+    increases outcome: 11
+    reduces outcome: 1
+  positives:
+  - European identity and electoral context (salience, involvement, elite polarization, strength of Eurosceptic
+    parties)
+  - membership in opinion-based groups (supporters vs opponents of COVID-19 containment policies)
+  - overestimation of the prevalence of opponents' extreme, egregious political attitudes
+  - meta-humanization (perceiving one's ingroup is seen as fully human by the outgroup)
+  - affective evaluations of others (disliked others vs. liked others vs. co-partisans)
+  - group identity and political beliefs (in the context of content flagging)
+  - Secessionist preferences and policy poles (pro- vs. anti-independence)
+  - bloc-logic norm (incentivizing rejection of out-bloc partisans)
+- concept: definition_of_affective_polarization
+  id: X03
+  side: causes
+  display_name: Definition of affective polarization
+  definition: This bundle provides the conceptual definition of the phenomenon being studied.
+  include: Affective polarization; affective polarization; ideological polarization; political polarization; affective
+    polarization level
+  exclude: Social identity and psychological mechanisms; Psychological mechanisms; Social homophily
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 152
+  n_randomized: 1
+  directions_randomized:
+    increases outcome: 1
+  positives:
+  - European identity and electoral context (salience, involvement, elite polarization, strength of Eurosceptic
+    parties)
+- concept: institutional_and_structural_factors
+  id: X04
+  side: causes
+  display_name: Institutional and structural factors
+  definition: The impact of electoral systems, party competition, and political structures on polarization.
+  include: two-party and multiparty systems; social and structural factors; party competition dynamics; institutional
+    setting and the electoral system; dimensionality of party competition; election timing; election period; election
+    year; electoral competitiveness; number of parties; party membership; asymmetric party change; number of inparties;
+    multi-party system structure; party system fragmentation; party system type; country and party system; winner-loser
+    status; aversion to central government
+  exclude: Drivers and mechanisms; Elite and structural drivers; Media exposure and partisan attitudes
+  family: Political competition
+  named_by_reviews: true
+  n_papers: 149
+  n_randomized: 3
+  directions_randomized:
+    increases outcome: 3
+  positives:
+  - European identity and electoral context (salience, involvement, elite polarization, strength of Eurosceptic
+    parties)
+  - internal political efficacy (self-confidence)
+  - Brexit identity (Leaver vs Remainer)
+- concept: issue_based_factors
+  id: X05
+  side: causes
+  display_name: Issue-based factors
+  definition: The characteristics of specific political issues, such as their importance, conflict level, and expression.
+  include: issue salience; issue contestation; issue expression; ideological distance; election proximity; perceived
+    ideological distance; perceived social distance; issue area; issue domain; issue preferences; domain versus
+    issue sorting; campaign salience; cultural issue salience; election salience; cultural issue disagreement; cultural
+    backlash values
+  exclude: Individual ideological and psychological traits; Communication and political processes; Political and
+    communicative factors
+  family: Ideological roots
+  named_by_reviews: true
+  n_papers: 111
+  n_randomized: 5
+  directions_randomized:
+    increases outcome: 5
+  positives:
+  - European identity and electoral context (salience, involvement, elite polarization, strength of Eurosceptic
+    parties)
+  - membership in opinion-based groups (supporters vs opponents of COVID-19 containment policies)
+  - group identity and political beliefs (in the context of content flagging)
+  - Secessionist preferences and policy poles (pro- vs. anti-independence)
+  - in-group favoritism and out-group animosity
+- concept: individual_ideological_and_psychological_traits
+  id: X06
+  side: causes
+  display_name: Individual ideological and psychological traits
+  definition: Internal cognitive, moral, and personality-based differences between political groups.
+  include: Ideology; Personality traits and cognitive styles; Risks and threats; Morality; ideology; political ideology;
+    attack ideology type; campaign themes and ideological divides; left-right ideology; right-wing authoritarianism;
+    economic left-right position; far-right news reliance; binding moral foundations; erosion of moral foundations;
+    individualizing moral foundations; moral conviction; political orientation; social dominance orientation
+  exclude: Issue-based factors; Individual psychological and demographic factors; Communication and political processes
+  family: Ideological roots
+  named_by_reviews: true
+  n_papers: 101
+  n_randomized: 4
+  directions_randomized:
+    increases outcome: 3
+    reduces outcome: 1
+  positives:
+  - meta-humanization (perceiving one's ingroup is seen as fully human by the outgroup)
+  - evaluator's political orientation and politician's party affiliation
+  - responsiveness to internal values versus normative social pressures
+  - conjoint experiment varying social and political identities
+- concept: individual_psychological_and_demographic_factors
+  id: X07
+  side: causes
+  display_name: Individual psychological and demographic factors
+  definition: Individual-level drivers including psychological traits, cognitive styles, and demographic variables.
+  include: psychological factors; Cognitive style; Demographic variables; political sophistication; political interest;
+    political knowledge; political engagement; individual characteristics; personality traits; agreeableness; big
+    five personality traits; gender; feminist and queer theory attitudes; gender misrepresentations; sexual orientation;
+    education; education level
+  exclude: Cognitive and algorithmic biases; Individual ideological and psychological traits; Psychological mechanisms
+  family: Identities
+  named_by_reviews: true
+  n_papers: 99
+  n_randomized: 1
+  directions_randomized:
+    mixed/conditional: 1
+  positives:
+  - urban-rural social group identity (via conjoint experiment)
+- concept: societal_and_elite_drivers
+  id: X08
+  side: causes
+  display_name: Societal and elite drivers
+  definition: Macro-level factors including political elites, media environments, and regional contexts that drive
+    polarization.
+  include: political elites; partisan media; social media dynamics; Elite polarization; ideological polarization
+    between citizens and between elites; perceived and actual ideological polarization and differences; USA; Latin
+    America; “Desde arriba”; “Desde abajo”; political sorting; populism; system-justifying attitudes; state-sponsored
+    ideologies; cultural identity; country context; election context; political context; political violence context;
+    elite policy disagreements; affective elite dynamics; elite and media blame games; elite conflict; brand activism
+    stances; civil liberties opposition; party activism; political activism; trump presidency; president
+  exclude: Elite and structural drivers; Drivers and mechanisms; Social media and digital platforms
+  family: Political competition
+  named_by_reviews: true
+  n_papers: 83
+  n_randomized: 3
+  directions_randomized:
+    increases outcome: 2
+    'null': 1
+  positives:
+  - membership in opinion-based groups (supporters vs opponents of COVID-19 containment policies)
+  - group identity and political beliefs (in the context of content flagging)
+  - Survey context/social desirability cues
+- concept: political_agency_and_ideological_contestation
+  id: X09
+  side: causes
+  display_name: Political agency and ideological contestation
+  definition: The influence of elite rhetoric, populism, and the rejection of science on political divides.
+  include: Party competition and political agency; populist rhetoric; opposition against the system and the elite;
+    populism; populist attitudes; populist party support; country-level populism; target type; candidate versus
+    party targets; elite versus voter targets; in-party versus out-party targets; attack advertising; campaign messages
+    attacking out-group; campaign periods; campaign phase; candidate competence and interpersonal skills; candidate
+    image
+  exclude: Elite and structural drivers; Institutional and structural factors; Media exposure and partisan attitudes
+  family: Political competition
+  named_by_reviews: true
+  n_papers: 81
+  n_randomized: 3
+  directions_randomized:
+    mixed/conditional: 1
+    increases outcome: 2
+  positives:
+  - affective evaluations of others (disliked others vs. liked others vs. co-partisans)
+  - urban-rural social group identity (via conjoint experiment)
+  - party cues and partisan identity
+- concept: societal_and_structural_faultlines
+  id: X10
+  side: causes
+  display_name: Societal and structural faultlines
+  definition: Macro-level tensions and resource stresses that impede collective action.
+  include: Carrying-capacity stress; ideological polarization; “elite versus ordinary people” narratives; intranational,
+    place‐based conflicts; international disputes; economic shocks; collective economic threats; economic conditions
+    and shocks; economic crisis; abstract democracy support; candidate democratic credentials; connective democracy
+    approach; democracy; pandemic timing; covid-19 anxiety; covid-19 experiences; covid-19 knowledge; immigration
+    attitudes; immigration threat perceptions
+  exclude: Elite and structural drivers; Societal and demographic shifts; Drivers and mechanisms
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 78
+  n_randomized: 2
+  directions_randomized:
+    increases outcome: 1
+    reduces outcome: 1
+  positives:
+  - Brexit identity (Leaver vs Remainer)
+  - economic distress due to the crisis
+- concept: media_exposure_and_partisan_attitudes
+  id: X11
+  side: causes
+  display_name: Media exposure and partisan attitudes
+  definition: How partisan media and selective information exposure shape political attitudes.
+  include: Partisan Media; Political Campaigns; Partisan media; Information exposure; Selective exposure; Party
+    attitude; media consumption; media content; media use; misinformation; like-minded news use; like-minded news
+    consumption; like-minded news exposure; news appreciation; pro-party television exposure; short-form video consumption;
+    short-form video format; television channel; content diversity interventions; diverse content exposure
+  exclude: Information and perception; Media and institutional environments; Affective spill-over
+  family: Communication
+  named_by_reviews: true
+  n_papers: 77
+  n_randomized: 1
+  directions_randomized:
+    increases outcome: 1
+  positives:
+  - news enjoyment
+- concept: societal_and_demographic_shifts
+  id: X12
+  side: causes
+  display_name: Societal and demographic shifts
+  definition: Broad changes in the social or temporal structure of a population.
+  include: period effects; compositional change; time period; age; time; time trends; demographic background; demographics;
+    demographic attributes; demographic shifts; age and socialization; family political socialization; generational
+    differences; parental influence; age cohort; cohort
+  exclude: Societal and structural faultlines; Geographic contexts; Social homophily
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 59
+  n_randomized: 1
+  directions_randomized:
+    reduces outcome: 1
+  positives:
+  - economic distress due to the crisis
+- concept: social_media_and_digital_platforms
+  id: X13
+  side: causes
+  display_name: Social media and digital platforms
+  definition: The role of digital platforms, their incentives, and external digital actors in amplifying polarization.
+  include: Social media; social media; Social media incentives; differential exposure; polarizing social interactions;
+    External triggers; External Amplifiers; social media use; social media affordances; influencer reach and activity;
+    digital versus everyday spaces; non-self-reported online behaviour; nonlocal online interaction; online disinhibition;
+    internet use; digitalization; internet and ai; new information technology; candidate twitter language; negativity
+    of tweets
+  exclude: Social media platform characteristics; Societal and elite drivers; Institutional and structural factors
+  family: Communication
+  named_by_reviews: true
+  n_papers: 57
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - peer influence (salience, interaction, social media interaction, in-person interaction, political homogeneity)
+  - media use (mass media and social media) and political factors (trust in government, support for parties)
+  - political communication strategies (use of 'us versus them' narratives and negative emotions)
+  - discursive constructions of a political candidate (Karol Nawrocki) in online commentary
+  - crosscutting communication (face-to-face and online) with supporters of various parties
+  - social connectivity (modeled via social networks and smartphone/social media advent)
+  - social networks (algorithmic curation, selective exposure, and group identity)
+  - reliance on biased information sources (far-right news, social media, family)
+- concept: psychological_mechanisms
+  id: X14
+  side: causes
+  display_name: Psychological mechanisms
+  definition: Individual cognitive processes and identity-based drivers of polarization.
+  include: Selective interpretation and recall; Identity salience; discrete emotions; discrete negative emotions;
+    intergroup emotions; affective engagement asymmetry; anger at political situation; comfort with political disagreement;
+    disagreeable political discussion frequency; exposure to political violence; anger and hope combinations; antagonistic
+    tensions; disappointment versus hatred; frustration with opponents; conceptual ambiguities; ontological insecurity
+  exclude: Social identity and psychological mechanisms; Drivers and mechanisms; Information and perception
+  family: Identities
+  named_by_reviews: true
+  n_papers: 53
+  n_randomized: 2
+  directions_randomized:
+    increases outcome: 2
+  positives:
+  - overestimation of the prevalence of opponents' extreme, egregious political attitudes
+  - responsiveness to internal values versus normative social pressures
+- concept: user_behavior_and_algorithmic_mechanisms
+  id: X15
+  side: causes
+  display_name: User behavior and algorithmic mechanisms
+  definition: How users interact with content and how algorithms curate information to create echo chambers.
+  include: how users are passively exposed to information; how they actively express and share contents; how they
+    value and assess feedback and reactions from other; Content Moderation & Recommender Systems; Algorithmic Personalization
+    Bias; algorithmic content personalization; selective exposure; news exposure; algorithmic news exposure; attitude-incongruent
+    exposure; algorithmic curation; algorithmic content curation; algorithmic filtering strategies; algorithmic
+    platforms; echo chambers; algorithmic echo chambers; echo chamber organization; echo chamber reinforcement;
+    influencer view extremity; issue attitude extremity
+  exclude: Cognitive and algorithmic biases; Social media platform characteristics; Communication and social mechanisms
+  family: Communication
+  named_by_reviews: true
+  n_papers: 51
+  n_randomized: 1
+  directions_randomized:
+    increases outcome: 1
+  positives:
+  - party identity (in-party vs. out-party politicians)
+- concept: drivers_and_mechanisms
+  id: X16
+  side: causes
+  display_name: Drivers and mechanisms
+  definition: A broad collection of psychological, economic, and systemic causes and manifestations of polarization.
+  include: core causes; behavioral symptoms; identity dynamics; moral conviction; media influences; multiparty systems;
+    two-party systems; Identities; Ideological roots; Political competition; Communication; Economy; Social-psychological
+    mechanisms; negative partisanship; positive partisanship; candidate partisanship; conceptual definitions of
+    negative partisanship; political self-confidence; political trust; inflated ideological confidence; polarization
+    of political trust; employment status; incumbency status; initiator status; status fears; explanatory theories
+    and correlates; interpretive mechanisms
+  exclude: Psychological mechanisms; Elite and structural drivers; Institutional and structural factors
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 45
+  n_randomized: 1
+  directions_randomized:
+    increases outcome: 1
+  positives:
+  - internal political efficacy (self-confidence)
+- concept: media_and_institutional_environments
+  id: X17
+  side: causes
+  display_name: Media and institutional environments
+  definition: The structural and institutional characteristics of media systems and elite communication that shape
+    information flow.
+  include: niche media markets; fragmented media ecosystem; media environment; “top-down” institutional forces;
+    ideological extremity; ideological extremism; ideological radicalism; party extremism; institutional trust;
+    government trust; mainstream media trust; media trust; commercial media environment; information environment;
+    media and information environment; peer environments; candidate-centered coverage; coverage tone
+  exclude: Media exposure and partisan attitudes; Communication and political processes; Environmental and social
+    drivers
+  family: Communication
+  named_by_reviews: true
+  n_papers: 44
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - Affective polarization (feeling thermometer), discrete emotions, relative deprivation, Manicheanism, and dark
+    personality traits
+  - ideological self-placement (linear and quadratic), social media consumption for political news, and intergroup
+    contact
+  - media use (mass media and social media) and political factors (trust in government, support for parties)
+  - conspiratorial thinking, COVID-19 knowledge, political homophily, partisanship, institutional trust
+  - ideological radicalism, political knowledge, external efficacy, and satisfaction with democracy
+  - political polarization (country-level V-Dem social-camp polarization and ideological extremity)
+  - societal factors (public service media, media trust, affective polarisation, and populism)
+  - political elite tweet tone (positive in-party vs negative out-party) and user engagement
+- concept: group_and_network_dynamics
+  id: X18
+  side: causes
+  display_name: Group and network dynamics
+  definition: Structural characteristics of groups and information flows that facilitate segregation and polarization.
+  include: Number of in- and out-groups; Mutuality of dislike; Degree of alignment; Size of the groups; Preference-based
+    segregation; Belief-based segregation; Selection bias; Information diversity; Segregated Network Structure;
+    Interparty cohesion; network structure; discussion network composition; facebook network heterogeneity; homogeneous
+    discussion networks; cross-cutting discussion; cross-cutting interaction; cross-cutting networks; cross-cutting
+    versus like-minded settings; community political diversity; ideological bloc heterogeneity; neighbourhood political
+    homogeneity; political attitude dissimilarity; bonding social capital; bridgebuilding participation
+  exclude: Group perception; Social identity and psychological mechanisms; Media and institutional environments
+  family: Communication
+  named_by_reviews: true
+  n_papers: 43
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - peer influence (salience, interaction, social media interaction, in-person interaction, political homogeneity)
+  - degree and kind of social contact (loneliness, community engagement, social connectedness, and bridging ties)
+  - political diversity (partisan position distance from mean and perception of being a political outlier)
+  - spousal political identity dissimilarity and affective polarization (as a moderator)
+  - social connectivity (modeled via social networks and smartphone/social media advent)
+  - political alignment of posts and users (Republican-leaning vs. Democratic-leaning)
+  - Political polarization and social capital (bonding, bridging, and linking ties)
+  - political attitude dissimilarity and comfort with political disagreement (CPD)
+- concept: communication_and_social_mechanisms
+  id: X19
+  side: causes
+  display_name: Communication and social mechanisms
+  definition: Mechanisms involving interpersonal exchanges, attachment, and shifts in attitude alignment.
+  include: Communication and interpersonal exchanges; Attachment and prosociality; changes in attitude alignment;
+    couple communication patterns; dyadic attitude interaction; group interaction styles; ingroup interaction parameters;
+    discourse framings; discourse processes; face-to-face discussion; facebook group discourse; co-partisan discussion;
+    day-to-day partisan cooperation; informal cooperation; inter-party government cooperation; disagreement management
+    styles; discussion disagreement
+  exclude: Social identity and intergroup processes; Social identity and psychological mechanisms; User behavior
+    and algorithmic mechanisms
+  family: Communication
+  named_by_reviews: true
+  n_papers: 41
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - political exclusion (cordon sanitaire) or cooperation of mainstream parties with populist radical right-wing
+    parties (PRRPs)
+  - ideological self-placement (linear and quadratic), social media consumption for political news, and intergroup
+    contact
+  - frequency of political information consumption (legacy media, face-to-face, social media) and economic uncertainty
+  - peer influence (salience, interaction, social media interaction, in-person interaction, political homogeneity)
+  - modes of political communication (mass media use, social media use, and interpersonal discussion)
+  - crosscutting communication (face-to-face and online) with supporters of various parties
+  - social media news consumption and perceptual gaps concerning social media influencers
+  - perceived discussion disagreement and attitudinal homogeneity of the network
+- concept: information_and_perception
+  id: X20
+  side: causes
+  display_name: Information and perception
+  definition: The role of inaccurate beliefs about the opposing side in driving polarization.
+  include: Misperceptions of the outparty; belief content similarity; belief structure similarity; delegitimizing
+    beliefs; alignment with pre-existing beliefs; exaggerated meta-perceptions; meta-humanization; meta-perception
+    inaccuracies; metadehumanization perceptions; conspiracy beliefs; conspiracy communication; conspiracy discourse;
+    conspiratorial thinking; collaborative inquiry among opponents; competing legitimacy narratives
+  exclude: Psychological mechanisms; Media exposure and partisan attitudes; Drivers and mechanisms
+  family: Communication
+  named_by_reviews: true
+  n_papers: 31
+  n_randomized: 1
+  directions_randomized:
+    reduces outcome: 1
+  positives:
+  - meta-humanization (perceiving one's ingroup is seen as fully human by the outgroup)
+- concept: communication_and_political_processes
+  id: X21
+  side: causes
+  display_name: Communication and political processes
+  definition: Broad categories of explanations involving media, technology, and political structures.
+  include: Fenómenos comunicacionales; Procesos esencialmente políticos; Selección personal e intencional; Algoritmos
+    de los medios sociales; social influence; media influence strength; media influences; social desirability effects;
+    discursive strategies; communicative framing strategies; discursive closure strategies; discursive manipulation
+    strategies; competing frames; fear and anger framing; historical frames; populist narrative frames; exposure
+    to incivility; exposure to incivility on social media
+  exclude: Issue-based factors; Media and institutional environments; Individual ideological and psychological traits
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 25
+  n_randomized: 1
+  directions_randomized:
+    'null': 1
+  positives:
+  - Survey context/social desirability cues
+- concept: geographic_contexts
+  id: X22
+  side: causes
+  display_name: Geographic contexts
+  definition: Regional variations in polarization patterns across Europe and East Asia.
+  include: Europe; East Asia; country; region; country and region; country and regional research coverage; country
+    differences; quebec versus rest of canada
+  exclude: Institutional and structural factors; Drivers and mechanisms; Societal and elite drivers
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 24
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - perceived non-political differentness (personality, values, socio-economic background, and lifestyle)
+  - indicators of federalism (shared rule, fiscal decentralization, administrative decentralization)
+  - current rural–urban divide, economic performance, and geographical proximity
+  - regional outgroup dislikes (negative feelings toward other regional groups)
+  - economic and territorial conditions (inflation, unemployment, rurality)
+  - neighbourhood political homogeneity (partisanship or Brexit identity)
+  - ideological distance (left-right scale and other dimensions)
+  - television news coverage (by channel and party)
+- concept: social_identity_and_psychological_mechanisms
+  id: X23
+  side: causes
+  display_name: Social identity and psychological mechanisms
+  definition: Psychological processes related to group membership, social identity, and norms that drive polarization.
+  include: social identity theory; intergroup contact hypothesis; common ingroup identity model; Social identity
+    account; Social norms; Mere membership and social identification; perceived inclusivity norms; absence of expression
+    norms; bloc-logic versus polity-based norms; community norms; motivated reasoning; ego-justifying motives; group-justifying
+    motives; partisan motivated reasoning
+  exclude: Psychological mechanisms; Social identity and intergroup processes; Group perception
+  family: Identities
+  named_by_reviews: true
+  n_papers: 15
+  n_randomized: 3
+  directions_randomized:
+    increases outcome: 3
+  positives:
+  - bloc-logic norm (incentivizing rejection of out-bloc partisans)
+  - social identity dimension (political party vs. others)
+  - party cues and partisan identity
+- concept: social_media_platform_characteristics
+  id: X24
+  side: causes
+  display_name: Social media platform characteristics
+  definition: The technical features, content, and regulatory tensions inherent to social media environments.
+  include: affordances; information (including misinformation and disinformation); instrumental intentionality;
+    freedom vs. regulation; platform type; platform affordances; cross-platform sharing; platform and topic; community
+    bans; neutral content moderation; platform moderation
+  exclude: Social media and digital platforms; User behavior and algorithmic mechanisms; Issue-based factors
+  family: Communication
+  named_by_reviews: true
+  n_papers: 15
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - inter-group exposure (mentions) and ideological community interconnection
+  - AI-driven recommendation algorithms (algorithmic content curation)
+  - platform affordances (conversational visibility and community)
+  - partisanship, polarization, and platform use (Google/Twitter)
+  - political discussions on social media (X/Twitter and YouTube)
+  - political delegitimization discourse (PDD)
+  - time/election period (2019 vs 2023)
+  - time/cohort (2010-2023)
+- concept: types_of_conflict
+  id: X25
+  side: causes
+  display_name: Types of conflict
+  definition: Distinctions between destructive and constructive forms of conflict between opponents.
+  include: destructive conflict; constructive conflict; conflict intensity; geopolitical conflict discourse; intergroup
+    conflict; intergroup conflict psychology; dislike differentiation; horizontal dislike
+  exclude: Psychological justification mechanisms; Societal and structural faultlines; Issue-based factors
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 11
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - 'horizontal affective polarization (dislike, social distance, and negative emotions: hate, anger, and frustration)'
+  - territorial disputes/contentious political issues relating to territorial integrity
+  - perceived polarization along the left-right axis and the territorial axis
+  - state-funded media discourse
+- concept: cognitive_and_algorithmic_biases
+  id: X26
+  side: causes
+  display_name: Cognitive and algorithmic biases
+  definition: Individual cognitive biases and technical system biases that influence information processing.
+  include: Correlation neglect; Confirmation bias; cognitive bias; Cognitive and Behavioral Biases; collider bias;
+    partisan bias blind spot; partisan in-group bias; partisan learning bias; anchoring heuristic
+  exclude: User behavior and algorithmic mechanisms; Individual psychological and demographic factors; Psychological
+    justification mechanisms
+  family: Communication
+  named_by_reviews: true
+  n_papers: 6
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - anchoring and adjustment heuristic in voter expectations
+  - in-group bias (partisan identity)
+  - degree of affective polarization
+- concept: psychological_justification_mechanisms
+  id: X27
+  side: causes
+  display_name: Psychological justification mechanisms
+  definition: Individual motivational processes used to defend the self, the group, or the existing social system.
+  include: Ego-justifying mechanisms; Group-justifying mechanisms; System-justifying mechanisms; “bottom-up” psychological
+    factors; blame attribution model; blame attributions; internal attributions; moral psychology of blame; egotropic
+    concerns
+  exclude: Evolutionary and social motivations; Social identity and psychological mechanisms; Types of conflict
+  family: Identities
+  named_by_reviews: true
+  n_papers: 5
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - sociotropic and egotropic concerns (prejudice against ethnic groups or dissatisfaction with minority accommodation)
+  - group identity, personality (Agreeableness), and attributions (internal/individual)
+  - Abrupt collapse of the German 'traffic light' coalition
+  - blame attribution for immigration-related challenges
+- concept: political_and_communicative_factors
+  id: X28
+  side: causes
+  display_name: Political and communicative factors
+  definition: Variables such as ideology, identity, and media that influence public health crises.
+  include: political ideology; partisan identity; leadership; misinformation; mass communication; generic label
+    usage; generic statements
+  exclude: Issue-based factors; Communication and political processes; Political agency and ideological contestation
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 2
+  n_randomized: 0
+  directions_randomized: {}
+  positives:
+  - social generics (unquantified generalizations) about social groups
+- concept: social_homophily
+  id: X29
+  side: causes
+  display_name: Social homophily
+  definition: The tendency for individuals to associate with similar others, creating isolated social networks.
+  include: Social Homophily; social homophily; Homophily and Social Tie Formation
+  exclude: Group perception; Definition of affective polarization; Social identity and psychological mechanisms
+  family: Social roots
+  named_by_reviews: true
+  n_papers: 0
+  n_randomized: 0
+  directions_randomized: {}
+  positives: []
+- concept: evolutionary_and_social_motivations
+  id: X30
+  side: causes
+  display_name: Evolutionary and social motivations
+  definition: Social and evolutionary drivers related to status, reputation, and group protection.
+  include: to avoid social threats; to preserve the mobilization of other people in moral causes by manipulating
+    their beliefs; to show devotion to moral causes and political ingroups to gain status; Reputation and (in)direct
+    reciprocity; Status ranking; Out-group threat
+  exclude: Psychological justification mechanisms; Social identity and intergroup processes; Individual psychological
+    and demographic factors
+  family: Identities
+  named_by_reviews: true
+  n_papers: 0
+  n_randomized: 0
+  directions_randomized: {}
+  positives: []
+- concept: environmental_and_social_drivers
+  id: X31
+  side: causes
+  display_name: Environmental and social drivers
+  definition: External and social structures including the media environment and group identity processes.
+  include: media and information environment; identity and group processes
+  exclude: Social identity and intergroup processes; Media and institutional environments; Individual psychological
+    and demographic factors
+  family: outside the adopted scheme
+  named_by_reviews: true
+  n_papers: 0
+  n_randomized: 0
+  directions_randomized: {}
+  positives: []
+- concept: affective_spill_over
+  id: X32
+  side: causes
+  display_name: Affective spill-over
+  definition: The transfer of negative affect from specific issues to political identities.
+  include: spill-over
+  exclude: Media exposure and partisan attitudes; Issue-based factors; Definition of affective polarization
+  family: Ideological roots
+  named_by_reviews: true
+  n_papers: 0
+  n_randomized: 0
+  directions_randomized: {}
+  positives: []
+- concept: group_perception
+  id: X33
+  side: causes
+  display_name: Group perception
+  definition: The perceived coherence and distinctness of social groups.
+  include: entitativity
+  exclude: Group and network dynamics; Social identity and psychological mechanisms; Social identity and intergroup
+    processes
+  family: Identities
+  named_by_reviews: true
+  n_papers: 0
+  n_randomized: 0
+  directions_randomized: {}
+  positives: []
+- concept: elite_and_structural_drivers
+  id: X34
+  side: causes
+  display_name: Elite and structural drivers
+  definition: The role of social divisions and political leadership in driving polarization.
+  include: Social cleavage and elite exploitation
+  exclude: Societal and elite drivers; Drivers and mechanisms; Institutional and structural factors
+  family: Political competition
+  named_by_reviews: true
+  n_papers: 0
+  n_randomized: 0
+  directions_randomized: {}
+  positives: []
