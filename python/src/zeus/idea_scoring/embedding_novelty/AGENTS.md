@@ -279,9 +279,13 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   lever), never the thresholds. Post-hoc changes after seeing test-set
   results are forbidden; diagnosis is fine, retuning is not.
 - Deterministic: seed 0, pinned threads, fixed input order, no timestamps in
-  outputs. Every report carries an `EMBEDDER=gte-base-en-v1.5:cpu:st<version>`
-  header; scores are only comparable between runs with the same tag.
-  Double-runs must be byte-identical.
+  outputs. Every output carries its `EMBEDDER=gte-base-en-v1.5:cpu:st<version>`
+  tag — as text in the `.md` reports and as leading `#` comment lines in the
+  canonical-schema CSVs; the deliverable neighbour/abstract/ranking CSVs are
+  PLAIN CSVs (header row + data rows, no comment lines) and carry their tag
+  via the `.md` counterparts and `reports/README.md`. Scores are only
+  comparable between runs with the same tag. Double-runs must be
+  byte-identical.
 - If a step is blocked, stop and report precisely what is missing instead of
   guessing or silently falling back.
 
@@ -397,9 +401,13 @@ bridge probe; see `K_note` in novelty.json). Probes live in
 - `neighbors.py`: top-5 closest articles per idea — read-only retrieval
   over the frozen anchors + reference memmap (combination-evidence works
   and semantic-nearest abstracts; no novelty scores computed, score_ideas.py
-  untouched). All neighbour CSVs carry per-idea `bestmin` (rank-1
-  combination-evidence score, hard-checked against the canonical report)
-  and `semantic_nearest_top` (rank-1 semantic cosine) columns. Modes:
+  untouched). Every neighbour row carries `semantic_cosine` (that
+  paper's raw cosine to the idea text; the combination-evidence rows'
+  values come from the same cosine matrix that ranks the semantic list)
+  plus the per-idea `bestmin` (rank-1 combination-evidence score,
+  hard-checked against the canonical report). Output CSVs are PLAIN
+  (header row + one row per neighbour, no comment lines — directly
+  readable with pd.read_csv). Modes:
   `t01-t10` (default; mechanisms from the canonical
   report), `t11-t17` (mechanisms by the v2.1 whole-text identification
   rule, self-tested every run against the canonical T01-T10 values;
@@ -411,7 +419,9 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   exactly once and titles match the neighbours CSV. Optional argument =
   another `idea_neighbors_*.csv` (e.g. `reports/idea_neighbors_by_novelty.csv`
   -> `reports/idea_neighbor_abstracts_by_novelty.{csv,md}`). Default ->
-  `reports/idea_neighbor_abstracts.{csv,md}`.
+  `reports/idea_neighbor_abstracts.{csv,md}`. Output CSVs are PLAIN
+  (header row + one row per neighbour, no comment lines; every input
+  column passes through).
 - `score_unscored.py`: post-blind-run scoring of the ideas missing from
   the canonical report (currently T11–T17) with the working v2.1 score —
   NEW experiment, canonical reports untouched. Hard self-test first:
@@ -421,9 +431,12 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   verbatim (NOT the live v2.2 path); z's cross-checked against the
   committed `idea_neighbors_t11_t17.md` (3 digits). Also writes the
   all-idea novelty ranking and the neighbours re-presented in ranking
-  order. -> `reports/novelty_scores_unscored.{csv,md}`,
-  `reports/novelty_ranking_all_ideas.{csv,md}`,
-  `reports/idea_neighbors_by_novelty.{csv,md}`.
+  order. -> `reports/novelty_scores_unscored.{csv,md}` (canonical v2.1
+  schema, keeps the `#` comment lines for parity with the frozen
+  `novelty_scores.csv`),
+  `reports/novelty_ranking_all_ideas.{csv,md}` and
+  `reports/idea_neighbors_by_novelty.{csv,md}` (both PLAIN CSVs —
+  header row + data rows, no comment lines).
 - `probes/`: `novelty_probes.csv` (fixed v2.1 probe input),
   `identification_probes.csv` (fixed v2.2 identification-probe input).
 - `reports/`: per-file inventory in `reports/README.md`. Highlights:

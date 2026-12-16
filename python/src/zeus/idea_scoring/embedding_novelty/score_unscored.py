@@ -308,10 +308,16 @@ def main() -> int:
     order = [r["idea_id"] for r in ranked]
 
     def _w_csv(path: str, method: str, cols: list[str],
-               rows: list[list]) -> None:
+               rows: list[list], plain: bool = False) -> None:
+        """plain=True: header row + data rows only — directly readable
+        with pd.read_csv(path) (EMBEDDER tag + method notes then live in
+        the .md counterpart). plain=False keeps the # comment lines
+        (used for novelty_scores_unscored.csv, which holds the canonical
+        v2.1 report schema for parity with the frozen novelty_scores.csv)."""
         with open(path, "w", newline="", encoding="utf-8") as f:
-            f.write(f"# EMBEDDER={si.embedder_tag()}\n")
-            f.write(f"# {method}\n")
+            if not plain:
+                f.write(f"# EMBEDDER={si.embedder_tag()}\n")
+                f.write(f"# {method}\n")
             w = csv.writer(f)
             w.writerow(cols)
             w.writerows(rows)
@@ -370,11 +376,11 @@ def main() -> int:
     print(f"[score] wrote {OUT_SCORES_MD}")
 
     # ---- report: all-idea ranking (novelty descending) ---------------------
-    # semantic_nearest_top per idea = the rank-1 semantic-nearest score of
-    # idea_neighbors_all.csv (raw cosine; the same string its
-    # semantic_nearest_top column carries).
+    # semantic_nearest_top per idea = the rank-1 semantic-nearest row's
+    # cosine in idea_neighbors_all.csv (per-idea granularity; the
+    # neighbour CSVs carry the per-row semantic_cosine instead).
     neigh = read_rows(NEIGHBORS_ALL)
-    sem_top = {n["idea_id"]: (n.get("semantic_nearest_top") or n["score"])
+    sem_top = {n["idea_id"]: n["score"]
                for n in neigh
                if n["list"] == "semantic_nearest" and n["rank"] == "1"}
     rank_cols = ["rank", "idea_id", "title", "novelty", "verdict",
@@ -392,7 +398,7 @@ def main() -> int:
              r["verdict"], r["mechanism"], r["z_mech"], r["z_mech_margin"],
              r["z_outcome"], r["bestmin"], sem_top.get(r["idea_id"], ""),
              r["top_mass_mech"], r["intended_quality"], r["score_source"]]
-            for i, r in enumerate(ranked, 1)])
+            for i, r in enumerate(ranked, 1)], plain=True)
     print(f"[score] wrote {OUT_RANK_CSV}")
 
     with open(OUT_RANK_MD, "w", encoding="utf-8") as f:
@@ -421,22 +427,22 @@ def main() -> int:
                                               0 if r["list"] == "combination_evidence" else 1,
                                               int(r["rank"])))
     neigh_cols = ["idea_id", "list", "rank", "arxiv_id", "title", "score",
-                  "identified_mechanism", "mechanism_source", "novelty",
-                  "verdict", "score_source", "bestmin",
-                  "semantic_nearest_top"]
+                  "semantic_cosine", "identified_mechanism",
+                  "mechanism_source", "novelty", "verdict", "score_source",
+                  "bestmin"]
     _w_csv(OUT_NEIGH_CSV,
            "method=per-idea neighbours (retrieval of "
            "idea_neighbors_all.csv, unchanged) re-presented in novelty-"
-           "descending idea order; per-idea columns bestmin = rank-1 "
-           "combination-evidence score, semantic_nearest_top = rank-1 "
-           "semantic cosine; see score_unscored.py",
+           "descending idea order; per-row semantic_cosine = the paper's "
+           "raw cosine to the idea text, per-idea bestmin = rank-1 "
+           "combination-evidence score; see score_unscored.py",
            neigh_cols,
            [[r["idea_id"], r["list"], r["rank"], r["arxiv_id"], r["title"],
-             r["score"], r["identified_mechanism"], r["mechanism_source"],
+             r["score"], r["semantic_cosine"], r["identified_mechanism"],
+             r["mechanism_source"],
              si.fmt(info[r["idea_id"]]["novelty_f"]), info[r["idea_id"]]["verdict"],
              info[r["idea_id"]]["score_source"],
-             info[r["idea_id"]]["bestmin"],
-             sem_top.get(r["idea_id"], "")] for r in neigh_rows])
+             info[r["idea_id"]]["bestmin"]] for r in neigh_rows], plain=True)
     print(f"[score] wrote {OUT_NEIGH_CSV}")
 
     with open(OUT_NEIGH_MD, "w", encoding="utf-8") as f:

@@ -112,7 +112,36 @@ def _cosine_topk(texts: list[str], k: int) -> tuple[np.ndarray, np.ndarray]:
     return S, orders
 
 
-def _combination_rows(p: dict, mech_name: str, mechs: dict) -> list[dict]:
+def _ref_index(wanted: set[str]) -> dict[str, int]:
+    """arxiv id -> reference row index; one streaming pass over
+    ref_meta.jsonl (same prefix convention as fetch_neighbor_abstracts).
+    Aborts on a missing or duplicate id — per the rules, never guess."""
+    got: dict[str, int] = {}
+    n_lines = 0
+    with open(si.REF_META_PATH, encoding="utf-8") as f:
+        for line in f:
+            n_lines += 1
+            if not line.startswith('{"id": "'):
+                sys.exit(f"[neighbors] ref_meta.jsonl line {n_lines} lacks "
+                         f"the '{{\"id\": \"...\"}}' prefix — aborting:\n  "
+                         f"{line[:80]!r}")
+            aid = line[8:line.index('"', 8)]
+            if aid in wanted:
+                if aid in got:
+                    sys.exit(f"[neighbors] duplicate reference id {aid!r} "
+                             f"(lines {got[aid]} and {n_lines}) — aborting")
+                got[aid] = n_lines - 1
+    missing = sorted(wanted - got.keys())
+    if missing:
+        sys.exit(f"[neighbors] {len(missing)} combination-evidence id(s) "
+                 f"not found in the reference metadata (by construction "
+                 f"they all come from it) — aborting: {missing}")
+    return got
+
+
+def _combination_rows(p: dict, mech_name: str, mechs: dict,
+                      S_row: np.ndarray,
+                      ref_idx: dict[str, int]) -> list[dict]:
     rows = []
     for rank, nw in enumerate(mechs[mech_name]["nearest_works"][:TOP_K],
                               start=1):
@@ -121,6 +150,9 @@ def _combination_rows(p: dict, mech_name: str, mechs: dict) -> list[dict]:
             "rank": rank, "arxiv_id": nw["paper"],
             "title": si._clean_ws(nw["title"]),
             "score": f"{nw['min_t']:.6f}",
+            # cross-score: this prior-art paper's raw cosine to the idea's
+            # whole text (same cosine matrix the semantic list ranks by)
+            "semantic_cosine": f"{S_row[ref_idx[nw['paper']]]:.6f}",
             "identified_mechanism": mech_name,
         })
     return rows
@@ -135,16 +167,21 @@ def _semantic_rows(p: dict, mech_name: str, S: np.ndarray, j: int,
             "rank": rank, "arxiv_id": si.ref_paper(int(idx)),
             "title": si.ref_title(int(idx)),
             "score": f"{S[j, idx]:.6f}",
+            # per-neighbour semantic score = this row's cosine (same value
+            # as score; kept as a named column so it never depends on
+            # which list the row belongs to)
+            "semantic_cosine": f"{S[j, idx]:.6f}",
             "identified_mechanism": mech_name,
         })
     return rows
 
 
-def _write_csv(path: str, rows: list[dict], extra_header: str,
-               cols: list[str]) -> None:
+def _write_csv(path: str, rows: list[dict], cols: list[str]) -> None:
+    """Plain CSV: header row, then one row per neighbour — no comment
+    lines, directly readable with pd.read_csv(path). The EMBEDDER tag and
+    the method notes live in the .md counterpart and reports/README.md
+    (the frozen canonical CSVs keep their # comment lines)."""
     with open(path, "w", newline="", encoding="utf-8") as f:
-        f.write(f"# EMBEDDER={si.embedder_tag()}\n")
-        f.write(f"# {extra_header}\n")
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         w.writerows(rows)
@@ -283,14 +320,22 @@ def main(argv: list[str]) -> int:
 
     # ---- assemble + write ---------------------------------------------------
     base_cols = ["idea_id", "list", "rank", "arxiv_id", "title", "score",
-                 "identified_mechanism"]
-    idea_score_cols = ["bestmin", "semantic_nearest_top"]
+                 "semantic_cosine", "identified_mechanism"]
+    idea_score_cols = ["bestmin"]
+
+    # per-row semantic cosine of the combination-evidence papers: their
+    # reference indices (one streaming pass over the reference metadata)
+    wanted = {nw["paper"] for m in mechs.values()
+              for nw in m["nearest_works"][:TOP_K]}
+    ref_idx = _ref_index(wanted)
+    print(f"[neighbors] located all {len(wanted)} combination-evidence "
+          f"papers in the reference (per-row semantic cosine)")
 
     def rows_for(iids: list[str], S: np.ndarray, orders: np.ndarray) -> list[dict]:
         out = []
         for j, i in enumerate(iids):
             p = ideas_by_id[i]
-            out += _combination_rows(p, mech_of[i], mechs)
+            out += _combination_rows(p, mech_of[i], mechs, S[j], ref_idx)
             out += _semantic_rows(p, mech_of[i], S, j, orders)
         return out
 
@@ -299,19 +344,18 @@ def main(argv: list[str]) -> int:
     rows_ext = rows_for(extended_ids, S_e, orders_e) \
         if mode in ("t11-t17", "all") else []
 
-    # ---- per-idea list scores (concrete, repeated on every row) ------------
-    # bestmin = the idea's rank-1 combination-evidence score (min corpus-z);
-    # semantic_nearest_top = the idea's rank-1 semantic-nearest score (raw
-    # cosine). Per-idea constants, attached to each of the idea's rows.
+    # ---- per-idea bestmin (aggregate, repeated on every row) ----------------
+    # bestmin = the idea's rank-1 combination-evidence score (min corpus-z)
+    # — the canonical aggregate the novelty verdict weighs. Per-neighbour
+    # combination evidence is each combo row's own `score`; per-neighbour
+    # semantic similarity is every row's `semantic_cosine`.
     def _inject_idea_scores(rows: list[dict]) -> None:
-        tops: dict[str, dict[str, str]] = {}
+        tops: dict[str, str] = {}
         for r_ in rows:
-            if r_["rank"] == 1:
-                tops.setdefault(r_["idea_id"], {})[r_["list"]] = r_["score"]
+            if r_["rank"] == 1 and r_["list"] == "combination_evidence":
+                tops[r_["idea_id"]] = r_["score"]
         for r_ in rows:
-            t = tops[r_["idea_id"]]
-            r_["bestmin"] = t["combination_evidence"]
-            r_["semantic_nearest_top"] = t["semantic_nearest"]
+            r_["bestmin"] = tops[r_["idea_id"]]
 
     if rows_canon:
         _inject_idea_scores(rows_canon)
@@ -331,20 +375,10 @@ def main(argv: list[str]) -> int:
 
     if mode in ("t01-t10", "all"):
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors.csv"), rows_canon,
-                   "method=neighbor-retrieval over the v2.1 canonical "
-                   "results (frozen anchors; no novelty scores computed; "
-                   "per-idea columns bestmin = rank-1 combination-evidence "
-                   "score, semantic_nearest_top = rank-1 semantic cosine; "
-                   "see neighbors.py)", base_cols + idea_score_cols)
+                   base_cols + idea_score_cols)
     if mode in ("t11-t17", "all"):
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors_t11_t17.csv"),
-                   rows_ext,
-                   "method=neighbor-retrieval; mechanisms = v2.1 "
-                   "identification run after the blind run (NOT part of the "
-                   "validated reports; per-idea columns bestmin = rank-1 "
-                   "combination-evidence score, semantic_nearest_top = "
-                   "rank-1 semantic cosine; see neighbors.py)",
-                   base_cols + idea_score_cols)
+                   rows_ext, base_cols + idea_score_cols)
     if mode == "all":
         rows_all = rows_canon + rows_ext
         for r_ in rows_all:
@@ -353,11 +387,6 @@ def main(argv: list[str]) -> int:
                                       else "v2.1_identified_posthoc")
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors_all.csv"),
                    rows_all,
-                   "method=neighbor-retrieval, all 17 ideas; T01-T10 "
-                   "mechanisms canonical, T11-T17 identified with the v2.1 "
-                   "rule after the blind run (per-idea columns bestmin = "
-                   "rank-1 combination-evidence score, semantic_nearest_top "
-                   "= rank-1 semantic cosine; see neighbors.py)",
                    base_cols + ["mechanism_source"] + idea_score_cols)
 
     # ---- Markdown for the two per-idea sets --------------------------------
