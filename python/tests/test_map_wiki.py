@@ -10,7 +10,7 @@ import pytest
 from .conftest import ROOT
 
 BUILD = ROOT / "tools" / "map_build"
-FILES = ["lit_search.py", "derive_structure.py", "map_records.py", "wiki.py", "dream.py", "idea_twins.py"]
+FILES = ["lit_search.py", "derive_structure.py", "map_records.py", "wiki.py", "dream.py", "idea_twins.py", "check_findings.py", "label_hostility.py"]
 
 
 @pytest.fixture
@@ -92,6 +92,9 @@ R = {
  "too long": one("It may not last [E2].", "It may not last [E2, E3] " + "word " * 80, room=50),
  "bullet": one("* Two studies agree on this point [E1, E4].", "* Three studies agree on this point [E1, E3, E4]."),
  "open bracket": one("It may not last [E2].", "It may not last [E2, E3."),
+ "label": one("Who: 2,846 people in the United States read a text [E1].", "Who: 2,846 Americans read a text [E1, E3]."),
+ "no label": one("**Who:** 2,846 people in the *United States* read a text [E1].", "2,846 Americans read a text [E1, E3]."),
+ "link": one("See [another page](other.md) for more [E1].", "More is known now [E1, E3].", page.replace("## Sources", "See [another page](other.md) for more [E1].\\n\\n## Sources")),
  "half": one("Two studies agree on this point [E1].", "Three studies agree on this point [E1, E3]."),
  "half at the front": one("agree on this point [E1, E4].", "Three studies agree on this point [E1, E3, E4]."),
  "closed": one("It may not last [E2].", "It may not last [E2, E3].", closed=True),
@@ -101,14 +104,16 @@ R = {
  "sources": one("- [E1] One", "- [E1] One, changed [E3]"),
 }
 t, made, _ = apply(page, [{"find": "It may not last [E2].", "replace": "It lasts a week [E2, E3].", "why": ""}], known, paper, {"E3"})
-print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] in (page, long) for k, v in R.items() if v[0] != "made"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
-      "kept": R["other signs"][1].count("\\n* **Who:** 2,846 people in the United States read a text [E1], and more did later [E3].\\n"), "below": R["below"][1].count("\\n* Three studies agree on this point [E1, E3, E4].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
+print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] in (page, long) for k, v in R.items() if v[0] != "made" and k != "link"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
+      "kept": R["other signs"][1].count("\\n* **Who:** 2,846 people in the United States read a text [E1], and more did later [E3].\\n"), "labels": [R[k][1].count("\\n* **Who:** 2,846 Americans read a text [E1, E3].\\n") for k in ("label", "no label")], "which": [wiki.which(o, ["Talking helps for a week [E1].", "It is measured with a scale of warmth [E2]."]) for o in
+          ({"n": 1, "better": "It is measured with a scale of warmth and one of distance [E2]."}, {"n": 2, "better": ""}, {"n": 9, "better": "Nothing in common"}, {"better": "Talking helps for a month [E1]."})], "below": R["below"][1].count("\\n* Three studies agree on this point [E1, E3, E4].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
       "numbers": sorted(numbers("[E12] 2,846 and 2846, d = 0.45 (2020) https://x.org/55 [a](b-7.md) 3.1.")), "printed": [printed("0.45", "b = .45"), printed("12", "0.12"), printed("2846", "N = 2,846"), printed("5", "15")]}))
 ''')
     assert got["why"]["good"] == got["why"]["other signs"] == "made" and got["good"] == 1 and got["kept"] == 1 and got["below"] == 1
     assert "exactly once" in got["why"]["not there"] and "exactly once" in got["why"]["twice"] and "exactly once" in got["why"]["sources"]
     assert "E2" in got["why"]["study lost"] and "E99" in got["why"]["unknown study"] and "12764" in got["why"]["wrong number"]
     assert "source" in got["why"]["no source"] and "bracket" in got["why"]["open bracket"] and "source" in got["why"]["no ref left"] and "heading" in got["why"]["heading"] and "50" in got["why"]["too long"]
+    assert got["labels"] == [1, 1] and "a link to another page" in got["why"]["link"] and got["which"] == [1, 1, None, 0]      # the wording of a correction tells which passage it is about
     assert "part of a sentence" in got["why"]["half"] and "part of a sentence" in got["why"]["half at the front"] and "closed" in got["why"]["closed"] and "at most 120 words" in got["why"]["long summary"]
     assert got["untouched"] and got["undone"] and got["bullet"] == 1 and got["bullets"]
     assert got["numbers"] == ["0.45", "2020", "2846", "3.1"] and got["printed"] == [True, False, True, False]
@@ -148,9 +153,52 @@ def model(system, prompt, tag, max_tokens=0, **k):
     if tag == "wiki_sum_again":
         assert "studies that the page does not cite: E77" in prompt
         return "Correcting what people believe about the other party lowers hostility [E1, E4].\\nTwo weeks later nothing of it is left [E4]. Talking is another way [E1].", "fake", False
+    if tag == "wiki_sum_look":
+        assert "Correcting what people believe" not in prompt.split("ITS SUMMARY")[0] and "3. Talking is another way [E1]." in prompt
+        return json.dumps([{"n": 1, "problem": "nobody tested that", "better": "Talking may be another way [E1]."}, {"n": 2, "problem": "x", "better": "Two weeks later nothing is left in 7 of 9 countries [E4]."}]), "fake", False
     raise AssertionError(tag)
 LS.ask = model
 '''
+
+
+def test_a_finding_that_turns_its_abstract_round_is_corrected(folder):
+    got = run(folder, '''
+import sys
+import check_findings as CF
+ABSTRACT = {1: "We corrected beliefs about the other party. People who read the corrections were more likely to be angry at the other party (odds ratio = 0.12) than people who read nothing.",
+            2: "People talked to a member of the other party. Talking raised warmth by 5 points in all groups that we looked at in this study.",
+            3: "We corrected beliefs about the other party once more, with more people this time. Nothing changed in how people felt about the other party."}
+CF.MR.corpus = lambda: [{"doi": f"10.1/{n}", "title": "x", "abstract": a} for n, a in ABSTRACT.items()]
+def model(system, prompt, tag, max_tokens=0, **k):
+    if tag.startswith("check_finding"):
+        return json.dumps([{"ref": "E1", "wrong": "the other way round", "quote": "were more likely to be angry at the other party", "right": "People who read corrections were more likely to be angry at the other party.", "direction": "increases outcome"},
+                           {"ref": "E2", "wrong": "the number", "quote": "Talking raised warmth by 5 points in all groups", "right": "Talking raised warmth by 9 points.", "direction": "increases outcome"},
+                           {"ref": "E3", "wrong": "nothing", "quote": "Nothing changed in how people felt about the other party", "right": "Corrections did not change feelings.", "direction": "null"}]), "fake", False
+    if tag == "check_choice":                                       # it stands by the old sentence of E3, whatever the order
+        return json.dumps([{"ref": r, "says": "A" if ("A: " + ("People who read" if r == "E1" else "Correcting beliefs changed")) in prompt.split(f"[{r}]")[1].split("ABSTRACT")[0] else "B"} for r in ("E1", "E3")]), "fake", False
+    if tag == "hostility": return json.dumps([{"ref": "E1", "hostility": "more"}]), "fake", False
+    raise AssertionError(tag)
+LS.ask = model; sys.argv = ["check_findings.py", "map"]; CF.main()
+E = {e["ref"]: e for e in json.load(open("map/evidence.json"))["evidence"]}
+print("RESULT", json.dumps({"E1": [E["E1"][k] for k in ("finding", "said_before", "direction", "hostility")], "others": [E[r]["finding"] for r in ("E2", "E3")], "kept": [[o["ref"], o["corrected"]] for o in json.load(open("map/checked_findings.json"))]}))
+''')
+    assert got["E1"] == ["People who read corrections were more likely to be angry at the other party.", "Correcting beliefs lowered hostility.", "increases outcome", "more"]
+    assert got["others"] == ["Talking raised warmth by 5 points.", "Correcting beliefs changed nothing."]         # a number that the abstract does not have; the old sentence chosen both times
+    assert got["kept"] == [["E1", True], ["E3", False]]
+
+
+def test_a_study_is_called_randomized_only_with_proof(folder):
+    got = run(folder, '''
+from wiki import card, honest
+TEXT = "A sample of 526 voters met for a weekend. A control group of 844 was also recruited. In the second study people were assigned at random to one of two texts."
+def look(design, quote):
+    o = {"findings": [], "limits": [], "answer": "", "who": "", "how": "", "outcome": "", "design": design, "randomized": quote, "hostility": "less"}
+    honest(o, TEXT); head = card({**o, "ref": "E1", "short": "x", "title": "y", "read": "full text"}).split("\\n")[0]
+    return [o["randomized"], "randomized)" in head, "do not call it so" in head]
+print("RESULT", json.dumps([look("field experiment", True), look("field experiment", "people were assigned at random to one of two texts"), look("field experiment", "voters were assigned at random to the weekend"),
+                            look("survey experiment", ""), look("panel survey", "")]))
+''')
+    assert got == [["", False, True], ["people were assigned at random to one of two texts", True, False], ["", False, True], ["by design", True, False], ["", False, False]]
 
 
 def test_one_paper_changes_every_page_it_affects_and_leaves_a_trail(folder):
@@ -166,7 +214,7 @@ print("RESULT", json.dumps({"ref": done[0]["ref"], "pages": [d["page"] for d in 
     assert got["ref"] == "E4" and got["again"] == [] and got["rows"] == 1                             # a paper comes in once
     assert got["pages"] == ["correct-beliefs", "talk-to-them"]                                      # a page that does not exist is not changed
     assert "lowered hostility [E1, E4], but not for long [E4]." in got["page"]
-    assert "## In short\nCorrecting what people believe about the other party lowers hostility [E1, E4]. Two weeks later nothing of it is left [E4]. Talking is another way [E1].\n\n## What" in got["page"]
+    assert "## In short\nCorrecting what people believe about the other party lowers hostility [E1, E4]. Two weeks later nothing of it is left [E4]. Talking may be another way [E1].\n\n## What" in got["page"]
     assert "gone after two weeks [E4]" in got["page"] and "never lasts" not in got["page"] and "7 weeks" not in got["page"]      # the second look corrected it
     assert "- [E4] [Four et al. (2025)](sources/E4.md). Does correcting beliefs last? https://doi.org/10.1/four" in got["page"]
     assert "[Talk to them](talk-to-them.md)" in got["page"] and "a page that is not there" in got["talk"] and "[[" not in got["talk"]

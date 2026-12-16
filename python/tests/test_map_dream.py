@@ -32,7 +32,7 @@ def answer(tag, prompt):
         if "THE PAGE (talk-to-them)" in prompt:
             return [{"find": "It works for everybody in every country [E4].", "replace": "It worked in one American sample [E4].", "why": "one country only"}, {"find": "It never fades [E4].", "replace": "Nobody asked whether it fades [E4].", "why": "nobody measured it"}, {"find": "Facts never change warmth [E5].", "replace": "", "why": "about something else", "drop": ["E5"]}]
         return [{"find": "Correcting what people believe about the other party lowers hostility [E1].", "replace": "It helps.", "why": "a study would be lost"}]
-    if tag == "wiki_second_look": return []
+    if tag in ("wiki_second_look", "wiki_sum_look"): return []
     if tag == "wiki_sum":
         if "THE PAGE (correct-beliefs)" in prompt: return "Correcting what people believe about the other party lowers hostility [E1]. Whether talking to them does more than that is still open [E1, E2]."
         return "Talking to the other party makes people warmer, as far as anybody can tell from the few studies that have tried it [" + ", ".join(wiki.by_number(refs(prompt.split("Write the section")[0]))) + "]."

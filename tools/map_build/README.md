@@ -183,10 +183,11 @@ with the full text, and `{"ref": "E12"}` a study the map already has, which is t
 
 | step | what happens | what a script makes sure of |
 |---|---|---|
-| read | the paper is read, in full where a text can be had, else from its abstract; then a second time beside the notes | a PDF is used only when it is this paper; a finding stays only with a quote and with numbers that stand in the text |
+| read | the paper is read, in full where a text can be had, else from its abstract; then a second time beside the notes | a PDF is used only when it is this paper; a finding stays only with a quote and with numbers that stand in the text; an experiment is called randomized only when the paper's own words say so |
 | route | the model sees the summary of every page and the sentences closest to the paper, and names the pages it changes | only pages that exist; a page that is missing is noted in the log |
-| change | page by page the model replaces exact sentences; a page takes its papers one after another | the sentence stands on the page once; no study falls off the page; every study exists; new numbers are printed in the paper; the change names its source; at most 140 new words a page |
+| change | page by page the model replaces exact sentences; a page takes its papers one after another | the sentence stands on the page once; no study falls off the page; every study exists; new numbers are printed in the paper; the change names its source; no link is lost; whole sentences only; at most 60 new words a page |
 | second look | each changed sentence is compared with what the paper found | a wrong one is corrected or taken back |
+| summary | "In short" is written again from the whole page, then compared with it sentence by sentence | only studies and numbers of the page; no study is lost; at most 120 words |
 
 It writes the pages, `wiki/sources/E880.md` (what the paper found and what it changed), `wiki/log.md`, `wiki/index.md`, and the paper's row in `added.jsonl`.
 
@@ -199,4 +200,5 @@ dream, and no idea comes twice. `DREAM.md` is the page to read, `dream.json` hol
 
 Other scripts: `dream_ideas.py` gives a dream to the prompts of Zeus's idea step and `idea_twins.py` looks on Semantic Scholar for papers that already did an
 idea; both write to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
-the measure rose, and warmth is a measure too). `map_search.py` and `memory_map.py` must be importable (`python/src/zeus/`, or copied next to these scripts).
+the measure rose, and warmth is a measure too). `check_findings.py` lets a second model compare every stored finding with its abstract: the model that read the
+abstracts had turned one result round, and stood by it when asked again. `map_search.py` and `memory_map.py` must be importable (`python/src/zeus/`, or copied next to these scripts).

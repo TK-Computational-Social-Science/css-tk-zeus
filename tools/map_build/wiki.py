@@ -125,6 +125,19 @@ def bare(t):
     return re.sub(r"^[*-]\s+", "", str(t or "").strip())
 
 
+links = lambda t: set(re.findall(r"\]\((?:\.\./)?([\w/-]+)\.md\)", t))                         # noqa: E731
+
+
+def which(o, texts):
+    """The place in the list of the passage that a correction is about. Models miscount, so the wording of "better" decides, and the number only where
+    the wording does not."""
+    words = lambda t: set(re.findall(r"\w+", str(t or "").lower()))                                 # noqa: E731
+    new, n = words(o.get("better")), o["n"] - 1 if type(o.get("n")) is int and 1 <= o["n"] <= len(texts) else None
+    near = [len(new & words(t)) / max(1, len(new | words(t))) + 0.05 * (i == n) for i, t in enumerate(texts)]
+    best = max(range(len(texts)), key=near.__getitem__, default=None)
+    return best if best is not None and near[best] > 0.2 else n
+
+
 def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0, closed=False):
     """Make the changes a model asked for, as far as they pass. edits: [{"find": <exact passage>, "replace": <new passage>, "why": ""}].
     Returns (text, made, refused): made = [{"find", "replace", "why"}] with the passages as they stood and stand, refused = [(edit, reason)].
@@ -145,7 +158,9 @@ def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0, cl
             at[1] += 1
         if not whole(head, *at):
             refused.append((e, "the passage is only a part of a sentence: copy the sentence from its first word to its last ref and full stop")); continue
-        old = head[at[0]:at[1]]
+        old = head[at[0]:at[1]]; label = re.match(r"\*\*([^*\n]{2,80}?):?\*\*:?\s*", old)
+        if label and new and not new.startswith("**"):            # the bold words in front of a bullet stay
+            new = label[0] + re.sub(rf"^{re.escape(label[1])}\s*:\s*", "", new, flags=re.I)
         if re.search(r"[.!?]$", new) and re.match(r"[.!?]", head[at[1]:]):              # one full stop, not two and not none
             new = new[:-1]
         elif re.search(r"[.!?]$", old) and re.search(r"[\w\])%]$", new):
@@ -165,6 +180,7 @@ def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0, cl
                "a statement would stand there without its source" if new and refs(old) and not refs(new) else
                "a bracket would stay open" if after.count("[") - after.count("]") != head.count("[") - head.count("]") else
                "a heading would change" if re.findall(r"(?m)^#+ .*$", old) != re.findall(r"(?m)^#+ .*$", new) else
+               "a link to another page would be lost" if links(old) - links(after) else
                "the change does not name its source" if must_name and not refs(new) & set(must_name) else
                f'"In short" has at most {SHORT} words' if len(after[c:d].split()) > max(SHORT, len(head[a:b].split())) else
                f"more than {room} new words on one page" if added > room else
@@ -331,7 +347,7 @@ NOTES = f"""Report as one JSON object:
  "how": "<what was done. In an experiment: what people read, watched or did, and what the comparison group got>",
  "outcome": "<what was measured, in a few words>",
  "design": {" | ".join(json.dumps(d) for d in DESIGN)},
- "randomized": true | false,
+ "randomized": "<EXACT copy of 6 to 40 consecutive words of the text that say that chance decided who got the treatment; "" when it does not say so. A control group alone does not say so>",
  "hostility": {" | ".join(json.dumps(h) for h in HOSTILITY)},
  "findings": [{{"finding": "<one plain sentence>", "main": true | false, "quote": "<EXACT copy of 8 to 40 consecutive words of the text that say it>"}}],
  "limits": [{{"limit": "<what the paper says it cannot show or did not test>", "quote": "<EXACT copy of 8 to 40 consecutive words>"}}]}}
@@ -368,6 +384,7 @@ def honest(o, text):
             bad.append(f"{k}: numbers not in the text: {', '.join(wrong)}"); o[k] = ""
     o["hostility"] = o["hostility"] if o.get("hostility") in HOSTILITY else "other"
     o["design"] = o["design"] if o.get("design") in DESIGN else "other"
+    o["randomized"] = o["randomized"] if quoted(o.get("randomized"), text) else "by design" if o["design"] == "survey experiment" else ""
     return bad
 
 
@@ -393,7 +410,7 @@ def read(p):
 
 def card(p):
     """The notes as a model reads them when it changes a page."""
-    return (f"[{p['ref']}] {p['short']}, \"{p['title']}\" ({p['read']} read; {p['design']}{', randomized' if p.get('randomized') else ''}).\n{p['answer']}\nWho: {p['who']}\nWhat was done: {p['how']}\n"
+    return (f"[{p['ref']}] {p['short']}, \"{p['title']}\" ({p['read']} read; {p['design']}{', randomized' if p.get('randomized') else ', not said to be randomized: do not call it so' if 'experiment' in p['design'] else ''}).\n{p['answer']}\nWho: {p['who']}\nWhat was done: {p['how']}\n"
             f"Measured: {p['outcome']}\nFindings:\n" + "\n".join(f"- {f['finding']} (\"{f['quote']}\")" for f in p["findings"]) +
             ("\nWhat it cannot show:\n" + "\n".join(f"- {x['limit']}" for x in p["limits"]) if p["limits"] else ""))
 
@@ -462,29 +479,44 @@ Most papers need one or two changes. At most {room} new words in all; fewer are 
 Return a JSON list of changes: {{"find": "<EXACT copy of the whole sentence or bullet to change, with its refs and full stop>", "replace": "<the new text in its place>", "why": "<what changes, 3 to 12 words>"}}
 To add a sentence, find the sentence before it and repeat that sentence at the start of "replace". Every change names {ref}. An empty list if the page is right as it is."""
 SUM = """Write the section "In short" of this page again, so that it sums up the page as it stands now.
-- First the answer to the page's question, as far as there is one. Then what holds most widely, then for whom or where it does not hold and where studies part, then what is open.
-- At most {n} words in all, in short plain sentences. Say what the studies show together; do not go through single studies, samples or platforms.
+- First the answer to the page's question, as far as there is one. Then what holds most widely, then for whom or where it does not hold and where studies part. Last what is open, if the page says so; if it does not, leave that out.
+- At most {n} words in all, in short plain sentences. Say what the studies show together; do not go through single studies, samples or platforms, and make no rule of one study.
 - Every sentence ends with the refs it rests on, the strongest ones, at most six, like [E12, E40]. Nothing that the page does not say.{keep}
 Return only the text of the section, without a heading."""
+SUM_LOOK = """Compare each sentence of the summary with the page. Name only sentences that say what the page does not say, say it more strongly, contradict it, or make a general rule of what the page has from one study, one country or one group.
+Return a list: {"n": <number of the sentence>, "problem": "<one sentence>", "better": "<the whole sentence, corrected, as short as before, with refs>"}. An empty list when all are right."""
 
 
 def sum_up(w, name):
-    """Write "In short" again from the page as it stands. Returns "" when that worked, else why the script refused it: the old text stays then."""
-    t = w.pages[name]; (a, b), page = short_at(t), body(t)
+    """Write "In short" again from the page as it stands, and compare each sentence with the page. Returns "" when that worked, else why the script
+    refused it: the old text stays then."""
+    t = w.pages[name]; (a, b), page = short_at(t), body(t); rest = page[:a] + page[b:]
     if not b:
         return "no such section"
-    only, why = by_number(refs(t[a:b]) - refs(page[:a] + page[b:])), ""
+    only, why = by_number(refs(t[a:b]) - refs(rest)), ""
+
+    def wrong(new):
+        alien, strange, lost = refs(new) - refs(page), numbers(new) - numbers(page), set(only) - refs(new)
+        return ("it was empty" if len(new.split()) < 15 else f"{len(new.split())} words instead of {SHORT}" if len(new.split()) > SHORT else f"studies that the page does not cite: {', '.join(by_number(alien))}" if alien else
+                f"numbers that the page does not have: {', '.join(sorted(strange))}" if strange else f"studies that would fall off the page: {', '.join(by_number(lost))}" if lost else
+                "too few refs" if len(refs(new)) < min(3, len(refs(page))) else "a bracket stays open" if new.count("[") != new.count("]") else "")
     ask = SUM.format(n=SHORT - 20, keep=f"\n- These studies stand nowhere else on the page, so name them: {', '.join(only)}." if only else "")
     for tag in ("wiki_sum", "wiki_sum_again"):
         new = re.sub(r"(?m)^(?:```\w*|#+ .*)$", "", LS.ask(w.system, f"THE PAGE ({name})\n{page}\n\n{ask}" + (f"\n\nA script refused the last try: {why}." if why else ""), tag, 12000)[0] or "").strip()
-        new = re.sub(r"\s*\n\s*", " ", new); alien, strange, lost = refs(new) - refs(page), numbers(new) - numbers(page), set(only) - refs(new)
-        why = ("it was empty" if len(new.split()) < 15 else f"{len(new.split())} words instead of {SHORT}" if len(new.split()) > SHORT else f"studies that the page does not cite: {', '.join(by_number(alien))}" if alien else
-               f"numbers that the page does not have: {', '.join(sorted(strange))}" if strange else f"studies that would fall off the page: {', '.join(by_number(lost))}" if lost else
-               "too few refs" if len(refs(new)) < min(3, len(refs(page))) else "a bracket stays open" if new.count("[") != new.count("]") else "")
+        new = re.sub(r"\s*\n\s*", " ", new); why = wrong(new)
         if not why:
-            w.pages[name] = t[:a] + new + "\n\n" + t[b:]
-            return ""
-    return why
+            break
+    else:
+        return why
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", new)
+    for o in ask_list(w.system, f"THE PAGE ({name}), without its summary\n{rest}\n\nITS SUMMARY\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(parts, 1)) + f"\n\n{SUM_LOOK}", "wiki_sum_look", 12000):
+        i = which(o, parts); better = [*parts]
+        if i is not None:
+            better[i] = " ".join(str(o.get("better") or "").split())
+            if not wrong(" ".join(filter(None, better))):
+                parts = better
+    w.pages[name] = t[:a] + " ".join(filter(None, parts)) + "\n\n" + t[b:]
+    return ""
 
 
 def second_look(w, name, made, found, source, must=(), closed=False, ask="Compare each passage with what the studies found. Name only passages that are wrong, stronger than the studies, or hide for whom or where it holds."):
@@ -493,13 +525,13 @@ def second_look(w, name, made, found, source, must=(), closed=False, ask="Compar
                       'Return a list: {"n": 1, "problem": "<one sentence>", "better": "<the whole passage, corrected, every ref kept, no longer than it must be>"}. An empty list when all are right.', "wiki_second_look", 24000) if made else []
     made, said = made[:], []
     for o in looked:
-        i = o.get("n")
-        if type(i) is int and 1 <= i <= len(made) and made[i - 1]:
-            m = made[i - 1]
+        i = which(o, [m["replace"] if m else "" for m in made])
+        if i is not None and made[i]:
+            m = made[i]
             t, better, _ = apply(w.pages[name], [{"find": m["replace"], "replace": o.get("better"), "why": m["why"]}], w.studies, source, must, 25, closed=closed)
             w.pages[name] = t if better else take_back(w.pages[name], m)
             said.append(f"{'corrected' if better else 'taken back'}: {o.get('problem')}")
-            made[i - 1] = {**m, "replace": better[0]["replace"]} if better else None
+            made[i] = {**m, "replace": better[0]["replace"]} if better else None
     return [m for m in made if m], said
 
 
