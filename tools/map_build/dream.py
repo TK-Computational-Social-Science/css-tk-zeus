@@ -87,7 +87,7 @@ Read the wiki as somebody who has to rely on it. Return one JSON list with up to
 {{"kind": "page", "title": "<a question, 3 to 9 words>", "pages": ["<pages that touch it>"], "problem": "<what belongs on it>"}}
    At most 2: a question that several pages touch and none answers, and to which at least six studies of the wiki speak.
 {{"kind": "search", "pages": ["<page>"], "problem": "<a question the wiki leaves open and somebody has probably studied>", "words": "<4 to 8 words that would find the paper>"}}
-   At most 4.""", "dream_round", ROOM * 14000)
+   At most 4.""", "dream_round", ROOM * 20000)
     out = defaultdict(list)
     for o in got:
         o["pages"] = [str(n).removesuffix(".md") for n in o.get("pages") or [] if str(n).removesuffix(".md") in w.pages]
