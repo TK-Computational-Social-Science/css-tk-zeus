@@ -1,6 +1,6 @@
 # Depolarizing the Individual: What Reduces Partisans' Dislike and Distrust of Political Opponents
 
-*First draft by GLM 5.3, not yet checked; the checked version is being written.*
+*First draft by GLM 5.3, before the fact-check; use literature_review.md instead.*
 
 Can a person be made to dislike and distrust political opponents less? A large experimental literature now answers yes, no, and occasionally in reverse, and that inconsistency is the puzzle this review addresses. I argue that the cumulative evidence supports three propositions. Individual-level depolarization is real, and its most reliable routes correct exaggerated beliefs about opponents, create positive cross-partisan contact, or activate identities the two sides share (Fang et al. 2025; Hall et al. 2025; Voelkel et al. 2022; Voelkel et al. 2024). The average effect is nonetheless modest and decays within weeks, which rules out single-shot treatments as a policy answer (Holliday et al. 2025). And reductions in animosity do not reliably travel to support for democratic norms, which implies that affect and democratic commitment are partly separable dispositions (Bol et al. 2025; Voelkel et al. 2021; Voelkel et al. 2022). Where findings conflict, the cause is less often weak design than unmeasured moderators: the strength of partisan identities, the medium of contact, and the surrounding political context (Jin 2026; Levendusky 2018b; Lin et al. 2025; Nordbrandt 2022).
 
