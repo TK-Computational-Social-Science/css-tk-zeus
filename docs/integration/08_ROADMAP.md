@@ -1,0 +1,184 @@
+# 08 Roadmap: phases, effort, order, risks, decisions
+
+## 1. How hard is it?
+
+It is three jobs, of very different difficulty. Treating them as one job is what makes the whole look
+impossible.
+
+| Job | Difficulty | Why | Effort (estimate) |
+|---|---|---|---|
+| **A. Put the code together** (one integration branch, one orchestrator, every module behind a contract, mock run end to end) | **moderate** | The trial merges ([07](07_GOVERNANCE.md), 9) show few conflicts against `main` (0 to 5 files per branch), mostly mechanical (`pyproject.toml` lists, prompt copies). The real conflicts are three: the idea prompt (Alexander's two-step generation vs Bálint's predicted effects), Ricsi's copies of other people's code, and the treatment review in Python. Ricsi's unified pipeline and contracts already exist, so the architecture does not have to be invented | 9-13 person-days |
+| **B. Build the platform** (gateway, traces, runs, UI, sandbox, on existing TK machines) | **substantial but routine** | Known technology (FastAPI, Postgres, Docker, an OpenAI-compatible proxy); the RCA project (`elte-tk-rca`) has the design system and the job-table pattern; Zeus's `calls.jsonl` and run folders are already the data model. Nothing in it is research | 18-25 person-days for the MVP |
+| **C. Make the AI Scientist v1 scientifically complete** (wire S9-S12, write S13, close the review loop, validate silicon samples, fast literature through an evidence store) | **hard** | Needs decisions only the scientists can take (selection policy across seven reviewers, what a results paper must contain, how silicon answers are validated), a new module (S13) and research (validation). Shared GPU capacity limits how fast experiments can be repeated | 40-60 person-days, half of it research time of module authors |
+
+**In calendar time**: v1 in about **8 weeks of work** with 1.5-2 people on A and B full time, and the module
+authors spending 1-2 days a week on their modules, reviews and C. Phase 0 fits before the holidays.
+
+**What makes it harder than it needs to be**: the target moves (Gena's branch had 37 commits in two days;
+tonight's commits on three branches), data in git, a red `main`, and no CI. Phase 0 removes these.
+
+## 2. Phases at a glance
+
+```mermaid
+gantt
+  title Illustrative calendar (start after the holidays; phase 0 before)
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b
+  section Phase 0
+  Stop the bleeding (key, CI, main green, rules)   :p0, 2026-12-17, 3d
+  section Phase 1
+  integration/v1 merges in order                   :p1a, 2027-01-04, 6d
+  Wire S9-S12, fixtures, mock e2e in CI            :p1b, after p1a, 4d
+  section Phase 2
+  Platform MVP (gateway, traces, worker, UI)       :p2, 2027-01-11, 15d
+  Gena's sandbox                                   :p2s, 2027-01-25, 4d
+  section Phase 3
+  Literature quick wins Q1-Q7                      :p3a, 2027-01-11, 5d
+  Evidence store + builders                        :p3b, 2027-01-25, 10d
+  Scorer service, playground, compare              :p3c, 2027-02-01, 10d
+  section Phase 4
+  Live end-to-end runs, selection policy           :p4a, 2027-02-08, 8d
+  S13 results paper, S14 review loop               :p4b, 2027-02-08, 15d
+  Silicon validation                               :p4c, 2027-02-15, 10d
+  Release zeus-v1.0, PR to main, mkdocs            :p4d, 2027-03-01, 3d
+```
+
+The literature quick wins (Q1-Q7 of [03](03_LITERATURE_PERFORMANCE.md)) do not depend on the platform and can
+start in parallel with phase 1, inside Levente's workflow.
+
+## 3. Phase 0: stop the bleeding (days 0-2)
+
+| # | Task | Suggested owner | Effort | Done when |
+|---|---|---|---|---|
+| P0.1 | **Revoke the leaked API key** (location given to the owners directly; [01](01_CURRENT_STATE.md), 7); issue a new one; check the portal's usage for calls not made by the team; read the key from `.env` from now on | the key's holder | 1 hour | the old key returns 401 |
+| P0.2 | Secret scanning and push protection on (G1 in [07](07_GOVERNANCE.md)) | an admin | 10 min | enabled; first scan reviewed |
+| P0.3 | **Make `main` green, keeping Michelle's prompts as they are.** Michelle's three treatment prompts are only in `prompts/`; the packages ship the old ones, so Michelle's R pairwise review cannot run with the default prompts ([01](01_CURRENT_STATE.md), 5). Fix: (1) add `prompts/treatment_review_rubric.txt` (the old rubric prompt, `1415b08`) and let only Python's `review_treatments()` read it, until the team decides how S6 is done in Python (port the pairwise review, or call R); (2) move `report_writing.txt` from the Python package to `prompts/`; (3) run `sync_prompts.py`, which copies Michelle's prompts unchanged into both packages; (4) `git diff` on Michelle's three files is empty; tests green | Michelle, Max | 0.5 day | `pytest` green on `main`; R tests green; Michelle approves |
+| P0.4 | Merge PR #6 (one-line correction) | owners | 5 min | merged |
+| P0.5 | Minimal CI (`python-tests`, `secrets`, `hygiene`; [07](07_GOVERNANCE.md), 4) | one developer | 0.5 day | PR to `main` green |
+| P0.6 | Teams, CODEOWNERS, rulesets (G2, G3, G5-G8) | an admin, with the owners | 0.5 day | applied |
+| P0.7 | Internal addresses replaced by placeholders (decision G-h) | one developer | 1 hour | `hygiene` check passes |
+| P0.8 | Descriptions of tonight's commits: Ricsi (`b31eb33`, `ba44496`: what the unified pipeline does, what was copied from which branch and commit), Gena (dreams and map changes of 15-16 Dec) | Ricsi, Gena | 1 hour each | PR descriptions written |
+| P0.9 | **No new data in git** on shared branches from now; private data repository (or institute storage) for maps and indexes | owners decide; Gena, Bendegúz move | 1 hour + copying | agreed; first maps copied |
+| P0.10 | **Survey Vibe, Faramir, Orc and Elrond** read-only (`how-to/survey-a-machine.md` in `css-tk-mkdocs`), recording CPU cores, RAM and free disk (the collector needs `nproc` and `lscpu` added); re-survey Monster after its GPU change | whoever runs the machines, with docker-group access | 1 day | machine pages updated; platform placement confirmed ([06](06_COMPUTE_AND_DEPLOYMENT.md), 2) |
+| P0.11 | Decisions D1-D6 of section 9 taken (one-hour meeting) | owners, team | 1 hour | written into this folder |
+
+## 4. Phase 1: the integration branch (week 1-2)
+
+`integration/v1` is created from `main` after P0.3 and P0.5. Each step is one PR, reviewed by the module's
+author, merged by an integration maintainer when CI is green.
+
+| Step | Source | Conflicts (trial merge) | Work | Effort | Reviewer |
+|---|---|---|---|---|---|
+| 1.1 | `idea-generation` (`6085a43`) | `pyproject.toml`, `steps.py` | union of `package-data`; keep main's literature step and Alexander's two-step generation; move `studies/` to the root ([07](07_GOVERNANCE.md), 5.2) | 0.5 day | Alexander |
+| 1.2 | `Yujin_branch` (`3a9f471`) | none | move `tools/bt_idea_review` into `zeus.idea_scoring.pairwise` (one home for BT), keep a CLI | 0.5 day | Yujin |
+| 1.3 | `ideas_review` code (`d2ddc18`) | `pyproject.toml` | code only: no `index/`, no `.npy`, no `draft.pdf`, no `concepts.json`; a download script with checksums for the novelty index; config reads keys from the environment; tests run without the index (skip) | 1 day | Attila, Bendegúz |
+| 1.4 | `balint/dienes-predictions` (`ce476ea`) | clean against `main`; against 1.1: idea prompt, `steps.py`, `steps.R` | `predicted_effect` and `max_effect` go into `design_experiments.txt` (the second call of the two-step generation), R and Python; `check_room()` as S9; Bayes factors in S12 with the parity check | 1 day | Bálint, Levente |
+| 1.5 | `ricsi/contract-examples` (`ba44496`) | against `main`: 5 files; against 1.1 and 1.3: 16 and 9 files (the branch's copies) | take contracts, `check_contract.py`, `unified.py`, `artifacts.py`, `literature.py` backends, `r_treatments.py`, `unified_review.py`, the run viewer; **drop** the branch's copies of idea generation (`77b55df` state, including its older idea prompts and the renamed `treatment_pairwise_review.txt`), Attila's reviewer, Yujin's BT, report writing and Levente's R v1; replace by imports; port Ricsi's intended changes onto the merged versions, together with Ricsi | 2 days | Ricsi |
+| 1.6 | `Gena_memory_maps` code (`d1feb11`) | none against `main` | `memory_map.py`, `map_review.py`, `map_search.py`, `tools/map_build/*`, tests; a 20-study mini map as fixture; the maps themselves to the data store | 1 day | Gena |
+| 1.7 | `Gena_branch` scorer files (`c069d1d`) | none against `main`; 10 files against 1.6 (not taken) | `citation_predictor.py`, `idea_grader.py`, `served_scorer.py`, `tools/scorer_service.py`, their contracts; mock mode for the scorer client | 0.5 day | Gena |
+| 1.8 | Levente's workflow (`c229dd9`) | unrelated history | module manifest and an adapter that runs the pinned commit with `Rscript` in a run folder; `fixture` mode from a recorded run; decision D5 | 1 day | Levente |
+| 1.9 | Wire S9-S12 into `zeus.unified` | - | room check, sample, responses, analysis exist on `main`; add them as stages with checkpoints and handoff validation | 1-2 days | Bálint, Levente |
+| 1.10 | Fixtures and CI | - | one fixture per module; `contracts` and `mock-e2e` jobs ([07](07_GOVERNANCE.md), 4); `parity` for S10-S12 | 1-2 days | integration maintainers |
+| 1.11 | README and parity rule | - | the README describes the integrated pipeline and the parity rule; `REPORT_WRITING.md` says "registered report (pre-data)" | 0.5 day | owners |
+
+**Total**: 9-13 person-days. **Done when**: `zeus-run --mode mock --through S12` passes in CI on
+`integration/v1`; every module has a `module.yaml` and a fixture; no copied code remains; the branch is
+deployed to the platform's `dev` instance once phase 2 provides one.
+
+## 5. Phase 2: platform MVP (weeks 2-4)
+
+New private repository `css-tk-zeus-lab` (decision A1). Specification: [05](05_PLATFORM_SPEC.md); deployment:
+[06](06_COMPUTE_AND_DEPLOYMENT.md).
+
+| # | Component | Work | Effort |
+|---|---|---|---|
+| 2.1 | Model gateway | one-day LiteLLM spike (run tags, streaming, per-upstream concurrency, priorities); then LiteLLM config or an own thin proxy; trace writer; gateway tokens | 3-4 days |
+| 2.2 | Scholarly HTTP cache | caching proxy with per-host rate gates and keys; base-URL patches in Levente's R, Gena's `lit_search.py`, agu's `literature_search.py` | 1-2 days |
+| 2.3 | Trace store | Postgres schema of [04](04_TARGET_ARCHITECTURE.md), 3.6; importer for `calls.jsonl`, `literature_llm_requests.jsonl`, `reviews_raw.jsonl`, `manifest.json` (old runs become visible on day one) | 2 days |
+| 2.4 | Jobs and workers | job table, three queues, leases, cancel, subprocess limits; release environments (venv + R library per release) | 3 days |
+| 2.5 | API | runs, stages, calls, artifacts, launch, live updates (server-sent events) | 2 days |
+| 2.6 | UI | Runs, Run detail (timeline), Calls explorer, Artifacts, Launch; RCA "Hivatalos kék" tokens, light and dark | 4-5 days |
+| 2.7 | Deployment | Docker Compose `stable` and `dev`, Caddy, login, backups, disk alerts; on the machines chosen after the survey (Faramir, a database on Orc, Elrond) | 2 days |
+| 2.8 | Sandbox | Gena's sandbox on Elrond: gateway token with budget, read-only copies of the stores, draft evidence folder | 1-2 days |
+
+**Total**: 18-25 person-days. **Done when**: the six acceptance criteria of [05](05_PLATFORM_SPEC.md),
+section 9 hold.
+
+## 6. Phase 3: speed and shared stores (weeks 3-6)
+
+| # | Task | Effort | Owner (suggested) |
+|---|---|---|---|
+| 3.1 | Literature quick wins Q1-Q7 ([03](03_LITERATURE_PERFORMANCE.md), 3.1), starting with Q1 (measure) and Q2 (thinking off for extraction), with the quality gate of [03](03_LITERATURE_PERFORMANCE.md), 5 | 3 days | Levente, with a developer |
+| 3.2 | Medium changes M1-M3 (cascade, relevance ranking, two providers) | 3-5 days | Levente, Gena |
+| 3.3 | Evidence store: joint schema `evidence_store@1.0` (Levente's coding + Gena's records), storage layout, versioning, publish step; both builders write to it; S1 and S3 read a pinned snapshot | 5-8 days | Levente, Gena, a developer |
+| 3.4 | Bulk abstract corpus for the sandbox (OpenAlex pages with abstracts through the HTTP cache, stored once) | 2 days | a developer, Gena |
+| 3.5 | Scorer service on a GPU host, client in S14; idea grader behind the same service | 2-3 days | Gena |
+| 3.6 | Platform phase-2 pages: Module playground, Compare, Evidence store, Sandboxes, Models, Resources, Releases | 5-7 days | a developer |
+
+**Done when**: a pipeline run's S1 and S3 take minutes from a store version; a middle-tier field build runs as
+a background job in under 2 hours (target, to confirm after Q1); Gena's agents run on the bulk corpus inside
+their budget.
+
+## 7. Phase 4: the AI Scientist v1 (weeks 5-8)
+
+| # | Task | Effort | Owner (suggested) |
+|---|---|---|---|
+| 4.1 | First live end-to-end runs (small config, then the full one of [06](06_COMPUTE_AND_DEPLOYMENT.md), 3.1) on two studies (affective polarization, prejudice towards immigrants); fix what breaks | 3-5 days | integration maintainers, all |
+| 4.2 | **Selection policy** across the idea reviewers (rubric, evidence-based, novelty, ethics, pairwise BT, idea grader): which gates are hard (ethics), which scores combine and how, tie rules, a written rationale per selected idea | 2-3 days + discussion | owners, Attila, Yujin |
+| 4.3 | **S13 results paper** (new module): starts from the registered report (S8), adds results from S12 (tables, figures from `plots.py`), Bayes factors, the bibliography from the evidence store, limitations of silicon samples; LaTeX through the existing template; PDF | 5-8 days | Max, with a developer |
+| 4.4 | **S14 review loop**: citation scorer score per draft; an LLM manuscript review panel (agu's dimensions and agreement statistics adapted from ideas to manuscripts); one revision round | 3-5 days | Gena, Attila |
+| 4.5 | **Silicon validation**: a real population file for S10; replication of published survey experiments with known effects as a benchmark; agreement of silicon and human effect directions and sizes | 5-10 days (research) | Levente, Bálint, Yujin |
+| 4.6 | Documentation: `css-tk-mkdocs` pipeline pages ([09](09_MKDOCS_UPDATE.md)), module pages generated from `module.yaml` | 1-2 days | a developer |
+| 4.7 | Release `zeus-v1.0`, PR from `integration/v1` to `main`, owners' review | 1 day | integration maintainers, owners |
+
+**v1 is done when** a release on the platform takes a study definition through S0-S14 with live models, on
+the TK machines, with every call traced; produces ideas, reviews, a chosen design, a silicon experiment, its analysis,
+a results paper and its review; the same release passes the mock run in CI; and the owners have merged it into
+`main`.
+
+## 8. Effort summary
+
+| Phase | Person-days | Of which developers | Of which module authors and researchers |
+|---|---|---|---|
+| 0 | 3-4 | 1-2 | 2 |
+| 1 | 9-13 | 6-9 | 3-4 (reviews, porting their own changes) |
+| 2 | 18-25 | 18-25 | 0-1 |
+| 3 | 20-28 | 10-14 | 10-14 |
+| 4 | 20-34 | 6-10 | 14-24 |
+| **Total** | **70-104** | **41-60** | **29-45** |
+
+Ranges are estimates for people who know the code; the lower end assumes decisions are taken on time and
+the shared models are available.
+
+## 9. Decisions needed
+
+| # | Decision | Recommendation | Where argued | Needed by |
+|---|---|---|---|---|
+| D1 | Integration branch `integration/v1` and its two maintainers | yes; two named people | [07](07_GOVERNANCE.md), 3 | phase 0 |
+| D2 | Platform in a new private repository `css-tk-zeus-lab` | yes | [04](04_TARGET_ARCHITECTURE.md), A1 | phase 2 |
+| D3 | Platform placement (no large VM exists) | Faramir for the platform, a database and storage on Orc, Elrond for the sandbox; confirmed by the survey | [06](06_COMPUTE_AND_DEPLOYMENT.md), 2 | phase 2 |
+| D4 | Gateway: LiteLLM or own proxy | one-day spike, then decide | [04](04_TARGET_ARCHITECTURE.md), A4 | phase 2 |
+| D5 | Home of Levente's workflow | own repository or pinned orphan branch | [07](07_GOVERNANCE.md), 3.1 | phase 1 |
+| D6 | R/Python parity | S10-S12 only | [07](07_GOVERNANCE.md), 6 | phase 0 |
+| D7 | One embedder for the evidence store (embeddinggemma through Bifrost, or a CPU model on the platform host); `embedding_novelty` keeps gte-base | embeddinggemma through Bifrost (already used by `map_search`), with a CPU fallback | [07](07_GOVERNANCE.md), 5.2 | phase 3 |
+| D8 | Joint evidence schema and who publishes versions | Levente and Gena write `evidence_store@1.0`; an owner publishes | [04](04_TARGET_ARCHITECTURE.md), 3.4 | phase 3 |
+| D9 | Default literature tier in pipeline runs | `fast`; middle and slow as background builders | [03](03_LITERATURE_PERFORMANCE.md), Q7 | phase 1 |
+| D10 | Idea selection policy across reviewers | ethics as a hard gate; then a documented combination | section 7, 4.2 | phase 4 |
+| D11 | S13 owner and format | Max; LaTeX from the registered-report template | section 7, 4.3 | phase 4 |
+| D12 | Population file and validation design | to be proposed by Levente and Bálint | section 7, 4.5 | phase 4 |
+| D13 | Internal addresses in the public repository | placeholders | [07](07_GOVERNANCE.md), G-h | phase 0 |
+| D14 | PR #2 | code-only PRs to `integration/v1` instead | [07](07_GOVERNANCE.md), 8 | phase 1 |
+| D15 | Data outside git: where until the platform's storage exists | private data repository or institute storage | [07](07_GOVERNANCE.md), 7 | phase 0 |
+
+## 10. Risks
+
+| Risk | Likelihood | Effect | Mitigation |
+|---|---|---|---|
+| The target keeps moving while integrating (branches change daily) | high | merges redone | merge in the order of section 4, one step a day; authors port their own later changes as PRs to `integration/v1`; the weekly promotion slot for the sandbox |
+| People keep working on `main`-based branches and ignore `integration/v1` | medium | two lines diverge | after phase 1, new work starts from `integration/v1`; `main` receives only owners' fixes, which flow into `integration/v1` by PR |
+| Shared GPUs saturated; GenAI4Science outages | high | slow runs, slow experiments | gateway budgets and fallbacks; evidence store so runs do not re-code the field; replay and fixture modes for development |
+| The leaked key is used before it is revoked | medium | cost, quota, terms of use | P0.1 today |
+| Scientific decisions (D10-D12) take longer than the code | high | v1 runs end to end but its choices are not defended | take them early in phase 3; the platform's Compare page gives evidence for them |
+| Platform work crowds out science | medium | a nice UI, no v1 | the MVP is fixed (six criteria); phase-2 pages only after the MVP |
+| One developer on A and B | medium | 8 weeks become 14 | 1.5-2 developers; module authors own their modules' fixtures and contracts |
+| The scorer's numbers are not stable (36.1 % / 0.59 in its README vs 0.61 in Gena's contract vs 40 % / 0.62 on the documentation site) | medium | S14 decisions on a moving metric | one model card per checkpoint in `citation-scorer`; the scorer service reports the checkpoint it serves |
