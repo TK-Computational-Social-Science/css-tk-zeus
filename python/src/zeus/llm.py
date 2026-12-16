@@ -13,8 +13,8 @@ import os
 import random
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Any, Callable
 
 import requests
 
@@ -73,7 +73,13 @@ def chat(run, model: str, messages: list[dict], stage: str, replicate: int = 0,
                                 temperature=temperature, max_tokens=max_tokens, hint=hint)])[0]
 
 
-def chat_many(run, jobs: list[dict], workers: int | None = None, raise_if_all_failed: bool = True) -> list[dict]:
+def chat_many(
+    run,
+    jobs: list[dict],
+    workers: int | None = None,
+    raise_if_all_failed: bool = True,
+    on_result: Callable[[int, dict], None] | None = None,
+) -> list[dict]:
     """Several calls, in parallel threads. Results come back in the order of `jobs`.
 
     If every call fails (wrong key, URL or model name, server down) this raises AllCallsFailed
@@ -82,14 +88,36 @@ def chat_many(run, jobs: list[dict], workers: int | None = None, raise_if_all_fa
     todo = [i for i, p in enumerate(prepared) if p["cache_key"] not in run.cache]
     # dedupe identical requests inside one batch
     first: dict[str, int] = {}
+    by_key: dict[str, list[int]] = {}
     for i in todo:
-        first.setdefault(prepared[i]["cache_key"], i)
+        k = prepared[i]["cache_key"]
+        first.setdefault(k, i)
+        by_key.setdefault(k, []).append(i)
+    if getattr(run, "log_progress", False) and jobs:
+        stages = ", ".join(sorted({job["stage"] for job in jobs}))
+        print(f"[model] {stages}: {len(first)} new call(s), {len(jobs) - len(todo)} cached", flush=True)
     _check_reachable(run, [prepared[i] for i in first.values()])
     if run.max_calls is not None and run.new_calls + len(first) > run.max_calls:
         raise BudgetExceeded(f"this step needs {len(first)} new calls; budget left "
                              f"{run.max_calls - run.new_calls} (max_calls={run.max_calls})")
+    if on_result is not None:
+        todo_set = set(todo)
+        for i, p in enumerate(prepared):
+            if i not in todo_set:
+                on_result(i, run.cache[p["cache_key"]])
     with ThreadPoolExecutor(max_workers=workers or run.workers) as ex:
-        list(ex.map(lambda i: _execute(run, prepared[i]), first.values()))
+        fut_to_key = {ex.submit(_execute, run, prepared[i]): k for k, i in first.items()}
+        for fut in as_completed(fut_to_key):
+            fut.result()
+            k = fut_to_key[fut]
+            if getattr(run, "log_progress", False):
+                rec = run.cache.get(k) or prepared[first[k]].get("_failed")
+                print(f"[model] {prepared[first[k]]['stage']}: {rec['status']} ({rec['call_id']})", flush=True)
+            if on_result is not None:
+                rec = run.cache.get(k) or prepared[first[k]].get("_failed")
+                if rec is not None:
+                    for idx in by_key[k]:
+                        on_result(idx, rec)
     out = []
     for p in prepared:
         rec = run.cache.get(p["cache_key"]) or p.get("_failed") or \
@@ -320,10 +348,40 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
 
     def idea(i):
         return {"title": f"Mock idea {key[:4]}-{i}", "mechanism": _text(rng, 8, 15),
-                "description": _text(rng, 30, 50), "predicted_direction": "increase"}
+                "description": _text(rng, 30, 50), "predicted_direction": hint.get("goal", "increase")}
 
+    if stage == "unified_iteration":
+        return json.dumps(dict(idea(1), predicted_direction=hint["goal"], description=
+                               "Intuition: Address the feedback. Plan: Test the alternative. "
+                               "Design: Show a different message. Ideal outcome: Change the outcome."))
+    if stage in ("evidence_review", "ideas_review"):
+        scores = {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 4}
+        return json.dumps(dict(scores, strengths="The mechanism is testable.",
+                               weaknesses="Clarify the comparison group.", ethical_compliance=True,
+                               decision="keep", confidence=dict(scores, ethical_compliance=4, decision=4)))
+    if stage == "pairwise_idea_review":
+        return json.dumps({"reason": "Synthetic pairwise judgment.", "winner": rng.choice(["A", "B"])})
+    if stage == "report_writing":
+        keys = hint.get("bib_keys", ())
+        citation = r" \parencite{" + keys[0] + "}" if keys else ""
+        return json.dumps({"research_idea_title": "Mock registered report " + key[:8],
+                           "introduction_text": "This fictional study motivates a survey experiment." + citation,
+                           "theory_text": "We will test the proposed mechanism.",
+                           "methods_text": "We will compare the intervention and control arms."})
     if stage == "ideas":
         return json.dumps({"ideas": [idea(i + 1) for i in range(hint.get("n", 10))]})
+    if stage == "ideas:propose_mechanisms":
+        return json.dumps({"candidates": [dict(candidate_id=i, title=f"Mock idea {key[:4]}-{i}",
+                                               mechanism=_text(rng, 8, 15), intuition=_text(rng, 8, 15))
+                                          for i in range(1, hint.get("n", 10) + 1)]})
+    if stage == "idea_novelty":
+        return json.dumps({"duplicates": []})
+    if stage.startswith("ideas:"):
+        candidate_ids = hint.get("candidate_ids", range(1, hint.get("n", 10) + 1))
+        return json.dumps({"ideas": [dict(idea(i), candidate_id=i,
+                                         description=" ".join(f"{label}: {_text(rng, 8, 15)}"
+                                                              for label in ("Intuition", "Plan", "Design", "Ideal outcome")))
+                                     for i in candidate_ids]})
     if stage == "idea_iteration":
         return json.dumps(idea(1))
     if stage in ("idea_review", "treatment_review"):
@@ -338,6 +396,28 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
                    "contribution", "soundness"])
         r.update({f: rng.randint(1, 4) for f in fields})
         return "Here is my review:\n```json\n" + json.dumps(r) + "\n```"
+    if stage == "ideas_review":
+        t_score = rng.randint(1, 5)
+        m_score = rng.randint(1, 5)
+        l_score = rng.randint(1, 5)
+        ethical = rng.random() >= 0.05
+        keep = ethical and ((t_score + m_score + l_score) / 3.0) >= 3.0
+        return json.dumps({
+            "strengths": _text(rng, 8, 14),
+            "weaknesses": _text(rng, 8, 14),
+            "theoretical_grounding": t_score,
+            "methodology": m_score,
+            "logical_consistency": l_score,
+            "ethical_compliance": ethical,
+            "decision": "keep" if keep else "reject",
+            "confidence": {
+                "theoretical_grounding": rng.randint(2, 5),
+                "methodology": rng.randint(2, 5),
+                "logical_consistency": rng.randint(2, 5),
+                "ethical_compliance": rng.randint(2, 5),
+                "decision": rng.randint(2, 5),
+            },
+        })
     if stage == "treatments":
         return json.dumps({"treatments": [{"text": _text(rng, lo, hi)} for _ in range(hint.get("n", 3))]})
     if stage == "placebo":

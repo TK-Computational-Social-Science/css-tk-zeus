@@ -5,11 +5,14 @@ import datetime as _dt
 import json
 import threading
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import pandas as pd
 import yaml
 
-from .config import load_dotenv, load_models, load_study
+import shutil
+
+from .config import LITERATURE_FILE, find_literature, load_dotenv, load_models, load_study, resolve_study
 
 
 class Run:
@@ -50,7 +53,14 @@ class Run:
         return pd.read_csv(p, keep_default_na=True, na_values=[""], dtype={"call_id": str})
 
     def write(self, name: str, df: pd.DataFrame) -> pd.DataFrame:
-        df.to_csv(self.path(name), index=False)
+        path = self.path(name)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            temp = Path(handle.name)
+        try:
+            df.to_csv(temp, index=False)
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
         return df
 
     def add(self, name: str, new: pd.DataFrame, key: list[str]) -> pd.DataFrame:
@@ -63,15 +73,21 @@ class Run:
 
 def start_run(study, root: str | Path = "runs", run_id: str | None = None, models=None,
               prompts_dir=None, max_calls: int | None = None, workers: int = 8,
-              env_file: str | Path = ".env") -> Run:
-    """Create a new run folder from a study file (or dict)."""
+              env_file: str | Path = ".env", literature: str | Path | None = None) -> Run:
+    """Create a new run folder from a topic name (see zeus.config.TOPICS), a study file or a dict.
+
+    literature: a literature summary file for the idea-generation prompt. Default: the
+    literature_review.md next to the study file, if there is one. It is copied into the run folder."""
     load_dotenv(env_file)
-    s = load_study(study)
+    lit = Path(literature) if literature else find_literature(study)
+    s = load_study(resolve_study(study))
     run_id = run_id or f"{s['study_id']}_{_dt.datetime.now().strftime('%Y%m%d-%H%M%S')}"
     d = Path(root) / run_id
     d.mkdir(parents=True, exist_ok=True)
     with open(d / "study.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump(s, f, sort_keys=False, allow_unicode=True)
+    if lit is not None:
+        shutil.copyfile(lit, d / LITERATURE_FILE)
     m = models if isinstance(models, dict) else load_models(models)
     return Run(d, s, m, prompts_dir, max_calls, workers)
 

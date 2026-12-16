@@ -24,15 +24,19 @@ new_run <- function(dir, study, models, prompts_dir, max_calls, workers) {
 #' @export
 print.zeus_run <- function(x, ...) cat("<zeus run>", x$dir, "| study:", x$study$study_id, "\n")
 
-#' Create a new run folder from a study file (or list).
+#' Create a new run folder from a topic name (see TOPICS), a study file or a list.
+#' literature: a literature summary file for the idea-generation prompt. Default: the
+#' literature_review.md next to the study file, if there is one. It is copied into the run folder.
 start_run <- function(study, root = "runs", run_id = NULL, models = NULL, prompts_dir = NULL,
-                      max_calls = NULL, workers = 8, env_file = ".env") {
+                      max_calls = NULL, workers = 8, env_file = ".env", literature = NULL) {
   load_dotenv(env_file)
-  s <- load_study(study)
+  lit <- literature %||% find_literature(study)
+  s <- load_study(resolve_study(study))
   run_id <- run_id %||% paste0(s$study_id, "_", format(Sys.time(), "%Y%m%d-%H%M%S"))
   d <- file.path(root, run_id)
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
   yaml::write_yaml(s, file.path(d, "study.yaml"))
+  if (!is.null(lit)) file.copy(lit, file.path(d, LITERATURE_FILE), overwrite = TRUE)
   m <- if (is.list(models)) models else load_models(models)
   new_run(d, s, m, prompts_dir, max_calls, workers)
 }

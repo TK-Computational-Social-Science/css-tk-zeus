@@ -9,6 +9,31 @@ as_bool <- function(x) {
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
 
+# The topics a run can start from by name: start_run("affective_polarization").
+# Each one is a folder in examples/ (copied into the package by tools/sync_prompts.py) with a
+# study.yaml and, optionally, a literature_review.md for the idea-generation prompt.
+TOPICS <- c("phoneless_schools", "affective_polarization", "prejudice_immigrants")
+LITERATURE_FILE <- "literature_review.md"
+NO_LITERATURE <- "(No literature summary is available for this study.)"
+
+#' A topic name -> the study file of that topic; a path or a list is returned unchanged.
+resolve_study <- function(study) {
+  if (is.character(study) && length(study) == 1) {
+    if (study %in% TOPICS) return(pkg_file("studies", study, "study.yaml"))
+    if (!grepl("\\.ya?ml$", tolower(study)) && !file.exists(study))
+      stop("unknown topic '", study, "': choose one of ", paste(TOPICS, collapse = ", "),
+           ", or give the path of a study file")
+  }
+  study
+}
+
+#' The literature_review.md next to a study file (topic or path), or NULL.
+find_literature <- function(study) {
+  if (is.list(study)) return(NULL)
+  p <- file.path(dirname(resolve_study(study)), LITERATURE_FILE)
+  if (file.exists(p)) p else NULL
+}
+
 #' Read and check a study file (YAML) or list. Returns a list with defaults filled in.
 load_study <- function(study) {
   s <- if (is.list(study)) study else yaml::read_yaml(study)

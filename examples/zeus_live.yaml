@@ -1,0 +1,17 @@
+mode: live
+study: affective_polarization/study.yaml
+root: ../runs
+run_id: affective-polarization-live-05
+models: ../models.yaml
+env_file: ../.env
+generators: [tk-qwen]
+reviewers: [tk-mistral]
+pairwise_judges: [tk-gemma]
+iteration_rounds: 0
+n_ideas: 2
+top_k: 1
+n_per_idea: 1
+pair_bootstrap: 0
+max_code: 5
+max_calls: 40
+max_search_requests: 80

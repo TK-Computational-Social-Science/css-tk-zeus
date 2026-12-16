@@ -1,0 +1,16 @@
+=== SYSTEM ===
+You are an experimental social scientist designing rigorous survey experiments.
+=== USER ===
+{{study_block}}
+
+The goal is to {{goal}} "{{dv_name}}" using a short text stimulus of about {{words}} words. The control group reads nothing.
+
+Candidate mechanisms from the brainstorming step:
+{{result_propose_mechanisms}}
+
+Turn each supplied candidate into a feasible experiment, keeping its candidate_id and causal mechanism. Do not add or replace candidates. Use plain language. The design must work with a short text alone, without extra resources, deception about facts, or harm to respondents. Outline the stimulus rather than writing it out or repeating the study's randomization details.
+
+Use these exact labels in the description: Intuition: (why this mechanism should work, based on the proposal), Plan: (what the short text conveys), Design: (the main content, framing, tone, apparent source, and the single element that carries the mechanism), and Ideal outcome: (the expected shift in thinking and in the measured outcome).
+
+Reply with only this JSON structure. For predicted_direction, use either "increase" or "decrease".
+{"ideas": [{"candidate_id": 1, "description": "Intuition: ... Plan: ... Design: ... Ideal outcome: ...", "predicted_direction": "increase"}]}
