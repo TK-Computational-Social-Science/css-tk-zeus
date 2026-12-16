@@ -1,0 +1,73 @@
+# Step 0: research input and survey question. Same format as examples/phoneless_schools/study.yaml.
+# Intended population: adult citizens recruited online in a European democracy with substantial
+# recent immigration.
+study_id: prejudice_immigrants
+
+# A. What are you researching?
+dv_name: Prejudice towards immigrants
+
+# B. The survey question
+survey_question: >-
+  How would you feel if a family of recent immigrants moved into the home next door to yours?
+
+# C. How is it measured? Options in order; the first one gets code 1.
+response_options:
+  - Very uncomfortable
+  - Somewhat uncomfortable
+  - Neither comfortable nor uncomfortable
+  - Somewhat comfortable
+  - Very comfortable
+# reverse_coded: yes  -> a HIGHER code means LESS of the DV (here: code 5 = most comfortable with
+# immigrant neighbours = least prejudice).
+reverse_coded: yes
+
+# D. Conceptual definition, in three paragraphs: what the concept is; where it comes from and how it shows;
+# what it is not, and what this study measures. The sources are cited in the text.
+concept_definition: >-
+  Prejudice towards immigrants is a negative attitude towards immigrants as a group, and towards
+  individual people because they belong to that group. In the classic formulation, prejudice is an
+  antipathy based on a faulty and inflexible generalization: it is held in advance of experience
+  with the person concerned and resists evidence that contradicts it (Allport 1954).
+
+  It has three parts. The first is negative feeling: dislike, unease, fear, resentment or contempt.
+  The second is negative stereotypes: beliefs that immigrants as a category commit crime, take jobs,
+  burden public services or refuse to adapt. The third is a wish for social distance and readiness
+  to discriminate: reluctance to have immigrants as neighbours, colleagues, friends or relatives by
+  marriage. Research traces the attitude to perceived threat, to jobs, housing and safety on the one
+  hand and to culture and way of life on the other (Stephan and Stephan 2000), and concern for the
+  country as a whole weighs more in it than personal economic interest (Hainmueller and Hiscox 2007;
+  Hainmueller and Hopkins 2014). It can be blatant, as open rejection, or subtle, as the
+  exaggeration of cultural differences and the withholding of positive feelings (Pettigrew and
+  Meertens 1995), and it is usually stronger towards groups seen as culturally distant (Hainmueller
+  and Hiscox 2010; Gu and Crawford 2025).
+
+  Prejudice towards immigrants is related to opinions on immigration policy but distinct from them:
+  a person can want fewer arrivals or stricter rules without antipathy towards the immigrants who
+  live in the country, and can accept immigration in the abstract while avoiding immigrants in
+  person. It is an attitude towards people, not towards a policy, and contact with members of the
+  group typically reduces it (Pettigrew and Tropp 2006). This study measures it as social distance:
+  how a person would feel if a family of recent immigrants moved into the home next door.
+
+# E. Goal: increase or decrease the DV
+goal: decrease
+
+# Length of the treatment texts in words
+treatment_words: [80, 120]
+
+# How a sampled person is described to the respondent model (the same as in the Zeus example: it fits
+# examples/population_synthetic_us.csv).
+# columns: which columns of the population file to use (default: all except id/weight).
+# format: "list" (age: 34, ...) or "interview" (Interviewer: ... You: ..., as in the 2025 R script).
+# questions: the interviewer's question per column (only for format: interview).
+persona:
+  id_column: id
+  weight_column: weight
+  format: interview
+  questions:
+    gender: What is your gender?
+    age: What is your age in years?
+    race: What race do you consider yourself to be?
+    education: What is the highest level of education you have completed?
+    income: What was the total income of your family in the past 12 months, in dollars?
+    party: In politics today, do you consider yourself a Republican, a Democrat, or an Independent?
+    region: In which region of the United States do you live?
