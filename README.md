@@ -60,7 +60,8 @@ python examples/run_python.py
 ```
 
 Both use the models `mock-a`, `mock-b` and `mock-c`, which return well-formed random answers. The
-Python example uses the two-prompt flow and novelty screening; it retries only if ideas are missing.
+Python example audits mechanisms, then expands the surviving ideas without designing the stimulus.
+It uses novelty screening and retries only if ideas are missing.
 The "effects" in a mock run are noise, and the example population is synthetic (see below).
 
 ## Run with the TK's own models (Bifrost)
@@ -208,8 +209,8 @@ The prompts are in `prompts/*.txt`, shared by both languages (copies in the pack
 there and run `python tools/sync_prompts.py`, or use your own folder:
 `start_run(..., prompts_dir = "my_prompts")`.
 
-**Multi-prompt idea generation (Python, opt-in).** To brainstorm mechanisms first and then
-turn them into experiment ideas:
+**Multi-prompt idea generation (Python, opt-in).** To brainstorm and audit unusual mechanisms,
+then expand the surviving ideas without designing their stimuli:
 
 ```python
 zeus.generate_ideas(run, models=["mock-a"], n=4,
@@ -220,7 +221,8 @@ zeus.generate_ideas(run, models=["mock-a"], n=4,
 edit the list and the templates' references to prior replies; see the
 [template contract](docs/idea_generation_contract_input.md#multi-prompt-generation-python).
 Use a new run to try a different sequence, and pass the same list and templates when resuming.
-Without `idea_prompts`, Python and R still use `idea_generation.txt`.
+Without `idea_prompts`, Python and R use `idea_generation.txt` to do both parts in one call.
+The audit and model-estimated typicality scores are in `calls.jsonl`, not `ideas.csv`.
 
 **Novelty retries (Python).** With `propose_mechanisms` before the final prompt, set
 `idea_novelty_attempts: 3` in the run YAML (or `idea_novelty_attempts=3` in `generate_ideas()`

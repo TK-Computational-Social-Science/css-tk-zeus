@@ -37,6 +37,7 @@ def test_run_config_launches_pipeline_and_saves_config(tmp_path, population_path
     ]
     assert "3 screened, 3 passed, 0 duplicates skipped" in result.stdout
     assert "3/3 ideas kept after 1" in result.stdout
+    assert "Design:" not in (run / "ideas.csv").read_text()
 
     settings["max_calls"] = 1
     config.write_text(yaml.safe_dump(settings), encoding="utf-8")

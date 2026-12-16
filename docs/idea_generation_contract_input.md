@@ -5,14 +5,11 @@ contract can be written. Branch `idea-generation`.
 
 ## What an idea must contain
 
-Every idea needs three things:
-
-1. **A mechanism**: how the independent variable (what the short text changes in the respondent)
-   moves the dependent variable. In `mechanism`, in plain language.
-2. **A primary treatment design**: what the one stimulus text says, its framing, tone and apparent
-   source, and the single element that carries the mechanism. In the `Design:` part of `description`.
-3. **An intuition**: why the idea should work and why it makes sense. In the `Intuition:` part of
-   `description`, starting from the literature summary the prompt receives.
+An initial idea names a causal mechanism in everyday language and explains why it might work,
+what a short text would convey at a high level, and the expected outcome. No stimulus design,
+framing, tone, speaker, or draft text is requested in this step. Design happens later.
+The model also estimates how obvious each mechanism is (`typicality_prob`); this estimate is not
+an observed probability or a peer-review score.
 
 ## Inputs
 
@@ -64,16 +61,18 @@ Each intermediate prompt returns a non-empty JSON object. Later templates can in
 earlier reply with `{{result_<name>}}`, e.g. `{{result_propose_mechanisms}}`. Those results
 are separate for each model and batch. Study variables such as `{{study_block}}`,
 `{{literature_review}}`, and `{{n}}` remain available to every prompt. For example, insert
-`check_feasibility` before the design prompt, then reference `{{result_check_feasibility}}`
-in the design template to use its result. The Python loop doesn't need to change.
+`check_feasibility` before the expansion prompt, then reference `{{result_check_feasibility}}`
+in the expansion template to use its result. The Python loop doesn't need to change.
 
-The last prompt uses the `ideas` array below. If the sequence includes `propose_mechanisms`
-as an intermediate step, its `candidates` need a unique integer `candidate_id` from 1 to `n`,
-plus a `title`, `mechanism`, and `intuition`. The final prompt returns the corresponding
-`candidate_id`, `description`, and `predicted_direction`; Python carries the original title and
-mechanism into the CSV. Otherwise the final prompt supplies all four idea fields itself.
-Malformed replies or missing ideas are reported; only complete ideas are saved. The CSV's
-`call_id` refers to the final prompt and all calls are logged separately in `calls.jsonl`.
+`propose_mechanisms` returns `ideation_audit` and a `candidates` array. Each audited candidate
+needs a unique integer `candidate_id` from 1 to `n`, a `title`, `mechanism`, `intuition`, and a
+numeric `typicality_prob` in `[0.01, 0.15)`. Only the surviving candidates are passed on; the
+original audit stays in the first call's log. `design_experiments` is the existing filename for
+idea expansion, not stimulus design. It returns `ideas` with the original `candidate_id` and
+`typicality_prob`, plus `description` and `predicted_direction`. Python carries the original
+title and mechanism into the CSV. A sequence without `propose_mechanisms` must supply all idea
+fields in its final reply. Missing or invalid ideas are reported; only complete ideas are saved.
+The CSV's `call_id` refers to the final reply; full prompts and replies are logged in `calls.jsonl`.
 
 With novelty enabled, Zeus filters `result_propose_mechanisms` before the next prompt. It
 removes exact repeats, then uses `idea_novelty.txt` to flag clear paraphrases among the
@@ -89,15 +88,18 @@ running the judge again, including when a failed check originally fell back to e
 
 ## Output
 
-In the original one-prompt path the model replies with JSON:
+The single-prompt path asks for both the audit and expanded ideas in one reply:
 
 ```json
-{"ideas": [{"title": "...", "mechanism": "...",
-            "description": "Intuition: ... Plan: ... Design: ... Ideal outcome: ...",
-            "predicted_direction": "increase or decrease"}]}
+{"ideation_audit": {"unexplored_gaps_and_speculation": ["..."],
+                    "initial_titles_and_typicality": ["..."],
+                    "overlap_and_cliche_revisions": ["..."]},
+ "ideas": [{"title": "...", "mechanism": "...", "typicality_prob": 0.05,
+            "description": "Intuition: ... Plan: ... Ideal outcome: ...",
+            "predicted_direction": "increase"}]}
 ```
 
-It is written to `ideas.csv`, one row per idea:
+The audit and typicality estimates stay in `calls.jsonl`. The columns of `ideas.csv` are unchanged:
 
 | column | rule |
 |---|---|
@@ -105,24 +107,22 @@ It is written to `ideas.csv`, one row per idea:
 | `round` | 0 = first batch, 1+ = iteration |
 | `model` | the generator |
 | `title`, `mechanism` | non-empty strings |
-| `description` | contains the four labels `Intuition:`, `Plan:`, `Design:`, `Ideal outcome:`, in this order |
+| `description` | for new initial ideas, contains `Intuition:`, `Plan:`, `Ideal outcome:` in that order; no `Design:` |
 | `predicted_direction` | `increase` or `decrease` |
 | `call_id` | the call in `calls.jsonl` that produced the idea (exact prompt and answer) |
 
 ## Checks the contract could make
 
 - the spec has every key above with the right type, and `study_id` is one of the topics;
-- every idea has the four labels, a valid `predicted_direction` and a `call_id` that exists in `calls.jsonl`;
+- every new initial idea has the three labels, a numeric estimate with `0.01 <= typicality_prob < 0.15`, a valid `predicted_direction`, and a `call_id` that exists in `calls.jsonl`; estimates cannot change during expansion;
 - `predicted_direction` agrees with `goal` (an idea against the goal is a red flag, not always an error);
 - the number of ideas per call equals `n`; unreadable answers are reported, not guessed;
 - whether the literature summary was present (so a run without one can be told apart).
 
-Possible later step: split `description` into `intuition`, `plan`, `design`, `ideal_outcome`
-columns, because the review and the treatment generation use the parts separately.
+Use a new run to try these prompts. Older saved ideas are not rewritten.
 
 ## Not done yet
 
 - `literature_review.md` files: none yet. Planned source: the memory maps (`Gena_memory_maps`) or
   the literature-review workflow (`levente/lit-review-workflow`).
-- `prompts/idea_iteration.txt` still asks for the old free-form description, without the four
-  labels and without the literature summary.
+- Post-review idea iteration (`prompts/idea_iteration.txt`) is separate and unchanged.
