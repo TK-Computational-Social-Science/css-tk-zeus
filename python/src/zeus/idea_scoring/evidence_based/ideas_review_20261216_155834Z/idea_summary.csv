@@ -1,0 +1,4 @@
+idea_id,idea_title,n_reviews,n_valid,n_keep,keep_rate,ethical_pass_rate,mean_theoretical_grounding,mean_methodology,mean_logical_consistency,mean_score,mean_conf_theoretical_grounding,mean_conf_methodology,mean_conf_logical_consistency,mean_conf_ethical_compliance,mean_conf_decision,final_decision
+T02,The Flat Tire,1,1,1,1.0,1.0,3.0,3.0,3.0,3.0,4.0,4.0,3.0,5.0,4.0,keep
+T01,The Decency Standard,1,1,0,0.0,1.0,2.0,2.0,3.0,2.3333,4.0,5.0,4.0,4.0,5.0,reject
+T03,The Kind Answer,1,1,0,0.0,1.0,2.0,2.0,3.0,2.3333,5.0,5.0,4.0,4.0,5.0,reject

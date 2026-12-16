@@ -1,0 +1,13 @@
+{
+  "input_path": "C:\\Work\\GIT\\hackathon\\tests\\idea_test_set\\affective_polarization\\tk-glm\\ideas.csv",
+  "models": [
+    "glm-5.3"
+  ],
+  "replicates": 1,
+  "limit": 3,
+  "blind_ids": false,
+  "theoretical_context_mode": "none",
+  "compare_csv": "C:\\Work\\GIT\\hackathon\\python\\src\\zeus\\idea_scoring\\embedding_novelty\\reports\\idea_neighbor_abstracts_by_novelty.csv",
+  "compare_one_by_one": false,
+  "n_matched_comparison_papers": 29
+}
