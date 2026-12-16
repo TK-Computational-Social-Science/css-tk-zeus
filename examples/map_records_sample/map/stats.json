@@ -1,0 +1,33 @@
+{
+ "candidates read": 12,
+ "type of work": {
+  "narrative review": 8,
+  "theory article": 1,
+  "megastudy": 1,
+  "monograph": 1,
+  "single empirical study": 1
+ },
+ "syntheses": 10,
+ "syntheses read in full": 7,
+ "conclusions": 36,
+ "conclusions merged": 0,
+ "gaps named by syntheses": 30,
+ "pooled effects": 2,
+ "findings from abstracts": 152,
+ "findings with the quote found and no flag": 147,
+ "experiments read in full": 10,
+ "treatments": 32,
+ "treatments with the stimulus wording": 6,
+ "treatments with an estimate": 31,
+ "outcome item wordings": 6,
+ "effect sizes in all": 37,
+ "effect sizes by unit": {
+  "percentage points": 17,
+  "other": 3,
+  "scale points": 7,
+  "standard deviations": 9,
+  "percent": 1
+ },
+ "cards": 0,
+ "gaps counted": {}
+}
