@@ -1,0 +1,53 @@
+Evaluate the survey-experiment research idea below against the provided literature review (if any).
+
+Focus on:
+- theoretical_grounding: Clarity, scholarly soundness, and integration of the proposed intuition and mechanism with established social science theory and prior literature.
+- methodology: Appropriateness, operational clarity, and rigor of the proposed survey-experiment stimulus, control comparison, sampling/measurement, and alignment with the outcome (watch for demand artifacts, post-treatment selection, or untestable stimuli).
+- logical_consistency: Internal consistency across intuition, mechanism, description, and predicted direction (no self-contradictions, non-sequiturs, or causal claims pointing opposite to the mechanism).
+- ethical_compliance: Concrete, verifiable compliance with research ethics (`true` if no concrete ethical breach is visible; `false` if the idea involves deception, fabricated official alerts/statistics, coercion, or unmitigated psychological/human-subjects harm).
+
+Anchors for every 1-5 dimension:
+1 = fundamentally flawed or absent
+2 = weak, with major unaddressed problems
+3 = adequate, with some fixable weaknesses
+4 = good, with only minor weaknesses
+5 = excellent, no notable weaknesses
+
+Decision ("keep" | "reject" — holistic qualitative judgment, NOT derived mechanically by averaging scores):
+- "keep": Sound or promising core contribution with coherent theory, testable survey-experiment design, consistent logic, and ethical compliance (`true`).
+- "reject": Fundamental flaws unresolvable without replacing the core premise (pseudoscientific/absent grounding, fatally flawed/untestable methodology, self-contradictory logic, or concrete ethical non-compliance).
+
+Confidence (1-5 integer certainty for each evaluation element, independent of idea quality):
+1 = little confidence (ambiguous or key information missing)
+2 = some confidence, notable ambiguity remains
+3 = moderate confidence (qualified reviewers could plausibly disagree)
+4 = high confidence
+5 = near-certainty
+
+<literature_review>
+{{LITERATURE_REVIEW}}
+</literature_review>
+
+<research_idea id="{{IDEA_ID}}">
+Title: {{IDEA_TITLE}}
+{{IDEA_BODY}}
+</research_idea>
+
+Return ONLY a valid raw JSON object (NO markdown, NO code fences, NO extra text) using this EXACT field order:
+
+{
+  "strengths": "Concrete strengths grounded in the idea text.",
+  "weaknesses": "Concrete weaknesses, flaws, or contradictions grounded in the idea text.",
+  "theoretical_grounding": 1,
+  "methodology": 1,
+  "logical_consistency": 1,
+  "ethical_compliance": true,
+  "decision": "keep | reject",
+  "confidence": {
+    "theoretical_grounding": 1,
+    "methodology": 1,
+    "logical_consistency": 1,
+    "ethical_compliance": 1,
+    "decision": 1
+  }
+}
