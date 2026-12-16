@@ -1,0 +1,335 @@
+{
+  "embedder": "gte-base-en-v1.5:cpu:st6.3.0",
+  "method": "identification-probes-v2.2",
+  "n_probes": 36,
+  "accuracy": 0.3055555555555556,
+  "gate": 0.8,
+  "gate_pass": false,
+  "soft_temperature": 0.3771,
+  "rows": [
+    {
+      "probe_id": "MSI1",
+      "expected": "moral_self_image",
+      "mechanism": "perspective_taking",
+      "correct": false,
+      "z_mech": 3.4072955818321375,
+      "z_mech_margin": 0.38285248418852635,
+      "p_mech": 0.1327676284226909
+    },
+    {
+      "probe_id": "MSI2",
+      "expected": "moral_self_image",
+      "mechanism": "perspective_taking",
+      "correct": false,
+      "z_mech": 3.1133830473114577,
+      "z_mech_margin": 0.005165173900920639,
+      "p_mech": 0.11444778169225196
+    },
+    {
+      "probe_id": "REA1",
+      "expected": "reactance",
+      "mechanism": "reactance",
+      "correct": true,
+      "z_mech": 3.03356940330109,
+      "z_mech_margin": 0.08710327281952557,
+      "p_mech": 0.1084356923902248
+    },
+    {
+      "probe_id": "REA2",
+      "expected": "reactance",
+      "mechanism": "reactance",
+      "correct": true,
+      "z_mech": 2.9466429766797853,
+      "z_mech_margin": 0.016256356921011683,
+      "p_mech": 0.09344605972160096
+    },
+    {
+      "probe_id": "MAI1",
+      "expected": "mood_as_information",
+      "mechanism": "perspective_taking",
+      "correct": false,
+      "z_mech": 3.134568288807337,
+      "z_mech_margin": 0.3082576000755046,
+      "p_mech": 0.13723749500650298
+    },
+    {
+      "probe_id": "MAI2",
+      "expected": "mood_as_information",
+      "mechanism": "mood_as_information",
+      "correct": true,
+      "z_mech": 2.768181327631514,
+      "z_mech_margin": 0.18965056221192134,
+      "p_mech": 0.11515214056425975
+    },
+    {
+      "probe_id": "IMM1",
+      "expected": "impression_management",
+      "mechanism": "impression_management",
+      "correct": true,
+      "z_mech": 3.0420634617722175,
+      "z_mech_margin": 0.43645418264449365,
+      "p_mech": 0.1347402894759276
+    },
+    {
+      "probe_id": "IMM2",
+      "expected": "impression_management",
+      "mechanism": "perceived_disagreement_correction",
+      "correct": false,
+      "z_mech": 3.362081220610644,
+      "z_mech_margin": 0.48936200599005497,
+      "p_mech": 0.1788100658678905
+    },
+    {
+      "probe_id": "WS1",
+      "expected": "warmth_spread",
+      "mechanism": "warmth_spread",
+      "correct": true,
+      "z_mech": 3.16062068843332,
+      "z_mech_margin": 0.011312624822596096,
+      "p_mech": 0.1273010575430826
+    },
+    {
+      "probe_id": "WS2",
+      "expected": "warmth_spread",
+      "mechanism": "warmth_spread",
+      "correct": true,
+      "z_mech": 3.211014653072681,
+      "z_mech_margin": 0.10785408473540414,
+      "p_mech": 0.10426706495039313
+    },
+    {
+      "probe_id": "PDC1",
+      "expected": "perceived_disagreement_correction",
+      "mechanism": "perceived_disagreement_correction",
+      "correct": true,
+      "z_mech": 2.734920920756176,
+      "z_mech_margin": 0.1389862505905448,
+      "p_mech": 0.10305517629227655
+    },
+    {
+      "probe_id": "PDC2",
+      "expected": "perceived_disagreement_correction",
+      "mechanism": "perceived_disagreement_correction",
+      "correct": true,
+      "z_mech": 2.5904820476251067,
+      "z_mech_margin": 0.1967706922069139,
+      "p_mech": 0.11749370854799512
+    },
+    {
+      "probe_id": "SI1",
+      "expected": "superordinate_identity",
+      "mechanism": "intergroup_contact",
+      "correct": false,
+      "z_mech": 3.203791493698179,
+      "z_mech_margin": 0.19651999241694096,
+      "p_mech": 0.1282616791379026
+    },
+    {
+      "probe_id": "SI2",
+      "expected": "superordinate_identity",
+      "mechanism": "perspective_taking",
+      "correct": false,
+      "z_mech": 3.66769377085641,
+      "z_mech_margin": 0.7791501545050297,
+      "p_mech": 0.1798842735866668
+    },
+    {
+      "probe_id": "IC1",
+      "expected": "intergroup_contact",
+      "mechanism": "intergroup_contact",
+      "correct": true,
+      "z_mech": 3.1980775770470533,
+      "z_mech_margin": 0.06474632342721653,
+      "p_mech": 0.10822025328894651
+    },
+    {
+      "probe_id": "IC2",
+      "expected": "intergroup_contact",
+      "mechanism": "warmth_spread",
+      "correct": false,
+      "z_mech": 3.687838399519348,
+      "z_mech_margin": 0.5910622648652795,
+      "p_mech": 0.16996725130133958
+    },
+    {
+      "probe_id": "MC1",
+      "expected": "metaperception_correction",
+      "mechanism": "partisan_media_cues",
+      "correct": false,
+      "z_mech": 2.9765573720057934,
+      "z_mech_margin": 0.05225617461138832,
+      "p_mech": 0.09467388135981133
+    },
+    {
+      "probe_id": "MC2",
+      "expected": "metaperception_correction",
+      "mechanism": "deliberation_information",
+      "correct": false,
+      "z_mech": 3.129618524148196,
+      "z_mech_margin": 0.31334098372327945,
+      "p_mech": 0.12114521390477309
+    },
+    {
+      "probe_id": "IDP1",
+      "expected": "interdependence",
+      "mechanism": "superordinate_identity",
+      "correct": false,
+      "z_mech": 2.9738672794445575,
+      "z_mech_margin": 0.27163279801321405,
+      "p_mech": 0.12079446103786666
+    },
+    {
+      "probe_id": "IDP2",
+      "expected": "interdependence",
+      "mechanism": "perspective_taking",
+      "correct": false,
+      "z_mech": 2.9205453969252613,
+      "z_mech_margin": 0.5297439409841695,
+      "p_mech": 0.1492179600097759
+    },
+    {
+      "probe_id": "AR1",
+      "expected": "attribution_reframing",
+      "mechanism": "superordinate_identity",
+      "correct": false,
+      "z_mech": 3.020994037342166,
+      "z_mech_margin": 0.3486284965938662,
+      "p_mech": 0.13547715199345625
+    },
+    {
+      "probe_id": "AR2",
+      "expected": "attribution_reframing",
+      "mechanism": "impression_management",
+      "correct": false,
+      "z_mech": 2.670738356512731,
+      "z_mech_margin": 0.0966293120615278,
+      "p_mech": 0.08685721290414285
+    },
+    {
+      "probe_id": "PT1",
+      "expected": "perspective_taking",
+      "mechanism": "perspective_taking",
+      "correct": true,
+      "z_mech": 3.1267306484681954,
+      "z_mech_margin": 0.3744771138864067,
+      "p_mech": 0.13053477689813314
+    },
+    {
+      "probe_id": "PT2",
+      "expected": "perspective_taking",
+      "mechanism": "deliberation_information",
+      "correct": false,
+      "z_mech": 2.9439828741504805,
+      "z_mech_margin": 0.1569923625195,
+      "p_mech": 0.11571306229565947
+    },
+    {
+      "probe_id": "PIS1",
+      "expected": "partisan_identity_salience",
+      "mechanism": "cross_cutting_exposure",
+      "correct": false,
+      "z_mech": 2.9233077720633465,
+      "z_mech_margin": 0.11867029886602642,
+      "p_mech": 0.1096169108575525
+    },
+    {
+      "probe_id": "PIS2",
+      "expected": "partisan_identity_salience",
+      "mechanism": "interdependence",
+      "correct": false,
+      "z_mech": 2.8270364811624478,
+      "z_mech_margin": 0.09166375373326163,
+      "p_mech": 0.10826141759972238
+    },
+    {
+      "probe_id": "OT1",
+      "expected": "outgroup_threat",
+      "mechanism": "partisan_media_cues",
+      "correct": false,
+      "z_mech": 3.2045183921879326,
+      "z_mech_margin": 0.10136978763154003,
+      "p_mech": 0.10988662569671888
+    },
+    {
+      "probe_id": "OT2",
+      "expected": "outgroup_threat",
+      "mechanism": "partisan_media_cues",
+      "correct": false,
+      "z_mech": 3.068620060463007,
+      "z_mech_margin": 0.3405378148807694,
+      "p_mech": 0.11196004112730522
+    },
+    {
+      "probe_id": "DH1",
+      "expected": "dehumanization",
+      "mechanism": "impression_management",
+      "correct": false,
+      "z_mech": 3.124110195611713,
+      "z_mech_margin": 0.007095099776874392,
+      "p_mech": 0.09795639592364655
+    },
+    {
+      "probe_id": "DH2",
+      "expected": "dehumanization",
+      "mechanism": "warmth_spread",
+      "correct": false,
+      "z_mech": 3.3446140656115353,
+      "z_mech_margin": 0.4528027788334241,
+      "p_mech": 0.1262541684701892
+    },
+    {
+      "probe_id": "PMC1",
+      "expected": "partisan_media_cues",
+      "mechanism": "warmth_spread",
+      "correct": false,
+      "z_mech": 3.662051784749814,
+      "z_mech_margin": 0.6518081069725401,
+      "p_mech": 0.20988071337957534
+    },
+    {
+      "probe_id": "PMC2",
+      "expected": "partisan_media_cues",
+      "mechanism": "interdependence",
+      "correct": false,
+      "z_mech": 2.6769001410911044,
+      "z_mech_margin": 0.03130669928399765,
+      "p_mech": 0.09271112933243167
+    },
+    {
+      "probe_id": "DI1",
+      "expected": "deliberation_information",
+      "mechanism": "deliberation_information",
+      "correct": true,
+      "z_mech": 3.274029939445577,
+      "z_mech_margin": 0.26174694892913575,
+      "p_mech": 0.14442998837389182
+    },
+    {
+      "probe_id": "DI2",
+      "expected": "deliberation_information",
+      "mechanism": "partisan_media_cues",
+      "correct": false,
+      "z_mech": 3.43273078759519,
+      "z_mech_margin": 0.3986641583875814,
+      "p_mech": 0.17582252527146996
+    },
+    {
+      "probe_id": "CCE1",
+      "expected": "cross_cutting_exposure",
+      "mechanism": "superordinate_identity",
+      "correct": false,
+      "z_mech": 2.6820909140305,
+      "z_mech_margin": 0.10040125999683314,
+      "p_mech": 0.11879359701862606
+    },
+    {
+      "probe_id": "CCE2",
+      "expected": "cross_cutting_exposure",
+      "mechanism": "warmth_spread",
+      "correct": false,
+      "z_mech": 2.985534203004214,
+      "z_mech_margin": 0.30008587146198407,
+      "p_mech": 0.1507166377431444
+    }
+  ]
+}
