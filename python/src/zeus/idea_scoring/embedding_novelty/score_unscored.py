@@ -308,10 +308,16 @@ def main() -> int:
     order = [r["idea_id"] for r in ranked]
 
     def _w_csv(path: str, method: str, cols: list[str],
-               rows: list[list]) -> None:
+               rows: list[list], plain: bool = False) -> None:
+        """plain=True: header row + data rows only — directly readable
+        with pd.read_csv(path) (EMBEDDER tag + method notes then live in
+        the .md counterpart). plain=False keeps the # comment lines
+        (used for novelty_scores_unscored.csv, which holds the canonical
+        v2.1 report schema for parity with the frozen novelty_scores.csv)."""
         with open(path, "w", newline="", encoding="utf-8") as f:
-            f.write(f"# EMBEDDER={si.embedder_tag()}\n")
-            f.write(f"# {method}\n")
+            if not plain:
+                f.write(f"# EMBEDDER={si.embedder_tag()}\n")
+                f.write(f"# {method}\n")
             w = csv.writer(f)
             w.writerow(cols)
             w.writerows(rows)
@@ -392,7 +398,7 @@ def main() -> int:
              r["verdict"], r["mechanism"], r["z_mech"], r["z_mech_margin"],
              r["z_outcome"], r["bestmin"], sem_top.get(r["idea_id"], ""),
              r["top_mass_mech"], r["intended_quality"], r["score_source"]]
-            for i, r in enumerate(ranked, 1)])
+            for i, r in enumerate(ranked, 1)], plain=True)
     print(f"[score] wrote {OUT_RANK_CSV}")
 
     with open(OUT_RANK_MD, "w", encoding="utf-8") as f:
@@ -436,7 +442,7 @@ def main() -> int:
              r["mechanism_source"],
              si.fmt(info[r["idea_id"]]["novelty_f"]), info[r["idea_id"]]["verdict"],
              info[r["idea_id"]]["score_source"],
-             info[r["idea_id"]]["bestmin"]] for r in neigh_rows])
+             info[r["idea_id"]]["bestmin"]] for r in neigh_rows], plain=True)
     print(f"[score] wrote {OUT_NEIGH_CSV}")
 
     with open(OUT_NEIGH_MD, "w", encoding="utf-8") as f:

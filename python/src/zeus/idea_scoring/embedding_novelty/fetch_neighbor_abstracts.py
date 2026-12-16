@@ -126,13 +126,10 @@ def main(argv: list[str]) -> int:
         out_rows.append({**r, "abstract": abstract})
 
     cols = list(rows[0].keys()) + ["abstract"]
+    # plain CSV: header row, then one row per neighbour (no comment lines,
+    # directly readable with pd.read_csv; EMBEDDER tag + method notes live
+    # in the .md counterpart and reports/README.md)
     with open(out_csv, "w", newline="", encoding="utf-8") as f:
-        f.write(f"# EMBEDDER={si.embedder_tag()}\n")
-        f.write("# method=abstract-pull from the local reference metadata "
-                "(index/ref_meta.jsonl) for the neighbours of "
-                f"{os.path.basename(in_path)}; offline, no model (see "
-                "fetch_neighbor_abstracts.py); abstracts whitespace-"
-                "normalized (one line per neighbour)\n")
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         w.writerows([{**r, "abstract": si._clean_ws(r["abstract"])}

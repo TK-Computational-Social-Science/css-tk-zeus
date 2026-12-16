@@ -176,11 +176,12 @@ def _semantic_rows(p: dict, mech_name: str, S: np.ndarray, j: int,
     return rows
 
 
-def _write_csv(path: str, rows: list[dict], extra_header: str,
-               cols: list[str]) -> None:
+def _write_csv(path: str, rows: list[dict], cols: list[str]) -> None:
+    """Plain CSV: header row, then one row per neighbour — no comment
+    lines, directly readable with pd.read_csv(path). The EMBEDDER tag and
+    the method notes live in the .md counterpart and reports/README.md
+    (the frozen canonical CSVs keep their # comment lines)."""
     with open(path, "w", newline="", encoding="utf-8") as f:
-        f.write(f"# EMBEDDER={si.embedder_tag()}\n")
-        f.write(f"# {extra_header}\n")
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         w.writerows(rows)
@@ -374,21 +375,10 @@ def main(argv: list[str]) -> int:
 
     if mode in ("t01-t10", "all"):
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors.csv"), rows_canon,
-                   "method=neighbor-retrieval over the v2.1 canonical "
-                   "results (frozen anchors; no novelty scores computed; "
-                   "per-row semantic_cosine = the paper's raw cosine to "
-                   "the idea text, per-idea bestmin = rank-1 "
-                   "combination-evidence score; see neighbors.py)",
                    base_cols + idea_score_cols)
     if mode in ("t11-t17", "all"):
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors_t11_t17.csv"),
-                   rows_ext,
-                   "method=neighbor-retrieval; mechanisms = v2.1 "
-                   "identification run after the blind run (NOT part of the "
-                   "validated reports; per-row semantic_cosine = the "
-                   "paper's raw cosine to the idea text, per-idea bestmin "
-                   "= rank-1 combination-evidence score; see neighbors.py)",
-                   base_cols + idea_score_cols)
+                   rows_ext, base_cols + idea_score_cols)
     if mode == "all":
         rows_all = rows_canon + rows_ext
         for r_ in rows_all:
@@ -397,12 +387,6 @@ def main(argv: list[str]) -> int:
                                       else "v2.1_identified_posthoc")
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors_all.csv"),
                    rows_all,
-                   "method=neighbor-retrieval, all 17 ideas; T01-T10 "
-                   "mechanisms canonical, T11-T17 identified with the v2.1 "
-                   "rule after the blind run (per-row semantic_cosine = "
-                   "the paper's raw cosine to the idea text, per-idea "
-                   "bestmin = rank-1 combination-evidence score; see "
-                   "neighbors.py)",
                    base_cols + ["mechanism_source"] + idea_score_cols)
 
     # ---- Markdown for the two per-idea sets --------------------------------
