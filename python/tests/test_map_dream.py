@@ -68,11 +68,15 @@ def answer(tag, prompt):
         return [{"title": "Swap letters", "idea": "People read a letter from the other side.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "boring"},
                 {"title": "Facts, once more", "idea": "People read what E5 gave them.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "old"},
                 {"title": "One kind only", "idea": "x", "why": "[E4] [E5]", "refs": ["E4", "E5"]}, {"title": "No such study", "idea": "x", "why": "[E4] [E9] [E99]", "refs": ["E99"]}]
-    if tag == "dream_in_map":                                  # every study that tried to lower it is there; words that stand nowhere prove nothing
-        SEEN.setdefault("in map", []).append(prompt); said = __import__("re").search(r"\\[E5\\].*?(Treatment: .{30})", prompt)[1]
-        return [{"idea": "FACTS, once more", "ref": "E5", "words": said, "differs": "nothing"}, {"idea": "Swap letters", "ref": "E4", "words": "words that stand nowhere in that study", "differs": ""}, {"idea": "Read a diary", "ref": "E999", "words": said, "differs": ""}]
+    if tag == "dream_nearest":                                 # every study that tried to lower it is there; a study or an idea that does not exist counts for nothing
+        SEEN.setdefault("nearest", []).append(prompt); return [{"n": 2, "refs": ["E5", "E999"]}, {"n": 1, "refs": ["E4"]}, {"n": 99, "refs": ["E5"]}]
     if tag == "twin_q": return [{"search": "letters between voters"}]
-    if tag == "twin_judge": return [{"n": 1, "verdict": "same" if "letter" in prompt.split("PAPERS")[0] else "near", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "nothing"}]
+    if tag == "twin_judge":                                    # the closest study of the map comes first, then what the search found
+        idea, papers = prompt.split("PAPERS"); said = __import__("re").search(r"(Treatment: .{30})", papers)
+        SEEN.setdefault("judged", []).append(prompt)
+        if "Facts, once more" in idea: return [{"n": 1, "verdict": "same", "quote": said[1], "differs": "nothing"}]
+        if "Swap letters" in idea: return [{"n": 1, "verdict": "same", "quote": "words that stand nowhere in that study", "differs": ""}, {"n": 2, "verdict": "same", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "nothing"}]
+        return [{"n": 1, "verdict": "cause", "quote": said[1], "differs": "a diary"}, {"n": 2, "verdict": "step", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "it is a diary"}, {"n": 3, "verdict": "near"}]
     raise AssertionError(tag)
 def model(system, prompt, tag, max_tokens=0, **k):
     CALLS[tag] += 1
@@ -92,7 +96,7 @@ second = DR.dream("map"); d2 = json.load(open(second / "dream.json"))
 rooms = []; LS.ask = lambda s, p, tag, room, **k: rooms.append(room) or (None, None, True)
 silent = DR.check_page(Wiki("map"), "talk-to-them")
 unlooked = DR.W.second_look(Wiki("map"), "talk-to-them", [{"find": "a", "replace": "b [E1].", "why": "c"}], "", "")
-print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": rooms, "d1": d1, "md": md, "wiki": wiki1, "wiki2": pages(), "one": one, "two": dict(CALLS), "d2": d2, "ideas": SEEN["ideas"][-1], "in map": SEEN["in map"][0], "searched": CALLS["twin_q"], "added": open("map/added.jsonl").read(), "check": Wiki("map").check()}))
+print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": rooms, "d1": d1, "md": md, "wiki": wiki1, "wiki2": pages(), "one": one, "two": dict(CALLS), "d2": d2, "ideas": SEEN["ideas"][-1], "nearest": SEEN["nearest"][0], "judged": SEEN["judged"], "searched": CALLS["twin_q"], "added": open("map/added.jsonl").read(), "check": Wiki("map").check()}))
 ''')
     d, talk, facts = got["d1"], got["wiki"]["talk-to-them"], got["wiki"]["correct-beliefs"]
     assert "It worked in one American sample [E4]." in talk and "in every country" not in talk                      # a sentence that said too much is corrected
@@ -111,9 +115,12 @@ print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": roo
     assert "- Say in which country a treatment was tried. (seen 3 times by 20" in got["wiki"]["SCHEMA"] and "Too few faults" not in got["wiki"]["SCHEMA"]
     # ideas: one was done before, its paper is handed on; one joins a single kind and one names a study that does not exist, both are dropped
     assert [o["title"] for o in d["ideas"]] == ["Read a diary"] and [o["title"] for o in d["done_before"]] == ["Swap letters", "Facts, once more"] and d["dropped"] == 2
-    # one had been tried by a study of the map itself: no search for it, and the study is named
-    own = d["done_before"][1]["done"]; assert own["hits"][0]["ref"] == "E5" and own["searched"] == 0 and ", a study of this map): " in got["md"] and "ref" not in d["done_before"][0]["done"]["hits"][0]
-    assert all(f"[E{n}] " in got["in map"].split("STUDIES")[1] for n in (4, 5, 9)) and got["one"]["twin_q"] == 2 and "Not by the " in got["md"]
+    # one had been tried by a study of the map itself: the model picks the closest studies, they are judged first, and the study is named
+    own = d["done_before"][1]["done"]; assert own["hits"][0]["ref"] == "E5" and ", a study of this map): " in got["md"] and "ref" not in d["done_before"][0]["done"]["hits"][0] and got["one"]["twin_q"] == 3
+    assert all(f"[E{n}] " in got["nearest"].split("STUDIES")[1] for n in (4, 5, 9)) and "2. Facts, once more: " in got["nearest"] and "Not by the " in got["md"]
+    # an idea that adds something of substance to a tested treatment stays, and the page says what it stands beside; the nearest comes first
+    assert [h["verdict"] for h in d["ideas"][0]["done"]["hits"]] == ["step", "cause"] and 'A step beside: [Letters between voters of two parties](https://doi.org/10.9/letters) (2025), "Reading a letter' in got["md"] and ", in the map), \"Treatment: " in got["md"]
+    judged = next(p for p in got["judged"] if "IDEA: Facts, once more" in p); assert judged.index("[1] Study number 5 (2021). Treatment: facts.") < judged.index("[2] Letters between voters") and "Study number 4" not in judged
     order = [got["md"].index(x) for x in ("## What the treatments were meant to do", "## What has been tried to lower it", "## Where the results disagree", "## Connections nobody in the map has made", "**I1. Read a diary.**",
                                           "### Thought of, and then found to be done", "## To read next", "## What this dream changed in the wiki")]
     assert order == sorted(order) and "Why: " in got["md"] and "Closest already tested: " in got["md"] and "Could fail because: dull" in got["md"]
@@ -158,3 +165,14 @@ print("RESULT", json.dumps({"r": r, "taken": asked[0].split("these questions are
     assert "## In short\nIn 2,846 people" in got["pages"]["who-was-studied"] and "(big.md)" in got["pages"]["who-was-studied"] and "(who-was-studied.md)" in got["pages"]["big"]
     assert got["refused"] == [] and "2,846" in got["kept"] and "Talk to them" in got["taken"] and "big" not in got["taken"]
     assert got["lists_read"] == [[{"a": "see [E1]"}, {"a": "b"}], [{"a": 1}], [], None, [{"a": 1}, {"a": 2}], [{"a": 1}]]
+
+
+def test_a_set_of_ideas_is_compared_with_the_map(folder):  # noqa: F811
+    got = run(folder, MODEL + '''
+out = DR.dream("map"); d = json.load(open(out / "dream.json")); d["ideas"] = [{"title": "Swap letters", "idea": "People read a letter."}, {"title": "Facts, once more", "idea": "People read what E5 gave them."}]
+old = __import__("pathlib").Path("map/dreams/2020-01-01-x"); old.mkdir(); json.dump({"ideas": d["ideas"]}, open(old / "dream.json", "w"))
+sys.argv = ["idea_twins.py", str(old), "old"]; idea_twins.main()
+print("RESULT", json.dumps({"md": open("map/ideas/2020-01-01-x/TWINS_old.md").read(), "low": len(DR.tried_to_lower(Wiki("map")))}))
+''')
+    assert f"The ideas against the {got['low']} studies of the map" in got["md"] and "| I2. Facts, once more | 1 | 1 | 0 | 0 |" in got["md"]
+    assert "- **Same treatment:** [Study number 5](https://doi.org/10.1/5) (2021), E5 in the map. \"Treatment: facts." in got["md"] and "(2025). \"Reading a letter" in got["md"]

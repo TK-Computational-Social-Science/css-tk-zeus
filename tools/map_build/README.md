@@ -204,18 +204,19 @@ with the full text, and `{"ref": "E12"}` a study the map already has, which is t
 
 It writes the pages, `wiki/sources/E880.md` (what the paper found and what it changed), `wiki/log.md`, `wiki/index.md`, and the paper's row in `added.jsonl`.
 
-**A question** (`ask`) is answered from the nearest pages and studies. A script checks refs and numbers, the second look compares each sentence with the
+**A question** (`ask`): the model reads the index, names the pages to open and up to eight searches for the studies and treatments that would decide it, and
+answers from what they bring. A script checks refs and numbers, the second look compares each sentence with the
 records, and the answer becomes a page under `wiki/answers/` that other pages link to. The next question can find it, and the next dream checks it like any page.
 
 **A dream** (`dream.py`) goes over everything stored: (1) each page that changed since the last dream beside the records of its studies; (2) all pages
 side by side: contradictions are settled from the records or kept as open puzzles, missing pages and links are made, a page over 1,200 words becomes two;
 (3) studies that no page cites are filed, but never again on a page that a dream took them off; (4) papers that answer open questions are searched and taken in, at most five; (5) the treatments: what each was
-meant to do, its kind, where results of one kind disagree; (6) ideas, each compared with all studies of the map that tried to lower hostility and then looked up on Semantic Scholar, before it is written down
+meant to do, its kind, where results of one kind disagree; (6) ideas: for each, the closest of all studies of the map that tried to lower hostility are judged together with the papers that a search on Semantic Scholar finds (the same treatment, a step beside it, the same cause by other means), before it is written down
 (of the first 15 ideas seven had been done, all by studies that the map already had); (7) a fault that came
 up three times becomes a rule in `SCHEMA.md`. The kinds of treatment, the open puzzles, and the papers that had an idea first are handed to the next
 dream, and no idea comes twice. `DREAM.md` is the page to read, `dream.json` holds everything, with each changed sentence before and after. Ideas are guesses, never evidence.
 
-Other scripts: `dream_ideas.py` gives a dream to the prompts of Zeus's idea step and `idea_twins.py` looks on Semantic Scholar for papers that already did an
-idea; both write to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
+Other scripts: `dream_ideas.py` gives a dream to the prompts of Zeus's idea step and `idea_twins.py` looks in the map and on Semantic Scholar for studies that
+already did an idea; both write to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
 the measure rose, and warmth is a measure too). `check_findings.py` lets a second model compare every stored finding with its abstract: the model that read the
 abstracts had turned one result round, and stood by it when asked again. `map_search.py` and `memory_map.py` must be importable (`python/src/zeus/`, or copied next to these scripts).

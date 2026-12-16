@@ -6,7 +6,7 @@ are, the model keeps the pages, and the rules for the pages (wiki/SCHEMA.md) are
 
     python3 wiki.py <map> build [--dream <folder>]   # the first version: plan the pages, write them from the map's records
     python3 wiki.py <map> take_in papers.json        # new papers: each one is read and changes every page it affects
-    python3 wiki.py <map> ask "a question"           # answered from the wiki; the answer becomes a page and is linked
+    python3 wiki.py <map> ask "a question"           # index, pages, searches, answer; the answer becomes a page and is linked
     python3 wiki.py <map> check                      # no model: dead links, pages nobody links to, uncited studies, long pages
 
 papers.json is a list of {"title", "year", "doi", "venue", "authors", "abstract"}; "text" may name a file with the full text, and
@@ -120,12 +120,29 @@ def short_at(text):
     return m.span(1) if m else (0, 0)
 
 
+def goes_on(before, after):
+    """The point at the end of `before` belongs to U.S., vs. or et al., and the sentence goes on: "paying U.S. Twitter users"."""
+    return bool(re.search(r"\b(?:U\.S|U\.K|E\.U|e\.g|i\.e|vs|et al|cf|approx|Dr|St)\.\s*$", before)) and not re.match(
+        r"\s*(?:The|In|But|However|An?|This|These|Those|It|They|While|Although|Across|For|Yet|Some|Most|Among|One|Both|On|At|By|When|Whether|Nobody|Studies)\b", after)
+
+
+def sentences(t, cut):
+    """t cut where `cut` matches, but not inside a sentence that has an abbreviation in it."""
+    out = []
+    for s in re.split(cut, t):
+        if out and goes_on(out[-1], s):
+            out[-1] += " " + s
+        else:
+            out.append(s)
+    return out
+
+
 def whole(text, a, b):
     """Does text[a:b] begin and end where a sentence or a bullet does? Half a sentence cannot be replaced without breaking the other half."""
     before, after = text[text.rfind("\n", 0, a) + 1:a], text[b:].split("\n", 1)[0]
     ends = r"[.!?][\])\"'”’*_]*"
-    return bool(re.fullmatch(r"\s*(?:(?:[*-]|#+)\s+)?", before) or re.search(r"(?:[.!?]|:)[\])\"'”’*_]*\s+$", before)) and bool(
-        not after.strip() or re.search(ends + "$", text[a:b].rstrip()) or re.match(ends, after))
+    return bool(re.fullmatch(r"\s*(?:(?:[*-]|#+)\s+)?", before) or re.search(r"(?:[.!?]|:)[\])\"'”’*_]*\s+$", before) and not goes_on(before, text[a:b])) and bool(
+        not after.strip() or re.search(ends + "$", text[a:b].rstrip()) and not goes_on(text[a:b], after) or re.match(ends, after))
 
 
 def own_lines(t):
@@ -182,8 +199,7 @@ def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0, cl
         elif re.search(r"[.!?]$", old) and re.search(r"[\w\])%]$", new):
             new += "."
         after = head[:at[0]] + new + head[at[1]:]
-        if not new:                                               # no empty bullet stays behind
-            after = re.sub(r"(?m)^[ \t]*[*-][ \t*]*(?:\n|\Z)", "", after)
+        after = after if new else no_empty_line(after)
         gone, alien = refs(old) - refs(after), refs(new) - set(known)
         left = gone & refs(e.get("drop")) if may_drop else set()
         gone = gone - left if len(left) + sum(len(m.get("dropped", ())) for m in made) <= may_drop else gone
@@ -209,10 +225,17 @@ def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0, cl
     return head + tail, made, refused
 
 
+def no_empty_line(t):
+    """No bullet and no pair of bold signs stays behind when their words are gone."""
+    return re.sub(r"(?m)^[ \t]*[*-][ \t*]*(?:\n|\Z)", "", t)
+
+
 def take_back(text, made):
     """Undo one change that was made; the text as it is when the passage has changed again since."""
     at = locate(body(text), made["replace"])
-    return text[:at[0]] + made["find"] + text[at[1]:] if at else text
+    if not at:
+        return text
+    return text[:at[0]] + made["find"] + text[at[1]:] if made["find"] else re.sub(r"\n{3,}", "\n\n", no_empty_line(text[:at[0]] + text[at[1]:]))
 
 
 def one_source_list(t):
@@ -227,7 +250,7 @@ def see_also_list(t):
         return t
     out, seen = [], set()
     for part in re.split(r"\n|(?=\[[^\]]+\]\([^)\s]+\.md\))", m[1]):
-        s, to = part.strip(" *-,;\t"), links(part)
+        s, to = part.strip(" *-,;·|\t"), links(part)
         if s and not (to and to <= seen):
             out.append(f"* {s}"); seen |= to
     return t[:m.start(1)] + "\n".join(out) + ("\n\n" if m.end(1) < len(t) else "") + t[m.end(1):]
@@ -355,7 +378,7 @@ class Wiki:
         for n in names or self.pages:
             for line in body(self.pages[n]).splitlines():
                 if line.strip() and not line.startswith("#") and "](" not in line[:3]:
-                    out += [(n, s.strip(" *-")) for s in re.split(r"(?<=\]\.)\s+|(?<=[.!?])\s+(?=[A-Z*\[])", line.strip()) if len(s.split()) > 5]
+                    out += [(n, s.strip(" *-")) for s in sentences(line.strip(), r"(?<=\]\.)\s+|(?<=[.!?])\s+(?=[A-Z*\[])") if len(s.split()) > 5]
         return out
 
     def check(self):
@@ -540,7 +563,7 @@ EMPTY = re.compile(r"\b(?:the (?:page|pages|records?|notes?)|these studies|studi
 
 def without_empty(t):
     """A summary without sentences that only say that the page says nothing; they name no study."""
-    return " ".join(s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", t) if refs(s) or not EMPTY.search(s))
+    return " ".join(s for s in sentences(t, r"(?<=[.!?])\s+(?=[A-Z\"“])") if refs(s) or not EMPTY.search(s))
 
 
 def sum_up(w, name):
@@ -565,7 +588,7 @@ def sum_up(w, name):
             break
     else:
         return why
-    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", new)
+    parts = sentences(new, r"(?<=[.!?])\s+(?=[A-Z\"“])")
     for o in ask_list(w.system, f"THE PAGE ({name}), without its summary\n{rest}\n\nITS SUMMARY\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(parts, 1)) + f"\n\n{SUM_LOOK}", "wiki_sum_look", 24000):
         i = which(o, parts); better = [*parts]
         if i is not None:
@@ -743,19 +766,37 @@ def build(w, dream=None):
 
 
 # ------------------------------------------------------------------ questions
+def look_for(w, q):
+    """What has to be read to answer a question: the pages, which the model picks from the index, and the studies and treatments that its searches find."""
+    o = next(iter(ask_list(w.system, f"""QUESTION: {q}
+
+THE PAGES OF THE WIKI
+{w.overview()}
+
+What has to be read to answer this? Take the question as its asker means it: "what works" asks for treatments and what they did, "why" for causes, "where" for countries.
+Return a list with one object: {{"pages": ["<name of a page as given>"], "searches": ["<4 to 10 words>"]}}
+"pages": at most 5, the most useful first.
+"searches": at most 8, for the single studies that would decide the question, in the words such a study would use: the treatment, the outcome, the country. They must differ from each other.""", "wiki_ask_plan", 12000)), {})
+    hits = [h for s in [q] + [str(s) for s in o.get("searches") or []][:8] for h in map_search.search(w.map, s, 5, ["study", "treatment"])]
+    near = [h["id"].removeprefix("wiki/")[:-3] for h in map_search.search(w.map, q, 6, ["page"])]
+    pages = [n for n in dict.fromkeys([str(n).strip().removesuffix(".md") for n in o.get("pages") or []][:5] + near) if n in w.pages and n != f"answers/{slug(q)}"]
+    return pages[:5], list({h["id"]: h for h in hits}.values())
+
+
 def ask(w, q):
-    """Answer a question from the wiki and the map. A script checks refs and numbers, and each sentence is compared with the records once more. The answer becomes a
-    page, the pages it drew on link to it, and the next question can find it."""
-    hits = map_search.search(w.map, q, 6, ["page"]) + map_search.search(w.map, q, 10, ["study"]) + map_search.search(w.map, q, 4, ["treatment", "conclusion"])
-    drew = [n for n in dict.fromkeys(h["id"].removeprefix("wiki/")[:-3] for h in hits if h["kind"] == "page") if n in w.pages]
-    found = "\n\n".join([body(w.pages[n]) for n in drew[:3]] + [w.record(h["id"]) if h["kind"] == "study" else f"({h['kind']} {h['id']} {h['cite']}) {h['text']}" for h in hits if h["kind"] != "page"])
+    """Answer a question from the wiki and the map: the index first, then the pages and studies it leads to. A script checks refs and numbers, and each sentence is
+    compared with the records once more. The answer becomes a page, the pages it drew on link to it, and the next question can find it."""
+    drew, hits = look_for(w, q); by_doi = {str(s["doi"]).lower(): r for r, s in w.studies.items() if s.get("doi")}
+    found = "\n\n".join(["PAGES"] + [body(w.pages[n]) for n in drew] + ["SINGLE STUDIES"] + [w.record(h["id"]) for h in hits if h["kind"] == "study"] +
+                        ["TREATMENTS"] + [f"[{by_doi[h['doi'].lower()]}] {h['cite']}. {h['text']}" for h in hits if h["kind"] == "treatment" and h["doi"].lower() in by_doi])
     name, why = f"answers/{slug(q)}", ""
     for tag in ("wiki_ask", "wiki_ask_again"):
-        ans = clean(LS.ask(w.system, f"QUESTION: {q}\n\nWHAT THE SEARCH FOUND: THE NEAREST PAGES, THEN STUDIES\n{found}\n\nAnswer in at most 250 words, with refs like [E12] for every statement: the answer "
-                           f"first, then what speaks against it; say plainly what is not known. Begin with '# {q}'. Return only the page in Markdown." + (f"\n\nA script refused the last try: {why}." if why else ""), tag, 24000)[0])
-        alien = refs(ans) - set(w.studies); known = found + "\n" + "\n".join(map(w.record, by_number(refs(ans) - alien)))
+        ans = clean(LS.ask(w.system, f"QUESTION: {q}\n\nWHAT WAS FOUND\n{found}\n\nAnswer in at most 300 words, with refs like [E12] for every statement: the answer "
+                           f"first, then the studies that decide it, each with its country and what people were given, then what speaks against it; say plainly what is not known. A study that does not bear on the question stays out. "
+                           f"Begin with '# {q}'. Return only the page in Markdown." + (f"\n\nA script refused the last try: {why}." if why else ""), tag, 24000)[0])
+        alien = refs(ans) - set(w.studies) | set(re.findall(r"\b[A-DF-Z]\d+(?=[\],])", ans)); known = found + "\n" + "\n".join(map(w.record, by_number(refs(ans) & set(w.studies))))
         strange = sorted(n for n in numbers(ans.split("\n", 1)[-1]) if not printed(n, known))
-        why = "it was empty or named no study" if not refs(ans) else f"studies the map does not have: {', '.join(by_number(alien))}" if alien else f"numbers the sources do not print: {', '.join(strange)}" if strange else ""
+        why = "it was empty or named no study" if not refs(ans) else f"refs that are no study of the map: {', '.join(sorted(alien))}" if alien else f"numbers the sources do not print: {', '.join(strange)}" if strange else ""
         if not why:
             break
     else:

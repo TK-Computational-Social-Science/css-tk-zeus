@@ -105,22 +105,28 @@ R = {
  "sources": one("- [E1] One", "- [E1] One, changed [E3]"),
 }
 t, made, _ = apply(page, [{"find": "It may not last [E2].", "replace": "It lasts a week [E2, E3].", "why": ""}], known, paper, {"E3"})
-print("RESULT", json.dumps({"one list": wiki.one_source_list("Sources agree [E1].\\n**Sources:** [E1], [E2],\\n## Where\\nSources: E1, E2\\nMore [E3]."), "slugs": [wiki.slug("How do algorithms and online interactions affect polarization?"), wiki.slug("Short one"), wiki.slug("x" * 80)],
-      "lines": wiki.own_lines("* **A:** one [E1]. * **B:** two [E2].\\nNo bullet [E1]. - Not touched."), "also": wiki.see_also_list("# A\\n\\n## See also\\n[B](b.md) [C](c.md) — on costs\\n* [B](b.md)\\nnot a link\\n\\n## Sources\\nx"), "why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] in (page, long) for k, v in R.items() if v[0] != "made" and k != "link"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
+S = Wiki("map"); S.pages = {"p": "# P\\n\\nThe longest effect came from paying U.S. Twitter users to unfollow some accounts [E1]. It also held in the U.S. The gap between the Greens vs. Others was as wide (Two et al. Found it) [E2]."}
+print("RESULT", json.dumps({"sentences": [s for _, s in S.statements()], "inside": [wiki.whole(S.pages["p"], S.pages["p"].index(x), S.pages["p"].index(x) + len(x)) for x in ("Twitter users to unfollow some accounts [E1].", "The longest effect came from paying U.S.", "It also held in the U.S.", "The gap between")],
+      "one list": wiki.one_source_list("Sources agree [E1].\\n**Sources:** [E1], [E2],\\n## Where\\nSources: E1, E2\\nMore [E3]."), "slugs": [wiki.slug("How do algorithms and online interactions affect polarization?"), wiki.slug("Short one"), wiki.slug("x" * 80)],
+      "lines": wiki.own_lines("* **A:** one [E1]. * **B:** two [E2].\\nNo bullet [E1]. - Not touched."), "also": wiki.see_also_list("# A\\n\\n## See also\\n[B](b.md) · [C](c.md) — on costs\\n* [B](b.md)\\nnot a link\\n\\n## Sources\\nx"), "why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] in (page, long) for k, v in R.items() if v[0] != "made" and k != "link"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
       "kept": R["other signs"][1].count("\\n* **Who:** 2,846 people in the United States read a text [E1], and more did later [E3].\\n"), "labels": [R[k][1].count("\\n* **Who:** 2,846 Americans read a text [E1, E3].\\n") for k in ("label", "no label")], "which": [wiki.which(o, ["Talking helps for a week [E1].", "It is measured with a scale of warmth [E2]."]) for o in
-          ({"n": 1, "better": "It is measured with a scale of warmth and one of distance [E2]."}, {"n": 2, "better": ""}, {"n": 9, "better": "Nothing in common"}, {"better": "Talking helps for a month [E1]."})], "empty": wiki.without_empty("It works for a week [E1]. Whether it lasts is untested. The records say nothing about what remains untested. What remains open is not identified by these studies."), "below": R["below"][1].count("\\n* Three studies agree on this point [E1, E3, E4].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
+          ({"n": 1, "better": "It is measured with a scale of warmth and one of distance [E2]."}, {"n": 2, "better": ""}, {"n": 9, "better": "Nothing in common"}, {"better": "Talking helps for a month [E1]."})], "empty": wiki.without_empty("It works for a week [E1]. Whether it lasts is untested. The records say nothing about what remains untested. What remains open is not identified by these studies."), "below": R["below"][1].count("\\n* Three studies agree on this point [E1, E3, E4].\\n"), "undone": take_back(t, made[0]) == page, "withdrawn": take_back("# Q\\n\\nIt does [E1].\\n\\n**The pattern: a guess [E2].**\\n\\nMore [E1].\\n", {"find": "", "replace": "The pattern: a guess [E2]."}), "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
       "numbers": sorted(numbers("[E12] 2,846 and 2846, d = 0.45 (2020) https://x.org/55 [a](b-7.md) 3.1.")), "printed": [printed("0.45", "b = .45"), printed("12", "0.12"), printed("2846", "N = 2,846"), printed("5", "15")]}))
 ''')
     assert got["why"]["good"] == got["why"]["other signs"] == "made" and got["good"] == 1 and got["kept"] == 1 and got["below"] == 1
     assert "exactly once" in got["why"]["not there"] and "exactly once" in got["why"]["twice"] and "exactly once" in got["why"]["sources"]
     assert "E2" in got["why"]["study lost"] and "E99" in got["why"]["unknown study"] and "12764" in got["why"]["wrong number"]
     assert "source" in got["why"]["no source"] and "bracket" in got["why"]["open bracket"] and "source" in got["why"]["no ref left"] and "heading" in got["why"]["heading"] and "50" in got["why"]["too long"]
+    # a point after U.S., vs. or et al. ends no sentence, unless the next word begins one; half a sentence cannot be replaced
+    assert got["sentences"] == ["The longest effect came from paying U.S. Twitter users to unfollow some accounts [E1].", "It also held in the U.S.", "The gap between the Greens vs. Others was as wide (Two et al. Found it) [E2]."]
+    assert got["inside"] == [False, False, True, False]
     assert got["labels"] == [1, 1] and "a link to another page" in got["why"]["link"] and got["which"] == [1, 1, None, 0]      # the wording of a correction tells which passage it is about
     assert got["empty"] == "It works for a week [E1]. Whether it lasts is untested."
     assert "part of a sentence" in got["why"]["half"] and "part of a sentence" in got["why"]["half at the front"] and "closed" in got["why"]["closed"] and "tells somebody" in got["why"]["an order"] and "at most 120 words" in got["why"]["long summary"]
     assert got["also"] == "# A\n\n## See also\n* [B](b.md)\n* [C](c.md) — on costs\n* not a link\n\n## Sources\nx"
     assert got["one list"] == "Sources agree [E1].\n## Where\nMore [E3]." and got["slugs"] == ["how-do-algorithms-and-online-interactions-affect", "short-one", "x" * 60]
     assert got["lines"] == "* **A:** one [E1].\n* **B:** two [E2].\nNo bullet [E1]. - Not touched."
+    assert got["withdrawn"] == "# Q\n\nIt does [E1].\n\nMore [E1].\n"                                  # the bold signs go with the sentence
     assert got["untouched"] and got["undone"] and got["bullet"] == 1 and got["bullets"]
     assert got["numbers"] == ["0.45", "2020", "2846", "3.1"] and got["printed"] == [True, False, True, False]
 
@@ -279,21 +285,29 @@ print("RESULT", json.dumps({"ref": done[0]["ref"], "before": before, "row": r, "
 
 def test_an_answer_becomes_a_page_that_is_linked(folder):
     got = run(folder, '''
-w = Wiki("map")
-wiki.map_search.search = lambda m, q, n, kinds, **k: [{"kind": "page", "id": "wiki/correct-beliefs.md", "cite": "", "text": "x"}] if kinds == ["page"] else [{"kind": "study", "id": "E1", "cite": "", "text": "x"}] if kinds == ["study"] else []
-SAID = {"wiki_ask": "# Does it last?\\n\\nAfter 99 days nothing was left [E1].", "wiki_ask_again": "# Does it last?\\n\\nNobody has tested how long it lasts [E1].\\n\\nIt lasts for everybody in every country [E1].",
+open("map/treatments.jsonl", "w").write("")
+SEARCHED, FIRST, SEEN = [], iter(["After 99 days nothing was left [E1].", "Reviews say it lasts [E1, S18]."]), []
+wiki.map_search.search = lambda m, q, n, kinds, **k: [{"kind": "page", "id": "wiki/correct-beliefs.md", "cite": "", "text": "x"}] if kinds == ["page"] else SEARCHED.append(q) or (
+    [{"kind": "study", "id": "E3", "cite": "", "text": "x"}, {"kind": "treatment", "id": "T7", "cite": "Two (2022)", "doi": "10.1/2", "text": "They talked for ten minutes."}] if q == "weeks later" else [])
+SAID = {"wiki_ask_plan": json.dumps([{"pages": ["talk-to-them", "a-page-that-is-not-there"], "searches": ["weeks later"]}]),      # the model reads the index and says what to look for
+        "wiki_ask_again": "# Does it last?\\n\\nNobody has tested how long it lasts [E1].\\n\\nIt lasts for everybody in every country [E1].",
         "wiki_second_look": json.dumps([{"n": 2, "problem": "nobody measured that", "better": "Whether it lasts for anybody was not measured [E1]."}])}
 def model(system, prompt, tag, *a, **k):
-    assert tag != "wiki_ask_again" or "numbers the sources do not print: 99" in prompt
-    return SAID[tag], "fake", False
+    SEEN.append((tag, prompt))
+    return "# Does it last?\\n\\n" + next(FIRST) if tag == "wiki_ask" else SAID[tag], "fake", False
 LS.ask = model
 for i in range(2): wiki.ask(Wiki("map"), "Does it last?")
-print("RESULT", json.dumps({"page": open("map/wiki/correct-beliefs.md").read(), "answer": open("map/wiki/answers/does-it-last.md").read(), "index": open("map/wiki/index.md").read(), "log": open("map/wiki/log.md").read(), "check": Wiki("map").check()}))
+print("RESULT", json.dumps({"page": open("map/wiki/correct-beliefs.md").read(), "talk": open("map/wiki/talk-to-them.md").read(), "answer": open("map/wiki/answers/does-it-last.md").read(), "index": open("map/wiki/index.md").read(),
+                            "log": open("map/wiki/log.md").read(), "check": Wiki("map").check(), "searched": SEARCHED, "seen": SEEN}))
 ''')
-    assert got["page"].count("[Does it last?](answers/does-it-last.md)") == 1 and got["answer"].endswith("https://doi.org/10.1/1\n")
+    assert got["page"].count("[Does it last?](answers/does-it-last.md)") == got["talk"].count("[Does it last?](answers/does-it-last.md)") == 1 and got["answer"].endswith("https://doi.org/10.1/1\n")
     assert "## Questions that were asked\n\n- **[Does it last?](answers/does-it-last.md)** (1 studies): Nobody has tested" in got["index"]
     assert got["log"].count("question | Does it last?") == 2 and not got["check"]["dead links"]
     assert "99 days" not in got["answer"] and "every country" not in got["answer"] and "was not measured [E1]." in got["answer"] and "corrected: nobody measured that" in got["log"]
+    # what the model wants to look for is searched next to the question itself; pages it names are read, and a treatment comes with the ref of its study
+    assert got["searched"] == ["Does it last?", "weeks later"] * 2 and "- talk-to-them: Talk to them. " in got["seen"][0][1]
+    first = next(p for t, p in got["seen"] if t == "wiki_ask"); assert "# Talk to them" in first and "# Correct beliefs" in first and "[E2] Two (2022). They talked for ten minutes." in first and "[E3] Three (2023)" in first
+    again = [p for t, p in got["seen"] if t == "wiki_ask_again"]; assert "numbers the sources do not print: 99" in again[0] and "refs that are no study of the map: S18" in again[1]
 
 
 def test_a_text_is_read_only_when_it_is_the_right_paper(folder):

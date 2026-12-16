@@ -75,12 +75,13 @@ def save(name, obj):
 
 
 def ask_list(system, prompt, tag, max_tokens=40000):
-    """A JSON list from the model, asked once more when the answer cannot be read."""
+    """A JSON list from the model, asked once more when the answer cannot be read, with more room when the thinking had used it all up."""
     for extra, t in (("", tag), ("\n\nReturn ONLY valid JSON.", tag + "1")):
         ans, model, _cut = LS.ask(system, prompt + extra, t, max_tokens)
         got = LS.parse_json_list(ans)
         if got:
             return got, model
+        max_tokens = max_tokens if ans else max_tokens * 3 // 2
     return [], None
 
 

@@ -30,8 +30,7 @@ import numpy as np
 import derive_structure as DS
 import lit_search as LS
 import wiki as W
-from idea_twins import look_up
-from map_records import quoted
+from idea_twins import SAYS, look_up
 from wiki import DV, Wiki, apply, body, by_number, each, refs, slug, title
 
 SYS = ("You think over the stored records of a literature map. Use ONLY the records given, never your memory of the literature. "
@@ -39,7 +38,7 @@ SYS = ("You think over the stored records of a literature map. Use ONLY the reco
 ROOM = 1 if "gemma" in LS.TEXT_MODEL.lower() else 3          # models that think share the limit between thought and answer
 NAME = "codex" if LS.TEXT_MODEL.startswith("codex/") else re.sub(r"[^a-z0-9.]+", "-", LS.TEXT_MODEL.split("/")[-1].lower())
 AIMS = ("lower", "raise", "neither")
-PAPERS, UNCITED, LONG, IDEAS = 5, 40, 1200, 8                # new papers, uncited studies, words of a page that is cut in two, ideas of one dream
+PAPERS, UNCITED, LONG, IDEAS, NEAR = 5, 40, 1200, 8, 4       # new papers, uncited studies, words of a page that is cut in two, ideas of one dream, studies beside an idea
 
 mark = lambda t: hashlib.sha1(body(t).encode()).hexdigest()[:12]                                 # noqa: E731
 WANTED = re.compile(r"a page is wanted: (.+)")
@@ -247,8 +246,12 @@ def find_papers(w, searches, waiting):
 
 
 # ------------------------------------------------------------------ 5 the treatments
+def given(r):
+    return f"Treatment: {r['mechanism']}. Finding: {r['finding']} Hostility: {r.get('hostility') or r['direction']}."
+
+
 def line(r):
-    return f"[{r['ref']}] {r['short']}, \"{r['title']}\". Treatment: {r['mechanism']}. Finding: {r['finding']} Hostility: {r.get('hostility') or r['direction']}."
+    return f"[{r['ref']}] {r['short']}, \"{r['title']}\". {given(r)}"
 
 
 def aim(b):
@@ -313,28 +316,30 @@ def had_before(m):
     return out
 
 
-def in_map(ideas, rows):
-    """Which ideas has a study of the map already tried? {title: that study, as a paper that look_up() found}. The model gets every study that tried to lower
-    hostility, not those that a search finds: all seven ideas of the first two dreams that had been done were done by studies of the map, and a search among
-    them would have missed two."""
+def tried_to_lower(w):
+    """The studies of the map that tried to lower hostility, as the newest dream has sorted them."""
+    done = W.dreams(w.map); D = json.loads((done[-1] / "dream.json").read_text(encoding="utf-8")) if done else {}
+    return [w.studies[r] for r, a in (D.get("aims") or {}).items() if a["aim"] == "lower" and r in w.studies and r not in w.twin]
+
+
+def nearest(ideas, rows):
+    """The studies of the map that come closest to each idea, as papers for look_up(), which judges them one idea at a time. The model gets every study that tried to
+    lower hostility, not those that a search finds: all seven ideas of the first two dreams that had been done were done by studies of the map, and a search among
+    them would have missed two. Asked for a verdict on all ideas at once, it calls each of them done."""
     got = W.ask_list(SYS, f"""Each idea is a treatment for an experiment on {DV}. Further down are all {len(rows)} studies of the map that tried to lower it.
-Which ideas has one of these studies already tried? Tried = its participants were given essentially this treatment, so that somebody who knows the study would say:
-this has been done. Other wording is not a difference. A shared topic, or the same cause by other means, is not enough.
-Return a list, only for ideas that have been tried, with the closest study: {{"idea": "<its title, copied>", "ref": "E1", "words": "<EXACT words of that study below that name the treatment, at least five>", "differs": "<what the idea would still add, one short sentence>"}}
+For each idea name the studies whose participants were given something closest to it, the closest first, at most {NEAR}. What people did or read counts, not the topic or the wording.
+Return a list with every idea: {{"n": <number of the idea>, "refs": ["E1", "E9"]}}
 
 IDEAS
-""" + "\n".join(f"- {o['title']}: {o['idea']}" for o in ideas) + "\n\nSTUDIES\n" + "\n".join(map(line, rows)), "dream_in_map", ROOM * 8000)
-    E, titles, out = {r["ref"]: r for r in rows}, {LS.norm(o["title"]): o["title"] for o in ideas}, {}
-    for o in got:
-        e, t = E.get(str(o.get("ref"))), titles.get(LS.norm(str(o.get("idea") or "")))
-        if e and t and quoted(str(o.get("words") or ""), line(e), 20):
-            out.setdefault(t, {"verdict": "same", "title": e["title"], "year": e.get("year"), "doi": e.get("doi"), "quote": o["words"], "differs": o.get("differs"), "ref": e["ref"]})
-    return out
+""" + "\n".join(f"{n}. {o['title']}: {o['idea']}" for n, o in enumerate(ideas, 1)) + "\n\nSTUDIES\n" + "\n".join(map(line, rows)), "dream_nearest", ROOM * 12000)
+    E, refs = {r["ref"]: r for r in rows}, {o.get("n"): o.get("refs") for o in got if type(o.get("n")) is int}
+    return [[{"title": E[r]["title"], "year": E[r].get("year"), "doi": E[r].get("doi"), "abstract": given(E[r]), "ref": r} for r in dict.fromkeys(map(str, refs.get(n) or [])) if r in E][:NEAR]
+            for n in range(1, len(ideas) + 1)]
 
 
 def have_ideas(w, K, where, by, puzzles):
-    """Ideas that nobody is known to have tested, and those that turned out to be done: (ideas, done before, dropped). Each is compared with the studies of the
-    map and then with Semantic Scholar. Two rounds, so that the second learns from what the first found done."""
+    """Ideas that nobody is known to have tested, and those that turned out to be done: (ideas, done before, dropped). Each is compared with the closest
+    studies of the map and with what Semantic Scholar finds. Two rounds, so that the second learns from what the first found done."""
     E, good, done, dropped = w.studies, [], [], 0
     table = "\n\n".join(f"KIND {K[i - 1]['kind']}\n" + "\n".join(map(line, by[i])) for i in range(1, len(K) + 1) if by[i])
     old = "\n".join(f"- {t}: {str(d or '')[:170]}" for t, d in had_before(w.map))
@@ -361,11 +366,11 @@ IDEAS OF EARLIER DREAMS (do not repeat them, nor come close)
                 new.append(dict(o, refs=r))
             else:
                 dropped += 1
-        tried = in_map(new[:n], [r for rs in by.values() for r in rs]) if new else {}
+        close = nearest(new[:n], [r for rs in by.values() for r in rs]) if new else []
         with cf.ThreadPoolExecutor(4) as ex:
-            looked = list(ex.map(lambda o: {"searched": 0, "judged": 0, "hits": [tried[o["title"]]]} if o["title"] in tried else look_up("I", o["title"], o["idea"]), new[:n]))
+            looked = list(ex.map(lambda o, near: look_up("I", o["title"], o["idea"], near), new[:n], close))
         for o, t in zip(new, looked):
-            o["done"] = {k: t[k] for k in ("searched", "judged", "hits")}
+            o["done"] = {k: t[k] for k in ("searched", "judged", "hits", "no answer") if k in t}
             (done if any(h["verdict"] == "same" for h in t["hits"]) else good).append(o)
         if not done:
             break
@@ -458,14 +463,37 @@ def faults(w, D):
     return [" ".join(str(x).split())[:200] for x in out][-150:]
 
 
+def study_link(w, r):
+    s = w.studies[r]
+    return f"[{s['short']}](https://doi.org/{s['doi']})" if s.get("doi") else s["short"]
+
+
+def with_links(w, t):
+    """A text in which each ref is the study's name and address."""
+    return re.sub(r"\[?\(?\b(E\d+)\b\)?\]?", lambda m: study_link(w, m[1]) if m[1] in w.studies else m[0], str(t or ""))
+
+
+def ideas_part(w, D, tried):
+    """The ideas that stay, each with what comes closest to it, and those that had been done. An idea keeps its number."""
+    doi, named, L = lambda h: f"[{h['title']}](https://doi.org/{h['doi']})" if h.get("doi") else h["title"], lambda t: with_links(w, t), []
+    for n, o in enumerate(D["ideas"], 1):
+        t = o["done"]
+        L.append(f"- **{o.get('id') or f'I{n}'}. {o.get('title')}.** {named(o.get('idea'))}\n   - Why: {named(o.get('why'))}\n   - Closest already tested: {named(o.get('closest_tested'))}\n   - Could fail because: {named(o.get('could_fail'))}\n   - Has it been done? "
+                 + f"Not by the {tried} studies of the map that tried to lower hostility. " + (f"Not in the {t['searched']} papers that a search found." if t["judged"] else "The search found nothing to judge.") + (" The model gave no verdict on some of them." if t.get("no answer") else "")
+                 + "".join(f" {SAYS[h['verdict']]}: {doi(h)} ({h['year']}{', in the map' if h.get('ref') else ''}), \"{h['quote']}\" Still new: {h['differs']}" for h in t["hits"][:2]))
+    if D["done_before"]:
+        L.append("\n### Thought of, and then found to be done\n")
+        L += [f"- **{o['id'] + '. ' if o.get('id') else ''}{o['title']}.** {named(o['idea'])} Done by {doi(o['done']['hits'][0])} ({o['done']['hits'][0]['year']}{', a study of this map' if o['done']['hits'][0].get('ref') else ''}): \"{o['done']['hits'][0]['quote']}\"" for o in D["done_before"]]
+    return "\n".join(L)
+
+
 def report(w, D, last, when):
     """DREAM.md: what was found about the treatments, the ideas, what to read next, and what changed in the wiki."""
     E, K, by, A, rnd = w.studies, D["kinds"], D["by"], D["aims"], D["rnd"]
-    link = lambda x: f"[{E[x]['short']}](https://doi.org/{E[x]['doi']})" if E[x].get("doi") else E[x]["short"]       # noqa: E731
-    named = lambda t: re.sub(r"\[?\(?\b(E\d+)\b\)?\]?", lambda m: link(m.group(1)) if m.group(1) in E else m.group(0), str(t or ""))      # noqa: E731
+    link, named = lambda x: study_link(w, x), lambda t: with_links(w, t)                                              # noqa: E731
     count = lambda rows: Counter(r.get("hostility") or "unsure" for r in rows)                                        # noqa: E731
     row = lambda c: f"{c['less']} | {c['more']} | {c['none']} | {sum(c.values()) - c['less'] - c['more'] - c['none']}"   # noqa: E731
-    aims = Counter(a["aim"] for r, a in A.items() if r in {x["ref"] for x in rnd}); doi = lambda h: f"[{h['title']}](https://doi.org/{h['doi']})" if h.get("doi") else h["title"]      # noqa: E731
+    aims = Counter(a["aim"] for r, a in A.items() if r in {x["ref"] for x in rnd})
     L = [f"# A dream of the map by {NAME}, {when.day} {when:%B %Y}, {when:%H:%M}\n",
          f"*The model went over the stored records and the wiki{f', and read {many(len(D['taken in']), 'new paper')}' if D['taken in'] else ''}. This is thinking, **not evidence**: check the linked studies before using any of it.*"
          + (f" *It started from the dream [{D['after']}](../{D['after']}/DREAM.md).*" if D["after"] else "") + "\n",
@@ -481,14 +509,7 @@ def report(w, D, last, when):
         if c:
             L.append(f"### {K[i - 1]['kind']}\n\n{named(c.get('sums_up'))}\n")
             L += [f"- {named(d.get('what'))} *Perhaps because:* {named(d.get('maybe_because'))}" for d in c.get("disagreements") or [] if isinstance(d, dict) and len({x for x in named_refs(d) if x in E}) >= 2] + [""]
-    L.append("## Connections nobody in the map has made\n")
-    for n, o in enumerate(D["ideas"], 1):
-        t = o["done"]; hits = t["hits"][:2]
-        L.append(f"- **I{n}. {o.get('title')}.** {named(o.get('idea'))}\n   - Why: {named(o.get('why'))}\n   - Closest already tested: {named(o.get('closest_tested'))}\n   - Could fail because: {named(o.get('could_fail'))}\n   - Has it been done? "
-                 + f"Not by the {sum(map(len, by.values()))} studies of the map that tried to lower hostility. " + (f"Not in the {t['searched']} papers that a search found." if t["judged"] else "The search found nothing to judge.") + "".join(f" The same cause by other means: {doi(h)} ({h['year']}), \"{h['quote']}\" Still new: {h['differs']}" for h in hits))
-    if D["done_before"]:
-        L.append("\n### Thought of, and then found to be done\n")
-        L += [f"- **{o['title']}.** {named(o['idea'])} Done by {doi(o['done']['hits'][0])} ({o['done']['hits'][0]['year']}{', a study of this map' if o['done']['hits'][0].get('ref') else ''}): \"{o['done']['hits'][0]['quote']}\"" for o in D["done_before"]]
+    L.append("## Connections nobody in the map has made\n\n" + ideas_part(w, D, sum(map(len, by.values()))))
     L.append(f"\n{D['dropped']} more were dropped by the script (no such record, or only one kind of treatment).\n\n## To read next\n")
     L += [f"- {p['title']} ({p.get('year')})" + (f", https://doi.org/{p['doi']}" if p.get("doi") else "") + ": had one of these ideas before; the next dream reads it" for p in D["to_read"]]
     if D["unread"]:
@@ -533,6 +554,8 @@ def dream(where, after=None):
     D["rules"] = learn(w, faults(w, D))
     D["rnd"], D["aims"], D["kinds"], D["kind_of"], D["by"], D["disagreements"] = sort_treatments(w, last)
     D["ideas"], D["done_before"], D["dropped"] = have_ideas(w, D["kinds"], D["kind_of"], D["by"], D["puzzles"])
+    for n, o in enumerate(D["ideas"], 1):
+        o["id"] = f"I{n}"
     D["to_read"] = [dict(p) for p in {h["title"]: h for o in D["done_before"] for h in o["done"]["hits"][:1]}.values() if not w.known(p)]
     for o in D["ideas"] + D["done_before"]:
         for h in o["done"]["hits"]:
