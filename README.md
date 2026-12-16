@@ -131,7 +131,7 @@ by many users. Its defaults:
   answered. The same file can name an embedding endpoint for grouping predictors.
 - **Grouping predictors** is done by text similarity in seconds: embeddings if configured, otherwise a local
   TF-IDF. Then one small model request names each group and marks predictors that point the other way. If
-  a naming request fails, the group is named after its most frequent predictor instead.
+  a naming request fails, the group is named after its most frequent predictor, and the next run asks again.
 - **Nothing is lost when a run stops**: searches, codings, group names, full texts and write-ups are each saved
   as soon as they are made, and a rerun continues from there. If the discussion or the themes cannot be written,
   the report says so and the rest is kept; a rerun retries them.
@@ -196,7 +196,7 @@ Each step writes to `output/stepN_*/` (git-ignored; regenerate by running the wo
 
 Step 1 has two parts. Part 1 (report sections 1-9) reviews the concept: most-cited and foundational
 works, reviews, definitions, measurement, synonyms, works found only in OpenAlex. Part 2 (sections
-10-16) asks what explains the concept. The language model codes every study that mentions the concept
+10-16) asks what explains the concept. The language model codes studies that name the concept (how many depends on the tier)
 for the predictors it tests, where the concept is the outcome or a link in a causal chain (not what
 it predicts), as causal or correlational evidence with a direction. The predictors are grouped into
 clusters, and each cluster's evidence is judged by rule as confident, mixed or mostly null. The
@@ -206,16 +206,38 @@ PMC; full-text passages otherwise) for the future research the authors suggest. 
 
 | File | What it is |
 |---|---|
-| `explanations_coded.json` | The model's coding of each study (cached per study) |
+| `explanations_coded.json` | The model's coding of each study, with the model that made it (cached per study) |
+| `explanations_coded_fulltext.json` | Slow tier: the coding made from the full text |
 | `predictor_clusters.json` | The clusters and each predictor's cluster and polarity (editable) |
 | `explanation_findings.csv`, `explanation_clusters.csv` | One row per study x predictor; one row per cluster with counts and verdicts |
 | `future_directions.json` | Future directions and limitations per study, with their source |
 | `explanations_synthesis.json`, `directions_themes.json` | The model's discussion and the themes of the future directions |
 
-Full texts are cached in `output/fulltext/`. Part 2 codes every study (2,000 or more for a broad
-concept), so a first run takes hours; it saves after every round, so an interrupted run continues
-where it stopped. Model requests run in parallel: 6 at a time, or set `parallel=` in `.env` or the
-`LLM_PARALLEL` environment variable (e.g. `LLM_PARALLEL=12 Rscript run_workflow.R 1`).
+Full texts are cached in `output/fulltext/`. The slow tier codes every study (2,000 or
+more for a broad concept), so a first run takes hours; it saves after every round, so an interrupted run continues
+where it stopped. Model requests run in parallel: 3 at a time by default (see "Using the APIs
+considerately").
+
+**Tiers** (`--tier`): they differ in Part 2 only, and share their caches.
+
+| Tier | Studies coded | Text used |
+|---|---|---|
+| `fast` (default) | at most 350 | abstracts; stops starting requests after 30 minutes (`FAST_BUDGET_MIN`) |
+| `middle` | at most 1,500 | abstracts; future directions from full texts the databases return (CORE, Europe PMC) and passages |
+| `slow` | all | also downloads open-access PDFs, and codes the explanatory studies again from their full texts, one per request |
+
+When there are more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments, 3/7
+other (mostly observational) studies, the most cited of each first. The mix of designs in the report
+therefore describes the selection, not the field.
+
+**Checks.** Preprints, corrections and repeated records of one study are merged, so it counts once. Each
+coding is checked (`R/studies.R`): usable predictor names, allowed values, no "null" where the text
+reports no result, no causal evidence from observational designs. Codings that fail are asked again
+once, then corrected or dropped. The checks cannot tell whether a finding is attached to the right
+predictor: verify key claims against the papers. The report names the model behind the codings.
+
+**A new concept** in `inputs/step1_concept.json` moves the previous concept's step 1 results to
+`output/archive/`. Steps 2 and 3 are not archived.
 
 Step 3 with ~150 candidates takes about 35 minutes on `glm-5.3` the first time. After that it reuses
 its searches and codings: a re-run with unchanged inputs takes seconds. If the coding instructions
@@ -230,6 +252,7 @@ checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 | `R/step1_concept.R`, `R/step2_predictor.R`, `R/step3_link.R` | The steps |
 | `R/step1_explanations.R` | Step 1, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
 | `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
+| `R/studies.R` | Choosing studies (duplicates, types, shares) and checking the model's codings |
 | `R/clustering.R` | Groups short labels by text similarity (embeddings or TF-IDF) |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
 | `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
@@ -241,7 +264,8 @@ checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 
 ## Caveats
 
-Similarity scores are word overlap, not meaning. Step 3 codes studies from titles, abstracts and short
+Similarity scores are closeness of meaning (embeddings) or, without an embedding endpoint, word overlap;
+neither is a judgement of relevance. Step 3 codes studies from titles, abstracts and short
 full-text passages, not full texts; its report lists codings whose labels disagree with the model's own
 text ("Coding checks"). Semantic Scholar covers books and non-English work poorly. Verify claims against
 the papers before relying on them.

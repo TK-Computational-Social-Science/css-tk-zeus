@@ -31,6 +31,7 @@ oa_available <- function() is.null(OA_STATUS$problem)
 # One GET request, at most 2 per second, retrying on 429/5xx (after 2, 4, 8, 16, 20 s). Stops on other errors (for
 # example a spent budget or a refused key); callers use oa_try() to carry on.
 oa_request <- function(path, query = list(), tries = 6) {
+  if (identical(Sys.getenv("OFFLINE"), "1")) stop("OFFLINE=1: no network requests", call. = FALSE)
   if (!oa_available()) stop("OpenAlex unavailable: ", OA_STATUS$problem)
   hdr <- if (nzchar(OA_KEY)) add_headers(Authorization = paste("Bearer", OA_KEY)) else add_headers()
   for (i in seq_len(tries)) {

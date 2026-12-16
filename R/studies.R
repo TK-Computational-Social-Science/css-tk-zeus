@@ -1,0 +1,126 @@
+# studies.R -- choosing and checking studies (used by step 1, part 2; no network, no model).
+#
+#   name_regex()        pattern for the concept's names, with spelling and hyphen variants
+#   dedupe_studies()    one record per study (preprints, corrections, repeated records)
+#   study_type()        review / experiment / other, from the title and abstract
+#   pick_by_shares()    a fixed share of each type, the most cited first
+#   coding_problems()   what is wrong with the model's coding of one study
+
+suppressPackageStartupMessages({ library(dplyr); library(purrr) })
+
+# "affective polarization" also matches "affective polarisation"; "out-party animosity"
+# also "outparty animosity" and "out party animosity". Use with ignore.case and perl.
+name_regex <- function(names) {
+  x <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", tolower(names))
+  x <- gsub("i[sz](ation|e|ed|ing)\\b", "i[sz]\\1", x, perl = TRUE)
+  x <- gsub("[ -]+", "[\\\\s\\\\p{Pd}]*", x, perl = TRUE)
+  paste(x, collapse = "|")
+}
+has_name <- function(text, names) grepl(paste0("(*UCP)(?:", name_regex(names), ")"), enc2utf8(text), ignore.case = TRUE, perl = TRUE)
+
+CORRECTION_RX <- "^\\s*(author |publisher )?(correction|corrigendum|erratum)( to)?\\s*:?\\s*"
+PREPRINT_RX   <- "osf\\.io|/rs\\.3\\.rs|arxiv|ssrn|10\\.31234|10\\.31235|10\\.31219|10\\.33774|preprint"
+
+# One record per study. Records are the same study when their titles match (ignoring
+# "Correction:" and punctuation) or their abstracts share at least 60% of their longer words.
+# Kept: the published version (not a correction or preprint), then the most cited. `keep_ids`
+# breaks remaining ties (e.g. studies already coded). Column n_versions: records merged.
+dedupe_studies <- function(d, min_overlap = 0.6, keep_ids = character()) {
+  n <- nrow(d)
+  if (n < 2) return(mutate(d, n_versions = rep(1L, n)))
+  title <- gsub("[^a-z0-9]", "", tolower(sub(CORRECTION_RX, "", d$title, ignore.case = TRUE)))
+  words <- lapply(strsplit(tolower(gsub("[^A-Za-z ]", " ", coalesce(d$abstract, ""))), " +"),
+                  function(w) unique(w[nchar(w) > 4]))
+  vocab <- unique(unlist(words))
+  m <- matrix(0, n, max(1, length(vocab)))
+  for (i in seq_len(n)) m[i, match(words[[i]], vocab)] <- 1
+  size <- rowSums(m); inter <- tcrossprod(m)
+  overlap <- inter / pmax(1, outer(size, size, "+") - inter)
+  same <- (overlap >= min_overlap & outer(pmin(size, 1e9), size, pmin) >= 15) |
+          (outer(title, title, "==") & nchar(title) > 10)
+  # Connected groups of matching records
+  grp <- seq_len(n)
+  repeat {
+    new <- vapply(seq_len(n), function(i) min(grp[same[i, ] | seq_len(n) == i]), 1)
+    if (identical(as.numeric(new), as.numeric(grp))) break
+    grp <- new
+  }
+  bad <- grepl(CORRECTION_RX, d$title, ignore.case = TRUE) * 2 +
+         grepl(PREPRINT_RX, paste(d$doi, d$venue), ignore.case = TRUE) + is.na(d$doi)
+  ord <- order(grp, bad, -coalesce(as.numeric(d$citations), 0), !d$paperId %in% keep_ids)
+  keep <- ord[!duplicated(grp[ord])]
+  d$n_versions <- as.integer(table(grp)[as.character(grp)])
+  d[sort(keep), ]
+}
+
+# Type of study, by words in the title and abstract. Only used to choose which studies to
+# code; the model then codes each study's actual design.
+study_type <- function(title, abstract) {
+  txt <- paste(title, abstract)
+  review <- grepl("\\breview\\b|meta-?analy|\\boverview\\b|\\bhandbook\\b|state of the (art|field)", title, ignore.case = TRUE) |
+    grepl(paste0("meta-?analy|(systematic|scoping|literature|narrative|integrative|critical|comprehensive) review|",
+                 "\\b(we|this (article|paper|chapter|essay)|the (article|paper|chapter)) (systematically )?reviews?\\b|",
+                 "review(s|ing)? (of )?(the )?(literature|evidence|research|studies)|this review"), abstract, ignore.case = TRUE)
+  exper <- grepl(paste0("experiment|randomi[sz]|discontinuity|difference-in-difference|instrumental variable|",
+                        "intervention|treatment group"), txt, ignore.case = TRUE)
+  ifelse(review, "review", ifelse(exper, "experiment", "other"))
+}
+
+# At most max_n rows: the shares (named by type, summing to 1) of each type, the most cited
+# first. Places a type cannot fill go to the most cited studies left over.
+pick_by_shares <- function(d, type, max_n, shares) {
+  if (nrow(d) <= max_n) return(d)
+  by_cites <- order(-coalesce(as.numeric(d$citations), 0))
+  sel <- unlist(lapply(names(shares), function(t) head(by_cites[type[by_cites] == t], round(max_n * shares[[t]]))))
+  sel <- head(sel, max_n)
+  sel <- c(sel, head(setdiff(by_cites, sel), max_n - length(sel)))
+  d[sort(sel), ]
+}
+
+# A label that names no explanation (the model sometimes writes the evidence type here).
+EMPTY_LABEL_RX <- paste0("^\\W*((causal|correlational|unclear|null|mixed|none|n/?a|not (reported|stated|specified)|unknown|",
+                         "(the )?(cause|causes|predictor|predictors|factor|factors|explanation|effect|variable|",
+                         "intervention|interventions|treatment|treatments|outcome))\\W*)+$")
+NO_RESULT_RX <- paste0("(reports?|states?|gives?) no (result|direction|finding)|no (results?|findings?|direction)s? (is |are |was |were )?",
+                       "(reported|stated|given|specified)|(result|finding|direction)s? (is |are |was |were )?(not|un)[ -]?",
+                       "(reported|stated|given|specified)")
+
+label_is_empty <- function(x) is.na(x) | nchar(trimws(x)) < 3 | grepl(EMPTY_LABEL_RX, x, ignore.case = TRUE, perl = TRUE)
+
+# Problems in one coded study, as sentences the model can act on; character() if none.
+# `allowed`: the permitted values of role, design, evidence and result.
+coding_problems <- function(p, allowed) {
+  one <- function(x) if (length(x)) as.character(x)[1] else NA_character_
+  out <- character()
+  if (!one(p$role) %in% allowed$role) out <- c(out, "role is not one of the allowed values")
+  if (!one(p$design) %in% allowed$design) out <- c(out, "design is not one of the allowed values")
+  explains <- one(p$role) %in% c("outcome", "mediator")
+  if (explains && !length(p$explanations)) out <- c(out, "role says the study explains the concept, but explanations is empty")
+  for (e in p$explanations) {
+    lab <- one(e$predictor); who <- sprintf("the explanation '%s'", substr(one(e$predictor_as_studied), 1, 80))
+    if (label_is_empty(lab)) out <- c(out, paste0("in ", who, ", predictor is '", lab, "', which does not name what was studied"))
+    if (!one(e$evidence) %in% allowed$evidence) out <- c(out, paste("in", who, "evidence is not one of the allowed values"))
+    if (!one(e$result) %in% allowed$result) out <- c(out, paste("in", who, "result is not one of the allowed values"))
+    if (one(e$result) %in% "null" && grepl(NO_RESULT_RX, one(e$finding), ignore.case = TRUE))
+      out <- c(out, paste("in", who, "result is 'null' but your finding says no result is reported; that is 'not reported'"))
+    if (startsWith(coalesce(one(e$evidence), ""), "causal") &&
+        one(p$design) %in% c("cross-sectional observational", "qualitative", "text/content analysis", "review/meta-analysis"))
+      out <- c(out, paste0("in ", who, ", evidence is causal but the design is ", one(p$design)))
+  }
+  unique(out)
+}
+
+# What still cannot be used after the second try is taken out: explanations without a
+# usable label or with values outside the lists; a 'null' without a result becomes 'not reported'.
+clean_coding <- function(p, allowed) {
+  one <- function(x) if (length(x)) as.character(x)[1] else NA_character_
+  p$explanations <- unname(keep(p$explanations, function(e)
+    !label_is_empty(one(e$predictor)) && one(e$evidence) %in% allowed$evidence && one(e$result) %in% allowed$result))
+  p$explanations <- lapply(p$explanations, function(e) {
+    if (e$result == "null" && grepl(NO_RESULT_RX, one(e$finding), ignore.case = TRUE)) e$result <- "not reported"
+    e
+  })
+  if (!one(p$role) %in% allowed$role) p$role <- "not_about_concept"
+  if (!one(p$design) %in% allowed$design) p$design <- "unclear"
+  p
+}

@@ -14,8 +14,10 @@
 source("R/semantic_scholar_lit_review.R")
 source("R/openalex.R")
 source("R/llm.R")
+source("R/studies.R")
+source("R/clustering.R")
 
-IN  <- "inputs/step1_concept.json"
+IN  <- Sys.getenv("LIT_INPUT", "inputs/step1_concept.json")   # LIT_INPUT: e.g. a test input
 OUT <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "step1_concept")   # LIT_OUTPUT: e.g. a test folder
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 max_core <- 1000     # papers pulled from the main search (most-cited first)
@@ -27,6 +29,17 @@ concept    <- clean(inp$concept)
 definition <- clean(inp$definition)
 question   <- clean(inp$survey_item$question)
 options    <- as_tibble(inp$survey_item$response_options)          # label, score
+# A different concept than last time: move the previous concept's results aside instead of
+# overwriting them (output/archive/<concept>_<time>/step1_concept).
+prev <- if (file.exists(file.path(OUT, "result.json")))
+  clean(read_json(file.path(OUT, "result.json"), simplifyVector = TRUE)$inputs$concept)
+if (length(prev) && !identical(tolower(prev), tolower(concept))) {
+  arch <- file.path(dirname(OUT), "archive", paste0(gsub("[^a-z0-9]+", "_", tolower(prev)), "_", format(Sys.time(), "%Y%m%d_%H%M%S")))
+  dir.create(arch, recursive = TRUE, showWarnings = FALSE)
+  if (!file.rename(OUT, file.path(arch, "step1_concept"))) stop("Could not move the previous concept's results to ", arch, call. = FALSE)
+  dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
+  message("The concept changed: the results for '", prev, "' are now in ", arch)
+}
 # Whether we want to drive the concept up or down. Not used in this workflow's
 # searches; validated and passed on in result.json for other workflows.
 desired_direction <- tolower(inp$desired_direction %||% "")
@@ -53,35 +66,51 @@ gen <- generate_cached(
     synonyms = str_array("Other names for the same concept, as exact search phrases"))))
 
 names_all <- unique(tolower(c(concept, gen$synonyms)))
-phrase_q  <- phrase_query(names_all)
+# Semantic Scholar matches phrases literally, so search British spellings too
+# ("affective polarisation" is the only spelling in over a tenth of that literature).
+names_search <- unique(c(names_all, gsub("iz(ation|e|ed|ing)\\b", "is\\1", names_all, perl = TRUE)))
+phrase_q  <- phrase_query(names_search)
 
 # ---- Search cache. The searches below (Semantic Scholar, OpenAlex) are saved in
-#      search_cache/ as CSV files and reused while the concept's names and the inputs
-#      that shape the searches are unchanged. To search again: delete search_cache/,
-#      or run with REFRESH_SEARCHES=1.
-SEARCH_VERSION <- 1
+#      search_cache/ as CSV files, each as soon as it is complete, and reused while the
+#      concept's names and the inputs that shape the searches are unchanged; an interrupted
+#      run continues with the searches still missing. When those inputs change the whole
+#      folder is cleared, so results for different concepts never mix. To search again:
+#      delete search_cache/, or run with REFRESH_SEARCHES=1.
+SEARCH_VERSION <- 2        # bump when a search query in this step changes
 same_json <- function(a, b) identical(as.character(toJSON(a, auto_unbox = TRUE)),
                                       as.character(toJSON(b, auto_unbox = TRUE)))
 cache_dir <- file.path(OUT, "search_cache")
 cache_meta <- file.path(cache_dir, "meta.json")
-search_basis <- list(version = SEARCH_VERSION, names = names_all, definition = definition,
+search_basis <- list(version = SEARCH_VERSION, names = names_search, definition = definition,
                      question = question, max_core = max_core)
 cache_ok <- Sys.getenv("REFRESH_SEARCHES") != "1" && file.exists(cache_meta) &&
   same_json(read_json(cache_meta, simplifyVector = TRUE)$based_on, search_basis)
-if (cache_ok) message("\nReusing the searches saved ", read_json(cache_meta)$created,
-                      " in ", cache_dir, " (delete it or set REFRESH_SEARCHES=1 to search again)")
-dir.create(cache_dir, showWarnings = FALSE)
+if (cache_ok) {
+  message("\nReusing the searches saved since ", read_json(cache_meta)$created,
+          " in ", cache_dir, " (delete it or set REFRESH_SEARCHES=1 to search again)")
+} else {
+  unlink(cache_dir, recursive = TRUE)
+  dir.create(cache_dir, showWarnings = FALSE)
+  write_json(list(note = "Search results behind this step's report; reused while 'based_on' is unchanged.",
+                  created = format(Sys.time(), "%Y-%m-%d %H:%M"), based_on = search_basis),
+             cache_meta, pretty = TRUE, auto_unbox = TRUE)
+}
 read_cached <- function(f) {
   d <- as_tibble(read.csv(f, stringsAsFactors = FALSE, na.strings = "NA"))
   d %>% mutate(across(any_of(c("year", "citations", "cited_by_n")), as.integer),
                across(any_of(c("paperId", "title", "venue", "authors", "doi", "abstract", "pdf",
                                "fields", "url", "src", "found_by", "oa_type", "language")), as.character))
 }
-cached <- function(name, expr) {
+# `complete`: checked after the search; if FALSE (OpenAlex was unavailable) the result is used
+# in this run but not saved, so the next run tries again. Empty results are not saved either.
+cached <- function(name, expr, complete = function() TRUE) {
   f <- file.path(cache_dir, paste0(name, ".csv"))
-  if (cache_ok && file.exists(f)) return(read_cached(f))
+  if (file.exists(f)) return(read_cached(f))
   x <- expr
-  write.csv(x, f, row.names = FALSE)
+  if (nrow(x) && complete()) {
+    tmp <- paste0(f, ".tmp"); write.csv(x, tmp, row.names = FALSE); file.rename(tmp, f)
+  }
   x
 }
 
@@ -112,7 +141,7 @@ foundational <- cached("foundational", {
   write_json(list(n_lists = attr(f, "n_lists"), by_source = as.list(attr(f, "n_lists_by_source"))),
              attr_file, auto_unbox = TRUE)
   f
-})
+}, complete = oa_available)
 fl <- read_json(attr_file, simplifyVector = TRUE)
 n_reflists <- fl$n_lists
 n_by_src <- unlist(fl$by_source)
@@ -128,36 +157,31 @@ recent <- cached("recommended", recommend(seeds$paperId, limit = 100) %>% mutate
 #      where one exists (by DOI), and stay OpenAlex records otherwise.
 message("\n[5b/6] OpenAlex search for the concept's names")
 norm_title <- function(x) gsub("[^a-z0-9]", "", tolower(x))
-oa_cache <- file.path(cache_dir, "openalex.csv")
-oa_from_cache <- cache_ok && file.exists(oa_cache)
-oa_extra <- if (oa_from_cache) read_cached(oa_cache) else oa_try({
-  w <- oa_works(paste0("title_and_abstract.search:", paste0('"', names_all, '"', collapse = "|")),
-                OA_SELECT, max = 400, sort = "cited_by_count:desc")
-  d <- oa_to_df(w)
-  d <- d %>% filter(!(!is.na(doi) & tolower(doi) %in% tolower(na.omit(pool$doi))),
-                    !norm_title(title) %in% norm_title(pool$title))
+oa_extra <- cached("openalex", {
+  d <- oa_try({
+    w <- oa_works(paste0("title_and_abstract.search:", paste0('"', names_search, '"', collapse = "|")),
+                  OA_SELECT, max = 400, sort = "cited_by_count:desc")
+    oa_to_df(w) %>% filter(!(!is.na(doi) & tolower(doi) %in% tolower(na.omit(pool$doi))),
+                           !norm_title(title) %in% norm_title(pool$title))
+  }, tibble())
+  if (nrow(d)) {
+    # Prefer the Semantic Scholar record (it has an abstract more often) when there is one.
+    s2all <- if (any(!is.na(d$doi))) get_papers(paste0("DOI:", na.omit(d$doi))) else tibble()
+    s2all <- if (nrow(s2all)) filter(s2all, !is.na(doi)) %>% mutate(doi_l = tolower(doi))
+             else tibble(doi_l = character(), paperId = character())
+    # Same paper already in the pool under Semantic Scholar's record: drop it.
+    d <- filter(d, is.na(doi) | !tolower(doi) %in% s2all$doi_l[s2all$paperId %in% pool$paperId])
+    s2m <- filter(s2all, !paperId %in% pool$paperId)
+    d <- bind_rows(
+      d %>% filter(tolower(doi) %in% s2m$doi_l) %>% select(doi, oa_type, language) %>%
+        mutate(doi_l = tolower(doi)) %>% select(-doi) %>% inner_join(s2m, by = "doi_l") %>% select(-doi_l),
+      d %>% filter(is.na(doi) | !tolower(doi) %in% s2m$doi_l)) %>%
+      distinct(paperId, .keep_all = TRUE) %>% mutate(found_by = "openalex")
+  }
   d
-}, tibble())
-if (nrow(oa_extra) && !oa_from_cache) {
-  # Prefer the Semantic Scholar record (it has an abstract more often) when there is one.
-  s2all <- if (any(!is.na(oa_extra$doi))) get_papers(paste0("DOI:", na.omit(oa_extra$doi))) else tibble()
-  s2all <- if (nrow(s2all)) filter(s2all, !is.na(doi)) %>% mutate(doi_l = tolower(doi))
-           else tibble(doi_l = character(), paperId = character())
-  # Same paper already in the pool under Semantic Scholar's record: drop it.
-  oa_extra <- filter(oa_extra, is.na(doi) | !tolower(doi) %in% s2all$doi_l[s2all$paperId %in% pool$paperId])
-  s2m <- filter(s2all, !paperId %in% pool$paperId)
-  oa_extra <- bind_rows(
-    oa_extra %>% filter(tolower(doi) %in% s2m$doi_l) %>% select(doi, oa_type, language) %>%
-      mutate(doi_l = tolower(doi)) %>% select(-doi) %>% inner_join(s2m, by = "doi_l") %>% select(-doi_l),
-    oa_extra %>% filter(is.na(doi) | !tolower(doi) %in% s2m$doi_l)) %>%
-    distinct(paperId, .keep_all = TRUE) %>% mutate(found_by = "openalex")
-}
-if (!oa_from_cache) write.csv(oa_extra, oa_cache, row.names = FALSE)
+}, complete = oa_available)
+if (!nrow(oa_extra)) oa_extra <- tibble(paperId = character(), title = character(), oa_type = character(), language = character())
 message(sprintf("  %d works added from OpenAlex", nrow(oa_extra)))
-# All searches done: mark the cache complete (a run that stopped earlier leaves it unmarked).
-if (!cache_ok) write_json(list(note = "Search results behind this step's report; reused while 'based_on' is unchanged.",
-                               created = format(Sys.time(), "%Y-%m-%d %H:%M"), based_on = search_basis),
-                          cache_meta, pretty = TRUE, auto_unbox = TRUE)
 
 pool <- bind_rows(pool,
                   oa_extra,
@@ -168,9 +192,21 @@ pool <- bind_rows(pool,
 
 # ---- Scoring and tags
 txt <- paste(pool$title, ifelse(is.na(pool$abstract), "", pool$abstract))
-pool$sim_definition <- round(text_similarity(definition, txt), 3)
-pool$sim_item       <- round(text_similarity(question, txt), 3)
-pool$names_concept  <- grepl(paste(names_all, collapse = "|"), txt, ignore.case = TRUE)
+# Closeness to the definition and the survey question: by meaning if an embedding endpoint is
+# configured (llm_endpoints.json), otherwise by word overlap. "Close" = the top tenth of the papers.
+emb <- embed_texts(c(definition, question, substr(txt, 1, 2000)))
+sim_by <- if (is.null(emb)) "word overlap" else "similarity of meaning (text embeddings)"
+if (is.null(emb)) {
+  pool$sim_definition <- round(text_similarity(definition, txt), 3)
+  pool$sim_item       <- round(text_similarity(question, txt), 3)
+} else {
+  emb <- emb / sqrt(rowSums(emb^2))
+  pool$sim_definition <- round(as.vector(emb[-(1:2), ] %*% emb[1, ]), 3)
+  pool$sim_item       <- round(as.vector(emb[-(1:2), ] %*% emb[2, ]), 3)
+}
+close_item <- if (is.null(emb)) 0.1 else unname(quantile(pool$sim_item, 0.9))
+close_sum  <- if (is.null(emb)) 0.1 else unname(quantile(pool$sim_definition + pool$sim_item, 0.8))
+pool$names_concept  <- has_name(txt, names_all)
 pool$measurement    <- grepl("measur|scale|survey item|questionnaire|psychometric|validat|thermometer|indicator",
                              txt, ignore.case = TRUE)
 pool$review         <- grepl("\\breview\\b|meta-analy|overview|state of the", txt, ignore.case = TRUE)
@@ -191,7 +227,7 @@ sec <- list(
   foundational = foundational %>% head(20),
   reviews      = on_topic %>% filter(review) %>% arrange(desc(citations)) %>% head(10),
   definition   = pool %>% filter(!is.na(abstract)) %>% arrange(desc(sim_definition)) %>% head(15),
-  measurement  = pool %>% filter(measurement, names_concept | sim_item > 0.1) %>%
+  measurement  = pool %>% filter(measurement, names_concept | sim_item > close_item) %>%
                    arrange(desc(sim_item + sim_definition / 2), desc(citations)) %>% head(20),
   openalex     = pool %>% filter(found_by == "openalex") %>% arrange(desc(citations)) %>% head(15),
   item_close   = pool %>% filter(!is.na(abstract)) %>% arrange(desc(sim_item)) %>% head(10),
@@ -199,7 +235,7 @@ sec <- list(
                    arrange(desc(citations)) %>% head(15),
   other_names  = pool %>% filter(!names_concept, !is.na(abstract),
                                  grepl("definition|item", found_by),
-                                 sim_definition + sim_item >= 0.1) %>%
+                                 sim_definition + sim_item >= close_sum) %>%
                    arrange(desc(sim_definition + sim_item)) %>% head(10))
 first_use <- on_topic %>% filter(!is.na(year)) %>% arrange(year) %>% head(5)
 
@@ -222,7 +258,7 @@ report <- c(
     sprintf("cited by %d of %d", sec$foundational$cited_by_n, n_reflists)), "",
   "## 3. Reviews and overviews", cite_md(sec$reviews), "",
   "## 4. Papers closest to your definition",
-  "_Ranked by word overlap between your definition and the title+abstract. Read these to see how others define it._", "",
+  paste0("_Ranked by ", sim_by, " between your definition and the title+abstract. Read these to see how others define it._"), "",
   cite_md(sec$definition), "",
   "## 5. Measurement",
   "_Papers on measuring the concept, closest to your survey item first. Check these for existing scales and items._", "",
@@ -241,9 +277,9 @@ report <- c(
   "Papers per year using the concept's name(s) (in this sample):", "", "```", year_bars(on_topic$year), "```", "",
   "Earliest papers in the sample using the name(s):", "", cite_md(first_use), "",
   "---",
-  "_Caveats: similarity scores are word overlap, not meaning. Semantic Scholar covers books and",
+  paste0("_Caveats: closeness (sections 4-6) is ", sim_by, ", not a judgement of relevance. Semantic Scholar covers books and"),
   "non-English work poorly; section 8 adds what OpenAlex has of them. The core search returns the most-cited papers first, so it is capped at",
-  sprintf("%d; very recent or rarely cited work is under-represented in sections 1 and 8._", max_core))
+  sprintf("%d; very recent or rarely cited work is under-represented in section 1._", max_core))
 report <- c(report, "", report_expl)
 writeLines(report, file.path(OUT, "report.md"))
 

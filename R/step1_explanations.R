@@ -4,8 +4,9 @@
 # names_all, phrase_q, OUT). Covers studies where the concept is the outcome, or a
 # link in a causal chain that starts with a predictor; not what the concept predicts.
 #   1. Finds studies that try to explain the concept and has the language model
-#      code every one of them from its abstract: the concept's role, and each
-#      predictor tested, with its evidence type (causal / correlational) and result.
+#      code them from their abstracts: the concept's role, and each predictor tested, with
+#      its evidence type (causal / correlational) and result. Codings that fail the checks
+#      in R/studies.R are asked again once. The slow tier codes again from the full text.
 #   2. Groups the predictors into clusters of related explanations (language model).
 #   3. Judges the evidence per cluster from the coded results: confident, mixed or
 #      mostly null (rules below, not the model).
@@ -15,6 +16,7 @@
 #      future directions into themes.
 # Output (in output/step1_concept/):
 #   explanations_coded.json    the model's coding of each study (cached per paper)
+#   explanations_coded_fulltext.json   slow tier: the same coding made from the full text
 #   predictor_clusters.json    the clusters and which predictor goes where (editable)
 #   future_directions.json     directions and limitations per study (cached per paper)
 #   explanations_synthesis.json, directions_themes.json   the model's write-ups
@@ -26,8 +28,6 @@ source("R/fulltext.R")
 
 EXPL_VERSION <- 4          # bump when the coding schema or instructions change
 expl_batch   <- 5          # studies per coding request (small: each finishes quickly even when the server is busy)
-same_json <- function(a, b) identical(as.character(toJSON(a, auto_unbox = TRUE)),
-                                      as.character(toJSON(b, auto_unbox = TRUE)))
 enum <- function(...) list(type = "string", enum = list(...))
 str_f <- function(desc) list(type = "string", description = desc)
 # The model's JSON arrives as data frames; turn rows into plain lists (nested ones too).
@@ -40,36 +40,36 @@ expl_q <- paste(phrase_q, "+ (determinant* | predictor* | predict* | cause* | dr
                 "explain* | effect* | impact* | influenc* | increas* | reduc* | decreas* | experiment* |",
                 "intervention* | correlat* | associat* | shape* | fuel* | mitigat*)")
 expl_found <- cached("explanations", search_bulk(expl_q, max_results = 5000) %>% mutate(found_by = "explanations"))
-name_rx <- paste(names_all, collapse = "|")
+coded_path <- file.path(OUT, "explanations_coded.json")
+old_ids <- if (file.exists(coded_path)) names(read_json(coded_path, simplifyVector = FALSE)$coded) else character()
 expl_cands <- bind_rows(pool, filter(expl_found, !paperId %in% pool$paperId)) %>%
-  filter(!is.na(abstract), nchar(abstract) > 200,
-         grepl(name_rx, paste(title, abstract), ignore.case = TRUE)) %>%
   distinct(paperId, .keep_all = TRUE) %>%
-  select(paperId, title, year, venue, citations, authors, doi, abstract, pdf, found_by)
-# Fast tier: code at most FAST_MAX_CODE studies, the most informative first: reviews and
-# meta-analyses (each summarizes many predictors), then experiments and quasi-experiments
-# (design words in the title or abstract), then the most cited. Studies coded in an
-# earlier run are always included (they cost nothing). Middle and slow code all studies.
-FAST_MAX_CODE <- 350
+  filter(has_name(paste(title, coalesce(abstract, "")), names_all))
+n_no_abstract <- sum(is.na(expl_cands$abstract) | nchar(expl_cands$abstract) <= 200)
+expl_cands <- filter(expl_cands, !is.na(abstract), nchar(abstract) > 200)
+n_records <- nrow(expl_cands)
+# One record per study: preprints, corrections and repeated records would count twice.
+expl_cands <- dedupe_studies(expl_cands, keep_ids = old_ids) %>%
+  select(paperId, title, year, venue, citations, authors, doi, abstract, pdf, found_by, n_versions)
 n_mention <- nrow(expl_cands)
-if (TIER == "fast" && nrow(expl_cands) > FAST_MAX_CODE) {
-  txt_c <- paste(expl_cands$title, expl_cands$abstract)
-  is_review <- grepl("\\b(review|meta-analy|systematic|overview)", txt_c, ignore.case = TRUE)
-  is_exp <- grepl(paste0("experiment|randomi[sz]|natural experiment|quasi-experiment|discontinuity|",
-                         "difference-in-difference|instrumental variable|intervention|treatment group"), txt_c, ignore.case = TRUE)
-  old_coded <- if (file.exists(file.path(OUT, "explanations_coded.json")))
-    names(read_json(file.path(OUT, "explanations_coded.json"), simplifyVector = FALSE)$coded) else character()
-  prio <- order(-(expl_cands$paperId %in% old_coded), -is_review, -is_exp, -coalesce(expl_cands$citations, 0L))
-  keep_n <- max(FAST_MAX_CODE, sum(expl_cands$paperId %in% old_coded))
-  sel <- head(prio, keep_n)
-  expl_cands <- expl_cands[sel, ]
-  message(sprintf("  fast tier: coding %d of %d (%d reviews, %d experiments, then the most cited)",
-                  nrow(expl_cands), n_mention, sum(is_review[sel]), sum(is_exp[sel] & !is_review[sel])))
-}
+message(sprintf("  %d studies name the concept and have an abstract (%d repeated records merged; %d without an abstract left out)",
+                n_mention, n_records - n_mention, n_no_abstract))
+# Fast and middle code at most MAX_CODE studies, in fixed shares so that no kind of evidence
+# crowds out the others: reviews, experiments and quasi-experiments, and all other (mostly
+# observational) studies, each the most cited first. Slow codes all of them.
+FAST_MAX_CODE <- 350; MIDDLE_MAX_CODE <- 1500
+MAX_CODE <- c(fast = FAST_MAX_CODE, middle = MIDDLE_MAX_CODE, slow = Inf)[[TIER]]
+CODE_SHARES <- c(review = 1/7, experiment = 3/7, other = 3/7)
+expl_cands$type <- study_type(expl_cands$title, expl_cands$abstract)
+n_by_type <- table(factor(expl_cands$type, names(CODE_SHARES)))
+expl_cands <- pick_by_shares(expl_cands, expl_cands$type, MAX_CODE, CODE_SHARES)
 # For testing: EXPL_LIMIT=n codes only the n most cited.
 expl_limit <- suppressWarnings(as.integer(Sys.getenv("EXPL_LIMIT", "0")))
 if (!is.na(expl_limit) && expl_limit > 0) expl_cands <- head(arrange(expl_cands, desc(citations)), expl_limit)
-message(sprintf("  %d studies mention the concept and have an abstract; %d are coded", n_mention, nrow(expl_cands)))
+sel_by_type <- table(factor(expl_cands$type, names(CODE_SHARES)))
+shares_txt <- paste(sprintf("%d of %d %s", as.integer(sel_by_type), as.integer(n_by_type),
+                            c("reviews", "experiments", "other studies")), collapse = ", ")
+message(sprintf("  coding %d of them: %s", nrow(expl_cands), shares_txt))
 
 # ---- E2. Coding: the concept's role and every predictor tested (cached per paper)
 message("\n[E2/6] Coding the studies with the language model (", LLM_MODEL, ", ", LLM_PARALLEL, " requests at a time)")
@@ -111,36 +111,58 @@ expl_instructions <- paste0(
   "observational data are 'correlational'. result is the direction for the concept: 'increases' means more ",
   "of the concept; 'null' only if the text reports no effect or association.")
 
-coded_path <- file.path(OUT, "explanations_coded.json")
-expl_basis <- list(version = EXPL_VERSION, instructions = expl_instructions)
-coded <- list()
-if (file.exists(coded_path)) {
-  old <- read_json(coded_path, simplifyVector = FALSE)
-  if (same_json(old$based_on, expl_basis)) coded <- old$coded
-  else message("  The concept or the coding instructions changed; coding again")
+allowed <- with(expl_schema$properties$papers$items$properties, list(
+  role = unlist(role$enum), design = unlist(design$enum),
+  evidence = unlist(explanations$items$properties$evidence$enum),
+  result = unlist(explanations$items$properties$result$enum)))
+# Reading old results: earlier versions of this file did not record the model of each study.
+read_coded <- function(path, basis) {
+  if (!file.exists(path)) return(list())
+  old <- read_json(path, simplifyVector = FALSE)
+  if (same_json(old$based_on, basis)) return(old$coded)
+  message("  The concept or the coding instructions changed; coding again")
+  list()
 }
+expl_basis <- list(version = EXPL_VERSION, instructions = expl_instructions)
+coded <- read_coded(coded_path, expl_basis)
 save_expl <- function() write_json(
-  list(note = "The language model's coding of each study (role of the concept; each predictor tested). Reused per paper until 'based_on' changes.",
-       model = LLM_MODEL, based_on = expl_basis, coded = coded),
+  list(note = paste("The language model's coding of each study (role of the concept; each predictor tested), with the model that made it.",
+                    "Reused per paper until 'based_on' changes. 'problems': checks the first answer failed (asked again once)."),
+       based_on = expl_basis, coded = coded),
   coded_path, pretty = TRUE, auto_unbox = TRUE)
 
-code_expl_batch <- function(chunk) {
-  items <- paste(sprintf("paperId: %s\nTitle: %s (%s). %s\nAbstract: %s", chunk$paperId, chunk$title,
-                         ifelse(is.na(chunk$year), "n.d.", chunk$year), ifelse(is.na(chunk$venue), "", chunk$venue),
-                         chunk$abstract), collapse = "\n\n---\n\n")
+study_item <- function(chunk) sprintf("paperId: %s\nTitle: %s (%s). %s\nAbstract: %s", chunk$paperId, chunk$title,
+  ifelse(is.na(chunk$year), "n.d.", chunk$year), ifelse(is.na(chunk$venue), "", chunk$venue), chunk$abstract)
+label_rule <- paste("\npredictor must name what was studied, so that it makes sense on its own ('time spent on social media',",
+                    "not 'time', 'intervention', 'causal' or 'correlational'). When the text says an effect was tested but",
+                    "not what was found, result is 'not reported', not 'null'.")
+ask_coding <- function(items, ids) {
   res <- llm_json(
     system = "You are a careful methodologist coding studies for a systematic review. Code only what the text supports; do not guess.",
-    prompt = paste0(expl_instructions, "\n\nReturn one entry per study, with its paperId exactly as given.\n\n", items),
+    prompt = paste0(expl_instructions, label_rule, "\n\nReturn one entry per study, with its paperId exactly as given.\n\n",
+                    paste(items, collapse = "\n\n---\n\n")),
     schema = expl_schema, effort = "medium")
-  pp <- map(df_rows(res$papers), function(p) { p$explanations <- df_rows(p$explanations); p })
-  keep(pp, ~ .x$paperId %in% chunk$paperId)
+  pp <- map(df_rows(res$papers), function(p) { p$explanations <- df_rows(p$explanations); p$model <- attr(res, "model"); p })
+  keep(pp, ~ .x$paperId %in% ids)
+}
+# Second look at a coding that failed the checks: told what was wrong, once. What still
+# fails is taken out (clean_coding), so no unusable label reaches the clusters.
+recheck <- function(p, item) {
+  pr <- coding_problems(p, allowed)
+  if (!length(pr)) return(p)
+  again <- tryCatch(ask_coding(paste0(item, "\n\nAn earlier coding of this study had these problems; avoid them:\n- ",
+                                      paste(pr, collapse = "\n- ")), p$paperId), error = function(e) list())
+  if (length(again) && length(coding_problems(again[[1]], allowed)) <= length(pr)) p <- again[[1]]
+  p <- clean_coding(p, allowed)
+  p$problems <- as.list(pr)
+  p
 }
 # Code in parallel requests. Each request writes its result to coding_parts/ as soon
 # as it returns, so a slow request never holds up the others and an interrupted run
 # loses nothing; the parts are merged into explanations_coded.json. Studies the model
 # leaves out get one more try. The fast tier stops starting new requests after
 # FAST_BUDGET_MIN minutes and reports on what was coded by then.
-FAST_BUDGET_MIN <- as.numeric(Sys.getenv("FAST_BUDGET_MIN", "15"))
+FAST_BUDGET_MIN <- as.numeric(Sys.getenv("FAST_BUDGET_MIN", "30"))
 parts_dir <- file.path(OUT, "coding_parts")
 dir.create(parts_dir, showWarnings = FALSE)
 merge_parts <- function() {
@@ -151,34 +173,84 @@ merge_parts <- function() {
   }
   save_expl()
 }
+save_part <- function(papers, id) write_json(list(based_on = expl_basis, papers = papers),
+  file.path(parts_dir, paste0(gsub("[^A-Za-z0-9]", "", id), ".json")), auto_unbox = TRUE)
 merge_parts()          # parts left by an interrupted run
 t_code <- Sys.time()
 deadline <- if (TIER == "fast") t_code + FAST_BUDGET_MIN * 60 else Inf
+mins <- function() as.numeric(Sys.time() - t_code, units = "mins")
 for (pass in 1:2) {
   todo <- filter(expl_cands, !paperId %in% names(coded))
   if (!nrow(todo) || Sys.time() > deadline) break
+  # Mixed order, so that a run cut short by the time budget still covers every type.
+  todo <- todo %>% group_by(type) %>% mutate(pos = row_number() / n()) %>% ungroup() %>% arrange(pos)
   message(sprintf("  %s: %d already coded, %d to code", if (pass == 1) "Coding" else "Retrying skipped studies",
                   sum(expl_cands$paperId %in% names(coded)), nrow(todo)))
-  chunks <- split(todo, ceiling(seq_len(nrow(todo)) / expl_batch))
-  llm_map(chunks, function(ch) {
+  llm_map(split(todo, ceiling(seq_len(nrow(todo)) / expl_batch)), function(ch) {
     if (Sys.time() > deadline) return(NULL)
-    res <- code_expl_batch(ch)
-    write_json(list(based_on = expl_basis, papers = res),
-               file.path(parts_dir, paste0(gsub("[^A-Za-z0-9]", "", ch$paperId[1]), ".json")), auto_unbox = TRUE)
-    message(sprintf("  coded %d more (%.1f min)", length(res), as.numeric(Sys.time() - t_code, units = "mins")))
+    res <- ask_coding(study_item(ch), ch$paperId)
+    save_part(res, ch$paperId[1])
+    message(sprintf("  coded %d more (%.1f min)", length(res), mins()))
     TRUE
   })
   merge_parts()
-  message(sprintf("  coded %d / %d (%.1f min so far)", sum(expl_cands$paperId %in% names(coded)), nrow(expl_cands),
-                  as.numeric(Sys.time() - t_code, units = "mins")))
+  message(sprintf("  coded %d / %d (%.1f min so far)", sum(expl_cands$paperId %in% names(coded)), nrow(expl_cands), mins()))
 }
+# Check every selected coding, including those from earlier runs, and ask again for the ones that fail.
+flagged <- keep(intersect(expl_cands$paperId, names(coded)), ~ is.null(coded[[.x]]$problems) && length(coding_problems(coded[[.x]], allowed)) > 0)
+if (length(flagged)) {
+  message(sprintf("  %d codings fail the checks; asking again for those", length(flagged)))
+  llm_map(flagged, function(id) { save_part(list(recheck(coded[[id]], study_item(filter(expl_cands, paperId == id)))), id); TRUE })
+  merge_parts()
+}
+for (id in intersect(expl_cands$paperId, names(coded))) coded[[id]] <- clean_coding(coded[[id]], allowed)
 save_expl()
 n_selected <- nrow(expl_cands)
-if (TIER == "fast" && any(!expl_cands$paperId %in% names(coded))) {
-  message(sprintf("  fast tier: time budget reached; reporting on the %d of %d selected studies coded",
-                  sum(expl_cands$paperId %in% names(coded)), n_selected))
+if (any(!expl_cands$paperId %in% names(coded))) {
+  message(sprintf("  reporting on the %d of %d selected studies coded%s", sum(expl_cands$paperId %in% names(coded)), n_selected,
+                  if (TIER == "fast") " within the time budget" else " (the model left out the rest)"))
   expl_cands <- filter(expl_cands, paperId %in% names(coded))
 }
+model_of <- function(p) p$model %||% "glm-5.3, GLM Flash or MiniMax (not recorded)"
+
+# ---- E2b. Full texts. Middle: what the databases return directly (CORE, Europe PMC);
+#      slow: + open-access PDFs. In the slow tier the explanatory studies with a full text
+#      are coded again from it, one study per request: abstracts often leave out null results
+#      and secondary predictors. The full-text coding then replaces the abstract's.
+explains <- function(ids) keep(ids, ~ coded[[.x]]$role %in% c("outcome", "mediator"))
+ft <- tibble(paperId = character(), ft_source = character(), ft_path = character())
+if (TIER != "fast") {
+  message("\n[E2b/6] Full texts")
+  ft <- ft_get(expl_cands %>% filter(paperId %in% explains(expl_cands$paperId)) %>% select(paperId, doi, pdf), pdf = TIER == "slow")
+}
+ft_coded <- list()
+if (TIER == "slow") {
+  ft_code_path <- file.path(OUT, "explanations_coded_fulltext.json")
+  ft_basis <- c(expl_basis, list(source = "full text", max_chars = 40000))
+  ft_coded <- read_coded(ft_code_path, ft_basis)
+  save_ft <- function() write_json(list(note = "Like explanations_coded.json, but coded from the full text (slow tier). Used instead of the abstract's coding.",
+                                        based_on = ft_basis, coded = ft_coded), ft_code_path, pretty = TRUE, auto_unbox = TRUE)
+  todo <- inner_join(expl_cands, filter(ft, !is.na(ft_path), !paperId %in% names(ft_coded)), by = "paperId")
+  message(sprintf("  coding %d studies from their full text", nrow(todo)))
+  for (r in split(seq_len(nrow(todo)), ceiling(seq_len(nrow(todo)) / (2 * LLM_PARALLEL)))) {
+    res <- llm_map(r, function(i) {
+      item <- paste0(study_item(todo[i, ]), "\nFull text (shortened):\n", ft_body(todo$ft_path[i], ft_basis$max_chars))
+      p <- ask_coding(item, todo$paperId[i])
+      if (length(p)) recheck(p[[1]], item)
+    })
+    for (p in compact(res)) ft_coded[[p$paperId]] <- p
+    save_ft()
+    message(sprintf("  coded %d / %d from the full text", sum(todo$paperId %in% names(ft_coded)), nrow(todo)))
+  }
+  for (id in intersect(expl_cands$paperId, names(ft_coded))) {
+    fdirs <- coded[[id]]$future_directions
+    coded[[id]] <- ft_coded[[id]]
+    coded[[id]]$future_directions <- fdirs
+  }
+}
+n_ft_coded <- sum(expl_cands$paperId %in% names(ft_coded))
+models_coding <- sort(table(map_chr(coded[expl_cands$paperId], model_of)), decreasing = TRUE)
+models_coding <- paste(sprintf("%s: %d", names(models_coding), as.integer(models_coding)), collapse = "; ")
 
 papers_coded <- map_dfr(coded[names(coded) %in% expl_cands$paperId], ~ tibble(
   paperId = .x$paperId, role = .x$role, design = .x$design, context = .x$context))
@@ -199,7 +271,6 @@ message(sprintf("  %d studies explain the concept (%d as mediator); %d findings 
 #      Each name is saved as soon as it arrives (cluster_parts/), so a rerun continues; if
 #      a request fails, the cluster gets a plain name from its most frequent predictor.
 message("\n[E3/6] Grouping the predictors into clusters")
-source("R/clustering.R")
 CLUSTER_VERSION <- 2
 labels <- sort(unique(findings$predictor))
 cl_path <- file.path(OUT, "predictor_clusters.json")
@@ -207,7 +278,7 @@ cl_basis <- list(version = EXPL_VERSION, cluster_version = CLUSTER_VERSION, conc
 cl <- NULL
 if (file.exists(cl_path)) {
   old <- read_json(cl_path, simplifyVector = TRUE)
-  if (same_json(old$based_on, cl_basis)) { cl <- old$generated; message("  Using ", cl_path, " (delete it to regroup)") }
+  if (same_json(old$based_on, cl_basis) && !isTRUE(old$names_missing > 0)) { cl <- old$generated; message("  Using ", cl_path, " (delete it to regroup)") }
 }
 if (is.null(cl) && length(labels)) {
   grp <- cluster_texts(labels)
@@ -229,7 +300,8 @@ if (is.null(cl) && length(labels)) {
         "Studies have tried to explain ", concept, ". The predictors below were grouped together because ",
         "their labels are similar (most frequent first). Name the group as one kind of explanation, phrased as a ",
         "variable whose 'more' has a clear meaning (e.g. 'exposure to partisan media', 'cross-party contact'), in ",
-        "plain lowercase words (no underscores), at most 6 words. Give a one-sentence description. List the ",
+        "plain lowercase words (no underscores), at most 6 words. Name what the predictors share; never a catch-all ",
+        "such as 'drivers of ", concept, "' or 'other factors'. Give a one-sentence description. List the ",
         "predictors (copied exactly) for which MORE means LESS of the named variable (e.g. 'lack of contact' ",
         "under 'cross-party contact'); usually none.\n\nPredictors:\n", paste(lb_sorted, collapse = "\n")),
       schema = obj_schema(list(name = str_f("Group name, plain lowercase words"), description = str_f("One sentence"),
@@ -239,10 +311,13 @@ if (is.null(cl) && length(labels)) {
                 description = as.character(res$description)[1],
                 reversed = intersect(as.character(unlist(res$reversed)), lb))
     if (!nzchar(out$name %||% "")) stop("empty name")
+    if (grepl("^(drivers?|causes?|predictors?|determinants?|explanations?|factors?|other|various|mixed|misc)\\b", out$name))
+      out$name <- paste0("mixed group: ", lb_sorted[1])      # says so, and keeps unrelated groups from merging
     write_json(out, f, auto_unbox = TRUE)
     out
   }
   named <- llm_map(unname(members), name_cluster)
+  names_missing <- sum(map_lgl(named, is.null))          # > 0: the next run asks for these names again
   # Fallback for any group whose naming failed: its most frequent predictor, and predictors
   # starting with words like 'lack of' or 'less' marked as reversed.
   for (i in seq_along(members)) if (is.null(named[[i]])) {
@@ -252,17 +327,18 @@ if (is.null(cl) && length(labels)) {
                        reversed = lb[grepl("^(lack|absence|less|lower|low|reduced|decreas|fewer|no) ", lb)])
     message("  group ", i, " named by its most frequent predictor (naming request failed)")
   }
-  # Two groups can get the same name: merge them.
-  nm <- make.unique(vapply(named, function(x) x$name, ""), sep = " ")
+  # Groups given the same name are one cluster.
+  nm <- vapply(named, function(x) x$name, "")
   asg <- bind_rows(lapply(seq_along(members), function(i) tibble(
     label = members[[i]], cluster = nm[i],
-    polarity = ifelse(members[[i]] %in% named[[i]]$reversed, "reversed", "same"))))
+    polarity = ifelse(members[[i]] %in% unlist(named[[i]]$reversed), "reversed", "same"))))
   cl <- list(method = grp$method,
-             clusters = tibble(name = nm, description = vapply(named, function(x) x$description %||% "", "")),
+             clusters = tibble(name = nm, description = vapply(named, function(x) x$description %||% "", "")) %>%
+               distinct(name, .keep_all = TRUE),
              assignments = asg)
   write_json(list(note = paste("Predictors grouped by", grp$method, "and each group named by a language model.",
                                "You may edit 'generated' (names, descriptions, each predictor's cluster and polarity); it is reused until 'based_on' changes."),
-                  models = llm_models_used(), generated_at = format(Sys.time(), "%Y-%m-%d %H:%M"),
+                  names_missing = names_missing, models = llm_models_used(), generated_at = format(Sys.time(), "%Y-%m-%d %H:%M"),
                   based_on = cl_basis, generated = cl), cl_path, pretty = TRUE, auto_unbox = TRUE)
 }
 asg <- if (is.null(cl) || !is.data.frame(cl$assignments)) tibble(label = character(), cluster = character(), polarity = character()) else
@@ -275,6 +351,8 @@ findings <- findings %>% left_join(asg, by = c(predictor = "label")) %>%
   mutate(cluster = coalesce(cluster, "other"),
          # Results read as the effect of MORE of the cluster on the concept.
          cluster_result = ifelse(polarity %in% "reversed" & result %in% names(flip), flip[result], result),
+         # For tables: the result as reported, and how it counts when the predictor is reversed.
+         result_shown = ifelse(result == cluster_result, result, sprintf("%s (opposite of the cluster, so counted as: %s)", result, cluster_result)),
          causal = startsWith(evidence, "causal"))
 
 
@@ -287,8 +365,8 @@ findings <- findings %>% left_join(asg, by = c(predictor = "label")) %>%
 #        mixed:           anything else.
 message("\n[E4/6] Judging the evidence per cluster")
 # Findings that summarize earlier research (reviews) are shown but not counted.
-study_level <- findings %>% filter(cluster_result != "not reported", evidence != "review of other studies") %>%
-  group_by(cluster, paperId, causal) %>%
+counted <- findings %>% filter(cluster_result != "not reported", evidence != "review of other studies")
+per_study <- function(d) d %>% group_by(cluster, paperId) %>%
   summarise(res = if (n_distinct(cluster_result) == 1) first(cluster_result) else "mixed/conditional", .groups = "drop")
 verdict <- function(inc, dec, nul, mix) {
   n <- inc + dec + nul + mix
@@ -301,9 +379,9 @@ verdict <- function(inc, dec, nul, mix) {
 tally <- function(d) d %>% group_by(cluster) %>% summarise(
   studies = n_distinct(paperId), inc = sum(res == "increases"), dec = sum(res == "decreases"),
   nul = sum(res == "null"), mix = sum(res == "mixed/conditional"), .groups = "drop")
-cl_all <- tally(study_level)
-cl_causal <- tally(filter(study_level, causal)) %>% rename_with(~ paste0("c_", .x), -cluster)
-cl_corr <- tally(filter(study_level, !causal)) %>% rename_with(~ paste0("r_", .x), -cluster)
+cl_all <- tally(per_study(counted))
+cl_causal <- tally(per_study(filter(counted, causal))) %>% rename_with(~ paste0("c_", .x), -cluster)
+cl_corr <- tally(per_study(filter(counted, !causal))) %>% rename_with(~ paste0("r_", .x), -cluster)
 clusters <- cl_all %>% left_join(cl_causal, by = "cluster") %>% left_join(cl_corr, by = "cluster") %>%
   mutate(across(where(is.numeric), ~ coalesce(.x, 0L)),
          verdict = verdict(inc, dec, nul, mix),
@@ -334,7 +412,7 @@ if (file.exists(fd_path)) {
 }
 save_fd <- function() write_json(list(
   note = "Future research directions and limitations stated by the authors, extracted by a language model from full texts or full-text passages. Reused per paper.",
-  model = LLM_MODEL, based_on = fd_basis, papers = fd), fd_path, pretty = TRUE, auto_unbox = TRUE)
+  based_on = fd_basis, papers = fd), fd_path, pretty = TRUE, auto_unbox = TRUE)
 fd_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(list(
   paperId = list(type = "string"),
   future_directions = str_array("Each direction for future research the authors suggest, one sentence each, in your words; empty if none"),
@@ -348,7 +426,7 @@ read_texts <- function(chunk, source_of) {
   res <- llm_json(system = "You extract information from scientific papers accurately and only from the text given.",
                   prompt = paste0(fd_prompt, "\n\n", items), schema = fd_schema, effort = "low")
   map(keep(df_rows(res$papers), ~ .x$paperId %in% chunk$paperId),
-      ~ c(.x, source = source_of[[.x$paperId]]))
+      ~ c(.x, source = source_of[[.x$paperId]], tier = TIER, model = attr(res, "model")))
 }
 # Groups of papers whose texts together stay under `max_chars` (at least one paper each).
 group_by_size <- function(n_chars, max_chars) {
@@ -370,12 +448,12 @@ read_in_rounds <- function(rows, groups) {
   }
 }
 
-expl_papers$ft_path <- NA_character_; expl_papers$ft_source <- NA_character_
+expl_papers <- left_join(expl_papers, ft, by = "paperId")
 if (TIER != "fast") {
-  ft <- ft_get(select(expl_papers, paperId, doi, pdf), pdf = TIER == "slow")
-  expl_papers <- expl_papers %>% select(-ft_path, -ft_source) %>% left_join(ft, by = "paperId")
-  # Full texts not yet read (or read before only from passages).
-  todo <- expl_papers %>% filter(!is.na(ft_path), !map_lgl(paperId, ~ startsWith(fd[[.x]]$source %||% "", "full text")))
+  # Full texts not yet read, read only from passages, or (slow tier) read before only in the
+  # middle tier's shorter extracts.
+  todo <- expl_papers %>% filter(!is.na(ft_path), !map_lgl(paperId, ~ startsWith(fd[[.x]]$source %||% "", "full text") &&
+                                                             (TIER != "slow" || identical(fd[[.x]]$tier, "slow"))))
   if (nrow(todo)) {
     per_paper <- if (TIER == "slow") 14000 else 6000
     todo$text <- map_chr(todo$ft_path, ft_closing, max_chars = per_paper)
@@ -432,7 +510,7 @@ cluster_lines <- paste(sprintf(
 # Up to 12 findings per cluster for the model: causal ones first, then the most cited.
 example_lines <- findings %>% filter(cluster_result != "not reported") %>%
   arrange(cluster, desc(causal), desc(citations)) %>% group_by(cluster) %>% slice_head(n = 12) %>% ungroup() %>%
-  with(paste(sprintf("[%s] (%s; %s) %s: %s -> %s", key, cluster, evidence, predictor_as_studied, finding, cluster_result),
+  with(paste(sprintf("[%s] (%s; %s) %s: %s -> %s", key, cluster, evidence, predictor_as_studied, finding, result_shown),
              collapse = "\n"))
 # A failed write-up leaves a note in the report instead of stopping the step; a rerun
 # retries it (everything else is reused).
@@ -448,6 +526,8 @@ syn_e <- tryCatch(generate_cached(
     cluster_lines, "\n\nExample findings (keys in brackets):\n", example_lines, "\n\n",
     "Write a discussion in Markdown, citing studies only by their keys, e.g. [E12]. Use only what is listed; ",
     "do not add studies from memory. Sections (### headings):\n",
+    "The studies were selected in fixed shares (reviews, experiments, others), so do not draw conclusions ",
+    "about how common experiments or any design are in the field.\n",
     "1. Overview: the main families of explanation and how much each has been studied.\n",
     "2. Causal evidence: which explanations have experimental or quasi-experimental support, and for which ",
     "the evidence is only correlational.\n",
@@ -503,7 +583,7 @@ evidence_tables <- function(causal_only) {
               if (nrow(shown) < nrow(x)) sprintf("; %d most cited shown, all in explanation_findings.csv", nrow(shown)) else ""), "",
       "| Key | Study | Predictor as studied | Evidence | Result | Finding |", "|---|---|---|---|---|---|",
       sprintf("| %s | %s | %s | %s | %s | %s |", shown$key, md_cell(cite_short(shown)), md_cell(shown$predictor_as_studied),
-              shown$evidence, shown$cluster_result, md_cell(shown$finding)), "")
+              shown$evidence, shown$result_shown, md_cell(shown$finding)), "")
   }))
 }
 theme_md <- if (is.null(themes) || !length(themes$themes)) "_No future directions found._" else {
@@ -520,19 +600,24 @@ report_expl <- c(
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases",
             slow = "abstracts + database full texts + open-access PDFs read paper by paper")[[TIER]]), "",
-  sprintf(paste0("_%d of the %d studies that mention the concept were coded from their abstracts by a language model (%s)%s; ",
+  sprintf(paste0("_%d of the %d studies that name the concept were coded by a language model from their abstracts%s; ",
                  "%d explain it (%d with the concept as a mediator), with %d findings on %d distinct predictors in %d clusters. ",
-                 "Only studies where the concept is the outcome or a link in a causal chain are included, not what it predicts. ",
-                 "Each result is read as the effect of more of the cluster on the concept (↑ = more %s)._"),
-          nrow(expl_cands), n_mention, llm_models_used(),
-          if (nrow(expl_cands) < n_mention) sprintf(", selected by the fast tier: reviews and meta-analyses, then experiments, then the most cited%s",
-            if (nrow(expl_cands) < n_selected) sprintf("; its %g-minute coding budget covered %d of the %d selected", FAST_BUDGET_MIN, nrow(expl_cands), n_selected) else "") else "",
+                 "Only studies where the concept is the outcome or a link in a causal chain are included, not what it predicts._"),
+          nrow(expl_cands), n_mention, if (n_ft_coded) sprintf(" (%d of them from the full text)", n_ft_coded) else "",
           nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings),
-          n_distinct(findings$predictor), sum(clusters$cluster != "other"), concept), "",
+          n_distinct(findings$predictor), sum(clusters$cluster != "other")), "",
+  sprintf(paste0("_Selection: %s%s. %s%d repeated records (preprints, corrections) were merged; %d studies without an abstract ",
+                 "could not be coded._"), shares_txt,
+          if (nrow(expl_cands) < n_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", n_selected, nrow(expl_cands)) else "",
+          if (n_selected < n_mention) "Within each type the most cited come first. The shares are fixed, so the mix of designs below says nothing about the field. " else "",
+          n_records - n_mention, n_no_abstract), "",
+  sprintf("_Coded by: %s. %d codings failed the consistency checks and were redone or corrected._", models_coding,
+          sum(map_lgl(coded[expl_cands$paperId], ~ length(.x$problems) > 0))), "",
   "## 10. Clusters of explanations", "",
   sprintf("_Predictors grouped by %s and each group named by a language model; see predictor_clusters.json (editable)._",
           cl$method %||% "a language model"), "",
   "_Verdicts per cluster, from one result per study: **confident** = at least 70% of studies find the same direction and at most 10% the opposite; **mostly null** = at least half find no effect; **mixed** = anything else; fewer than 3 studies = too few. Rules, not the model, set the verdicts; read the findings before relying on them._", "",
+  sprintf("_↑ = more of the cluster goes with more %s; ↓ = with less._", concept), "",
   cl_table, "",
   "## 11. Confident, mixed and mostly null explanations", "",
   "### Confident", highlight("^confident"), "",

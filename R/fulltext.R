@@ -138,3 +138,21 @@ ft_closing <- function(path, max_chars = 14000) {
     out <- paste0(substr(out, 1, max_chars * 0.4), "\n[...]\n", substr(out, nchar(out) - max_chars * 0.6, nchar(out)))
   out
 }
+
+# The body of a paper without its references, shortened to about `max_chars`: the start
+# (question, design) and, from the first results heading on, the findings.
+ft_body <- function(path, max_chars = 40000) {
+  lines <- readLines(path, warn = FALSE)[-1]
+  lines <- lines[nzchar(trimws(lines))]
+  n <- length(lines)
+  if (!n) return("")
+  ref <- grep("^\\s*([0-9]+\\.?\\s*)?(references|bibliography|works cited|literature cited)\\s*$", lines, ignore.case = TRUE)
+  ref <- ref[ref > n * 0.4]
+  if (length(ref)) { lines <- lines[seq_len(ref[1] - 1)]; n <- length(lines) }
+  txt <- function(x) gsub("[ \t]+", " ", paste(x, collapse = "\n"))
+  if (nchar(txt(lines)) <= max_chars) return(txt(lines))
+  h <- grep("^\\s*([0-9IVX]+(\\.[0-9]+)*\\.?\\s*)?(results?|findings|analys[ie]s|empirical results)\\b", lines, ignore.case = TRUE)
+  h <- h[h > n * 0.15 & h < n * 0.9 & nchar(trimws(lines[h])) < 80]
+  from <- if (length(h)) h[1] else max(1, floor(n * 0.4))
+  paste0(substr(txt(lines[seq_len(from)]), 1, max_chars * 0.3), "\n[...]\n", substr(txt(lines[from:n]), 1, max_chars * 0.7))
+}

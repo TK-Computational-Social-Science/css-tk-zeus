@@ -44,6 +44,7 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 # One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx:
 # after the server's Retry-After, or 2, 4, 8, 16, 20 s.
 s2_request <- function(url, query = list(), body = NULL, tries = 6) {
+  if (identical(Sys.getenv("OFFLINE"), "1")) stop("OFFLINE=1: no network requests", call. = FALSE)
   for (i in seq_len(tries)) {
     .rate_gate("semanticscholar", 1.05)       # about 1 per second, the limit for keys
     hdr <- add_headers(`x-api-key` = S2_KEY)
