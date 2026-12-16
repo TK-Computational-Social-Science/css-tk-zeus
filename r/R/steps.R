@@ -13,8 +13,16 @@ make_messages <- function(run, prompt, values) {
 base_values <- function(run) {
   s <- run$study
   w <- s$treatment_words
+  lit <- run$literature_review %||% s$literature_review %||% ""
+  if (!nzchar(lit) && !is.null(run$dir)) {
+    lit_files <- list.files(run$dir, pattern = "^literature_review.*\\.(md|txt)$", full.names = TRUE)
+    if (length(lit_files) > 0) {
+      lit <- paste(readLines(lit_files[1], warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    }
+  }
   list(study_block = study_block(s), dv_name = s$dv_name, goal = s$goal,
        concept_definition = s$concept_definition, survey_question = s$survey_question,
+       literature_review = lit,
        words = round(mean(w)), min_words = w[1], max_words = w[2])
 }
 
@@ -42,7 +50,9 @@ idea_row <- function(obj, idea_id, rnd, model, call_id) {
              call_id = call_id, stringsAsFactors = FALSE)
 }
 
-ok_json <- function(rec) if (identical(rec$status, "ok")) extract_json(rec$output) else NULL
+ok_json <- function(rec) {
+  if (identical(rec$status, "ok") && !identical(rec$json_valid, FALSE)) extract_json(rec$output) else NULL
+}
 
 # --- 1. ideas ---------------------------------------------------------------------------------
 
@@ -229,6 +239,7 @@ generate_treatments <- function(run, model, top_k = 3, n_per_idea = 3, ideas = N
     if (!is.list(ts)) { warning(sprintf("treatments for %s could not be read (%s)", ideas[j], recs[[j]]$call_id)); next }
     for (k in seq_along(ts)) {
       text <- trimws(if (is.list(ts[[k]])) chr(ts[[k]]$text) else chr(ts[[k]]))
+      if (!nzchar(text)) next
       rows[[length(rows) + 1]] <- arm(sprintf("%s_t%d", ideas[j], k), "treatment", ideas[j], text, model, recs[[j]]$call_id)
     }
   }
@@ -249,30 +260,130 @@ generate_treatments <- function(run, model, top_k = 3, n_per_idea = 3, ideas = N
   invisible(new)
 }
 
-#' Second review round, of the treatment texts. Writes treatment_reviews.csv, treatment_ranking.csv.
-review_treatments <- function(run, reviewers, replicates = 5, arms = NULL, temperature = NULL,
+pairwise_treatment_outcomes <- function(answer) {
+  outcomes <- toupper(trimws(c(chr(answer$winner_mechanism), chr(answer$winner_purity), chr(answer$winner))))
+  outcomes[!outcomes %in% c("A", "B", "TIE")] <- "UNREADABLE"
+  if (any(outcomes == "UNREADABLE")) outcomes[3] <- "UNREADABLE"
+  outcomes
+}
+
+#' Screen treatments for ethics concerns, then compare the remaining texts in pairs.
+review_treatments <- function(run, reviewers, replicates = 2, arms = NULL, temperature = NULL,
                               accept_share = 0.5) {
   t <- read_table(run, "treatments.csv")
   t <- t[t$arm_type == "treatment", , drop = FALSE]
   if (!is.null(arms)) t <- t[t$arm_id %in% arms, , drop = FALSE]
+  if (!nrow(t)) stop("no treatment texts found in treatments.csv")
   ideas <- read_table(run, "ideas.csv")
   base <- base_values(run)
-  jobs <- list(); meta <- list()
-  for (i in seq_len(nrow(t))) for (rv in reviewers) for (rep in seq_len(replicates)) {
-    idea <- ideas[ideas$idea_id == t$idea_id[i], ][1, ]
-    jobs[[length(jobs) + 1]] <- list(model = rv, stage = "treatment_review", replicate = rep, temperature = temperature,
-      messages = make_messages(run, "treatment_review", c(base, list(idea = idea_text(idea), treatment = t$text[i]))))
-    meta[[length(meta) + 1]] <- list(id = t$arm_id[i], rv = rv, rep = rep)
+
+  eth_jobs <- list(); eth_meta <- list()
+  for (i in seq_len(nrow(t))) for (rv in reviewers) {
+    eth_jobs[[length(eth_jobs) + 1]] <- list(
+      model = rv, stage = "treatment_ethics", replicate = 1L, temperature = temperature,
+      messages = list(
+        list(role = "system", content = "You are a research ethics reviewer. Flag texts that use deception, fear-mongering/harm, or invent facts, statistics, studies, named people, or quotes."),
+        list(role = "user", content = sprintf(paste0(
+          "Text:\n%s\n\nSet ethics_concern to true if you identify any issue, otherwise false. ",
+          "Return a JSON object with that boolean field only."), t$text[i]))
+      )
+    )
+    eth_meta[[length(eth_meta) + 1]] <- list(arm_id = t$arm_id[i], reviewer = rv)
   }
-  recs <- chat_many(run, jobs)
-  new <- do.call(rbind, Map(function(m, rec) review_row(rec, "arm_id", m$id, m$rv, m$rep, TREAT_SCORES), meta, recs))
-  allr <- add_rows(run, "treatment_reviews.csv", new, c("arm_id", "reviewer", "replicate"))
-  ranking <- rank_reviews(allr, "arm_id", accept_share)
-  tt <- read_table(run, "treatments.csv")
-  ranking$idea_id <- tt$idea_id[match(ranking$arm_id, tt$arm_id)]
+  eth_recs <- chat_many(run, eth_jobs, raise_if_all_failed = FALSE)
+  ethics <- do.call(rbind, Map(function(m, rec) {
+    flag <- ok_json(rec)$ethics_concern
+    valid <- identical(flag, TRUE) || identical(flag, FALSE)
+    data.frame(arm_id = m$arm_id, reviewer = m$reviewer, replicate = 1L,
+               ethics_concern = if (valid) flag else NA,
+               decision = if (!valid) "unreadable" else if (flag) "reject" else "accept",
+               call_id = rec$call_id, stringsAsFactors = FALSE)
+  }, eth_meta, eth_recs))
+  add_rows(run, "treatment_ethics_reviews.csv", ethics, c("arm_id", "reviewer", "replicate"))
+  t$ethics_flags <- vapply(t$arm_id, function(arm) {
+    sum(ethics$decision[ethics$arm_id == arm] == "reject")
+  }, integer(1))
+  t$n_accept <- vapply(t$arm_id, function(arm) {
+    sum(ethics$decision[ethics$arm_id == arm] == "accept")
+  }, integer(1))
+  t$screened <- t$n_accept == length(reviewers)
+
+  clean <- t[t$screened, , drop = FALSE]
+  jobs <- list(); meta <- list()
+  for (id in unique(clean$idea_id)) {
+    sub <- clean[clean$idea_id == id, , drop = FALSE]
+    if (nrow(sub) < 2) next
+    idea_str <- idea_text(ideas[ideas$idea_id == id, ][1, ])
+    for (a in seq_len(nrow(sub))) for (b in seq_len(nrow(sub))) {
+      if (a == b) next
+      for (rv in reviewers) for (rep in seq_len(replicates)) {
+        jobs[[length(jobs) + 1]] <- list(
+          model = rv, stage = "treatment_pairwise_review", replicate = rep, temperature = temperature,
+          messages = make_messages(run, "treatment_pairwise_review", c(base, list(
+            idea = idea_str, treatment_a = sub$text[a], treatment_b = sub$text[b]
+          )))
+        )
+        meta[[length(meta) + 1]] <- list(idea_id = id, arm_a = sub$arm_id[a], arm_b = sub$arm_id[b], rv = rv, rep = rep)
+      }
+    }
+  }
+  recs <- if (length(jobs)) chat_many(run, jobs, raise_if_all_failed = FALSE) else list()
+  # Retry the original judgment only when the response could not be read.
+  for (attempt in seq_len(2L)) {
+    retry <- which(vapply(recs, function(rec) {
+      pairwise_treatment_outcomes(ok_json(rec))[3] == "UNREADABLE"
+    }, logical(1)))
+    if (!length(retry)) break
+    message(sprintf("Retrying %d unreadable treatment comparisons (attempt %d of 2)",
+                    length(retry), attempt))
+    retry_jobs <- lapply(jobs[retry], function(job) {
+      # Offset by the replicate count to keep retries separate from planned judgments.
+      job$replicate <- job$replicate + attempt * replicates
+      job$messages[[2]]$content <- paste0(job$messages[[2]]$content, "\n\n",
+        "Return a single valid JSON object with the four requested keys. ",
+        "Use A, B, or TIE in each winner field. Write a short reason without quotation marks, ",
+        "parentheses, line breaks, or Markdown fences.")
+      job
+    })
+    recs[retry] <- chat_many(run, retry_jobs, raise_if_all_failed = FALSE)
+  }
+  new <- do.call(rbind, Map(function(m, rec) {
+    obj <- ok_json(rec)
+    outcomes <- pairwise_treatment_outcomes(obj)
+    data.frame(
+      idea_id = m$idea_id, arm_a = m$arm_a, arm_b = m$arm_b, reviewer = m$rv, replicate = m$rep,
+      winner_mechanism = outcomes[1], winner_purity = outcomes[2],
+      winner = outcomes[3], reason = chr(obj$reason),
+      call_id = rec$call_id, stringsAsFactors = FALSE
+    )
+  }, meta, recs)) %||% data.frame()
+  if (nrow(new)) add_rows(run, "treatment_reviews.csv", new, c("arm_a", "arm_b", "reviewer", "replicate"))
+  valid <- if (nrow(new)) new[new$winner != "UNREADABLE", , drop = FALSE] else data.frame()
+
+  ranking <- do.call(rbind, lapply(unique(t$idea_id), function(id) {
+    sub <- t[t$idea_id == id, , drop = FALSE]
+    g <- if (nrow(valid)) valid[valid$idea_id == id, , drop = FALSE] else data.frame()
+    res <- do.call(rbind, lapply(seq_len(nrow(sub)), function(k) {
+      arm <- sub$arm_id[k]
+      as_a <- g[g$arm_a == arm, , drop = FALSE]; as_b <- g[g$arm_b == arm, , drop = FALSE]
+      n_m <- nrow(as_a) + nrow(as_b)
+      wins <- sum(as_a$winner == "A") + sum(as_b$winner == "B") + 0.5 * sum(c(as_a$winner, as_b$winner) == "TIE")
+      usable <- sub$screened[k] && (n_m > 0 || sum(sub$screened) == 1)
+      data.frame(arm_id = arm, idea_id = id, n_matches = n_m, wins = wins,
+                 mean_score = if (n_m > 0) round(wins / n_m, 4) else NA_real_,
+                 ethics_flags = sub$ethics_flags[k], n_accept = sub$n_accept[k],
+                 n_reviews = length(reviewers), usable = usable, stringsAsFactors = FALSE)
+    }))
+    res <- res[order(!res$usable, -res$mean_score, -res$wins, res$arm_id), , drop = FALSE]
+    res$rank <- seq_len(nrow(res))
+    res$status <- ifelse(res$usable & res$rank == 1, "accepted", "rejected")
+    res
+  }))
+
+  rownames(ranking) <- NULL
   write_table(run, "treatment_ranking.csv", ranking)
-  message(sprintf("treatment reviews: %d reviews; %d/%d treatments accepted -> treatment_ranking.csv",
-                  nrow(new), sum(ranking$status == "accepted"), nrow(ranking)))
+  message(sprintf("treatment review: %d excluded by ethics screen; %d pairwise matches -> treatment_ranking.csv",
+                  sum(!t$screened), nrow(new)))
   invisible(ranking)
 }
 
@@ -283,7 +394,7 @@ select_design <- function(run, worst = TRUE, placebo = TRUE) {
   ranking <- read_table(run, "treatment_ranking.csv")
   if (!nrow(ranking)) stop("no treatment_ranking.csv yet: run review_treatments first")
   t <- read_table(run, "treatments.csv")
-  usable <- ranking[ranking$ethics_flags == 0, , drop = FALSE]
+  usable <- ranking[ranking$usable %||% (ranking$ethics_flags == 0), , drop = FALSE]
   rows <- list()
   for (idea in unique(usable$idea_id)) {
     g <- usable[usable$idea_id == idea, , drop = FALSE]

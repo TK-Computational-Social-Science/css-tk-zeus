@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import shutil
@@ -16,6 +17,7 @@ import pyarrow.parquet as pq
 from .artifacts import TABLES, digest, schema, write_json, write_table, write_text
 from .config import PACKAGE_DIR
 from .llm import BudgetExceeded
+from .progress import log
 
 R_SOURCE = PACKAGE_DIR / "literature_r"
 STAGES = {1: "step1_concept", 2: "step2_predictor", 3: "step3_link"}
@@ -178,19 +180,23 @@ def _recorded_fixture(workspace, steps, study, idea, max_code):
 
 
 class Literature:
-    def __init__(self, run, *, backend, max_search_requests, max_code, fingerprint):
+    def __init__(self, run, *, backend, max_search_requests, max_code, fingerprint,
+                 source=None, source_url=None, source_revision=None):
         self.run = run
         self.backend = backend
         self.max_search_requests = max_search_requests
         self.max_code = max_code
         self.fingerprint = fingerprint
+        self.source = Path(source) if source else None
+        self.source_url = source_url
+        self.source_revision = source_revision
         self.llm_log = run.dir / "literature_llm_requests.jsonl"
         self.search_log = run.dir / "literature_search_requests.jsonl"
 
     def review(self, *, concept=None, idea=None):
         steps = (1,) if idea is None else (2, 3)
         scope = "concept" if idea is None else f"idea {idea['idea_id']}"
-        print(f"[literature] Starting {scope} (steps {', '.join(map(str, steps))})", flush=True)
+        log(f"[literature] Starting {scope} (steps {', '.join(map(str, steps))})")
         basis = [self.fingerprint, self.backend, self.run.study, self.max_code]
         if idea is not None:
             basis.extend([concept.record["fingerprint"], idea])
@@ -199,8 +205,11 @@ class Literature:
         target = self.run.dir / "evidence" / evidence_id
         marker = target / "manifest.json"
         if marker.exists():
-            print(f"[literature] Reusing {target}", flush=True)
+            log(f"[literature] Reusing {target}")
             return Evidence(target, json.loads(marker.read_text()))
+
+        if self.backend == "provided":
+            return self._provided(target, fingerprint, evidence_id, idea)
 
         workspace = self.run.dir / ".literature-work" / evidence_id
         inputs = workspace / "inputs"
@@ -220,11 +229,11 @@ class Literature:
                 self._run_r(workspace, remaining, evidence_id)
 
         for step in steps:
-            print(f"[literature] Publishing {scope}: {STAGES[step]}", flush=True)
+            log(f"[literature] Publishing {scope}: {STAGES[step]}")
             result = _publish_step(workspace / "output" / STAGES[step], target / STAGES[step], step)
             for path in sorted((target / STAGES[step]).rglob('*')):
                 if path.is_file():
-                    print(f"[file] {path}", flush=True)
+                    log(f"[file] {path}")
         papers = result.get("n_candidates", result.get("n_papers"))
         coded = result.get("n_coded")
         if result.get("skipped_snippets") or (coded is not None and coded < papers):
@@ -237,9 +246,54 @@ class Literature:
                       idea_id=None if idea is None else idea["idea_id"],
                       revision=None if idea is None else idea["revision"])
         write_json(marker, record)
-        print(f"[file] {marker}", flush=True)
-        print(f"[literature] Finished {scope}: {status}", flush=True)
+        log(f"[file] {marker}")
+        log(f"[literature] Finished {scope}: {status}")
         shutil.rmtree(workspace)
+        return Evidence(target, record)
+
+    def _provided(self, target, fingerprint, evidence_id, idea):
+        """Publish shared background without implying idea-specific searches occurred."""
+        source_text = self.source.read_text(encoding="utf-8")
+        if not source_text.strip():
+            raise ValueError("provided literature source is empty")
+        source_hash = hashlib.sha256(source_text.encode("utf-8")).hexdigest()
+        disclaimer = ("Provided shared background; no idea-specific search or verification was performed. "
+                      "The source may be an unchecked draft. Treat its claims and references as unverified.\n\n")
+        steps = (1,) if idea is None else (2, 3)
+        for step in steps:
+            folder = target / STAGES[step]
+            folder.mkdir(parents=True, exist_ok=True)
+            bib = ""
+            if step == 1:
+                body, separator, refs = source_text.partition("\n## References\n")
+                references = [part.strip().replace("\n", " ") for part in refs.split("\n\n") if part.strip()]
+                mapping = []
+                for index, reference in enumerate(references, 1):
+                    key = f"provided_{index:03d}"
+                    mapping.append(f"- [{key}] {reference}")
+                    escaped = re.sub(r"([\\{}%&#_$])", r"\\\1", reference)
+                    bib += f"@misc{{{key},\n  note = {{{escaped}}}\n}}\n\n"
+                summary = disclaimer + body + ("\n\n## Unverified source references and citation keys\n\n"
+                                                + "\n".join(mapping) if separator else "")
+                write_text(folder / "source.md", source_text)
+            else:
+                summary = disclaimer + ("No predictor-specific literature was supplied.\n" if step == 2
+                                        else "No predictor–outcome link literature was supplied.\n")
+            write_text(folder / "report.md", summary)
+            write_text(folder / "key_papers.bib", bib)
+            for path in sorted(folder.iterdir()):
+                log(f"[file] {path}")
+        record = dict(evidence_id=evidence_id, fingerprint=fingerprint,
+                      scope="study" if idea is None else "idea", status="partial", papers=0, coded=None,
+                      directory=str(target.relative_to(self.run.dir)),
+                      idea_id=None if idea is None else idea["idea_id"],
+                      revision=None if idea is None else idea["revision"],
+                      source_type="provided_shared_background", source_sha256=source_hash,
+                      source_url=self.source_url, source_revision=self.source_revision,
+                      coverage_note="No searches or idea-specific evidence; paper count records retrieved papers only.")
+        write_json(target / "manifest.json", record)
+        log(f"[file] {target / 'manifest.json'}")
+        log("[literature] Provided shared background; no literature API calls")
         return Evidence(target, record)
 
     def _run_r(self, workspace, steps, evidence_id):
@@ -263,7 +317,7 @@ class Literature:
             with process.stdout:
                 for line in process.stdout:
                     tail.append(line.rstrip())
-                    print(f"[literature R] {line.rstrip()}", flush=True)
+                    log(f"[literature R] {line.rstrip()}")
             returncode = process.wait()
         finally:
             self.run.new_calls += _line_count(self.llm_log) - before

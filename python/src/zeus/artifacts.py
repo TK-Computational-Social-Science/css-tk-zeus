@@ -60,6 +60,11 @@ TABLES = {
         integers="replicate", numbers=" ".join([*TREAT_SCORES, "overall", "confidence", "score"]),
         booleans="ethics_concern", required="arm_id reviewer replicate decision call_id",
     ), ("arm_id", "reviewer", "replicate")),
+    "treatment_pairwise_judgments": (schema(
+        strings="idea_id arm_a arm_b reviewer winner_mechanism winner_purity winner reason call_id",
+        integers="replicate",
+        required="idea_id arm_a arm_b reviewer replicate winner_mechanism winner_purity winner call_id",
+    ), ("arm_a", "arm_b", "reviewer", "replicate")),
     "treatment_ranking": (schema(
         strings="arm_id idea_id status", integers="n_reviews n_accept ethics_flags rank revision",
         numbers="mean_score mean_overall", required="arm_id idea_id revision n_reviews rank status",
@@ -214,6 +219,12 @@ def validate_handoffs(run, stage):
     treatment_reviews = run.read("treatment_reviews")
     _reference(treatment_reviews, arms, treatments, arms)
     _reference(treatment_reviews, ["call_id"], call_ids, ["call_id"])
+    treatment_pairs = run.read("treatment_pairwise_judgments")
+    for arm in ("arm_a", "arm_b"):
+        _reference(treatment_pairs, [arm, "idea_id"], treatments, ["arm_id", "idea_id"])
+    _reference(treatment_pairs, ["call_id"], call_ids, ["call_id"])
+    if (treatment_pairs["arm_a"] == treatment_pairs["arm_b"]).any():
+        raise ValueError("pairwise treatment review contains a self comparison")
     _reference(design, arms, treatments, arms)
     _reference(design, ids, run.read("selection_feedback").query('status == "selected"'), ids)
     _reference(design[design["idea_id"].notna()], arms, ranks.query("ethics_flags == 0"), arms)

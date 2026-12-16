@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ manifest.run_id }} · Zeus run results</title>
+<style>
+  :root { color-scheme: light; --ink: #192f3b; --muted: #506773; --border: #d6e2e5;
+    --paper: #f3f6f7; --link: #12646a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  header { background: #173946; color: white; }
+  .wrap { max-width: 1280px; margin: auto; padding: 1.5rem clamp(1rem, 3vw, 2rem); }
+  h1 { font-size: clamp(1.7rem, 5vw, 2.8rem); margin: 0; overflow-wrap: anywhere; }
+  h2 { font-size: 1.3rem; margin: 0; }
+  h3 { font-size: 1rem; margin: 0; }
+  [hidden] { display: none !important; }
+  a { color: var(--link); text-underline-offset: .16em; }
+  header a, header .muted { color: #bce7e1; }
+  .metadata, .heading, .links, nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem 1rem; }
+  .metadata { margin: .5rem 0 0; }
+  nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); margin-bottom: 1.2rem; }
+  nav a { display: grid; align-content: start; justify-items: start; gap: .35rem; padding: .8rem 1rem;
+    border: 1px solid var(--border); border-radius: .55rem; background: white; font-weight: 650; }
+  section { background: white; margin-bottom: 1rem; padding: 1.15rem; border: 1px solid var(--border);
+    border-radius: .7rem; }
+  .heading { justify-content: space-between; margin-bottom: .85rem; }
+  .status { display: inline-block; font-size: .79rem; font-weight: 650; padding: .15rem .55rem;
+    border-radius: 1rem; color: #364d57; background: #e8eef0; }
+  .complete { color: #12563f; background: #e0f3e9; }
+  .partial, .no_eligible_ideas, .budget_exhausted { color: #68460b; background: #fff0cc; }
+  .failed { color: #8d2923; background: #fbe4e2; }
+  .muted { color: var(--muted); }
+  .error { border-left: 4px solid #ac433c; padding: .5rem .85rem; margin: 0 0 1rem; background: #fff1ef;
+    overflow-wrap: anywhere; white-space: pre-wrap; }
+  details, article { margin: .65rem 0; border: 1px solid var(--border); border-radius: .45rem; padding: .65rem .85rem; }
+  details:last-child, article:last-child { margin-bottom: 0; }
+  summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
+  .count { color: var(--muted); font-weight: 400; margin-inline-start: .5rem; }
+  .links { margin-top: .55rem; font-size: .9rem; }
+  pre { margin: .6rem 0 0; padding: .85rem; background: var(--paper); white-space: pre-wrap;
+    overflow-wrap: anywhere; max-height: 36rem; overflow: auto; font-size: .85rem; }
+  .scroll { overflow: auto; max-height: 34rem; margin-top: .65rem; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; }
+  th, td { padding: .5rem .65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { position: sticky; top: 0; background: #edf3f4; white-space: nowrap; }
+  td { min-width: 6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  td.long { min-width: min(24rem, 65vw); }
+  td details { margin: 0; padding: 0; border: 0; }
+  td summary { font-weight: 400; }
+  td .value { display: block; margin-top: .4rem; }
+  :focus-visible { outline: 2px solid #26799d; outline-offset: 3px; }
+  button { font: inherit; font-weight: 650; cursor: pointer; border: 1px solid var(--border);
+    border-radius: .45rem; padding: .5rem .85rem; background: white; color: var(--ink); }
+  button:disabled { opacity: .48; cursor: default; }
+  .masthead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+    gap: 1rem; }
+  .masthead p { margin-top: 0; }
+  .purpose { font-size: 1.075rem; color: var(--muted); margin: 0 0 1rem; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .65rem; margin: 1rem 0; }
+  .metric { padding: .75rem 1rem; border-radius: .45rem; background: #eaf3f3; overflow-wrap: anywhere; }
+  .metric dt { font-size: .85rem; color: #355762; }
+  .metric dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
+  .question { border-left: 3px solid #5b8d90; margin: 1rem 0; padding: .25rem .9rem; }
+  .question p { margin: .2rem 0; }
+  .examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: .75rem; margin: .8rem 0; }
+  .examples li { list-style: none; padding: .85rem 1rem; border: 1px solid var(--border); border-radius: .45rem;
+    overflow-wrap: anywhere; }
+  ul.examples { padding: 0; }
+  .examples p { margin: .3rem 0 0; color: var(--muted); }
+  .stage-details { margin-top: 1rem; border: 0; border-top: 1px solid var(--border); padding: .8rem 0 0; }
+  .stage-details > summary { color: var(--link); }
+  .stage-details > div { margin-top: .65rem; }
+  nav [aria-current="step"] { border-color: #428282; background: #eaf3f3; color: #164b51; }
+  .deck-controls { position: sticky; bottom: 0; z-index: 1; background: var(--paper); display: flex;
+    align-items: center; justify-content: space-between; gap: .6rem; padding: .65rem 0; }
+  .presenting section { min-height: min(52vh, 30rem); padding: clamp(1.15rem, 3vw, 2.8rem); }
+  .presenting section h2 { font-size: clamp(1.8rem, 4vw, 3.2rem); line-height: 1.15; }
+  .presenting .purpose { font-size: clamp(1.1rem, 2vw, 1.4rem); max-width: 60ch; }
+  .presenting .metric dd { font-size: clamp(1.45rem, 3vw, 2.2rem); }
+  .presenting .metric { padding: 1rem; }
+  @media (max-width: 700px) {
+    .presenting nav { grid-auto-flow: column; grid-auto-columns: minmax(9rem, 1fr);
+      grid-template-columns: none; overflow-x: auto; padding-bottom: .45rem; }
+  }
+  @media print {
+    nav, .masthead button, .deck-controls, .stage-details, .error { display: none !important; }
+    .presenting section[hidden] { display: block !important; }
+    header { background: white; color: var(--ink); }
+    header .muted, header a { color: var(--ink); }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+{% macro status(value) -%}
+  <span class="status {{ value }}">{{ 'Pending' if value == 'pending' else value | replace('_', ' ') | capitalize }}</span>
+{%- endmacro %}
+{% macro preview(doc, open=false) %}
+  <details{% if open %} open{% endif %}>
+    <summary>{{ doc.label }}</summary>
+    <div class="links"><a href="{{ doc.href }}">Open source file</a>
+      {% if doc.bib_href %}<a href="{{ doc.bib_href }}">BibTeX</a>{% endif %}
+    </div>
+    <pre tabindex="0">{{ doc.text }}</pre>
+  </details>
+{% endmacro %}
+{% macro results_table(table, open=false) %}
+  <details{% if open %} open{% endif %}>
+    <summary>{{ table.label }} <span class="count">{{ table.rows | length }} rows</span></summary>
+    <div class="links"><a href="{{ table.href }}">Parquet</a></div>
+    {% if table.rows %}
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ table.label }}">
+      <table aria-label="{{ table.label }}">
+        <thead><tr>{% for field in table.columns %}<th scope="col">{{ field | replace('_', ' ') }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in table.rows %}
+          <tr>{% for field in table.columns %}
+            {% set value = row[field] %}
+            {% if value is string and value | length > 240 %}
+            <td class="long"><details><summary>{{ value[:150] }}…</summary><span class="value">{{ value }}</span></details></td>
+            {% else %}
+            <td>{{ value if value is not none else '—' }}</td>
+            {% endif %}
+          {% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </details>
+{% endmacro %}
+{% macro coverage(rows) %}
+  {% for row in rows %}
+  <article>
+    <div class="heading">
+      <h3>{% if row.idea_id %}{{ row.idea_id }} · revision {{ row.revision }}{% else %}Study evidence{% endif %}</h3>
+      {{ status(row.status) }}
+    </div>
+    <div class="metadata muted">
+      <span>{{ row.papers }} retrieved papers</span>
+      {% if row.coded is not none %}<span>{{ row.coded }} coded</span>{% endif %}
+      {% if row.manifest_href %}<a href="{{ row.manifest_href }}">Evidence manifest</a>{% endif %}
+    </div>
+    {% for step in row.steps %}{{ preview(step) }}{% endfor %}
+  </article>
+  {% endfor %}
+{% endmacro %}
+<header>
+  <div class="wrap">
+    <div class="masthead">
+      <div><p class="muted">Zeus run results</p><h1>{{ manifest.run_id }}</h1></div>
+      <button id="present" type="button" aria-pressed="false" hidden>Present run</button>
+    </div>
+    <div class="metadata">
+      <span>{{ manifest.study_id | replace('_', ' ') | capitalize }}</span>
+      {% if manifest.model_calls is defined %}<span>{{ manifest.model_calls }} model calls</span>{% endif %}
+      {% if manifest.selected_ideas is defined %}<span>{{ manifest.selected_ideas | length }} selected ideas</span>{% endif %}
+      <a href="manifest.json">Run manifest</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <nav aria-label="Run checkpoints">
+    {% for stage, label in stage_names.items() %}
+    <a href="#{{ stage }}">{{ label }} {{ status(manifest.stages.get(stage, 'pending')) }}</a>
+    {% endfor %}
+  </nav>
+  {% for stage, label in stage_names.items() %}
+  {% set summary = summaries[stage] %}
+  {% set stage_status = manifest.stages.get(stage, 'pending') %}
+  <section id="{{ stage }}" aria-labelledby="{{ stage }}-title">
+    <div class="heading"><h2 id="{{ stage }}-title" tabindex="-1">{{ label }}</h2>{{ status(stage_status) }}</div>
+    <p class="purpose">{{ summary.purpose }}</p>
+    {% if summary.metrics %}
+    <dl class="metrics">
+      {% for metric, value in summary.metrics.items() %}
+      {% if value is not none and value != "" %}
+      <div class="metric"><dt>{{ metric }}</dt><dd>{{ value }}</dd></div>
+      {% endif %}
+      {% endfor %}
+    </dl>
+    {% endif %}
+    {% if summary.question %}
+    <blockquote class="question"><h3>Survey question</h3><p>{{ summary.question }}</p></blockquote>
+    {% endif %}
+    {% for note in summary.notes %}<p>{{ note }}</p>{% endfor %}
+    {% if summary.examples %}
+      <h3>{{ 'Example ideas' if summary.more else 'Generated ideas' }}</h3>
+      <ul class="examples">
+        {% for idea in summary.examples %}
+        <li><strong>{{ idea.title }}</strong><p>{{ idea.mechanism | truncate(220, false, '…') }}</p></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if summary.example_text %}
+    <blockquote class="question"><h3>Selected treatment excerpt</h3>
+      <p>{{ summary.example_text | truncate(360, false, '…') }}</p>
+    </blockquote>
+    {% endif %}
+    {% if stage_status == "no_eligible_ideas" %}
+    <p>{{ 'Treatment generation' if stage == 'treatments' else 'Report writing' }} was skipped because no ideas were eligible.</p>
+    {% elif stage_status == "pending" %}
+    <p class="muted">This checkpoint has no recorded outcome yet.</p>
+    {% elif stage_status in ("budget_exhausted", "failed") and manifest.last_error %}
+    <p class="error">{{ manifest.last_error }}</p>
+    {% endif %}
+    {% if stage == "reports" and reports %}
+      <ul class="examples">
+      {% for report in reports %}
+        <li>
+          <strong>{{ report.title }}</strong>
+          <div class="links">
+            {% if report.draft %}<a href="{{ report.draft.href }}">TeX draft</a>{% endif %}
+            {% if report.bib_href %}<a href="{{ report.bib_href }}">BibTeX bibliography</a>{% endif %}
+          </div>
+          {% if report.reason %}<p>{{ report.reason }}</p>{% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+    {% endif %}
+    <details class="stage-details" open>
+    <summary>Artifacts and full results</summary>
+    <div>
+    {% if stage == "setup" %}
+      {% for doc in setup %}{{ preview(doc) }}{% else %}<p class="muted">Study files are pending.</p>{% endfor %}
+    {% elif stage == "concept" %}
+      {% if original_review %}<a href="{{ original_review }}">Original literature review</a>{% endif %}
+      {% if literature %}{{ preview(literature) }}{% endif %}
+      {{ coverage(evidence.study) }}
+      {% if not literature and not evidence.study %}<p class="muted">Concept literature is pending.</p>{% endif %}
+    {% elif stage == "reports" %}
+      {% for report in reports %}
+      <article>
+        <div class="heading">
+          <h3>{{ report.idea_id }} · revision {{ report.revision }}</h3>
+          {{ status(report.status) }}
+        </div>
+        {% if report.bib_href %}<a href="{{ report.bib_href }}">BibTeX bibliography</a>{% endif %}
+        {% if report.draft %}{{ preview(report.draft) }}{% endif %}
+      </article>
+      {% else %}
+        <p class="muted">
+          No report files are available.
+        </p>
+      {% endfor %}
+    {% else %}
+      {% for table in tables[stage].values() %}{{ results_table(table, loop.first) }}{% endfor %}
+      {% if stage == "review" %}
+        {% if evidence_href %}<p><a href="{{ evidence_href }}">Evidence index (Parquet)</a></p>{% endif %}
+        {{ coverage(evidence.idea) }}
+      {% endif %}
+      {% if not tables.get(stage) and (stage != "review" or not evidence.idea) %}
+        <p class="muted">
+          No results are available.
+        </p>
+      {% endif %}
+    {% endif %}
+    </div>
+    </details>
+  </section>
+  {% endfor %}
+  <div class="deck-controls" hidden>
+    <button id="previous" type="button" aria-keyshortcuts="ArrowLeft">← Previous</button>
+    <span id="position" aria-live="polite"></span>
+    <button id="next" type="button" aria-keyshortcuts="ArrowRight">Next →</button>
+  </div>
+</main>
+<script>
+  const present = document.getElementById("present");
+  const controls = document.querySelector(".deck-controls");
+  const previous = document.getElementById("previous");
+  const next = document.getElementById("next");
+  const position = document.getElementById("position");
+  const slides = Array.from(document.querySelectorAll("main > section"));
+  const contents = slides.map(slide => slide.querySelector(".stage-details"));
+  const jumps = Array.from(document.querySelectorAll("nav a"));
+  let active = 0;
+  let presenting = false;
+  let openBeforePresentation = [];
+
+  function showSlide(index) {
+    if (index < 0 || index >= slides.length) return;
+    active = index;
+    slides.forEach((slide, i) => { slide.hidden = i !== index; });
+    jumps.forEach((jump, i) => {
+      if (i === index) jump.setAttribute("aria-current", "step");
+      else jump.removeAttribute("aria-current");
+    });
+    previous.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+    position.textContent = `${index + 1} of ${slides.length}`;
+    slides[index].querySelector("h2").focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }
+
+  function setPresentation(enabled) {
+    presenting = enabled;
+    document.body.classList.toggle("presenting", enabled);
+    controls.hidden = !enabled;
+    present.textContent = enabled ? "Exit presentation" : "Present run";
+    present.setAttribute("aria-pressed", String(enabled));
+    if (enabled) {
+      openBeforePresentation = contents.map(detail => detail.open);
+      contents.forEach(detail => { detail.open = false; });
+      const start = slides.findIndex(slide => "#" + slide.id === window.location.hash);
+      showSlide(start === -1 ? active : start);
+      return;
+    }
+    slides.forEach(slide => { slide.hidden = false; });
+    jumps.forEach(jump => jump.removeAttribute("aria-current"));
+    contents.forEach((detail, i) => { detail.open = openBeforePresentation[i]; });
+    present.focus();
+  }
+
+  present.hidden = false;
+  present.addEventListener("click", () => setPresentation(!presenting));
+  previous.addEventListener("click", () => showSlide(active - 1));
+  next.addEventListener("click", () => showSlide(active + 1));
+  jumps.forEach((jump, i) => {
+    jump.addEventListener("click", event => {
+      if (!presenting || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showSlide(i);
+    });
+  });
+  document.addEventListener("keydown", event => {
+    if (!presenting || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.key === "Escape") setPresentation(false);
+    else if (event.target instanceof Element && event.target.closest(".stage-details")) return;
+    else if (event.key === "ArrowLeft") showSlide(active - 1);
+    else if (event.key === "ArrowRight") showSlide(active + 1);
+    else return;
+    event.preventDefault();
+  });
+</script>
+</body>
+</html>

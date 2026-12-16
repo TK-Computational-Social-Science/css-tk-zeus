@@ -20,6 +20,7 @@ from .steps import idea_text
 
 PROMPT_FILE = "prompts/report_writing.txt"
 REPORT_TEMPLATE = "templates/report.tex.template"
+DV_LIT_REVIEW_FILE = "literature_review_dependent_variable.md"
 
 # Fields the model must return; they are the `data.*` names used in the LaTeX template.
 FIELDS = ["research_idea_title", "introduction_text", "theory_text", "methods_text"]
@@ -42,7 +43,6 @@ def _query_report_fields(
     temperature: float | None = None,
     max_tokens: int | None = None,
     max_retries: int = 2,
-    bibliography_keys: tuple[str, ...] | None = None,
 ) -> tuple[dict[str, str], str]:
     """Ask the model for the text fields of a report, retrying on malformed answers.
 
@@ -86,7 +86,6 @@ def _query_report_fields(
             replicate=attempt,
             temperature=temperature,
             max_tokens=max_tokens,
-            hint={"bib_keys": bibliography_keys or ()},
         )
 
         if model_call["status"] != "ok":
@@ -94,19 +93,18 @@ def _query_report_fields(
                 f"report writing failed for '{research_idea_id}': {model_call['error']}"
             )
 
-        answer = extract_json(model_call["output"])
+        answer = extract_json(model_call["output"]) if model_call.get("json_valid", True) else None
         is_valid = isinstance(answer, dict) and all(
             isinstance(answer.get(field), str) and answer[field].strip() for field in FIELDS
         )
         if is_valid:
             fields = {field: answer[field].strip() for field in FIELDS}
-            citations = _cited_keys("\n".join(fields.values()))
-            if bibliography_keys is None or citations <= set(bibliography_keys):
+            if not _cited_keys("\n".join(fields.values())):
                 return fields, model_call["call_id"]
 
     raise ValueError(
         f"the answer for '{research_idea_id}' is not a JSON object with the "
-        f"non-empty fields {FIELDS} and valid citations after {max_retries + 1} attempts; "
+        f"non-empty fields {FIELDS} and plain author–year citations after {max_retries + 1} attempts; "
         f"see calls.jsonl {model_call['call_id']}"
     )
 
@@ -201,16 +199,14 @@ def generate_report(
     max_tokens: int | None = None,
     max_retries: int = 2,
     max_document_length: int = 1500,
-    bib_files: list[str] | None = None,
     *,
     concept_literature: str = PLACEHOLDER,
-    mechanism_literature: str = PLACEHOLDER,
     output_id: str | None = None,
     provenance: dict | None = None,
 ) -> str:
     """Generate a registered report from template for a research idea.
 
-    Writes from LaTeX template for a LaTeX file with idea id as filename, plus matching .bib bibliography.
+    Uses the dependent-variable review and writes a TeX draft with author–year citations.
 
     Parameters
     ----------
@@ -230,8 +226,8 @@ def generate_report(
         Maximum number of words the model is asked to write. The limit is stated in the
         prompt and not checked afterwards.
 
-    bib_files : list of str, optional
-        Bibliography sources. The report bibliography contains its cited entries.
+    concept_literature : str, optional
+        Fallback study review for runs without a saved dependent-variable literature review.
 
     Returns
     -------
@@ -256,11 +252,14 @@ def generate_report(
 
     idea = matching_ideas.iloc[0]
 
+    review_path = run.path(DV_LIT_REVIEW_FILE)
+    if review_path.is_file():
+        concept_literature = review_path.read_text(encoding="utf-8")
+
     # Inputs for the prompt.
     prompt_inputs = {
         "idea_text": idea_text(idea),
         "dependent_variable_lit_review": concept_literature,
-        "mechanism_lit_review": mechanism_literature,
         "treatment_text": design_text(run, research_idea_id),
         "N": max_document_length,
     }
@@ -272,12 +271,8 @@ def generate_report(
     stem = output_id or research_idea_id
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", stem):
         raise ValueError("report filename must be a simple file stem")
-    entries = _read_bibliographies(bib_files) if bib_files is not None else None
-    keys = tuple(sorted(entries)) if entries is not None else None
-    if keys is not None:
-        prompt += "\n\nAllowed bibliography keys: " + (", ".join(keys) or "(none)")
     template_data, call_id = _query_report_fields(
-        run, research_idea_id, model, prompt, temperature, max_tokens, max_retries, keys,
+        run, research_idea_id, model, prompt, temperature, max_tokens, max_retries,
     )
     template_data["research_idea_id"] = stem
     template_data["research_idea_title"] = _escape_title(template_data["research_idea_title"])
@@ -290,20 +285,11 @@ def generate_report(
     reports_dir = run.path("reports")
     reports_dir.mkdir(exist_ok=True)
     tex_path = reports_dir / f"{stem}.tex"
-    bib_path = reports_dir / f"{stem}.bib"
-    _write_report_files(tex_path, bib_path, report_tex, entries)
+    write_text(tex_path, report_tex)
     if provenance is not None:
-        provenance.update(call_id=call_id, tex=f"reports/{tex_path.name}", bib=f"reports/{bib_path.name}")
+        provenance.update(call_id=call_id, tex=f"reports/{tex_path.name}")
 
     return str(tex_path)
-
-
-def _write_report_files(tex_path, bib_path, tex, entries):
-    if entries is not None:
-        _write_cited_bibliography(entries, tex, bib_path)
-    elif not bib_path.exists():
-        write_text(bib_path, "% References for this report\n")
-    write_text(tex_path, tex)
 
 
 def generate_reports(

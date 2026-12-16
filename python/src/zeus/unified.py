@@ -18,11 +18,13 @@ from .idea_scoring.unified_review import Novelty, evidence_reviews, pairwise_rev
 from .literature import Literature, _line_count
 from .llm import BudgetExceeded, chat, resolve_model
 from .parsing import extract_json
+from .progress import log, timestamp
+from .r_treatments import R_DIR, R_FILES, run_r_treatments
 from .report_writing import generate_report
 from .run import start_run
 from .steps import (
     _base, _idea_row, _messages, _novel_mechanisms, generate_ideas, generate_treatments, idea_text,
-    review_treatments, select_design,
+    review_treatments, run_literature_review_dependent_variable, select_design,
 )
 
 SOURCES = {
@@ -31,19 +33,20 @@ SOURCES = {
     "idea-generation": "77b55df86ccb06bf1d10782d65fbc288550510ec",
     "ideas_review": "a6dd5bef9e6762c27f3121a09655b37e558d4754",
     "Yujin_branch": "3a9f471db067c168490c51f6ab1513d2f21b4dbe",
-    "report-writing": "da96e2068c7a649254bc26e8a72aba08c39b5b05",
+    "report-writing": "753e77fd00f3891c53d864187b30fc30a1c891e6",
     "michelle": "2596ec04d151add7d9c86ff36c7526bdf77c4765",
 }
 STAGES = ("setup", "concept", "ideas", "review", "treatments", "reports")
+MICHELLE_R_REVISION = "aed8145f4a4b8376c0be76514fc1de51964d1221"
 DEFAULTS = {
     "mode": "mock", "n_ideas": 2, "batches": 1, "review_replicates": 1, "min_valid_reviews": 1,
     "iteration_rounds": 1, "eligible_target": 0, "top_k": 2, "n_per_idea": 2, "placebo": True,
     "max_calls": 100, "max_search_requests": 1500, "max_code": 150,
     "max_pair_judgments": 60, "pair_bootstrap": 30, "workers": 4,
     "idea_prompts": ["propose_mechanisms", "design_experiments"],
-    "idea_novelty_attempts": 0,
+    "idea_novelty_attempts": 0, "structured_outputs": False,
 }
-PATHS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model")
+PATHS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model", "literature_source")
 MODEL_LISTS = ("generators", "reviewers", "pairwise_judges")
 
 
@@ -56,7 +59,8 @@ def read_settings(path):
 
 
 def _settings(data, base):
-    allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend"}
+    allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend",
+               "literature_source_url", "literature_source_revision", "treatment_backend"}
     unknown = data.keys() - allowed
     if unknown:
         raise ValueError(f"unknown run settings: {', '.join(map(str, unknown))}")
@@ -68,8 +72,13 @@ def _settings(data, base):
     config.setdefault("root", "runs")
     config.setdefault("env_file", Path.cwd() / ".env")
     config.setdefault("literature_backend", "fixture" if mode == "mock" else "r")
-    if config["literature_backend"] not in ({"fixture", "r-mock"} if mode == "mock" else {"r"}):
-        raise ValueError("mock runs use fixture or r-mock literature; live runs use r")
+    if config["literature_backend"] not in ({"fixture", "r-mock", "provided"} if mode == "mock" else {"r", "provided"}):
+        raise ValueError("invalid literature backend for run mode")
+    if config["literature_backend"] == "provided" and not config.get("literature_source"):
+        raise ValueError("provided literature requires literature_source")
+    config.setdefault("treatment_backend", "python")
+    if config["treatment_backend"] not in {"python", "r"}:
+        raise ValueError("treatment_backend must be python or r")
     for key in MODEL_LISTS:
         if mode == "mock":
             config.setdefault(key, ["mock-a"])
@@ -89,6 +98,8 @@ def _settings(data, base):
                 raise ValueError(f"{key} must be an integer >= {minimum}")
     if not isinstance(config["placebo"], bool):
         raise ValueError("placebo must be true or false")
+    if not isinstance(config["structured_outputs"], bool):
+        raise ValueError("structured_outputs must be true or false")
     if config["min_valid_reviews"] > len(config["reviewers"]) * config["review_replicates"]:
         raise ValueError("min_valid_reviews exceeds the number of scheduled reviews")
     prompts = config["idea_prompts"]
@@ -132,11 +143,16 @@ def _source_fingerprint(config, study, models):
     ]
     code = {str(path.relative_to(PACKAGE_DIR)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(implementation)}
+    if config["treatment_backend"] == "r":
+        code.update({f"r/{name}": hashlib.sha256((R_DIR / name).read_bytes()).hexdigest()
+                     for name in R_FILES})
     providers = {
         provider.get("base_url_env"): os.getenv(provider["base_url_env"], "")
         for provider in models["providers"].values() if provider.get("base_url_env")
     }
     endpoints = [providers, os.getenv("ZEUS_LITERATURE_BASE_URL"), os.getenv("ZEUS_LITERATURE_MODEL")]
+    source = config.get("literature_source")
+    provided_hash = hashlib.sha256(Path(source).read_bytes()).hexdigest() if source else None
     indices = config.get("novelty_index")
     instrument = {}
     if indices:
@@ -145,7 +161,7 @@ def _source_fingerprint(config, study, models):
             for name in ("zeus_novelty.json", "anchors.json", "anchors_dir.npy", "anchors_placebo.npy")
             if (path := Path(indices) / name).is_file()
         }
-    return digest([SOURCES, study, settings, models, prompt_source, code, endpoints, instrument])
+    return digest([SOURCES, study, settings, models, prompt_source, code, endpoints, instrument, provided_hash])
 
 
 def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
@@ -191,16 +207,16 @@ def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
 
 
 def _round_reviews(run, ideas, concept, evidence, novelty, config, rnd):
-    print(f"[review] Round {rnd}: evidence reviews for {len(ideas)} idea(s)", flush=True)
+    log(f"[review] Round {rnd}: evidence reviews for {len(ideas)} idea(s)")
     reviews, scores, decisions = evidence_reviews(
         run, ideas, concept, evidence, config["reviewers"], config["review_replicates"], rnd,
         config["min_valid_reviews"],
     )
-    print(f"[review] Round {rnd}: pairwise comparisons", flush=True)
+    log(f"[review] Round {rnd}: pairwise comparisons")
     observations, bt_scores = pairwise_reviews(
         run, ideas, config["pairwise_judges"], rnd, config["max_pair_judgments"], config["pair_bootstrap"],
     )
-    print(f"[review] Round {rnd}: novelty scoring and selection", flush=True)
+    log(f"[review] Round {rnd}: novelty scoring and selection")
     for name, rows in (
         ("idea_reviews", reviews), ("pairwise_judgments", observations),
         ("idea_scores", [*scores, *bt_scores, *novelty.scores(ideas, rnd, run.study["goal"])]),
@@ -214,22 +230,21 @@ def _reports(run, config, selected, evidence, concept, manifest, save, show_file
     designed = set(run.read("design")["idea_id"].dropna())
     for selected_idea in selected:
         iid = selected_idea["idea_id"]
-        print(f"[reports] Preparing report for {iid}", flush=True)
         source = evidence[iid]
         provenance = dict(idea_id=iid, revision=selected_idea["revision"],
-                          evidence_id=source.record["evidence_id"], evidence_status=source.record["status"])
+                          evidence_id=source.record["evidence_id"], evidence_status=source.record["status"],
+                          concept_evidence_id=concept.record["evidence_id"])
         if iid in designed:
+            log(f"[reports] Preparing report for {iid}")
             generate_report(
                 run, iid, config["report_model"], concept_literature=concept.summary(1),
-                mechanism_literature=(f"Evidence coverage: {source.record['status']}.\n\n"
-                                      + source.summary(2) + "\n\n" + source.summary(3)),
-                bib_files=[concept.bibliography_path(1), source.bibliography_path(2), source.bibliography_path(3)],
                 output_id="idea-" + digest([iid, selected_idea["revision"]])[:20],
                 provenance=provenance,
             )
             provenance["status"] = "complete"
         else:
             provenance.update(status="missing_design", reason="No usable reviewed treatment arm")
+            log(f"[reports] Skipping {iid}: no usable reviewed treatment arm")
         manifest["reports"][iid] = provenance
         save()
         show_files()
@@ -263,7 +278,7 @@ def _execute(config, through):
         raise ValueError("run_id must be a simple directory name")
 
     directory = root / rid
-    print(f"Run directory: {directory.resolve()}", flush=True)
+    log(f"Run directory: {directory.resolve()}")
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / ".lock").open("a") as lock:
         try:
@@ -274,7 +289,7 @@ def _execute(config, through):
 
 
 def _locked_run(config, study, models, directory, through):
-    print("[setup] Starting", flush=True)
+    log("[setup] Starting")
     seen_files = {}
 
     def show_files():
@@ -286,7 +301,7 @@ def _locked_run(config, study, models, directory, through):
             stat = path.stat()
             signature = (stat.st_mtime_ns, stat.st_size)
             if seen_files.get(path) != signature:
-                print(f"[file] {path}", flush=True)
+                log(f"[file] {path}")
                 seen_files[path] = signature
 
     # Existing artifacts on resume are only reported when they change.
@@ -303,8 +318,11 @@ def _locked_run(config, study, models, directory, through):
     else:
         if any(path.name != ".lock" for path in directory.iterdir()):
             raise ValueError("run folder already contains data without a unified run manifest")
+        sources = dict(SOURCES)
+        if config["treatment_backend"] == "r":
+            sources["michelle_treatments"] = MICHELLE_R_REVISION
         manifest = dict(schema_version=1, study_id=study["study_id"], run_id=directory.name,
-                        fingerprint=fingerprint, source_revisions=SOURCES, stages={}, reports={})
+                        fingerprint=fingerprint, source_revisions=sources, stages={}, reports={})
         write_json(manifest_path, manifest)
     base = start_run(
         study, root=directory.parent, run_id=directory.name, models=models,
@@ -313,6 +331,7 @@ def _locked_run(config, study, models, directory, through):
     )
     run = UnifiedRun(base.dir, base.study, base.models, base.prompts_dir, base.max_calls, base.workers)
     run.log_progress = True
+    run.structured_outputs = config["structured_outputs"]
     run.new_calls = _line_count(run.path("calls.jsonl")) + _line_count(run.path("literature_llm_requests.jsonl"))
     write_json(run.path("run_settings.json"), config)
 
@@ -324,7 +343,7 @@ def _locked_run(config, study, models, directory, through):
         manifest["stages"][stage] = status
         save()
         show_files()
-        print(f"[{stage}] {status}", flush=True)
+        log(f"[{stage}] {status}")
         return through == stage
 
     active = "setup"
@@ -332,18 +351,23 @@ def _locked_run(config, study, models, directory, through):
     try:
         if checkpoint(active):
             return run
+        active = "concept"
+        log("[concept] Starting concept literature handoff")
+        source = config.get("literature_source")
+        if config["literature_backend"] == "provided":
+            source = run_literature_review_dependent_variable(run, source)
         literature = Literature(run, backend=config["literature_backend"],
                                 max_search_requests=config["max_search_requests"], max_code=config["max_code"],
-                                fingerprint=fingerprint)
-        active = "concept"
-        print("[concept] Starting concept literature review", flush=True)
+                                fingerprint=fingerprint, source=source,
+                                source_url=config.get("literature_source_url"),
+                                source_revision=config.get("literature_source_revision"))
         concept = literature.review()
         write_text(run.path(LITERATURE_FILE), concept.summary(1))
         run.add("evidence", pd.DataFrame([concept.record]), ["evidence_id"])
         if checkpoint(active):
             return run
         active = "ideas"
-        print("[ideas] Starting idea generation", flush=True)
+        log("[ideas] Starting idea generation")
         initial = run.read("ideas")
         if initial.empty:
             generated = generate_ideas(run, config["generators"], n=config["n_ideas"],
@@ -358,13 +382,13 @@ def _locked_run(config, study, models, directory, through):
             return run
 
         active = "review"
-        print("[review] Starting idea literature and review", flush=True)
+        log("[review] Starting idea literature and review")
         novelty = Novelty(config["mode"], run.study, config.get("novelty_index"), config.get("novelty_model"))
         evidence = {}
         for rnd in range(config["iteration_rounds"] + 1):
             table = run.read("ideas")
             if rnd and not (table["round"] == rnd).any():
-                print(f"[review] Generating feedback-round idea {rnd}", flush=True)
+                log(f"[review] Generating feedback-round idea {rnd}")
                 if not _new_idea(run, rnd, decisions, evidence, config["generators"][0],
                                  config["idea_novelty_attempts"]):
                     manifest["iteration_stop"] = "novelty_shortfall"
@@ -402,26 +426,29 @@ def _locked_run(config, study, models, directory, through):
             return run
 
         active = "treatments"
-        print("[treatments] Starting treatment and placebo generation", flush=True)
-        arms = generate_treatments(
-            run, config["generators"][0], ideas=manifest["selected_ideas"],
-            n_per_idea=config["n_per_idea"], placebo=config["placebo"],
-        )
-        if (arms["arm_type"] == "treatment").any():
-            show_files()
-            print("[treatments] Starting treatment reviews", flush=True)
-            ranking = review_treatments(run, config["reviewers"], replicates=config["review_replicates"], strict=True)
-            if not ranking.empty:
+        log("[treatments] Starting treatment and placebo generation")
+        if config["treatment_backend"] == "r":
+            run_r_treatments(run, config, manifest["selected_ideas"])
+        else:
+            arms = generate_treatments(
+                run, config["generators"][0], ideas=manifest["selected_ideas"],
+                n_per_idea=config["n_per_idea"], placebo=config["placebo"],
+            )
+            if (arms["arm_type"] == "treatment").any():
                 show_files()
-                print("[treatments] Selecting experiment design", flush=True)
-                select_design(run, placebo=config["placebo"])
+                log("[treatments] Starting treatment reviews")
+                ranking = review_treatments(run, config["reviewers"], replicates=config["review_replicates"], strict=True)
+                if not ranking.empty:
+                    show_files()
+                    log("[treatments] Selecting experiment design")
+                    select_design(run, placebo=config["placebo"])
         designs = set(run.read("design")["idea_id"].dropna())
         validate_handoffs(run, active)
         if checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial"):
             return run
 
         active = "reports"
-        print("[reports] Starting report writing", flush=True)
+        log("[reports] Starting report writing")
         _reports(run, config, selected, evidence, concept, manifest, save, show_files)
         checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial")
         manifest.pop("last_error", None)
@@ -446,10 +473,10 @@ def main():
         run = _execute(read_settings(args.config), args.through)
         manifest = json.loads(run.path("manifest.json").read_text())
     except (OSError, KeyError, TypeError, ValueError, RuntimeError, yaml.YAMLError) as exc:
-        parser.exit(1, f"Zeus: {exc}\n")
-    print(f"Run directory: {run.dir}")
+        parser.exit(1, timestamp(f"Zeus: {exc}") + "\n")
+    log(f"Run directory: {run.dir}")
     status = manifest["stages"].get(args.through)
-    print(f"{args.through}: {status or 'pending'}")
+    log(f"{args.through}: {status or 'pending'}")
     return 0 if status in {"complete", "no_eligible_ideas"} else 2
 
 

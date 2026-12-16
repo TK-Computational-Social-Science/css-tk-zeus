@@ -6,10 +6,12 @@ import json
 import math
 import random
 import re
+import shutil
 import unicodedata
 import warnings
 from collections.abc import Sequence
 from itertools import product
+from pathlib import Path
 
 import pandas as pd
 
@@ -17,6 +19,14 @@ from .config import LITERATURE_FILE, NO_LITERATURE, fill, read_prompt, study_blo
 from .llm import AllCallsFailed, chat_many, model_config
 from .parsing import as_bool, extract_json, num, parse_answer
 from .population import render_persona
+from .progress import log as _log_progress
+
+
+def _step_log(run, message, **kwargs):
+    if getattr(run, "log_progress", False):
+        _log_progress(message)
+    else:
+        print(message, **kwargs)
 
 IDEA_SCORES = ["originality", "quality", "promise", "soundness", "contribution"]
 TREAT_SCORES = ["alignment", "external_validity", "internal_validity", "originality",
@@ -60,6 +70,15 @@ def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> di
             "call_id": call_id}
 
 
+def run_literature_review_dependent_variable(run, source: str | Path | None = None) -> Path:
+    """Copy the supplied literature review into the run directory."""
+    if source is None:
+        source = Path(__file__).resolve().parents[3] / "literature_review_affective_polarization.md"
+    destination = run.path("literature_review_dependent_variable.md")
+    shutil.copyfile(source, destination)
+    return destination
+
+
 # --- 1. ideas ---------------------------------------------------------------------------------
 
 def _novel_mechanisms(run, model, mechanisms, known, attempt, temperature):
@@ -85,7 +104,7 @@ def _novel_mechanisms(run, model, mechanisms, known, attempt, temperature):
         keep = {int(label[1:]) - 1 for label in pending if label not in rejected}
         near = len(rejected)
         fallback = "; model check skipped, exact matches only" if check_skipped else ""
-        print(f"idea novelty: {len(mechanisms)} screened, {len(keep)} passed, "
+        _step_log(run, f"idea novelty: {len(mechanisms)} screened, {len(keep)} passed, "
               f"{exact + near} duplicates skipped ({exact} exact, {near} near){fallback}", flush=True)
         return keep, notes
 
@@ -291,7 +310,7 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
         if key is None or saved["key"] != key:
             raise ValueError("idea generation settings differ from the saved initial selection; start a new run")
         ideas = _restore_initial_ideas(run, pd.DataFrame(saved["ideas"]))
-        print(f"ideas: {len(ideas)}/{len(models) * batches * n} ideas kept; reused saved selection -> {run.path('ideas.csv').name}")
+        _step_log(run, f"ideas: {len(ideas)}/{len(models) * batches * n} ideas kept; reused saved selection -> {run.path('ideas.csv').name}")
         return ideas
 
     groups = list(product(models, range(batches)))
@@ -307,7 +326,7 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
         used += 1
         if idea_novelty_attempts:
             requested = sum(job["hint"]["n"] for job in jobs)
-            print(f"idea novelty: attempt {used}/{idea_novelty_attempts}, requesting {requested} proposal(s)", flush=True)
+            _step_log(run, f"idea novelty: attempt {used}/{idea_novelty_attempts}, requesting {requested} proposal(s)", flush=True)
         if staged:
             known = [row["mechanism"] for row in rows] if counts is not None else None
             replies = _named_idea_replies(run, names, jobs, values, known=known, notes=notes, attempt=attempt)
@@ -348,12 +367,12 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
             run.add("ideas.csv", new, ["idea_id"])
     if idea_novelty_attempts:
         target = len(groups) * n
-        print(f"ideas: {len(new)}/{target} ideas kept after {used} attempt(s) ({len(names)} prompts) -> {run.path('ideas.csv').name}")
+        _step_log(run, f"ideas: {len(new)}/{target} ideas kept after {used} attempt(s) ({len(names)} prompts) -> {run.path('ideas.csv').name}")
         if len(new) < target:
             warnings.warn(f"idea novelty shortfall: {target - len(new)} idea(s) missing; see calls.jsonl")
     else:
         prompt_summary = f" ({len(names)} prompts)" if staged else ""
-        print(f"ideas: {len(new)} new ideas from {len(models)} model(s){prompt_summary} -> {run.path('ideas.csv').name}")
+        _step_log(run, f"ideas: {len(new)} new ideas from {len(models)} model(s){prompt_summary} -> {run.path('ideas.csv').name}")
     return new
 
 
@@ -424,7 +443,7 @@ def review_ideas(run, reviewers: list[str], replicates: int = 5, ideas: list[str
     ranking = rank_reviews(allr, "idea_id", accept_share)
     run.write("idea_ranking.csv", ranking)
     bad = int((new["decision"] == "unreadable").sum())
-    print(f"idea reviews: {len(new)} reviews ({bad} unreadable); "
+    _step_log(run, f"idea reviews: {len(new)} reviews ({bad} unreadable); "
           f"{int((ranking['status'] == 'accepted').sum())}/{len(ranking)} ideas accepted -> idea_ranking.csv")
     return ranking
 
@@ -480,7 +499,7 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
                                               ideas["mechanism"].dropna().tolist(), attempt - 1, temperature)
             if not keep:
                 novelty_feedback.extend(feedback)
-                print(f"iteration {attempt}/{max_attempts}: not added ({feedback[-1]})")
+                _step_log(run, f"iteration {attempt}/{max_attempts}: not added ({feedback[-1]})")
                 continue
         row = _idea_row(obj, f"{model}_r{rnd}_1", rnd, model, rec["call_id"])
         run.add("ideas.csv", pd.DataFrame([row]), ["idea_id"])
@@ -488,7 +507,7 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
         ranking = review_ideas(run, reviewers, replicates, ideas=[row["idea_id"]],
                                temperature=temperature, accept_share=accept_share)
         status = ranking.set_index("idea_id").loc[row["idea_id"], "status"]
-        print(f"iteration {attempt}/{max_attempts}: {row['idea_id']} {status}")
+        _step_log(run, f"iteration {attempt}/{max_attempts}: {row['idea_id']} {status}")
         if status == "accepted":
             got += 1
             if got >= n_accepted:
@@ -527,7 +546,7 @@ def generate_treatments(run, model: str, top_k: int = 3, n_per_idea: int = 3,
     recs = chat_many(run, jobs)
     rows = []
     for i, rec in zip(ideas, recs):
-        obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
+        obj = extract_json(rec["output"]) if rec["status"] == "ok" and rec.get("json_valid", True) else None
         ts = obj.get("treatments") if isinstance(obj, dict) else None
         if not isinstance(ts, list):
             warnings.warn(f"treatments for {i} could not be read ({rec['call_id']})")
@@ -540,11 +559,12 @@ def generate_treatments(run, model: str, top_k: int = 3, n_per_idea: int = 3,
             rows.append({"arm_id": f"{i}_t{k}", "arm_type": "treatment", "idea_id": i, "text": text,
                          "n_words": len(text.split()), "model": model, "call_id": rec["call_id"]})
     if placebo:
-        obj = extract_json(recs[-1]["output"]) if recs[-1]["status"] == "ok" else None
+        rec = recs[-1]
+        obj = extract_json(rec["output"]) if rec["status"] == "ok" and rec.get("json_valid", True) else None
         if isinstance(obj, dict) and obj.get("text"):
             text = str(obj["text"]).strip()
             rows.append({"arm_id": "placebo", "arm_type": "placebo", "idea_id": None, "text": text,
-                         "n_words": len(text.split()), "model": model, "call_id": recs[-1]["call_id"]})
+                         "n_words": len(text.split()), "model": model, "call_id": rec["call_id"]})
         else:
             warnings.warn("placebo could not be read")
     rows.append({"arm_id": "control", "arm_type": "control", "idea_id": None, "text": "",
@@ -555,7 +575,7 @@ def generate_treatments(run, model: str, top_k: int = 3, n_per_idea: int = 3,
     off = new[(new["arm_type"] != "control") & ((new["n_words"] < lo) | (new["n_words"] > hi))]
     if len(off):
         warnings.warn(f"{len(off)} text(s) outside {lo}-{hi} words: {', '.join(off['arm_id'])}")
-    print(f"treatments: {int((new['arm_type'] == 'treatment').sum())} treatments for {len(ideas)} idea(s)"
+    _step_log(run, f"treatments: {int((new['arm_type'] == 'treatment').sum())} treatments for {len(ideas)} idea(s)"
           f"{' + placebo' if placebo else ''} + control -> {run.path('treatments.csv').name}")
     return new
 
@@ -589,7 +609,7 @@ def review_treatments(run, reviewers: list[str], replicates: int = 5, arms: list
     ranking = rank_reviews(allr, "arm_id", accept_share)
     ranking = ranking.merge(run.read("treatments.csv")[["arm_id", "idea_id"]], on="arm_id", how="left")
     run.write("treatment_ranking.csv", ranking)
-    print(f"treatment reviews: {len(rows)} reviews; "
+    _step_log(run, f"treatment reviews: {len(rows)} reviews; "
           f"{int((ranking['status'] == 'accepted').sum())}/{len(ranking)} treatments accepted -> {run.path('treatment_ranking.csv').name}")
     return ranking
 
@@ -616,7 +636,7 @@ def select_design(run, worst: bool = True, placebo: bool = True) -> pd.DataFrame
     d["text"] = [t.loc[a, "text"] if a in t.index else "" for a in d["arm_id"]]
     d["text"] = d["text"].fillna("")
     run.write("design.csv", d)
-    print(f"design: {len(d)} arms ({', '.join(d['role'].value_counts().index)}) -> {run.path('design.csv').name}")
+    _step_log(run, f"design: {len(d)} arms ({', '.join(d['role'].value_counts().index)}) -> {run.path('design.csv').name}")
     return d
 
 
@@ -671,7 +691,7 @@ def simulate_responses(run, models: list[str], design: str = "within", seed: int
                              hint={"n_options": len(run.study["response_options"])},
                              messages=respondent_messages(run, texts[p], arms.iloc[a]["text"])))
             meta.append((model, p, a))
-    print(f"simulate: {len(jobs)} respondent calls ({len(personas)} personas x "
+    _step_log(run, f"simulate: {len(jobs)} respondent calls ({len(personas)} personas x "
           f"{len(arms) if design == 'within' else 1} arm(s) x {len(models)} model(s))")
     rows = []
     for (model, p, a), rec in zip(meta, chat_many(run, jobs)):
@@ -683,5 +703,5 @@ def simulate_responses(run, models: list[str], design: str = "within", seed: int
     new = pd.DataFrame(rows)
     new["code"] = new["code"].astype("Int64")
     run.add("responses.csv", new, ["persona_id", "arm_id", "model"])
-    print(f"responses: {int((new['status'] == 'ok').sum())} ok, {int((new['status'] == 'failed').sum())} failed -> responses.csv")
+    _step_log(run, f"responses: {int((new['status'] == 'ok').sum())} ok, {int((new['status'] == 'failed').sum())} failed -> responses.csv")
     return new

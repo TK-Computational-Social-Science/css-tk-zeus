@@ -13,12 +13,12 @@
 
 % --- APA Style Bibliography ---
 % Using biblatex with APA style
-\usepackage[style=apa, backend=biber]{biblatex}
-\addbibresource{ {{- data.research_idea_id -}} .bib}
+% \usepackage[style=apa, backend=biber]{biblatex}
+% \addbibresource{ {{- data.research_idea_id -}} .bib}
 
 % --- Metadata ---
 \title{ {{- data.research_idea_title -}} }
-\author{}
+\author{Optimus Prime}
 \date{\today}
 
 \begin{document}
@@ -51,6 +51,6 @@
 
 {{ data.methods_text }}
 
-\printbibliography
+% \printbibliography
 
 \end{document}

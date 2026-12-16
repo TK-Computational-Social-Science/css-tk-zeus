@@ -8,7 +8,8 @@ import pytest
 
 from zeus import llm
 from zeus.config import PACKAGE_DIR
-from zeus.literature import _literature_provider_env
+from zeus.literature import Literature, _literature_provider_env
+from zeus.report_writing import _read_bibliographies
 from zeus.unified import STAGES, run_unified
 
 
@@ -20,15 +21,53 @@ def test_progress_reports_stages_and_output_paths(tmp_path, capsys):
     run = run_unified(root=tmp_path, run_id="progress", n_ideas=1,
                       iteration_rounds=0, top_k=1, n_per_idea=1, pair_bootstrap=0)
     output = capsys.readouterr().out
-    assert output.startswith(f"Run directory: {run.dir}\n")
+    lines = output.splitlines()
+    assert re.fullmatch(r"\[\d{2}:\d{2}:\d{2}\] Run directory: " + re.escape(str(run.dir)), lines[0])
+    assert all(re.match(r"^\[\d{2}:\d{2}:\d{2}\] ", line) for line in lines)
     for stage in STAGES:
         assert f"[{stage}]" in output
     assert "[model]" in output
     assert str(run.path("ideas.parquet")) in output
     assert str(run.path("manifest.json")) in output
-    assert all(str(run.path(report["tex"])) in output and str(run.path(report["bib"])) in output
-               for report in manifest(run)["reports"].values())
+    assert all(str(run.path(report["tex"])) in output for report in manifest(run)["reports"].values())
     assert "step3_link/report.md" in output
+
+
+def test_provided_background_avoids_search_and_preserves_coverage(tmp_path, monkeypatch):
+    source = tmp_path / "background.md"
+    source.write_text("# Background\nUnchecked draft.\n\n## References\n\n"
+                      "Example, A. 2024. A study & its limits. https://doi.org/10.1/example\n")
+    monkeypatch.setattr(Literature, "_run_r", lambda *args: pytest.fail("unexpected literature request"))
+    settings = dict(root=tmp_path, run_id="provided", literature_backend="provided",
+                    literature_source=source, literature_source_url="https://example.test/review",
+                    literature_source_revision="abc123", n_ideas=2, iteration_rounds=0,
+                    top_k=1, n_per_idea=1, pair_bootstrap=0)
+    run = run_unified(**settings)
+    assert manifest(run)["stages"]["reports"] == "complete"
+    assert run.path("literature_review_dependent_variable.md").read_bytes() == source.read_bytes()
+    assert "Unchecked draft." in run.path("literature_review.md").read_text()
+    report, = manifest(run)["reports"].values()
+    calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
+    report_call, = (call for call in calls if call["call_id"] == report["call_id"])
+    assert source.read_text() in report_call["messages"][0]["content"]
+    assert "plain author-year text" in " ".join(report_call["messages"][0]["content"].split())
+    assert not run.path("literature_search_requests.jsonl").exists()
+    assert not run.path("literature_llm_requests.jsonl").exists()
+    assert len(run.read("pairwise_judgments")) == 2
+    rows = run.read("evidence")
+    assert len(rows) == 3 and set(rows["status"]) == {"partial"}
+    concept = run.dir / rows.loc[rows["scope"] == "study", "directory"].iloc[0]
+    record = json.loads((concept / "manifest.json").read_text())
+    assert record["source_revision"] == "abc123" and record["source_url"] == "https://example.test/review"
+    summary = (concept / "step1_concept/report.md").read_text()
+    assert "unchecked" in summary.lower() and "[provided_001]" in summary
+    assert set(_read_bibliographies([concept / "step1_concept/key_papers.bib"])) == {"provided_001"}
+    for directory in rows.loc[rows["scope"] == "idea", "directory"]:
+        assert "No predictor-specific literature was supplied" in (run.dir / directory / "step2_predictor/report.md").read_text()
+        assert "No predictor–outcome link literature was supplied" in (run.dir / directory / "step3_link/report.md").read_text()
+    source.write_text(source.read_text() + "changed\n")
+    with pytest.raises(ValueError, match="run settings or study changed"):
+        run_unified(**settings)
 
 
 def test_complete_mock_run_and_resume(tmp_path):
@@ -75,14 +114,14 @@ def test_complete_mock_run_and_resume(tmp_path):
     report_calls = set()
     for idea_id, report in result["reports"].items():
         tex = run.path(report["tex"]).read_text()
-        bib = run.path(report["bib"]).read_text()
-        keys = re.findall(r"\\parencite\{([^}]+)\}", tex)
-        assert keys and all(re.search(r"\{" + re.escape(key) + ",", bib) for key in keys)
-        assert set(re.findall(r"@\w+\{([^,]+),", bib)) == set(keys)
+        assert r"\begin{document}" in tex
+        assert not run.path(report["tex"]).with_suffix(".bib").exists()
+        assert "bib" not in report
         prompt = calls[report["call_id"]]["messages"][0]["content"]
         assert ideas.set_index("idea_id").loc[idea_id, "title"] in prompt
         assert "Arm 'control'" in prompt and "Arm 'best'" in prompt
-        assert "Mock step3_link" in prompt
+        assert "Mock step1_concept" in prompt
+        assert "Mock step3_link" not in prompt
         report_calls.add(report["call_id"])
     assert len(report_calls) == 2
     assert not list(run.dir.rglob("*.csv"))
@@ -101,6 +140,75 @@ def test_budget_checkpoint_can_resume(tmp_path):
     resumed = run_unified(max_calls=30, **settings)
     assert manifest(resumed)["stages"]["reports"] == "complete"
     assert set(resumed.read("idea_scores").query("method == 'bradley_terry'")["status"]) == {"insufficient"}
+
+
+@pytest.mark.parametrize(("ethics_reply", "pairwise_failure"), [
+    (None, None),
+    ("{}", None),
+    ('{"ethics_concern":true}', None),
+    (None, "recover"),
+    (None, "exhaust"),
+])
+def test_r_treatment_review_and_resume(tmp_path, monkeypatch, ethics_reply, pairwise_failure):
+    if not shutil.which("Rscript"):
+        pytest.skip("Rscript is required")
+    jsonlite = subprocess.run(
+        ["Rscript", "-e", 'quit(status=as.integer(!requireNamespace("jsonlite", quietly=TRUE)))'],
+        check=False,
+    )
+    if jsonlite.returncode:
+        pytest.skip("R jsonlite is required")
+
+    original = llm.mock_answer
+    pairwise_calls = []
+
+    def review(stage, key, hint):
+        if stage == "treatment_ethics" and ethics_reply is not None:
+            return ethics_reply
+        if stage == "treatment_pairwise_review":
+            pairwise_calls.append(key)
+            if pairwise_failure == "exhaust" or (pairwise_failure == "recover" and len(pairwise_calls) <= 2):
+                return '{"winner_mechanism":"A","winner_purity":"A","winner":"A","reason":"Broken")}'
+        return original(stage, key, hint)
+
+    monkeypatch.setattr(llm, "mock_answer", review)
+    settings = dict(root=tmp_path, run_id="r-treatment", treatment_backend="r", structured_outputs=True,
+                    iteration_rounds=0, top_k=1, n_per_idea=2, pair_bootstrap=0)
+    if ethics_reply is None and pairwise_failure != "exhaust":
+        initial_budget = 12 if pairwise_failure == "recover" else 10
+        interrupted = run_unified(max_calls=initial_budget, **settings)
+        assert manifest(interrupted)["stages"]["treatments"] == "budget_exhausted"
+        assert manifest(interrupted)["model_calls"] == initial_budget
+        assert not interrupted.path("treatments.parquet").exists()
+    run = run_unified(max_calls=20, **settings)
+    pairs = run.read("treatment_pairwise_judgments")
+    design = run.read("design")
+    result = manifest(run)
+    if ethics_reply is None and pairwise_failure != "exhaust":
+        assert result["stages"]["reports"] == "complete"
+        assert result["model_calls"] == (15 if pairwise_failure == "recover" else 13)
+        assert len(pairs) == 2 and set(pairs["winner"]) == {"TIE"}
+        first, second = pairs.itertuples(index=False)
+        assert (first.arm_a, first.arm_b) == (second.arm_b, second.arm_a)
+        assert set(design["role"]) == {"best", "worst", "placebo", "control"}
+        report, = result["reports"].values()
+        assert report["status"] == "complete" and run.path(report["tex"]).is_file()
+        calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
+        final = next(call for call in calls if call["call_id"] == report["call_id"])
+        assert final["json_valid"] is True and final["response_format"]["type"] == "json_schema"
+    elif pairwise_failure == "exhaust":
+        assert result["stages"]["reports"] == "partial"
+        assert len(pairwise_calls) == len(set(pairwise_calls)) == 6
+        assert len(pairs) == 2 and set(pairs["winner"]) == {"UNREADABLE"}
+        report, = result["reports"].values()
+        assert report["status"] == "missing_design" and "tex" not in report
+    else:
+        assert result["stages"]["reports"] == "partial"
+        assert pairs.empty
+        assert set(design["role"]) == {"placebo", "control"}
+        assert set(run.read("treatment_reviews")["decision"]) == {
+            "unreadable" if ethics_reply == "{}" else "reject"
+        }
 
 
 def test_rejected_ideas_and_unreadable_pairs(tmp_path, monkeypatch):
@@ -164,7 +272,7 @@ def test_r_literature_uses_gateway_auth_header():
 
 
 @pytest.mark.parametrize("empty", [False, True])
-def test_r_literature_handoff(tmp_path, monkeypatch, empty):
+def test_r_literature_handoff(tmp_path, monkeypatch, empty, capsys):
     if not shutil.which("Rscript"):
         pytest.skip("Rscript is required")
     packages = subprocess.run(
@@ -177,6 +285,7 @@ def test_r_literature_handoff(tmp_path, monkeypatch, empty):
     monkeypatch.setenv("ZEUS_LITERATURE_MOCK_EMPTY", "1" if empty else "0")
     run = run_unified(root=tmp_path, literature_backend="r-mock", n_ideas=1,
                       iteration_rounds=0, top_k=1, pair_bootstrap=0)
+    assert re.search(r"(?m)^\[\d{2}:\d{2}:\d{2}\] \[literature R\]", capsys.readouterr().out)
     assert manifest(run)["stages"]["reports"] == "complete"
     evidence = run.read("evidence")
     assert len(evidence) == 2

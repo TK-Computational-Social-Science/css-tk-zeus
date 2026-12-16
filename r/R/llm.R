@@ -276,6 +276,9 @@ mock_answer <- function(stage, key, hint) {
     switch(stage,
       ideas = j(list(ideas = lapply(seq_len(hint$n %||% 10), idea))),
       idea_iteration = j(idea(1)),
+      treatment_ethics = j(list(ethics_concern = FALSE)),
+      treatment_pairwise_review = j(list(winner_mechanism = "TIE", winner_purity = "TIE",
+                                        winner = "TIE", reason = "Mock comparison.")),
       idea_review = , treatment_review = {
         overall <- sample(2:9, 1)
         fields <- if (stage == "idea_review") c("originality", "quality", "promise", "soundness", "contribution")
