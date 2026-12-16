@@ -211,10 +211,18 @@ records, and the answer becomes a page under `wiki/answers/` that other pages li
 **A dream** (`dream.py`) goes over everything stored: (1) each page that changed since the last dream beside the records of its studies; (2) all pages
 side by side: contradictions are settled from the records or kept as open puzzles, missing pages and links are made, a page over 1,200 words becomes two;
 (3) studies that no page cites are filed, but never again on a page that a dream took them off; (4) papers that answer open questions are searched and taken in, at most five; (5) the treatments: what each was
-meant to do, its kind, where results of one kind disagree; (6) ideas: for each, the closest of all studies of the map that tried to lower hostility are judged together with the papers that a search on Semantic Scholar finds (the same treatment, a step beside it, the same cause by other means), before it is written down
-(of the first 15 ideas seven had been done, all by studies that the map already had); (7) a fault that came
-up three times becomes a rule in `SCHEMA.md`. The kinds of treatment, the open puzzles, and the papers that had an idea first are handed to the next
+meant to do, its kind, where results of one kind disagree; (6) ideas, each compared
+with what exists before it is written down (below); (7) a fault that came up three times becomes a rule in `SCHEMA.md`. The kinds of treatment, the open puzzles, and the papers that had an idea first are handed to the next
 dream, and no idea comes twice. `DREAM.md` is the page to read, `dream.json` holds everything, with each changed sentence before and after. Ideas are guesses, never evidence.
+
+**Has somebody done this idea?** (`idea_twins.py`, called by the dream) The model gets every study of the map that tried to lower hostility and names the four closest to
+each idea. Then each idea has a judge of its own, who reads these four and the 14 nearest papers of a search on Semantic Scholar, says what the idea would still add to
+each, and then: the same treatment, a step beside it, the same cause by other means, or only the topic. All but the last need a quote. A verdict "same" costs the idea
+its place, so that pair is read once more alone, with what each group was given when the study was read in full. Of the first 15 ideas eight had been done, seven of them by
+studies that stood in the map: a model that has all studies before it does not notice that it repeats one. One prompt for all ideas at once called 24 of 25 done.
+
+**How far it can be trusted.** A check does not end at zero: ten pages that the second dream had just corrected got 32 more changes when they were checked again at once
+(69 in the dream). Most of them say who was studied, or take back a word like "drives" for a survey; a few were real mistakes, and one of the 32 changes was itself wrong.
 
 Other scripts: `dream_ideas.py` gives a dream to the prompts of Zeus's idea step and `idea_twins.py` looks in the map and on Semantic Scholar for studies that
 already did an idea; both write to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether

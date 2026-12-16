@@ -176,9 +176,10 @@ out = DR.dream("map"); d = json.load(open(out / "dream.json")); d["ideas"] = [{"
 old = __import__("pathlib").Path("map/dreams/2020-01-01-x"); old.mkdir(); json.dump({"ideas": d["ideas"]}, open(old / "dream.json", "w"))
 open("map/treatments.jsonl", "w").write(json.dumps({"doi": "10.1/5", "name": "Facts", "what_participants_did": "They read three facts.", "control": "No text"}) + "\\n")
 sys.argv = ["idea_twins.py", str(old), "old"]; SEEN["pairs"] = []; idea_twins.main()
-print("RESULT", json.dumps({"md": open("map/ideas/2020-01-01-x/TWINS_old.md").read(), "low": len(DR.tried_to_lower(Wiki("map"))), "pairs": SEEN["pairs"]}))
+print("RESULT", json.dumps({"md": open("map/ideas/2020-01-01-x/TWINS_old.md").read(), "low": len(DR.tried_to_lower(Wiki("map"))), "pairs": SEEN["pairs"], "linked": DR.with_links(Wiki("map"), "It fails (E4, and E9 for old people), it works [E4, E9] and (E4); no E999.")}))
 ''')
     # the second look sees what each group of a study read in full was given; a study known from its abstract, or a paper of the search, has no such list
     assert sum("Its groups, from the full text:\n- Facts: They read three facts. (compared with: No text)\n" in p for p in got["pairs"]) == 1 and sum("Its groups" in p for p in got["pairs"]) == 1 and len(got["pairs"]) == 2
+    four, nine = "[Author4 (2020)](https://doi.org/10.1/4)", "[Author9 (2020)](https://doi.org/10.1/9)"; assert got["linked"] == f"It fails ({four}, and {nine} for old people), it works {four}, {nine} and {four}; no E999."
     assert f"The ideas against the {got['low']} studies of the map" in got["md"] and "| I2. Facts, once more | 1 | 1 | 0 | 0 |" in got["md"]
     assert "- **Same treatment:** [Study number 5](https://doi.org/10.1/5) (2021), E5 in the map. \"Treatment: facts." in got["md"] and "(2025). \"Reading a letter" in got["md"]

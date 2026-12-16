@@ -478,8 +478,9 @@ def study_link(w, r):
 
 
 def with_links(w, t):
-    """A text in which each ref is the study's name and address."""
-    return re.sub(r"\[?\(?\b(E\d+)\b\)?\]?", lambda m: study_link(w, m[1]) if m[1] in w.studies else m[0], str(t or ""))
+    """A text in which each ref is the study's name and address. Brackets go when they hold refs alone; "(E7, and E9 for old people)" keeps them."""
+    t = re.sub(r"[\[(](E\d+(?:(?:,? and|[,;])\s*E\d+)*)[\])]", r"\1", str(t or ""))
+    return re.sub(r"\bE\d+\b", lambda m: study_link(w, m[0]) if m[0] in w.studies else m[0], t)
 
 
 def ideas_part(w, D, tried):
