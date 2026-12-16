@@ -115,6 +115,7 @@ def register_remote_model(
     temperature: Optional[float] = None,
     max_tokens: Optional[int] = None,
     timeout: Optional[int] = None,
+    extra_body: Optional[Mapping[str, Any]] = None,
 ) -> str:
     """Register or override an arbitrary remote model (with optional base_url & api_key) in models_cfg."""
     clean_name, inline_url = _split_inline_base_url(model)
@@ -146,6 +147,7 @@ def register_remote_model(
         and temperature is None
         and max_tokens is None
         and timeout is None
+        and extra_body is None
     ):
         return clean_name
 
@@ -185,6 +187,10 @@ def register_remote_model(
         new_mcfg["temperature"] = temperature
     if max_tokens is not None:
         new_mcfg["max_tokens"] = max_tokens
+    if extra_body is not None:
+        merged_extra = dict(new_mcfg.get("extra_body") or {})
+        merged_extra.update(dict(extra_body))
+        new_mcfg["extra_body"] = merged_extra
 
     models[clean_name] = new_mcfg
     return clean_name
@@ -274,6 +280,7 @@ def review_ideas(
     auth_header: Optional[str] = None,
     auth_prefix: Optional[str] = None,
     timeout: Optional[int] = None,
+    extra_body: Optional[Mapping[str, Any]] = None,
     retry_errors: bool = False,
     dry_run: bool = False,
     raise_if_all_failed: bool = True,
@@ -291,7 +298,7 @@ def review_ideas(
     in_path = Path(ideas_path) if ideas_path is not None else run.path("ideas.csv")
     _log(f"[ideas_review] Loading ideas from {in_path}...")
 
-    if any(x is not None for x in (base_url, api_key, auth_header, auth_prefix, timeout)) or any(
+    if any(x is not None for x in (base_url, api_key, auth_header, auth_prefix, timeout, extra_body)) or any(
         _split_inline_base_url(m)[1] is not None for m in raw_model_names
     ):
         run = copy.copy(run)
@@ -315,6 +322,7 @@ def review_ideas(
                 auth_header=auth_header,
                 auth_prefix=auth_prefix,
                 timeout=timeout,
+                extra_body=extra_body,
             )
         )
 
@@ -511,7 +519,105 @@ def review_ideas(
 score_ideas = review_ideas
 
 
+_CONFIG_ALIASES = {
+    "model": "models",
+    "ideas_path": "input",
+    "replicates": "repeats",
+    "api_key": "api_keys",
+    "system_prompt_path": "system_prompt",
+    "user_prompt_path": "user_prompt",
+}
+
+_CONFIG_BOOL_KEYS = {
+    "retry_errors",
+    "blind_ids",
+    "compare_one_by_one",
+    "mock_theoretical_context",
+    "check_models",
+    "dry_run",
+}
+
+_CONFIG_ALLOWED_KEYS = {
+    "input",
+    "output_dir",
+    "run_id",
+    "resume_run",
+    "limit",
+    "repeats",
+    "seed",
+    "models",
+    "base_url",
+    "api_keys",
+    "auth_header",
+    "auth_prefix",
+    "timeout",
+    "models_yaml",
+    "env_file",
+    "extra_body",
+    "compare_csv",
+    "theoretical_context",
+    "theoretical_context_file",
+    "system_prompt",
+    "user_prompt",
+    "temperature",
+    "max_tokens",
+    "workers",
+    "max_calls",
+    *_CONFIG_BOOL_KEYS,
+}
+
+
+def load_run_config(config_path: str | Path) -> Dict[str, Any]:
+    """Load and validate a JSON config file for `run_idea_review.py`."""
+    p = Path(config_path)
+    if not p.exists():
+        raise FileNotFoundError(f"Config file not found: {p}")
+    raw = json.loads(p.read_text(encoding="utf-8-sig"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Config file {p} must contain a JSON object at top level.")
+
+    normalized: Dict[str, Any] = {}
+    unknown: List[str] = []
+    for k, v in raw.items():
+        if str(k).startswith(("_", "$")):
+            continue
+        key = str(k).strip().replace("-", "_")
+        key = _CONFIG_ALIASES.get(key, key)
+        if key not in _CONFIG_ALLOWED_KEYS:
+            unknown.append(str(k))
+            continue
+        if key in _CONFIG_BOOL_KEYS and not isinstance(v, bool):
+            raise ValueError(f"Config key '{k}' must be a JSON boolean (true/false), got {type(v).__name__}.")
+        normalized[key] = v
+
+    if unknown:
+        raise ValueError(
+            f"Unknown key(s) in config {p}: {sorted(unknown)}. "
+            f"Valid keys: {sorted(_CONFIG_ALLOWED_KEYS)}"
+        )
+
+    if "models" in normalized and normalized["models"] is not None:
+        m = normalized["models"]
+        if isinstance(m, str):
+            normalized["models"] = [m] if m.strip() else []
+        elif isinstance(m, list):
+            normalized["models"] = [str(x) for x in m if str(x).strip()]
+        else:
+            raise ValueError("Config key 'models' must be a string or list of strings.")
+
+    if "extra_body" in normalized and normalized["extra_body"] is not None:
+        if not isinstance(normalized["extra_body"], Mapping):
+            raise ValueError("Config key 'extra_body' must be a JSON object.")
+
+    return normalized
+
+
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--config", default=None)
+    pre_args, _ = pre.parse_known_args(argv)
+    cfg = load_run_config(pre_args.config) if pre_args.config else {}
+
     epilog = """Examples:
   1) Offline test with mock models on the first 3 ideas:
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
@@ -540,6 +646,10 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
        --resume-run python/runs/ideas_review_20261216_105007Z --model glm-5.3 --retry-errors
 
+  6) Run from a JSON config file (CLI flags override any field in config.json):
+     python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
+       --config python/src/zeus/idea_scoring/evidence_based/example_config.json --limit 3
+
 Python module integration (inside Zeus):
   import zeus
   from zeus.idea_scoring.evidence_based.run_idea_review import review_ideas
@@ -560,6 +670,11 @@ Python module integration (inside Zeus):
     )
 
     io_grp = parser.add_argument_group("Input, output & subsetting")
+    io_grp.add_argument(
+        "--config",
+        default=None,
+        help="Path to a JSON config file with run parameters (CLI flags override config values).",
+    )
     io_grp.add_argument(
         "--input",
         required=False,
@@ -582,7 +697,8 @@ Python module integration (inside Zeus):
     )
     io_grp.add_argument(
         "--retry-errors",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="With --resume-run, re-run calls that previously recorded an error.",
     )
     io_grp.add_argument(
@@ -599,7 +715,8 @@ Python module integration (inside Zeus):
     )
     io_grp.add_argument(
         "--blind-ids",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Replace idea_id with BLIND_001... and shuffle presentation order deterministically.",
     )
     io_grp.add_argument(
@@ -614,7 +731,7 @@ Python module integration (inside Zeus):
         "--model",
         action="append",
         dest="models",
-        default=[],
+        default=None,
         help=(
             "Repeatable model specification: a short name from models.yaml ('tk-mistral', 'mock-a'), "
             "'provider:model_id' ('openai:gpt-4o', 'bifrost:vllm/Qwen3.6-27B'), or "
@@ -630,7 +747,7 @@ Python module integration (inside Zeus):
         "--api-key",
         action="append",
         dest="api_keys",
-        default=[],
+        default=None,
         help=(
             "API key for remote model(s) kept in memory only (never saved to disk). "
             "Pass 'KEY' for all models, or repeat 'model_or_provider=KEY'."
@@ -677,7 +794,8 @@ Python module integration (inside Zeus):
     )
     cmp_grp.add_argument(
         "--compare-one-by-one",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help=(
             "Only used with --compare-csv: run a separate LLM call for each matched neighbor paper "
             "instead of one combined batch call per target idea (default: batch)."
@@ -697,7 +815,8 @@ Python module integration (inside Zeus):
     )
     ctx_grp.add_argument(
         "--mock-theoretical-context",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Inject a built-in 2-paragraph mock theoretical context for testing (off by default).",
     )
 
@@ -737,17 +856,75 @@ Python module integration (inside Zeus):
         help="Safety cap on total new LLM calls in this run.",
     )
     inf_grp.add_argument(
+        "--extra-body",
+        default=None,
+        help=(
+            "Optional JSON object merged into the chat/completions request body "
+            "(e.g. '{\"chat_template_kwargs\": {\"enable_thinking\": false}}')."
+        ),
+    )
+    inf_grp.add_argument(
         "--check-models",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Verify that the specified --model names are served by their providers and exit (no cost).",
     )
     inf_grp.add_argument(
         "--dry-run",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Render prompts and write dry_run_prompt_preview.txt without calling any LLM.",
     )
 
-    return parser.parse_args(argv)
+    scalar_defaults = {
+        k: v
+        for k, v in cfg.items()
+        if k not in {"models", "api_keys", "extra_body"}
+    }
+    if scalar_defaults:
+        parser.set_defaults(**scalar_defaults)
+
+    args = parser.parse_args(argv)
+    args.config = pre_args.config
+    if args.models is None:
+        args.models = list(cfg.get("models") or [])
+    args.config_api_key = cfg.get("api_keys") if args.api_keys is None else None
+    if args.extra_body is not None:
+        parsed_eb = json.loads(args.extra_body)
+        if not isinstance(parsed_eb, Mapping):
+            raise ValueError("--extra-body must be a JSON object.")
+        args.extra_body = dict(parsed_eb)
+    elif cfg.get("extra_body") is not None:
+        args.extra_body = dict(cfg["extra_body"])
+
+    return args
+
+
+def _resolve_cli_or_config_api_keys(
+    cli_api_keys: Optional[Sequence[str]],
+    config_api_key: Any,
+    model_specs: Sequence[str],
+) -> Optional[str | Dict[str, str]]:
+    if cli_api_keys is not None:
+        raw_list = list(cli_api_keys)
+    elif config_api_key is None:
+        return None
+    elif isinstance(config_api_key, Mapping):
+        return {str(k): str(v) for k, v in config_api_key.items() if str(v).strip()}
+    elif isinstance(config_api_key, str):
+        return config_api_key.strip() or None
+    elif isinstance(config_api_key, Sequence):
+        raw_list = [str(x) for x in config_api_key]
+    else:
+        raise ValueError("Config key 'api_keys' must be a string, list of strings, or object mapping.")
+
+    default_key, per_target_keys = _parse_api_key_args(raw_list, model_specs)
+    if per_target_keys:
+        out: Dict[str, str] = dict(per_target_keys)
+        if default_key is not None:
+            out["*"] = default_key
+        return out
+    return default_key
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
@@ -755,14 +932,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     load_dotenv(args.env_file)
     models_cfg = copy.deepcopy(load_models(args.models_yaml))
 
-    default_key, per_target_keys = _parse_api_key_args(args.api_keys, args.models)
-    api_key_arg: Optional[str | Dict[str, str]]
-    if per_target_keys:
-        api_key_arg = dict(per_target_keys)
-        if default_key is not None:
-            api_key_arg["*"] = default_key
-    else:
-        api_key_arg = default_key
+    api_key_arg = _resolve_cli_or_config_api_keys(args.api_keys, args.config_api_key, args.models)
 
     if args.check_models:
         if not args.models:
@@ -772,16 +942,18 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         for raw_name in args.models:
             clean_name, _ = _split_inline_base_url(raw_name)
             base_prov = clean_name.split(":", 1)[0] if ":" in clean_name else None
+            eff_url = _resolve_per_model_override(args.base_url, raw_name, clean_name, base_prov)
             eff_key = _resolve_per_model_override(api_key_arg, raw_name, clean_name, base_prov)
             checked_names.append(
                 register_remote_model(
                     models_cfg,
                     raw_name,
-                    base_url=args.base_url,
+                    base_url=eff_url,
                     api_key=eff_key,
                     auth_header=args.auth_header,
                     auth_prefix=args.auth_prefix,
                     timeout=args.timeout,
+                    extra_body=args.extra_body,
                 )
             )
         rows = check_models(checked_names, models=models_cfg)
@@ -846,6 +1018,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         auth_header=args.auth_header,
         auth_prefix=args.auth_prefix,
         timeout=args.timeout,
+        extra_body=args.extra_body,
         retry_errors=args.retry_errors,
         dry_run=args.dry_run,
     )

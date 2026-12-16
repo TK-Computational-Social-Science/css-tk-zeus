@@ -22,6 +22,7 @@ from zeus.idea_scoring.evidence_based.run_idea_review import (
     DEFAULT_SYSTEM_PROMPT_PATH,
     DEFAULT_USER_PROMPT_PATH,
     _parse_api_key_args,
+    load_run_config,
     main as cli_main,
     register_remote_model,
     review_ideas,
@@ -306,3 +307,74 @@ def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_p
     with (tmp_path / "cmp_one_by_one" / "idea_summary.csv").open("r", encoding="utf-8", newline="") as f:
         obo_sum = list(csv.DictReader(f))
     assert len(obo_sum) == 2
+
+
+def test_config_json_loading_cli_overrides_and_example_config(tmp_path, models_path):
+    # Unknown keys fail loudly
+    bad_cfg = tmp_path / "bad_config.json"
+    bad_cfg.write_text('{"unknown_flag": 123}', encoding="utf-8")
+    with pytest.raises(ValueError, match="Unknown key"):
+        load_run_config(bad_cfg)
+
+    # Valid config.json with _comment, model list, extra_body, api_key, compare_csv
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(
+        json.dumps({
+            "_comment": "ignored metadata",
+            "input": str(TK_GLM_CSV),
+            "output_dir": str(tmp_path),
+            "run_id": "from_cfg",
+            "models_yaml": models_path,
+            "models": ["mock-a", "mock-b"],
+            "limit": 2,
+            "blind_ids": True,
+            "api_key": "cfg-secret-key-do-not-save",
+            "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
+        }),
+        encoding="utf-8",
+    )
+    loaded = load_run_config(cfg_path)
+    assert "_comment" not in loaded
+    assert loaded["models"] == ["mock-a", "mock-b"]
+    assert loaded["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+
+    # CLI flags override config.json (--model replaces config models, --no-blind-ids overrides true, --limit 1 overrides 2)
+    cli_main([
+        "--config", str(cfg_path),
+        "--model", "mock-a",
+        "--no-blind-ids",
+        "--limit", "1",
+        "--run-id", "cfg_override",
+    ])
+    meta_txt = (tmp_path / "cfg_override" / "run_meta.json").read_text(encoding="utf-8")
+    meta = json.loads(meta_txt)
+    assert meta["models"] == ["mock-a"]
+    assert meta["limit"] == 1
+    assert meta["blind_ids"] is False
+    assert "cfg-secret-key-do-not-save" not in meta_txt
+
+    with (tmp_path / "cfg_override" / "reviews.csv").open("r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 1
+    assert rows[0]["idea_id"] == "T01"
+
+    # Built-in example_config.json works end-to-end with the reformatted novelty neighbor abstracts CSV
+    example_cfg = ROOT / "python" / "src" / "zeus" / "idea_scoring" / "evidence_based" / "example_config.json"
+    ex_loaded = load_run_config(example_cfg)
+    assert ex_loaded["models"] == ["mock-a", "mock-b"]
+    cli_main([
+        "--config", str(example_cfg),
+        "--input", str(TK_GLM_CSV),
+        "--compare-csv", str(
+            ROOT / "python" / "src" / "zeus" / "idea_scoring" / "embedding_novelty" / "reports" / "idea_neighbor_abstracts_by_novelty.csv"
+        ),
+        "--output-dir", str(tmp_path),
+        "--run-id", "ex_run",
+        "--models-yaml", models_path,
+        "--limit", "2",
+    ])
+    with (tmp_path / "ex_run" / "comparisons.csv").open("r", encoding="utf-8", newline="") as f:
+        ex_cmps = list(csv.DictReader(f))
+    # T01 (10 unique) + T02 (10 unique) = 20 rows across 2 models = 40 comparison rows
+    assert len(ex_cmps) == 40
+

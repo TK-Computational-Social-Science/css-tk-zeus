@@ -35,6 +35,7 @@ python/src/zeus/idea_scoring/
 │       └── prescreen_user.txt
 └── evidence_based/                         # LLM-based `ideas_review` scoring & comparison
     ├── run_idea_review.py                  # Main CLI and Python API (`review_ideas`, `register_remote_model`)
+    ├── example_config.json                 # Example JSON parameter file (`--config`)
     ├── io_utils.py                         # CSV/JSONL loaders, neighbor-CSV reader, blinding, JSONL I/O
     ├── parsing_and_scoring.py              # Prompt assembly, JSON recovery, schema validation
     ├── analyze_idea_reviews.py             # Aggregation (`reviews.csv`, `comparisons.csv`, `idea_summary.csv`, `report.md`)
@@ -155,7 +156,14 @@ Run from the repository root (`hackathon/`) using `python/.venv`:
 ```
 *(Add `--compare-one-by-one` to send one separate LLM call per neighbor paper instead of one batch call per idea.)*
 
-### 3. Python module integration inside Zeus
+### 3. Using a `config.json` file (CLI flags override any field)
+```powershell
+.\python\.venv\Scripts\python.exe python/src/zeus/idea_scoring/evidence_based/run_idea_review.py `
+  --config python/src/zeus/idea_scoring/evidence_based/example_config.json `
+  --limit 3
+```
+
+### 4. Python module integration inside Zeus
 ```python
 import zeus
 from zeus.idea_scoring.evidence_based.run_idea_review import review_ideas
