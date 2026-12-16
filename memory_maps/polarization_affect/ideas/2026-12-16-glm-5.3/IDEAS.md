@@ -1,6 +1,6 @@
 # Ideas from the dream
 
-*Made with the prompts of the idea-generation step from the dream's [background text](literature_review.md). Ideas, not evidence; whether they are new has not been checked.*
+*Made with the prompts of the idea-generation step from the dream's [background text](literature_review.md). Ideas, not evidence. One of the eight has been done before, see [the check](TWINS_new.md).*
 
 ## I01. Careless, not cruel
 

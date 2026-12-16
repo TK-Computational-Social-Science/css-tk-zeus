@@ -5,7 +5,8 @@
 
 The dream writes the background those prompts ask for, literature_review.md (what is over-studied, where results disagree, what
 the reviews call open); this file can also be given to generate_ideas() as it is. No model writes it: it is put together from
-dream.json, conclusions.json and gaps.json. Ideas go to ideas.csv (I01, I02, ...) and IDEAS.md. They are ideas, not evidence.
+dream.json, conclusions.json and gaps.json. Ideas go to <map>/ideas/<dream folder name>/: ideas.csv (I01, I02, ...) and IDEAS.md. They are
+ideas, not evidence. The dream's own folder is never changed.
 """
 import argparse, csv, json, re, sys
 from collections import Counter
@@ -16,7 +17,7 @@ import lit_search as LS
 
 ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("dream"); ap.add_argument("zeus")
 ap.add_argument("--topic", default="affective_polarization"); ap.add_argument("-n", type=int, default=8); a = ap.parse_args()
-M = Path(a.map); OUT = M / "dreams" / a.dream; D = json.loads((OUT / "dream.json").read_text(encoding="utf-8"))
+M = Path(a.map); D = json.loads((M / "dreams" / a.dream / "dream.json").read_text(encoding="utf-8")); OUT = M / "ideas" / a.dream; OUT.mkdir(parents=True, exist_ok=True)
 E = {r["ref"]: r for r in json.loads((M / "evidence.json").read_text(encoding="utf-8"))["evidence"]}
 sys.path.insert(0, str(Path(a.zeus) / "python" / "src"))
 from zeus.config import fill, load_study, read_prompt, study_block  # noqa: E402
@@ -66,7 +67,7 @@ rows = [dict(idea_id=f"I{n:02d}", round=0, model=LS.TEXT_MODEL, title=c["title"]
 with open(OUT / "ideas.csv", "w", newline="", encoding="utf-8") as f:
     w = csv.DictWriter(f, list(rows[0])); w.writeheader(); w.writerows(rows)
 (OUT / "idea_audit.json").write_text(json.dumps(first, ensure_ascii=False, indent=1), encoding="utf-8")
-T = ["# Ideas from the dream\n", "*Made with the prompts of the idea-generation step from the dream's [background text](literature_review.md). Ideas, not evidence; whether they are new has not been checked.*\n"]
+T = ["# Ideas from the dream\n", "*Made with the prompts of the idea-generation step from the dream's [background text](literature_review.md). Ideas, not evidence; `idea_twins.py` checks whether they are new.*\n"]
 for r in rows:
     near = search(M, f"{r['title']}. {r['mechanism']}", 3, ["study", "treatment"])
     T.append(f"## {r['idea_id']}. {r['title']}\n\n{r['mechanism']}\n\n" + re.sub(r"\s*(Plan:|Ideal outcome:)", r"\n\n**\1**", r["description"]).replace("Intuition:", "**Intuition:**", 1) +

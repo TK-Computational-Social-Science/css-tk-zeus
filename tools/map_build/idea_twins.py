@@ -6,7 +6,8 @@
 For each idea: the text model writes 6 searches (the cause, the treatment, the outcome, in the words a paper would use), the 14
 papers nearest in meaning are kept, and the model says for each whether it is the SAME treatment on the same kind of outcome,
 the same CAUSE by other means, or merely NEAR. "Same" and "cause" need a quote from the abstract, which the script looks for.
-No twin found means only that this search found none. Writes TWINS_<old|new>.md and .json.
+No twin found means only that this search found none. Reads and writes <map>/ideas/<dream folder name>/ (TWINS_<old|new>.md and .json);
+the dream's own folder is never changed.
 """
 import concurrent.futures as cf, csv, json, sys, threading
 from pathlib import Path
@@ -17,11 +18,11 @@ import derive_structure as DS
 import lit_search as LS
 from map_records import quoted
 
-P = Path(sys.argv[1]); WHICH = sys.argv[2]
+DREAM = Path(sys.argv[1]).resolve(); WHICH = sys.argv[2]; P = DREAM.parent.parent / "ideas" / DREAM.name; P.mkdir(parents=True, exist_ok=True)
 if WHICH == "new":
     I = [(r["idea_id"], r["title"], f"{r['mechanism']} {r['description']}") for r in csv.DictReader(open(P / "ideas.csv", encoding="utf-8"))]
 else:
-    I = [(f"I{n}", o["title"], o["idea"]) for n, o in enumerate(json.loads((P / "dream.json").read_text(encoding="utf-8"))["ideas"], 1)]
+    I = [(f"I{n}", o["title"], o["idea"]) for n, o in enumerate(json.loads((DREAM / "dream.json").read_text(encoding="utf-8"))["ideas"], 1)]
 SYS = "You check whether a research idea has been done before. Judge only from the texts given. Output only valid JSON." + LS.THINK_BRIEF
 
 ONE = threading.Lock()          # the store of embeddings is one file

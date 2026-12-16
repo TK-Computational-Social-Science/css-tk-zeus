@@ -1,6 +1,6 @@
 # The map of affective polarization
 
-**Four ways in:** [the wiki](wiki/index.md) (pages to read), dreams by three models (guesses, not evidence): [GLM 5.3](dreams/2026-12-16-glm-5.3/DREAM.md), [Codex](dreams/2026-12-16-codex/DREAM.md), [Gemma](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [one page per idea](idea_notes/) (I01 to I17), and search:
+**Four ways in:** [the wiki](wiki/index.md) (pages to read), dreams by three models (guesses, not evidence): [GLM 5.3](dreams/2026-12-16-glm-5.3/DREAM.md), [Codex](dreams/2026-12-16-codex/DREAM.md), [Gemma](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [ideas made later from GLM's dream](ideas/2026-12-16-glm-5.3/IDEAS.md), [one page per idea](idea_notes/) (I01 to I17), and search:
 `PYTHONPATH=python/src python -m zeus.map_search memory_maps/polarization_affect "does talking to opponents help?"`
 
 184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 132 experiments read in full with 336 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
