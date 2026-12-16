@@ -5,7 +5,7 @@ The map is the standing record of a literature (map_records.py --stage tables: c
 coded findings, treatments with their wording and effects). This script relates ONE idea to it, between idea
 generation and idea review:
 
-    python3 idea_page.py --ideas ideas.csv [--only T07] [--out pages]     # one page per idea of a Zeus ideas.csv
+    python3 idea_page.py --ideas ideas.csv [--only I07] [--out pages]     # one page per idea of a Zeus ideas.csv
 
 A page has the parts the team drew on the board: the predictor (concept and definitions), from the predictor to the
 outcome (mechanism and evidence), whether there are experiments, and what is open. The records are picked by
@@ -190,6 +190,8 @@ def main():
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     M = Map()
     ideas = [r for r in csv.DictReader(open(a.ideas, encoding="utf-8")) if not a.only or r.get("idea_id") == a.only]
+    for r in ideas:                                   # ideas are I01, I02, ...: T is a treatment of the map
+        r["idea_id"] = re.sub(r"^T(?=\d)", "I", r.get("idea_id") or "")
     summary = []
     for idea in ideas:
         body, info = page(M, idea)

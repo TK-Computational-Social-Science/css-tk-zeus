@@ -144,7 +144,7 @@ for i in order:
         L.append("")
 L.append("## Connections nobody in the map has made\n")
 for n, o in enumerate(ideas, 1):
-    L.append(f"{n}. **{o.get('title')}.** {named(o.get('idea'))}\n   - Why: {named(o.get('why'))}\n   - Closest already tested: {named(o.get('closest_tested'))}\n   - Could fail because: {named(o.get('could_fail'))}")
+    L.append(f"- **I{n}. {o.get('title')}.** {named(o.get('idea'))}\n   - Why: {named(o.get('why'))}\n   - Closest already tested: {named(o.get('closest_tested'))}\n   - Could fail because: {named(o.get('could_fail'))}")
 L.append(f"\n{dropped} more were dropped by the script (no such record, or only one kind of treatment).\n\n## To read next\n\n{len(unread)} candidate reviews had no text. The first 15, by closeness to the topic and citations:\n")
 L += [f"- {v['title']} ({v.get('year')}), {v.get('citations') or 0} citations" + (f", https://doi.org/{v['doi']}" if v.get("doi") else "") for v in unread[:15]]
 (OUT / "DREAM.md").write_text("\n".join(L) + "\n", encoding="utf-8")

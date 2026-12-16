@@ -1,0 +1,28 @@
+- 2026-12-16 15:14 ingest | highlight-similarities-between-groups | 4 studies, 4 cited, 0 rewrites refused
+- 2026-12-16 15:14 ingest | use-technology-to-balance-views | 5 studies, 5 cited, 0 rewrites refused
+- 2026-12-16 15:14 ingest | show-people-the-other-side | 6 studies, 6 cited, 0 rewrites refused
+- 2026-12-16 15:14 ingest | model-good-behavior-by-leaders | 8 studies, 8 cited, 0 rewrites refused
+- 2026-12-16 15:14 ingest | encourage-people-to-see-from-another-view | 11 studies, 11 cited, 0 rewrites refused
+- 2026-12-16 15:14 ingest | change-how-information-is-presented | 11 studies, 11 cited, 0 rewrites refused
+- 2026-12-16 15:14 ingest | train-people-to-think-differently | 11 studies, 11 cited, 0 rewrites refused
+- 2026-12-16 15:14 ingest | correct-what-people-believe-about-the-other-side | 16 studies, 15 cited, 0 rewrites refused
+- 2026-12-16 15:15 ingest | make-people-talk-to-the-other-side | 12 studies, 12 cited, 0 rewrites refused
+- 2026-12-16 15:15 ingest | what-are-the-economic-drivers-of-polarization | 12 studies, 12 cited, 0 rewrites refused
+- 2026-12-16 15:15 ingest | connect-people-through-shared-identities | 18 studies, 18 cited, 0 rewrites refused
+- 2026-12-16 15:15 ingest | how-is-affective-polarization-measured | 20 studies, 17 cited, 0 rewrites refused
+- 2026-12-16 15:15 ingest | how-does-polarization-affect-mental-health | 15 studies, 15 cited, 0 rewrites refused
+- 2026-12-16 15:16 ingest | what-is-the-role-of-misinformation | 22 studies, 18 cited, 0 rewrites refused
+- 2026-12-16 15:16 ingest | how-does-populism-drive-polarization | 34 studies, 31 cited, 0 rewrites refused
+- 2026-12-16 15:16 ingest | who-is-most-polarized | 47 studies, 41 cited, 0 rewrites refused
+- 2026-12-16 15:17 ingest | what-are-the-effects-on-political-behavior | 47 studies, 40 cited, 0 rewrites refused
+- 2026-12-16 15:18 ingest | what-causes-affective-polarization | 64 studies, 53 cited, 0 rewrites refused
+- 2026-12-16 15:18 ingest | how-does-media-coverage-impact-polarization | 49 studies, 44 cited, 0 rewrites refused
+- 2026-12-16 15:18 ingest | how-do-different-countries-differ | 57 studies, 41 cited, 0 rewrites refused
+- 2026-12-16 15:18 ingest | how-do-elites-influence-polarization | 51 studies, 44 cited, 0 rewrites refused
+- 2026-12-16 15:18 ingest | can-affective-polarization-be-reduced | 52 studies, 48 cited, 0 rewrites refused
+- 2026-12-16 15:18 ingest | how-does-social-media-affect-polarization | 72 studies, 49 cited, 0 rewrites refused
+- 2026-12-16 15:19 ingest | what-are-the-consequences-for-democracy | 76 studies, 61 cited, 0 rewrites refused
+- 2026-12-16 15:19 ingest | how-does-polarization-affect-social-interaction | 65 studies, 60 cited, 0 rewrites refused
+- 2026-12-16 15:20 ingest | what-role-does-identity-play | 80 studies, 75 cited, 0 rewrites refused
+- 2026-12-16 15:20 lint | 26 pages, 749 of 879 studies cited, 1 dead links removed, 7 pages nobody links to, 8 contradictions
+- 2026-12-16 15:20 ask | Does talking to political opponents reduce hostility, and for how long? | 17 studies cited

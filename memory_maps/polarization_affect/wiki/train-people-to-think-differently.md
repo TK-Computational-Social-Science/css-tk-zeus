@@ -1,0 +1,45 @@
+# Train people to think differently
+
+## In short
+Mental interventions like mindfulness, meditation, and metacognitive training can reduce partisan animosity, hostility, and polarization [E220, E232, E395, E423, E644]. However, these exercises do not always change underlying political opinions or the intensity of a person's own views [E232, E330], and the effectiveness of specific meditation types may vary by political affiliation [E711].
+
+## What the studies show
+Several types of mental interventions have been tested to reduce [What causes affective polarization?](what-causes-affective-polarization.md):
+
+*   **Meditation and Mindfulness:** 
+    *   Brief "befriending" meditations have been shown to reduce affective polarization by increasing positive feelings toward the out-group more than the in-group [E155]. This was observed among Democrats and Republicans in the United States [E155] and among Brexit Remainers and Leavers in the United Kingdom [E284]. 
+    *   Longer-term interventions, such as an 8-week mindfulness program, also significantly reduced affective polarization among Brexit Remainers and Leavers in the UK [E220].
+    *   In a lab experiment, mindfulness training participants were less likely to respond with extreme levels of anger and disgust to inflammatory partisan news clips compared to those undergoing cognitive reappraisal training [E489].
+    *   Regarding specific practices, loving-kindness meditation can reduce affective polarization among Republicans, but mindfulness meditation did not show the same effect for Democrats [E711].
+*   **Intellectual and Historical Thinking:** Priming intellectual humility can decrease hostility toward political dissenters, though it does not change underlying opinions [E232]. Similarly, a "historicist thinking" intervention (using narratives and life experience messages) reduced "cold feelings" toward the outparty and, specifically for Republicans, reduced feelings of disgust, disapproval, anger, and contempt [E423].
+*   **Skill-Building and Metacognition:** 
+    *   Within-group skill-building interventions—involving recognizing outgroup animus and challenging one's own in-group members—have been shown to diminish partisan animosity in online workshop settings in the United States [E395]. 
+    *   A metacognitive/mentalizing intervention was able to reduce polarization and increase democratic intentions in politically polarized and religious groups [E644].
+    *   Inoculation interventions have been found to reduce self-reported engagement with polarizing stimuli, though they did not change how users wrote about polarized topics [E402].
+*   **Educational Interventions:** In Canada, educational interventions regarding false polarization and naïve realism reduced how extreme people perceived their political opponents to be [E330].
+
+## Where they disagree
+While many interventions reduce animosity, they differ in their depth of impact. Some interventions change how people perceive others without changing how they feel about their own positions [E232, E330]. For example, an educational intervention in Canada reduced the perceived extremity of opponents but failed to reduce the participants' own attitude extremity or their disliking of opponents [E330]. Additionally, while skill-building interventions can diminish animosity [E395], intergroup contact interventions did not show the same effect in the same study [E395]. There is also evidence that the effectiveness of meditation may depend on the user's political identity [E711].
+
+## What nobody has tested
+*   It is not known if the reduction in animosity from these exercises leads to long-term changes in [What are the consequences for democracy?](what-are-the-consequences-for-democracy.md).
+*   It is unclear if these mental exercises can be scaled to large populations via [How does social media affect polarization?](how-does-social-media-affect-polarization.md).
+
+## See also
+[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+[What causes affective polarization?](what-causes-affective-polarization.md)
+[How is affective polarization measured?](how-is-affective-polarization-measured.md)
+
+## Sources
+
+- [E155] Simonsson et al. (2020). Love thy (partisan) neighbor: Brief befriending meditation reduces affective polarization https://doi.org/10.1177/13684302211020108
+- [E220] Simonsson et al. (2022). Effects of an 8-Week Mindfulness Course on Affective Polarization https://doi.org/10.1007/s12671-021-01808-0
+- [E232] Smith (2023). You Know You're Right: How Intellectual Humility Decreases Political Hostility https://doi.org/10.1111/pops.12903
+- [E284] Simonsson et al. (2022). Bridging the (Brexit) divide: Effects of a brief befriending meditation on affective polarization https://doi.org/10.1371/journal.pone.0267493
+- [E330] Blatz (2024). A brief intervention teaching false polarization and naïve realism reduces perceived political polarization. https://doi.org/10.1037/cbs0000379
+- [E395] Blair et al. (2025). Depolarizing within the Comfort of Your Party: Experimental Evidence from Online Workshops https://doi.org/10.1080/10584609.2025.2469097
+- [E402] Smith et al. (2025). Inoculation reduces social media engagement with affectively polarized content in the UK and US https://doi.org/10.1038/s44271-025-00189-7
+- [E423] Alam and Gill (2024). Partisan animosity through the lens of blame: Partisan animosity can be reduced by a historicist thinking intervention https://doi.org/10.1371/journal.pone.0295513
+- [E489] Rahrig et al. (2025). Examining emotion reactivity to politically polarizing media in a randomized controlled trial of mindfulness training versus active coping training https://doi.org/10.1038/s41598-024-84510-0
+- [E644] Reininger and Kokot (2026). Wie psychotherapeutisches Arbeiten gesellschaftliche Polarisierung reduzieren und demokratische Intentionen befördern kann https://doi.org/10.21706/pdp-25-1-8
+- [E711] Ramstetter et al. (2025). Meditation, Not Information? A Survey Experiment Probing the Effects of Meditation Practice on Affective Polarization and Pro-Environmentalism https://doi.org/10.1007/s12671-025-02525-8

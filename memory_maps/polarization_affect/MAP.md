@@ -1,5 +1,8 @@
 # The map of affective polarization
 
+**Four ways in:** [the wiki](wiki/index.md) (pages to read), [the latest dream](dreams/2026-12-16/DREAM.md) (guesses, not evidence), [one page per idea](idea_notes/) (I01 to I17), and search:
+`PYTHONPATH=python/src python -m zeus.map_search memory_maps/polarization_affect "does talking to opponents help?"`
+
 184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 132 experiments read in full with 336 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
 
 ## What has been tried to change it

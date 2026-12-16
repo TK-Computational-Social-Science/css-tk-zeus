@@ -1,0 +1,44 @@
+# Encourage people to see from another view
+
+## In short
+Using exercises or prompts to help people imagine the thoughts, feelings, or humanity of others can reduce affective polarization, animosity, and support for political violence [E126, E185, E235, E492, E642, E724, E730, E793, E794]. However, effectiveness varies: "empathic concern" can sometimes increase polarization [E235], compassion training has shown consistently small, statistically insignificant effects on positive feelings toward out-group members [E525], and "perspective-getting" may be less successful at reducing negative cognitions [E794].
+
+## What the studies show
+Research has tested several ways to encourage people to see from another view:
+
+*   **Perspective-taking and understanding:** Prompting perspective-taking increases understanding of opposing views [E126]. In the Netherlands, perspective-taking was found to reduce affective polarization [E235]. In a field experiment in the United States, an online educational program called 'Perspectives' led to small to medium-sized decreases in affective polarization [E185]. In the United States, moral perspective-taking can moderate views and decrease polarization on divisive environmental topics [E793]. In Turkey and the U.S., "perspective-getting" improved attitudes toward out-partisan target persons and boosted feelings of warmth toward them [E794].
+*   **Affirming the other side:** In a survey experiment with U.S. adults, affirming either the arguments or the intentions of the opposing side built common ground and improved relations; affirming arguments were twice as effective as affirming intentions [E642].
+*   **Humanization and moral framing:** "Meta-humanization"—the perception that one's own ingroup is seen as fully human by the outgroup—reliably predicts more conciliatory attitudes [E724]. In France and Belgium, simple interventions like humanizing politicians can reduce support for political violence and verbal abuse online [E730]. Additionally, a "moral learning treatment" that assigned moral behaviors to one political group and immoral behaviors to another reduced both self-reported and automatic preference for in-party individuals [E492].
+*   **Reframing empathy:** Prompting people to believe that empathy is a political resource (rather than a weakness) reduces affective polarization and decreases animosity toward out-partisans [E116].
+
+## Where they disagree
+There is disagreement or nuance regarding how emotional engagement affects polarization:
+
+*   **Empathy vs. Perspective-taking:** While perspective-taking generally reduces polarization, in the Netherlands, "empathic concern" was found to fuel affective polarization [E235].
+*   **Compassion training:** While some interventions work, compassion training has shown consistently small, individually statistically insignificant effects on positive feelings toward out-group members in democratic countries [E525].
+*   **Exposure vs. Understanding:** In a field experiment with Twitter participants, perspective-taking prompts increased understanding, whereas simply exposing people to outgroup social media feeds only increased engagement without improving understanding [E126].
+*   **Cognitive vs. Affective changes:** While perspective-getting can boost warmth and improve attitudes toward out-partisans, it has been found less successful in reducing negative cognitions [E794].
+
+## What nobody has tested
+*   [Guess: The long-term stability of the reductions in polarization achieved through online educational programs like 'Perspectives' remains to be seen.]
+
+## See also
+[Show people the other side](show-people-the-other-side.md)
+[Make people talk to the other side](make-people-talk-to-the-other-side.md)
+[Connect people through shared identities](connect-people-through-shared-identities.md)
+[Highlight similarities between groups](highlight-similarities-between-groups.md)
+[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+
+## Sources
+
+- [E116] Santos et al. (2022). Belief in the Utility of Cross-Partisan Empathy Reduces Partisan Animosity and Facilitates Political Persuasion https://doi.org/10.1177/09567976221098594
+- [E126] Saveski et al. (2021). Perspective-taking to Reduce Affective Polarization on Social Media https://doi.org/10.48550/arxiv.2110.05596
+- [E185] Welker et al. (2023). The online educational program ‘Perspectives’ improves affective polarization, intellectual humility, and conflict management https://doi.org/10.5964/jspp.10651
+- [E235] Gillissen et al. (2024). Empathic Concern and Perspective-Taking Have Opposite Effects on Affective Polarization https://doi.org/10.1017/xps.2024.17
+- [E492] Moran and Walther (2026). Learning to Like the Enemy: Moral Learning Reduces Affective Polarization https://doi.org/10.1177/19485506251343667
+- [E525] Arceneaux and Wielen (2025). An Open Mind or a Big Heart: Possible Routes to Reducing In-Group Bias https://doi.org/10.1080/10584609.2025.2493705
+- [E642] Hwangpo et al. (2026). Communicating social perspective taking creates common ground and improves relational perceptions https://doi.org/10.1038/s44271-026-00520-w
+- [E724] Pavetich and Stathi (2026). Bridging the Political Divide: Meta-Humanization and Moral Emotions Shape Partisan Reconciliation. https://doi.org/10.1177/01461672261481208
+- [E730] Bol et al. (2025). Curbing Citizen Support for Violence Against Politicians https://doi.org/10.31235/osf.io/84emn_v3
+- [E793] Hurst and Hurst (2026). Moral perspective-taking can reduce polarization around climate policy in the United States https://doi.org/10.1093/pnasnexus/pgag225
+- [E794] Paksoy and Huddy (2026). Perspective-Taking and Partisan Depolarization in the U.S. and Turkey https://doi.org/10.1007/s11109-026-10175-2

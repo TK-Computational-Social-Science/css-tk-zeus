@@ -1,0 +1,31 @@
+# Use technology to balance views
+
+## In short
+Using AI or specific software to provide counter-attitudinal messages, neutral content, or expectation-challenging dialogues can reduce outgroup animosity, affective polarization, and misperceptions [E197, E510, E570, E582, E709]. However, some effects may be temporary [E709].
+
+## What the studies show
+Research has explored several technological interventions to mitigate polarization:
+
+*   **AI-driven dialogues:** Engaging in conversations with AI chatbots can reduce animosity toward and social distance from opposing partisans [E570]. Specifically, when AI chatbots represent the political outgroup, they can correct misperceptions and increase warmth toward members of the opposing party [E582].
+*   **Counter-attitudinal messaging:** Receiving messages that oppose a user's current views from an AI source can diminish outgroup animosity [E197]. Furthermore, conversations with AI that violate partisan expectations regarding identity and policy stances can reduce both affective and issue polarization [E709].
+*   **Voting Advice Applications (VAAs):** In a field experiment during the 2023 Swiss national election, the use of VAAs contributed to a reduction in both ideological and affective polarization among voters [E510].
+
+## Where they disagree
+While these technologies show promise, the longevity of their effects is a point of tension. One study found that while expectation-challenging conversations with an AI chatbot reduced affective and issue polarization, these effects disappeared after one month [E709].
+
+## What nobody has tested
+It is currently unknown if the reduction in animosity provided by AI sources [E197, E570, E582] or the reduction in polarization via VAAs [E510] can be sustained over long periods of time without repeated intervention.
+
+## See also
+[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+[Show people the other side](show-people-the-other-side.md)
+[Correct what people believe about the other side](correct-what-people-believe-about-the-other-side.md)
+[How does social media affect polarization?](how-does-social-media-affect-polarization.md)
+
+## Sources
+
+- [E197] Lu et al. (2025). How AI sources can increase openness to opposing views https://doi.org/10.1038/s41598-025-00791-z
+- [E510] Walder et al. (2026). Voting Advice Applications and Their Impact on Ideological and Affective Polarization https://doi.org/10.17645/pag.11236
+- [E570] Thurgood et al. (2026). Human-AI dialogues can reduce feelings of partisan animosity https://doi.org/10.31234/osf.io/nkyqf
+- [E582] Lira et al. (2026). Synthetic Contact with AI Reduces Cross-Partisan Animosity https://doi.org/10.48550/arxiv.2607.02181
+- [E709] Kim et al. (2026). Challenging Partisan Expectations Reduces Political Polarization https://doi.org/10.48550/arxiv.2606.15901

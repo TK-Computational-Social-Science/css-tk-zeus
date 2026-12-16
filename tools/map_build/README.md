@@ -163,3 +163,9 @@ A test checks that every scope file here defines all of these.
   (publishers' files, which cannot be shared).
 - Most rows are read from the abstract. Only the most relevant papers with an open-access PDF are
   read in full (`MAP_FT_MAX`).
+
+## The wiki, the dreams, the search
+
+- `dream.py <map>` thinks over the stored records without new papers: what each treatment was meant to do, plain kinds of treatment, disagreements, candidate ideas (I1, I2, ...), reviews to read. Guesses, never evidence.
+- `wiki.py <map> build` writes linked pages and rewrites each one as studies come in, eight at a time; `wiki.py <map> ask "..."` answers from the map and keeps the answer as a page. Needs a dream first. `map_search.py` must be importable.
+- `python -m zeus.map_search <map> --build` indexes studies, treatments, conclusions, gaps, pages and ideas with EmbeddingGemma. Known-item test (123 treatments read from full texts, find the same paper's abstract among 879): right study first 44% by words, 38% by EmbeddingGemma, 51% joined; in the first ten 66%, 68%, 72%.
