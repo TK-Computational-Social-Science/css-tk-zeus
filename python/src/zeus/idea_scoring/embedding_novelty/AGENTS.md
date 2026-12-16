@@ -385,8 +385,11 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   calibration (exits 1 on gate failure by design).
 - `neighbors.py`: top-5 closest articles per idea — read-only retrieval
   over the frozen anchors + reference memmap (combination-evidence works
-  and semantic-nearest abstracts; no scores computed, score_ideas.py
-  untouched). Modes: `t01-t10` (default; mechanisms from the canonical
+  and semantic-nearest abstracts; no novelty scores computed, score_ideas.py
+  untouched). All neighbour CSVs carry per-idea `bestmin` (rank-1
+  combination-evidence score, hard-checked against the canonical report)
+  and `semantic_nearest_top` (rank-1 semantic cosine) columns. Modes:
+  `t01-t10` (default; mechanisms from the canonical
   report), `t11-t17` (mechanisms by the v2.1 whole-text identification
   rule, self-tested every run against the canonical T01-T10 values;
   post-blind-run, indicative), `all` (17-idea combined CSV).

@@ -284,6 +284,7 @@ def main(argv: list[str]) -> int:
     # ---- assemble + write ---------------------------------------------------
     base_cols = ["idea_id", "list", "rank", "arxiv_id", "title", "score",
                  "identified_mechanism"]
+    idea_score_cols = ["bestmin", "semantic_nearest_top"]
 
     def rows_for(iids: list[str], S: np.ndarray, orders: np.ndarray) -> list[dict]:
         out = []
@@ -298,17 +299,52 @@ def main(argv: list[str]) -> int:
     rows_ext = rows_for(extended_ids, S_e, orders_e) \
         if mode in ("t11-t17", "all") else []
 
+    # ---- per-idea list scores (concrete, repeated on every row) ------------
+    # bestmin = the idea's rank-1 combination-evidence score (min corpus-z);
+    # semantic_nearest_top = the idea's rank-1 semantic-nearest score (raw
+    # cosine). Per-idea constants, attached to each of the idea's rows.
+    def _inject_idea_scores(rows: list[dict]) -> None:
+        tops: dict[str, dict[str, str]] = {}
+        for r_ in rows:
+            if r_["rank"] == 1:
+                tops.setdefault(r_["idea_id"], {})[r_["list"]] = r_["score"]
+        for r_ in rows:
+            t = tops[r_["idea_id"]]
+            r_["bestmin"] = t["combination_evidence"]
+            r_["semantic_nearest_top"] = t["semantic_nearest"]
+
+    if rows_canon:
+        _inject_idea_scores(rows_canon)
+        for i in canonical_ids:
+            got = next(r_["score"] for r_ in rows_canon
+                       if r_["idea_id"] == i
+                       and r_["list"] == "combination_evidence"
+                       and r_["rank"] == 1)
+            if got != by_id[i]["bestmin"]:
+                sys.exit(f"[neighbors] {i}: rank-1 combination-evidence "
+                         f"score {got} differs from the canonical report's "
+                         f"bestmin {by_id[i]['bestmin']} — aborting")
+        print("[neighbors] per-idea bestmin matches the canonical report "
+              "for all T01-T10")
+    if rows_ext:
+        _inject_idea_scores(rows_ext)
+
     if mode in ("t01-t10", "all"):
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors.csv"), rows_canon,
                    "method=neighbor-retrieval over the v2.1 canonical "
-                   "results (frozen anchors; no scores computed; see "
-                   "neighbors.py)", base_cols)
+                   "results (frozen anchors; no novelty scores computed; "
+                   "per-idea columns bestmin = rank-1 combination-evidence "
+                   "score, semantic_nearest_top = rank-1 semantic cosine; "
+                   "see neighbors.py)", base_cols + idea_score_cols)
     if mode in ("t11-t17", "all"):
         _write_csv(os.path.join(si.REP_DIR, "idea_neighbors_t11_t17.csv"),
                    rows_ext,
                    "method=neighbor-retrieval; mechanisms = v2.1 "
                    "identification run after the blind run (NOT part of the "
-                   "validated reports; see neighbors.py)", base_cols)
+                   "validated reports; per-idea columns bestmin = rank-1 "
+                   "combination-evidence score, semantic_nearest_top = "
+                   "rank-1 semantic cosine; see neighbors.py)",
+                   base_cols + idea_score_cols)
     if mode == "all":
         rows_all = rows_canon + rows_ext
         for r_ in rows_all:
@@ -319,8 +355,10 @@ def main(argv: list[str]) -> int:
                    rows_all,
                    "method=neighbor-retrieval, all 17 ideas; T01-T10 "
                    "mechanisms canonical, T11-T17 identified with the v2.1 "
-                   "rule after the blind run (see neighbors.py)",
-                   base_cols + ["mechanism_source"])
+                   "rule after the blind run (per-idea columns bestmin = "
+                   "rank-1 combination-evidence score, semantic_nearest_top "
+                   "= rank-1 semantic cosine; see neighbors.py)",
+                   base_cols + ["mechanism_source"] + idea_score_cols)
 
     # ---- Markdown for the two per-idea sets --------------------------------
     if mode in ("t01-t10", "all"):

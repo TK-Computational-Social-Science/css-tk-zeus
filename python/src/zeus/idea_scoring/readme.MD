@@ -74,7 +74,7 @@ See [`embedding_novelty/README.md`](embedding_novelty/README.md) and [`embedding
 - **Neighbor Retrieval CSV (`neighbors.py` → `reports/idea_neighbors_all.csv`):**
   Retrieves up to 5 papers per `idea_id` from two lists: `combination_evidence` and `semantic_nearest`.
   - Leading lines starting with `#` are metadata comments (e.g., `# EMBEDDER=...`).
-  - Standard columns: `idea_id, list, rank, arxiv_id, title, score, identified_mechanism, mechanism_source`.
+  - Standard columns: `idea_id, list, rank, arxiv_id, title, score, identified_mechanism, mechanism_source` plus two per-idea columns repeated on each of the idea's rows — `bestmin` (rank-1 combination-evidence score, min corpus-z) and `semantic_nearest_top` (rank-1 semantic-nearest score, raw cosine).
   - **Comparative LLM review extension:** when augmented with an `abstract` column, the `evidence_based/` step compares each target idea against those retrieved paper abstracts.
 - **Unified pipeline (`run_pipeline.sh`):** runs every deterministic stage in dependency order (ref → validate → anchors → neighbors → unscored → abstracts; heavy stages skipped when outputs exist) and verifies at the end that the canonical v2.1 reports stay untouched. The gated-off v2.2 scorer is deliberately excluded.
 - **Post-blind-run extension (`score_unscored.py`):** T11–T17 (added to the test set after the blind run) were scored post-hoc (2026-12-16) with the working v2.1 score — a new experiment, canonical reports untouched; the all-17 ranking is `reports/novelty_ranking_all_ideas.*` and the per-idea neighbours in that order are `reports/idea_neighbors_by_novelty.*` (+ `idea_neighbor_abstracts_by_novelty.*` with full abstracts).
