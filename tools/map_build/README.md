@@ -166,7 +166,37 @@ A test checks that every scope file here defines all of these.
 
 ## The wiki, the dreams, the search
 
-- `dream.py <map>` thinks over the stored records without new papers: what each treatment was meant to do, plain kinds of treatment, disagreements, candidate ideas (I1, I2, ...), reviews to read. Guesses, never evidence.
-- `dream_ideas.py` gives a dream to the prompts of Zeus's idea step, and `idea_twins.py` looks on Semantic Scholar for papers that already did an idea. Both write to `<map>/ideas/<dream>/`; the dream's own folder stays as the dream left it.
-- `wiki.py <map> build` writes linked pages and rewrites each one as studies come in, eight at a time; `wiki.py <map> ask "..."` answers from the map and keeps the answer as a page. Needs a dream first. `map_search.py` must be importable.
-- `python -m zeus.map_search <map> --build` indexes studies, treatments, conclusions, gaps, pages and ideas with EmbeddingGemma. Known-item test (123 treatments read from full texts, find the same paper's abstract among 879): right study first 44% by words, 38% by EmbeddingGemma, 51% joined; in the first ten 66%, 68%, 72%.
+The wiki follows Andrej Karpathy's note "LLM wiki" (https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f): the sources stay
+as they are, a model keeps the pages, and the rules for the pages (`wiki/SCHEMA.md`) belong to the wiki and grow with use. Nobody checks
+the pages by hand, so scripts guard every change.
+
+```
+python3 wiki.py <map> build                      # once: plan the pages and write them from the map's records (needs a dream for its kinds of treatment)
+python3 wiki.py <map> take_in papers.json        # new papers: each one is read and changes every page it affects
+python3 wiki.py <map> ask "does it last?"        # answered from the wiki; the answer becomes a page and is linked
+python3 wiki.py <map> check                      # no model: dead links, pages nobody links to, studies no page cites, long pages
+python3 dream.py <map>                           # repairs the wiki, fills gaps with new papers, has ideas; starts from the dream before it
+```
+
+**A paper comes in** (`take_in`). `papers.json` is a list of `{"title", "year", "doi", "venue", "authors", "abstract"}`; `"text"` may name a file
+with the full text, and `{"ref": "E12"}` a study the map already has, which is then read again.
+
+| step | what happens | what a script makes sure of |
+|---|---|---|
+| read | the paper is read, in full where a text can be had, else from its abstract; then a second time beside the notes | a PDF is used only when it is this paper; a finding stays only with a quote and with numbers that stand in the text |
+| route | the model sees the summary of every page and the sentences closest to the paper, and names the pages it changes | only pages that exist; a page that is missing is noted in the log |
+| change | page by page the model replaces exact sentences; a page takes its papers one after another | the sentence stands on the page once; no study falls off the page; every study exists; new numbers are printed in the paper; the change names its source; at most 140 new words a page |
+| second look | each changed sentence is compared with what the paper found | a wrong one is corrected or taken back |
+
+It writes the pages, `wiki/sources/E880.md` (what the paper found and what it changed), `wiki/log.md`, `wiki/index.md`, and the paper's row in `added.jsonl`.
+
+**A dream** (`dream.py`) goes over everything stored: (1) each page that changed since the last dream beside the records of its studies; (2) all pages
+side by side: contradictions are settled from the records or kept as open puzzles, missing pages and links are made, a page over 1,200 words becomes two;
+(3) studies that no page cites are filed; (4) papers that answer open questions are searched and taken in, at most five; (5) the treatments: what each was
+meant to do, its kind, where results of one kind disagree; (6) ideas, each looked up on Semantic Scholar before it is written down; (7) a fault that came
+up three times becomes a rule in `SCHEMA.md`. The kinds of treatment, the open puzzles, and the papers that had an idea first are handed to the next
+dream, and no idea comes twice. `DREAM.md` is the page to read, `dream.json` holds everything, with each changed sentence before and after. Ideas are guesses, never evidence.
+
+Other scripts: `dream_ideas.py` gives a dream to the prompts of Zeus's idea step and `idea_twins.py` looks on Semantic Scholar for papers that already did an
+idea; both write to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
+the measure rose, and warmth is a measure too). `map_search.py` and `memory_map.py` must be importable (`python/src/zeus/`, or copied next to these scripts).
