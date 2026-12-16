@@ -1,7 +1,7 @@
 """Simplified `ideas_review` runner integrated with Zeus LLM and Run cache.
 
 Inputs:
-- Optional literature review text/file (or mocked ONLY when `--mock-literature` is enabled)
+- Optional theoretical context text/file (or mocked ONLY when `--mock-theoretical-context` is enabled)
 - Optional neighbor-papers CSV (`--compare-csv`) in the `idea_neighbors_all.csv`
   format (augmented with an `abstract` column), against which per-paper
   comparative strengths/weaknesses are produced (one combined batch call per
@@ -32,7 +32,7 @@ from ...llm import check_models, chat_many, model_config
 from ...run import Run
 from .analyze_idea_reviews import analyze_run
 from .io_utils import (
-    MOCK_LITERATURE_REVIEW,
+    MOCK_THEORETICAL_CONTEXT,
     append_jsonl_threadsafe,
     load_comparison_neighbors,
     load_completed_keys,
@@ -196,7 +196,7 @@ def _build_raw_record(
     model_name: str,
     mcfg: Dict[str, Any],
     repeat_idx: int,
-    literature_mode: str,
+    theoretical_context_mode: str,
     compared_to_id: str,
     expected_ref_ids: Sequence[str],
     llm_rec: Dict[str, Any],
@@ -214,7 +214,7 @@ def _build_raw_record(
         "repeat_idx": repeat_idx,
         "compared_to_id": compared_to_id,
         "temperature": llm_rec.get("temperature"),
-        "literature_mode": literature_mode,
+        "theoretical_context_mode": theoretical_context_mode,
         "timestamp_utc": llm_rec.get("time") or dt.datetime.now(dt.timezone.utc).isoformat(),
         "latency_sec": llm_rec.get("latency_s"),
         "call_id": llm_rec.get("call_id"),
@@ -258,8 +258,8 @@ def review_ideas(
     output_dir: Optional[str | Path] = None,
     compare_csv: Optional[str | Path] = None,
     compare_one_by_one: bool = False,
-    literature_review: Optional[str] = None,
-    mock_literature: bool = False,
+    theoretical_context: Optional[str] = None,
+    mock_theoretical_context: bool = False,
     system_prompt_path: Optional[str | Path] = None,
     user_prompt_path: Optional[str | Path] = None,
     replicates: int = 1,
@@ -342,15 +342,15 @@ def review_ideas(
             f"from {compare_csv} (mode={'one_by_one' if compare_one_by_one else 'batch'})."
         )
 
-    if literature_review is not None and literature_review.strip():
-        eff_lit: Optional[str] = literature_review.strip()
-        lit_mode = "provided"
-    elif mock_literature:
-        eff_lit = MOCK_LITERATURE_REVIEW
-        lit_mode = "mock"
+    if theoretical_context is not None and theoretical_context.strip():
+        eff_ctx: Optional[str] = theoretical_context.strip()
+        ctx_mode = "provided"
+    elif mock_theoretical_context:
+        eff_ctx = MOCK_THEORETICAL_CONTEXT
+        ctx_mode = "mock"
     else:
-        eff_lit = None
-        lit_mode = "none"
+        eff_ctx = None
+        ctx_mode = "none"
 
     mcfg_by_name: Dict[str, Dict[str, Any]] = {}
     for name in model_names:
@@ -367,12 +367,12 @@ def review_ideas(
         if refs and compare_one_by_one:
             for ref in refs:
                 sp, up = build_idea_prompts(
-                    system_tmpl, user_tmpl, idea, literature_review=eff_lit, comparison_papers=[ref]
+                    system_tmpl, user_tmpl, idea, theoretical_context=eff_ctx, comparison_papers=[ref]
                 )
                 unit_list.append((idea, ref["ref_id"], [ref], sp, up))
         else:
             sp, up = build_idea_prompts(
-                system_tmpl, user_tmpl, idea, literature_review=eff_lit, comparison_papers=refs
+                system_tmpl, user_tmpl, idea, theoretical_context=eff_ctx, comparison_papers=refs
             )
             unit_list.append((idea, "", refs, sp, up))
 
@@ -384,7 +384,7 @@ def review_ideas(
                 "replicates": max(1, int(replicates)),
                 "limit": limit,
                 "blind_ids": blind_ids,
-                "literature_mode": lit_mode,
+                "theoretical_context_mode": ctx_mode,
                 "compare_csv": str(Path(compare_csv).resolve()) if compare_csv else None,
                 "compare_one_by_one": bool(compare_one_by_one and neighbors_by_id),
                 "n_matched_comparison_papers": matched_ref_count,
@@ -407,7 +407,7 @@ def review_ideas(
             "n_ideas": len(ideas),
             "n_models": len(model_names),
             "n_matched_comparison_papers": matched_ref_count,
-            "literature_mode": lit_mode,
+            "theoretical_context_mode": ctx_mode,
         }
 
     raw_jsonl_path = out_dir / "reviews_raw.jsonl"
@@ -447,7 +447,7 @@ def review_ideas(
     _log(f" Output Dir  : {out_dir}")
     _log(f" Ideas       : {len(ideas)} (limit={limit}, blind_ids={blind_ids})")
     _log(f" Models      : {model_names} (repeats={repeats})")
-    _log(f" Literature  : {lit_mode}")
+    _log(f" TheoContext : {ctx_mode}")
     _log(f" Comparisons : {matched_ref_count} paper(s) (one_by_one={bool(compare_one_by_one and neighbors_by_id)})")
     _log(f" Tasks       : {len(jobs)} queued ({skipped} already in reviews_raw.jsonl)")
     _log("=" * 70)
@@ -467,7 +467,7 @@ def review_ideas(
                 model_name=name,
                 mcfg=mcfg_by_name[name],
                 repeat_idx=rep,
-                literature_mode=lit_mode,
+                theoretical_context_mode=ctx_mode,
                 compared_to_id=cmp_id,
                 expected_ref_ids=expected_ids,
                 llm_rec=llm_rec,
@@ -518,11 +518,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
        --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv \\
        --model mock-a --model mock-b --limit 3
 
-  2) Remote OpenAI-compatible model with explicit API key and mock literature review:
+  2) Remote OpenAI-compatible model with explicit API key and mock theoretical context:
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
        --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv \\
        --model glm-5.3 --base-url https://api.example.com/v1 --api-key YOUR_KEY \\
-       --mock-literature --limit 5
+       --mock-theoretical-context --limit 5
 
   3) Comparative evaluation against neighbor abstracts CSV (1 batch call/idea):
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
@@ -684,21 +684,21 @@ Python module integration (inside Zeus):
         ),
     )
 
-    lit_grp = parser.add_argument_group("Literature review input (optional, off by default)")
-    lit_grp.add_argument(
-        "--literature-review",
+    ctx_grp = parser.add_argument_group("Theoretical context input (optional, off by default)")
+    ctx_grp.add_argument(
+        "--theoretical-context",
         default=None,
-        help="Inline literature review text (a few paragraphs) passed in <literature_review>.",
+        help="Inline theoretical context text (a few paragraphs) passed in <theoretical_context>.",
     )
-    lit_grp.add_argument(
-        "--literature-review-file",
+    ctx_grp.add_argument(
+        "--theoretical-context-file",
         default=None,
-        help="Path to a .txt/.md file containing the literature review text.",
+        help="Path to a .txt/.md file containing the theoretical context text.",
     )
-    lit_grp.add_argument(
-        "--mock-literature",
+    ctx_grp.add_argument(
+        "--mock-theoretical-context",
         action="store_true",
-        help="Inject a built-in 2-paragraph mock literature review for testing (off by default).",
+        help="Inject a built-in 2-paragraph mock theoretical context for testing (off by default).",
     )
 
     inf_grp = parser.add_argument_group("Prompts, decoding & execution control")
@@ -811,9 +811,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             sys.exit(1)
         input_path = Path(json.loads(meta_file.read_text(encoding="utf-8"))["input_path"])
 
-    lit_text = args.literature_review
-    if args.literature_review_file:
-        lit_text = Path(args.literature_review_file).read_text(encoding="utf-8")
+    ctx_text = args.theoretical_context
+    if args.theoretical_context_file:
+        ctx_text = Path(args.theoretical_context_file).read_text(encoding="utf-8")
 
     run = Run(
         run_dir,
@@ -830,8 +830,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         output_dir=run_dir,
         compare_csv=args.compare_csv,
         compare_one_by_one=args.compare_one_by_one,
-        literature_review=lit_text,
-        mock_literature=args.mock_literature,
+        theoretical_context=ctx_text,
+        mock_theoretical_context=args.mock_theoretical_context,
         system_prompt_path=args.system_prompt,
         user_prompt_path=args.user_prompt,
         replicates=args.repeats,
@@ -851,7 +851,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     )
 
     if args.dry_run:
-        print(f"DRY RUN complete (literature={summary['literature_mode']}). Preview: {summary['preview_path']}")
+        print(f"DRY RUN complete (theoretical_context={summary['theoretical_context_mode']}). Preview: {summary['preview_path']}")
 
 
 if __name__ == "__main__":

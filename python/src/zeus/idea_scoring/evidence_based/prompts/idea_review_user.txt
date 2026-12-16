@@ -1,4 +1,4 @@
-Evaluate the survey-experiment research idea below against the provided literature review (if any){{COMPARISON_HEADLINE}}.
+Evaluate the survey-experiment research idea below against the provided theoretical context (if any){{COMPARISON_HEADLINE}}.
 
 Context of this evaluation:
 - Each proposal is a ~100-word early-stage idea for a randomized survey experiment where respondents read a short text stimulus and controls read nothing before answering the outcome question.
@@ -57,9 +57,9 @@ Expected output:
 
 Now evaluate the target idea:
 
-<literature_review>
-{{LITERATURE_REVIEW}}
-</literature_review>
+<theoretical_context>
+{{THEORETICAL_CONTEXT}}
+</theoretical_context>
 {{COMPARISON_SECTION}}
 <research_idea id="{{IDEA_ID}}">
 Title: {{IDEA_TITLE}}

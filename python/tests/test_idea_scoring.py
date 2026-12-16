@@ -7,7 +7,7 @@ import pytest
 import zeus
 from zeus.idea_scoring.evidence_based.analyze_idea_reviews import analyze_run
 from zeus.idea_scoring.evidence_based.io_utils import (
-    MOCK_LITERATURE_REVIEW,
+    MOCK_THEORETICAL_CONTEXT,
     load_comparison_neighbors,
     load_ideas,
     prepare_ideas_for_run,
@@ -70,32 +70,32 @@ def test_load_ideas_csv_ignores_extra_columns():
             assert raw["call_id"].strip() not in user_prompt
 
 
-def test_literature_review_is_opt_in(tmp_path, models_path):
-    # Without --mock-literature or --literature-review, literature is NOT injected
+def test_theoretical_context_is_opt_in(tmp_path, models_path):
+    # Without --mock-theoretical-context or --theoretical-context, theoretical context is NOT injected
     cli_main([
         "--input", str(TK_GLM_CSV),
         "--output-dir", str(tmp_path),
-        "--run-id", "no_lit",
+        "--run-id", "no_ctx",
         "--models-yaml", models_path,
         "--model", "mock-a",
         "--dry-run",
     ])
-    preview_no_lit = (tmp_path / "no_lit" / "dry_run_prompt_preview.txt").read_text(encoding="utf-8")
-    assert "None provided." in preview_no_lit
-    assert MOCK_LITERATURE_REVIEW[:40] not in preview_no_lit
+    preview_no_ctx = (tmp_path / "no_ctx" / "dry_run_prompt_preview.txt").read_text(encoding="utf-8")
+    assert "None provided." in preview_no_ctx
+    assert MOCK_THEORETICAL_CONTEXT[:40] not in preview_no_ctx
 
-    # With --mock-literature switch, mock literature IS injected
+    # With --mock-theoretical-context switch, mock theoretical context IS injected
     cli_main([
         "--input", str(TK_GLM_CSV),
         "--output-dir", str(tmp_path),
-        "--run-id", "with_mock_lit",
+        "--run-id", "with_mock_ctx",
         "--models-yaml", models_path,
         "--model", "mock-a",
-        "--mock-literature",
+        "--mock-theoretical-context",
         "--dry-run",
     ])
-    preview_mock_lit = (tmp_path / "with_mock_lit" / "dry_run_prompt_preview.txt").read_text(encoding="utf-8")
-    assert MOCK_LITERATURE_REVIEW in preview_mock_lit
+    preview_mock_ctx = (tmp_path / "with_mock_ctx" / "dry_run_prompt_preview.txt").read_text(encoding="utf-8")
+    assert MOCK_THEORETICAL_CONTEXT in preview_mock_ctx
 
 
 def test_blinding_and_validate_review():
@@ -129,7 +129,7 @@ def test_review_ideas_end_to_end_mock(tmp_path, study_path, models_path):
         run,
         models=["mock-a", "mock-b"],
         ideas_path=TK_GLM_CSV,
-        mock_literature=True,
+        mock_theoretical_context=True,
         replicates=2,
         verbose=False,
     )
@@ -177,7 +177,7 @@ def test_cli_run_and_remote_model_api_key(tmp_path, models_path):
         "--models-yaml", models_path,
         "--model", "mock-a",
         "--model", "mock-b",
-        "--literature-review", "Custom short literature background.",
+        "--theoretical-context", "Custom short theoretical context.",
         "--blind-ids",
     ])
     with (tmp_path / "cli_run" / "idea_summary.csv").open("r", encoding="utf-8", newline="") as f:
