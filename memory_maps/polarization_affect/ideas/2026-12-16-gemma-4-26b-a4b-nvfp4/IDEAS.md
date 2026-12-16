@@ -1,6 +1,6 @@
 # Ideas from the first dream
 
-*The seven ideas exactly as the first [dream](../../dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md) of the map wrote them on 16 December 2026 (model: Gemma 4 26B). Ideas, not evidence. Four of the seven have been done before in some form, see [the check](TWINS_old.md).*
+*The seven ideas exactly as the first [dream](../../dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md) of the map wrote them on 16 December 2026 (model: Gemma 4 26B). Ideas, not evidence. Five of the seven have been done before, see [the check](TWINS_old.md).*
 
 - **I1. The Empathetic AI Mediator.** Participants engage in a text-based dialogue with an AI chatbot. The AI is programmed to use perspective-taking prompts to help the user understand the reasoning behind an out-party member's stance.
    - Why: Combines the effectiveness of AI-driven dialogue [Thurgood et al. (2026)](https://doi.org/10.31234/osf.io/nkyqf) with the proven reduction of polarization through perspective-taking [Saveski et al. (2021)](https://doi.org/10.48550/arxiv.2110.05596).

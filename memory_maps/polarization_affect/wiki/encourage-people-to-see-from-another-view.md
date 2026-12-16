@@ -1,12 +1,12 @@
 # Encourage people to see from another view
 
 ## In short
-Yes—perspective-taking reduced affective polarization in the Netherlands and in a US online program, and a moral-learning treatment cut in-party preference [E185, E235, E492]. Perspective-getting, affirming the other side's arguments, and framing empathy as a strength also improve out-group attitudes [E116, E642, E794], and humanizing the other side predicts or produces more conciliatory attitudes and less support for political violence [E724, E730]. But effects vary: empathic concern can instead fuel polarization [E235, E888], compassion training shows only small, insignificant effects [E525], and perspective-getting works less well on negative thoughts [E794]. Whether online-program effects last long-term is untested [guess].
+Yes—several approaches work. Perspective-taking, perspective-getting, affirming the other side's arguments, and framing empathy as a strength reduce polarization or improve out-group attitudes [E116, E185, E235, E642, E794], and humanizing politicians can reduce support for political violence [E730]. Moral-learning treatments also cut in-party preference [E492]. But effects vary: empathic concern is instead linked to more polarization [E235, E888], compassion training's effects are small and individually insignificant [E525], and perspective-getting works less well on negative thoughts [E794]. Whether online-program effects last beyond the follow-up is untested [guess].
 
 ## What the studies show
 Research has tested several ways to encourage people to see from another view:
 
-*   **Perspective-taking and understanding:** Prompting perspective-taking increases understanding of opposing views [E126]. In the Netherlands, perspective-taking was found to reduce affective polarization [E235]. In a field experiment in the United States, an online educational program called 'Perspectives' led to small to medium-sized decreases in affective polarization [E185]. In the United States, moral perspective-taking can moderate views and decrease polarization on divisive environmental topics [E793]. In Turkey and the U.S., "perspective-getting" improved attitudes toward out-partisan target persons and boosted feelings of warmth toward out-partisans more generally [E794].
+*   **Perspective-taking and understanding:** Prompting perspective-taking increases understanding of opposing views [E126]. In the Netherlands, perspective-taking was found to reduce affective polarization [E235]. In a field experiment in the United States, an online educational program called 'Perspectives' led to small to medium-sized decreases in affective polarization [E185]. In the United States, moral perspective-taking can help moderate views on divisive environmental topics, helping to decrease polarization [E793]. In Turkey and the U.S., "perspective-getting" improved attitudes toward out-partisan target persons and boosted feelings of warmth toward out-partisans more generally [E794].
 *   **Affirming the other side:** In a survey experiment with U.S. adults, affirming either the arguments or the intentions of the opposing side built common ground and improved relations; affirming arguments were twice as effective as affirming intentions [E642].
 *   **Humanization and moral framing:** "Meta-humanization"—the perception that one's own ingroup is seen as fully human by the outgroup—reliably predicts more conciliatory attitudes [E724]. In France and Belgium, simple interventions like humanizing politicians can reduce support for political violence [E730]. Additionally, a "moral learning treatment" that assigned moral behaviors to one political group and immoral behaviors to another reduced both self-reported and automatic preference for in-party individuals [E492].
 *   **Reframing empathy:** Prompting people to believe that empathy is a political resource (rather than a weakness) reduces affective polarization and decreases out-partisans' animosity [E116].
@@ -20,14 +20,14 @@ There is disagreement or nuance regarding how emotional engagement affects polar
 *   **Cognitive vs. Affective changes:** While perspective-getting can boost warmth and improve attitudes toward out-partisans, it has been found less successful in reducing negative cognitions [E794].
 
 ## What nobody has tested
-*   [Guess: The long-term stability of the reductions in polarization achieved through online educational programs like 'Perspectives' remains to be seen.]
+*   [Guess: 'Perspectives' Study 1 followed users longitudinally, but whether the reductions persist long-term beyond that window remains to be seen.]
 
 ## See also
-[Show people the other side](show-people-the-other-side.md)
-[Make people talk to the other side](make-people-talk-to-the-other-side.md)
-[Connect people through shared identities](connect-people-through-shared-identities.md)
-[Highlight similarities between groups](highlight-similarities-between-groups.md)
-[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+* [Show people the other side](show-people-the-other-side.md)
+* [Make people talk to the other side](make-people-talk-to-the-other-side.md)
+* [Connect people through shared identities](connect-people-through-shared-identities.md)
+* [Highlight similarities between groups](highlight-similarities-between-groups.md)
+* [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
 
 ## Sources
 

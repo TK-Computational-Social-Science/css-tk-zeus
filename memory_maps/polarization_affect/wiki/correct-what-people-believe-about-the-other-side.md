@@ -24,9 +24,9 @@ There is significant disagreement regarding the consistency and scope of these i
 * *Guess:* It is unknown if the lack of effect found in some studies [E167] is due to the specific way the information was delivered or the inherent strength of the partisan identities being addressed.
 
 ## See also
-[What causes affective polarization?](what-causes-affective-polarization.md)
-[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
-[What is the role of misinformation?](what-is-the-role-of-misinformation.md)
+* [What causes affective polarization?](what-causes-affective-polarization.md)
+* [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+* [What is the role of misinformation?](what-is-the-role-of-misinformation.md)
 * [Does depolarization reduce anti-democratic behavior?](does-depolarization-reduce-anti-democratic-behavior.md)
 
 ## Sources

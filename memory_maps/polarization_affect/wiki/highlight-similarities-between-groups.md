@@ -1,7 +1,7 @@
 # Highlight similarities between groups
 
 ## In short
-Yes, partly. Messages that stress what partisans share can reduce partisan animosity [E228, E568, E790, E164]. Highlighting shared values makes groups seem less different and people more receptive to outparty candidates and policies [E790], and learning a target shares your policy views improves evaluations of that target [E887]. This holds most widely for explicit attitudes and warmth toward the outparty [E348, E164]. It does not reach implicit polarization [E348], and the nine-country experiment found no warming in the United States [E164], though other US studies did reduce hostility there [E228, E568]. Why the United States did not warm is only a guess, possibly entrenched animus [E164]. How long the effects last is open.
+Yes, partly. Stressing what partisans share tends to reduce partisan animosity [E228, E568, E164]. This holds most widely for explicit attitudes and warmth toward the outparty [E348, E164], can make groups seem less different and people more receptive to outparty policies and candidates [E790], and shared policy views improved evaluations of a target more than shared partisanship did [E887]. It does not appear to shift implicit affective polarization [E348]. The nine-country experiment found no significant warming in the United States, though other US studies did reduce hostility there [E228, E568, E164]. Why the United States showed only a small warming is not explained on this page. How long the effects last is not addressed on this page.
 
 ## What the studies show
 Several survey experiments have tested the effects of emphasizing commonalities between opposing political groups:
@@ -11,12 +11,14 @@ Several survey experiments have tested the effects of emphasizing commonalities 
 *   **Explicit vs. Implicit Effects:** A survey experiment involving Democratic and Republican perceivers found that providing information about a member of the opposing party's similar social or economic ideological views reduced explicit affective polarization on certain measures [E348].
 
 ## Where they disagree
-While information about shared ideologies can reduce explicit measures of affective polarization, it does not appear to shift implicit affective polarization [E348]. In the United States, similarity and common-ground messages reduced hostility or improved outparty attitudes [E228, E568], but the nine-country experiment found no significant warming there, possibly because animus is more entrenched [E164].
+While information about shared ideologies can reduce explicit measures of affective polarization, it does not appear to shift implicit affective polarization [E348]. Making similarities salient reduced partisan hostility in the United States [E228], and an online experiment found that a bipartisan message increased perceptions that the parties share common ground, which in turn predicted more favorable attitudes toward opposing party members [E568], but the nine-country experiment found only a small, not conventionally significant warming in the United States (about three points, one-tailed p ≈ 0.06), with null effects in France, Spain, and Brazil [E164].
 
 ## See also
-[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
-[What role does identity play?](what-role-does-identity-play.md)
-[Connect people through shared identities](connect-people-through-shared-identities.md)
+* [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+* [What role does identity play?](what-role-does-identity-play.md)
+* [Connect people through shared identities](connect-people-through-shared-identities.md)
+* [How do different countries differ?](how-do-different-countries-differ.md)
+* [Does what works in the United States also work in multiparty countries?](answers/does-what-works-in-the-united-states-also-work-in-multiparty.md)
 
 ## Sources
 

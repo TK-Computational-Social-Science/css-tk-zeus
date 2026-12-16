@@ -1,14 +1,14 @@
 # Connect people through shared identities
 
 ## In short
-Reminding partisans of shared identities—national identity, common identities, sports fandom—often reduces partisan animosity and affective polarization [E14, E21, E738], and priming civic norms cut out-party animus among U.S. military service members [E303]. Effects are inconsistent, though. Priming shared European or democratic values failed to reduce polarization in European multi-party settings [E706], and the American national-identity prime may no longer work in the current US context [E708]. National-identity priming can even increase animosity toward some outgroups, such as undocumented immigrants [E43]. Whether this depends on the outgroup targeted has not been directly tested.
+Reminding partisans of shared identities—national, common, or sports-fan identities—often reduces partisan animosity and affective polarization [E14, E21, E738, E566]. Priming civic norms also cut out-party animus among U.S. military service members [E303]. But effects are inconsistent: shared European or democratic values failed to reduce polarization in European multi-party settings [E706], and the American national-identity prime may no longer work in the current US context [E708]. National-identity priming increased animosity toward undocumented immigrants, especially among immigration opponents [E43]. Whether this depends on the outgroup targeted has not been directly tested.
 
 ## What the studies show
 Several methods have been tested to use shared identity or connection to lower tension:
 
 * **National and Institutional Identity:** Priming American national identity has been shown to reduce affective polarization by increasing liking for the opposing party [E14], but in separate online experiments national-identity priming increased polarization toward undocumented immigrants, especially among immigration opponents [E43]; whether the effect depends on which outgroup is targeted has not been directly tested. Experimentally induced authentic national identity has also been shown to increase political tolerance and decrease affective polarization [E566]. In Sweden, subtle national flag primes reduced affective polarization when measured as social distancing, though not in terms of trait stereotyping or party dislike [E694]. In the United Kingdom, priming favorable thoughts of the monarchy indirectly reduced affective polarization when measured via social distance, though it did not affect feeling thermometers [E867].
 * **Common Identities and Relatability:** Highlighting common identities shared by rival partisans, or emphasizing relatable, sympathetic individuals, can strongly reduce partisan animosity [E21]. Shared sports fandom has been found to reduce interpersonal partisan animosity as much as or more than shared religion, race, socio-economic status, or geographic region [E738].
-* **Non-Partisan Groups:** Affiliation with non-partisan groups that possess positive reputations can mitigate outgroup hostility among opposing partisans [E845].
+* **Non-Partisan Groups:** There is some evidence, from a survey experiment on US congressional candidates (2008–2014), that candidates' affiliation with non-partisan groups with positive reputations can mitigate outgroup hostility among opposing partisans [E845].
 * **Civic Norms and Obligations:** Priming an "obligation to others" civic norm attenuates out-party animus among U.S. military service members [E303].
 * **Coalition Building:** In 25 European democracies, forming coalition partnerships between parties lessens affective polarization by reducing both in-group favoritism and out-group derogation [E110].
 * **Self-Disclosure:** When political opponents' statements are perceived as self-disclosing, it can reduce partisan animosity and increase connection, respect, and willingness to interact [E385].
@@ -26,9 +26,10 @@ There is significant disagreement regarding the reliability of identity-based in
 (No information provided)
 
 ## See also
-[What causes affective polarization?](what-causes-affective-polarization.md)
-[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
-[What role does identity play?](what-role-does-identity-play.md)
+* [What causes affective polarization?](what-causes-affective-polarization.md)
+* [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+* [What role does identity play?](what-role-does-identity-play.md)
+* [Does what works in the United States also work in multiparty countries?](answers/does-what-works-in-the-united-states-also-work-in-multiparty.md)
 
 ## Sources
 

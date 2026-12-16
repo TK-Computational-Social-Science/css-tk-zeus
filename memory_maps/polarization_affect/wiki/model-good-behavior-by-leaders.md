@@ -1,13 +1,13 @@
 # Model good behavior by leaders
 
 ## In short
-Yes, to a point: in the United States, leaders who show warmth, civility, and congeniality toward opponents reduce affective polarization and hostility toward out-party supporters [E48, E413, E771]. Elite coalition cues cut out-party dislike in Austria [E95]; in the U.S., bipartisan legislative success with positive elite contact cut affective polarization and anti-democratic spite [E712], and bipartisan agreement on a foreign threat cut polarization [E379]. In one U.S. survey experiment, policy compromise by itself did not reduce affective polarization [E48], and a U.S. classroom visit by a Republican county chair failed to change the mostly-Democrat students' partisan evaluations [E690]. Whether effects depend on the medium or persist over time is untested.
+Yes, to a point: in U.S. studies, leaders' warmth, civility, and congeniality toward opponents reduced affective polarization and out-party hostility [E48, E413, E771]. Elite coalition cues in Austria also cut dislike toward supporters of the out-party [E95]; in the United States, vivid foreign threats combined with policymaker agreement about the threat reduced domestic polarization [E379], and successful bipartisan legislation reduced affective polarization when paired with positive elite contact [E712]. But one U.S. study found policy compromise by itself did not reduce affective polarization [E48], and direct interaction with an out-party elite failed to change partisan evaluations among mostly-Democrat students in a U.S. classroom [E690]. Whether effects depend on the medium or persist over time is untested.
 
 ## What the studies show
 One U.S. survey experiment suggests the *style* of elite interaction can matter more than the specific policy outcomes [E48].
 
-*   **Warmth and Civility:** In the United States, watching civil televised debates has been shown to mitigate affective polarization by reducing out-group hostility [E771]. Similarly, politicians using congenial messages—such as respectful statements about opponents—significantly reduce negative emotions and the desire to socially distance from outpartisans [E413]. In a lab experiment with a U.S.-representative sample, expressions of intellectual humility in political posts were found to indirectly affect polarization through perceived warmth, competence, and cognitive reactance [E361].
-*   **Coalition and Cooperation:** In Austria, respondents exposed to fictional news stories implying an elite coalition between parties showed reduced dislike toward supporters of the out-party [E95]. In the U.S., successful bipartisan legislation, when paired with positive elite contact, reduces affective polarization and anti-democratic spite [E712].
+*   **Warmth and Civility:** In the United States, watching the more civil of the 2024 presidential and vice-presidential debates mitigated affective polarization more effectively by reducing out-group hostility [E771]. Similarly, politicians using congenial messages—such as respectful statements about opponents—significantly reduce negative emotions and the desire to socially distance from outpartisans [E413]. In a lab experiment with a U.S.-representative sample, expressions of intellectual humility in political posts were found to indirectly affect polarization through perceived warmth, competence, and cognitive reactance [E361].
+*   **Coalition and Cooperation:** In Austria, respondents exposed to fictional news stories implying an elite coalition between parties showed reduced dislike toward supporters of the out-party [E95]. In the U.S., successful bipartisan legislation, when paired with positive elite contact, reduces affective polarization by increasing warmth toward the out-party [E712].
 *   **External Threats:** In the United States, domestic polarization was significantly reduced when policymakers showed bipartisan agreement regarding a vivid foreign threat [E379].
 
 ## Where they disagree
@@ -20,9 +20,9 @@ There is evidence that elite behavior does not always translate to reduced parti
 It is currently unknown if the effectiveness of modeled leader behavior depends on the specific medium (e.g., social media posts vs. televised debates) or if these effects persist over long periods of time.
 
 ## See also
-[How do elites influence polarization?](how-do-elites-influence-polarization.md)
-[What causes affective polarization?](what-causes-affective-polarization.md)
-[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+* [How do elites influence polarization?](how-do-elites-influence-polarization.md)
+* [What causes affective polarization?](what-causes-affective-polarization.md)
+* [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
 
 ## Sources
 

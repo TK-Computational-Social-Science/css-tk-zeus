@@ -1,12 +1,12 @@
 # Use technology to balance views
 
 ## In short
-Yes, technology can help. AI chatbots and counter-attitudinal or expectation-challenging AI messages can reduce outgroup animosity, misperceptions, and affective polarization [E197, E570, E582, E709], though the counter-attitudinal evidence is preliminary [E197], and voting advice applications reduced polarization among Swiss voters [E510]. But gains may not last: most effects of one AI intervention faded after a month [E709], and restructuring feeds to cut like-minded exposure did not move affective polarization among US Facebook users [E894]. Whether effects persist without repeated intervention remains untested [E197, E510, E570, E582].
+Yes, technology can help. AI chatbots and counter-attitudinal or expectation-challenging AI conversations can reduce outgroup animosity, misperceptions, and affective polarization, in U.S. samples for the chatbot studies [E570, E582, E709], though the counter-attitudinal evidence is preliminary [E197] and most (not all) effects of the expectation-challenging conversations disappeared after one month [E709], and voting advice applications can help reduce polarization among Swiss voters [E510]. But gains may not last: most effects of one AI intervention faded after a month [E709], and restructuring feeds to cut like-minded exposure did not move affective polarization among US Facebook users [E894]. None of these records says how long the reductions last [E197, E510, E570, E582].
 
 ## What the studies show
 Research has explored several technological interventions to mitigate polarization:
 
-*   **AI-driven dialogues:** Engaging in conversations with AI chatbots can reduce animosity toward and social distance from opposing partisans [E570]. Specifically, when AI chatbots represent the political outgroup, they can correct misperceptions and increase warmth toward members of the opposing party [E582].
+*   **AI-driven dialogues:** In a survey experiment with American participants recruited on Prolific (N = 6,635), conversations with AI chatbots prompted to reduce affective polarization reduced animosity toward and social distance from opposing partisans [E570]. Specifically, when AI chatbots represent the political outgroup, they can correct misperceptions and increase warmth toward members of the opposing party [E582].
 *   **Counter-attitudinal messaging:** Receiving counterattitudinal messages from an AI rather than a human source can diminish outgroup animosity, though the evidence is preliminary [E197]. Furthermore, conversations with AI that violate partisan expectations regarding identity and policy stances can reduce both affective and issue polarization [E709].
 *   **Voting Advice Applications (VAAs):** In a field experiment during the 2023 Swiss national election, the use of VAAs contributed to a reduction in both ideological and affective polarization among voters [E510].
 
@@ -17,11 +17,12 @@ While these technologies show promise, their limits are becoming clear. One stud
 It is currently unknown if the reduction in animosity provided by AI sources [E197, E570, E582] or the reduction in polarization via VAAs [E510] can be sustained over long periods of time without repeated intervention.
 
 ## See also
-[Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
-[Show people the other side](show-people-the-other-side.md)
-[Correct what people believe about the other side](correct-what-people-believe-about-the-other-side.md)
-[How does social media affect polarization?](how-does-social-media-affect-polarization.md)
+* [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
+* [Show people the other side](show-people-the-other-side.md)
+* [Correct what people believe about the other side](correct-what-people-believe-about-the-other-side.md)
+* [How does social media affect polarization?](how-does-social-media-affect-polarization.md)
 * [How long do depolarization effects last?](how-long-do-depolarization-effects-last.md)
+* [How long do the effects of depolarization treatments last, and which treatments last longest?](answers/how-long-do-the-effects-of-depolarization-treatments-last.md)
 
 ## Sources
 

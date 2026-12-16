@@ -1,12 +1,12 @@
 # What are the economic drivers of polarization?
 
 ## In short
-Economic and territorial conditions—unemployment, inequality, and rurality—are linked to stronger affective polarization and electoral divisiveness in several countries [E7, E243, E842]. The evidence is contested: in Spain only collective, not personal, economic threats predicted animosity [E356], one study of 11 European countries finds no hardship–polarization link [E347], and a German experiment even found distress reducing hostility toward AfD supporters [E46]. Polarization also feeds back into the economy: across 75 countries it lowered growth via investment and productivity [E622], and in 27 European countries partisan—but not ideological—polarization related to lower growth [E298]. How economic drivers interact with populism across electoral systems remains untested.
+Economic conditions are linked to polarization in several countries: unemployment, inequality, and rurality go along with stronger affective polarization and electoral divisiveness [E7, E243, E842], and collective economic threats and economic-issue priming show similar links [E356, E382]. The evidence is contested: one study of European countries finds no hardship–polarization link [E347], and a German experiment found distress reducing hostility toward AfD supporters [E46]. How economic drivers interact with populism across electoral systems other than the majoritarian ones noted in E7 remains untested.
 
 ## What the studies show
 Several studies link economic instability and territorial conditions to increased partisan resentment or divisiveness:
-- In the United States and 19 other Western publics, affective polarization intensifies during periods of high unemployment and inequality [E7].
-- In Belgium, regional variations in affective polarization are explained by recent regional economic performance and the rural–urban divide [E243].
+- In the United States and 19 other Western publics, affective polarization is more intense when unemployment and inequality are high [E7].
+- In Belgium, regional variations in affective polarization are best explained by recent regional economic performance and the rural–urban divide [E243].
 - In Chile, economic and territorial conditions, specifically unemployment and rurality, significantly predict electoral divisiveness [E842].
 - In Spain, subjective collective economic threats (as opposed to personal economic threats) positively predict affective polarization toward politicians and partisans [E356].
 - Priming individuals with debates over economic issues can increase distrust of out-partisans [E382].
@@ -15,22 +15,22 @@ Several studies link economic instability and territorial conditions to increase
 - In the United States, people living in communities with higher levels of "economic bridging" (social capital within zip codes) are less affectively polarized [E547].
 
 Polarization also appears to impact economic accountability and growth:
-- In the United States, political polarization and perceived ideological distance cloud responsibility for economic conditions, reducing the willingness of partisans to sanction incumbents for poor economic performance [E151].
+- In the United States, political polarization and perceived ideological distance are associated with clouded responsibility for economic conditions and a reduced willingness of voters to sanction incumbents for poor economic performance [E151].
 - Across 27 European countries, partisan polarization is adversely related to economic growth, though ideological polarization is not [E298].
 - In a study of 75 countries from 1990 to 2019, political polarization was found to have a negative effect on economic growth by affecting private investment, human capital investment, and total factor productivity [E622].
 
 ## Where they disagree
 There is significant disagreement regarding the direct impact of economic hardship on partisan animosity:
-- While some studies find that inequality and unemployment increase polarization [E7], a cross-sectional study of 11 European countries and the Benelux region found that neither objective nor subjective measures of economic hardship are linked to affective polarization [E347].
-- Regarding the direction of sentiment, a survey experiment in Germany found that economic distress due to crisis actually decreased the negative sentiment of voters toward AfD supporters [E46], which runs opposite to findings that unemployment and inequality intensify affective polarization [E7], though E7 concerns country-level conditions rather than individuals' distress.
+- While one study of the United States and 19 other Western publics over the past 25 years finds that affective polarization is more intense when unemployment and inequality are high [E7], a cross-sectional study of 11 European countries and of Belgium and the Netherlands found that neither objective nor subjective measures of economic hardship, whether based on employment or financial status, are linked to affective polarization [E347]; E7 concerns country-level conditions, so the two may not directly contradict, though that reconciliation is a guess.
+- Regarding the direction of sentiment, a survey experiment in Germany found that economic distress due to crisis actually decreased the negative sentiment of voters of other parties toward AfD supporters [E46], which runs opposite to the finding that unemployment and inequality are linked to more intense affective polarization [E7], though E7 concerns country-level conditions rather than individuals' distress.
 
 ## What nobody has tested
 It remains unclear how the interaction between economic drivers and [How does populism drive polarization?](how-does-populism-drive-polarization.md) functions across different types of electoral systems beyond the majoritarian institutions noted in [E7].
 
 ## See also
-[What causes affective polarization?](what-causes-affective-polarization.md)
-[How is affective polarization measured?](how-is-affective-polarization-measured.md)
-[What are the consequences for democracy?](what-are-the-consequences-for-democracy.md)
+* [What causes affective polarization?](what-causes-affective-polarization.md)
+* [How is affective polarization measured?](how-is-affective-polarization-measured.md)
+* [What are the consequences for democracy?](what-are-the-consequences-for-democracy.md)
 
 ## Sources
 

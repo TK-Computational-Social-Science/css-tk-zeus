@@ -1,7 +1,7 @@
 # Does depolarization reduce anti-democratic behavior?
 
 ## In short
-The evidence is split. Depolarization reliably reduces animosity, but only modestly and briefly [E113]. Some randomized experiments find it also reduces support for undemocratic practices, norm-breaking, and partisan violence [E121, E318, E505, E725], while the largest tests find no such effect [E18, E167]. The split may arise because positive studies corrected norm-specific misperceptions [E505, E725] while null ones corrected broader ones [E18, E167], and corrections fail when competing information is present [E127]. One workshop also made people less willing to confront false or racist speech [E624]. Whether effects reach real behavior or last beyond the experiment remains untested.
+The evidence is split. Depolarization often reduces animosity, modestly and briefly [E113]. Some randomized experiments find it reduces support for undemocratic practices, norm-breaking, or partisan violence [E121, E505, E725], and civic education dampened polarization's pull toward anti-democratic candidates across many countries [E318]. But the largest tests find no significant or consistent effect [E18, E167], and corrections can fail when competing information is present [E127]. The split may reflect who is studied, what is corrected, and real-world conditions. One workshop also made some participants less willing to confront false or racist speech [E624]. Whether effects reach real behavior or last remains untested.
 
 ## What the studies show
 
@@ -14,17 +14,17 @@ On the positive side, several randomized experiments find reductions:
 - Among US participants on Prolific (239 Democrats, 244 Republicans), data visualizations of out-party views — especially Mean-only and Mean+Points designs — reduced support for political violence and undemocratic practices compared to an uninformed control group [E725].
 - Across 33 countries with over 41,000 individuals, exposure to online civic education messages significantly dampened the negative effect of partisan polarization on choosing anti-democratic co-partisan candidates [E318].
 
-The positive findings cluster around correcting misperceptions about the other side's views or willingness to break norms, often framed around democratic norms themselves. The null findings come both from that mechanism [E127, E167] and from other tools like friendship priming [E18].
+The positive findings cluster around correcting misperceptions about the other side's views or willingness to break norms, often framed around democratic norms themselves. The null findings come both from that mechanism [E127, E167] and from other tools like friendship priming [E18]. In Colombia, a randomized lab experiment taught 108 Bogotá students cognitive reappraisal, which reduced negative emotions toward FARC and increased support for conciliatory statements but did not directly reduce support for aggressive statements, though support for aggressive statements was low in both groups, possibly because these urban young adults favored the peace accord [E900].
 
 Three newer studies reshape the backdrop. A meta-analysis of 25 published studies plus two large-scale experiments finds the average effect of depolarization treatments on animosity is modest — a 5.4-point shift on a 101-point scale — and decays within two weeks, with no added benefit from stacking or repeating treatments [E113]. In a survey experiment with 1,675 US adults, successful bipartisan legislation paired with positive elite contact reduced affective polarization by increasing warmth toward the out-party, adding elite behavior as a working lever on animosity [E712]. And in a survey experiment during Chile's 2022 plebiscite, an unobtrusive primer that induced short-term affective polarization significantly reduced support for democracy, mirroring US patterns [E194] — evidence that animosity itself damages democratic commitment, though in the opposite causal direction from depolarization. The link also runs the other way: in three preregistered US survey experiments, learning that one's own party committed electoral violations alienates its base and can even reduce animosity toward the opposing party [E689].
 
-One study reports a cost. Online depolarization workshops with a nationally representative US voter sample mitigated affective polarization and negative partisanship among a subsample of participants, but also diminished their willingness to confront false or racist speech [E624]. Depolarization, in other words, can reduce some anti-democratic tendencies while reducing the willingness to push back against anti-democratic speech.
+One study reports a cost. Online depolarization workshops with a nationally representative US voter sample mitigated affective polarization and negative partisanship among a subsample of participants, but also diminished their willingness to confront false or racist speech [E624]. 
 
 ## Where they disagree
 
-The disagreement is sharp and unresolved. One large study finds that depolarization reduces animosity but not anti-democratic attitudes [E18], while four other experiments find reductions in undemocratic practices, norm-breaking, or support for violence [E121, E318, E505, E725].
+The disagreement is sharp and unresolved. One large study finds that depolarization reduces animosity but not anti-democratic attitudes [E18], while three other experiments find reductions in undemocratic practices, norm-breaking, or support for violence [E121, E505, E725] — E121 among US state legislators — and a civic-education experiment across 33 countries finds a dampened effect of polarization on anti-democratic candidate choice [E318].
 
-Part of the split may be about who is studied: legislators responded to information about voters [E121], while most other studies use general public samples. Part may be about what is corrected: E505 and E725 corrected misperceptions specifically about the other side's willingness to break norms or support violence, close to the outcome being measured, whereas E18 and E167 corrected broader misperceptions. Part may be about conditions: E127 shows corrections fail when competing information is present, which may describe the real world better than a clean survey experiment does.
+Part of the split may be about who is studied: legislators responded to information about voters [E121], while most other studies use general public samples. Part may be about what is corrected: E505 and E725 corrected misperceptions specifically about the other side's willingness to break norms or support violence, close to the outcome being measured, whereas E18 corrected broader misperceptions — and E167 corrected both broader and norm-specific ones, including perceived support for undemocratic practices, without consistent effects. Part may be about conditions: E127 shows corrections fail when competing information is present, which may describe the real world better than a clean survey experiment does.
 
 The meta-analysis adds a structural worry: if animosity reductions are modest and fade within two weeks [E113], downstream effects on anti-democratic outcomes may be too small or too short-lived to detect — which could explain a null result like that of [E18] without implying the underlying link is absent. And E624 opens a second axis of disagreement: whether depolarization that softens partisan identities also softens the willingness to defend democratic norms against false or racist speech.
 
@@ -32,7 +32,7 @@ The page does not average these results. Both sides are supported by randomized 
 
 ## What nobody has tested
 
-- Whether depolarization reduces actual anti-democratic *behavior* (voting, donating, real-world actions) rather than survey-reported support. All findings here are from survey experiments.
+- Whether depolarization reduces actual anti-democratic *behavior* (voting, donating, real-world actions) rather than survey-reported support. All findings here are from survey or lab experiments [E900].
 - Whether effects on anti-democratic outcomes persist over time. Animosity effects decay within two weeks [E113], but no study tracks anti-democratic outcomes beyond the immediate experiment.
 - Whether the null result of [E18] would change with stronger interventions — though E113 finds no added benefit from stacking or repeating treatments for animosity itself.
 - Whether correcting norm-specific misperceptions (as in E505 and E725) works outside the US, beyond the 33-country civic education test [E318].
@@ -40,14 +40,13 @@ The page does not average these results. Both sides are supported by randomized 
 - Whether the trade-off in E624 — less willingness to confront false or racist speech — appears in other workshop formats or other depolarization approaches, and whether it can be avoided.
 
 ## See also
-
-- [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md) — the interventions themselves
-- [Correct what people believe about the other side](correct-what-people-believe-about-the-other-side.md) — the mechanism behind most positive findings
-- [Model good behavior by leaders](model-good-behavior-by-leaders.md) — elite bipartisan behavior as a depolarization lever [E712]
-- [What are the consequences for democracy?](what-are-the-consequences-for-democracy.md) — why this question matters
-- [What are the effects on political behavior?](what-are-the-effects-on-political-behavior.md) — behavioral outcomes of polarization
-- [Make people talk to the other side](make-people-talk-to-the-other-side.md) — a related intervention family
-- [How do different countries differ?](how-do-different-countries-differ.md) — cross-national context for E318 and E194
+* [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md) — the interventions themselves
+* [Correct what people believe about the other side](correct-what-people-believe-about-the-other-side.md) — the mechanism behind most positive findings
+* [Model good behavior by leaders](model-good-behavior-by-leaders.md) — elite bipartisan behavior as a depolarization lever [E712]
+* [What are the consequences for democracy?](what-are-the-consequences-for-democracy.md) — why this question matters
+* [What are the effects on political behavior?](what-are-the-effects-on-political-behavior.md) — behavioral outcomes of polarization
+* [Make people talk to the other side](make-people-talk-to-the-other-side.md) — a related intervention family
+* [How do different countries differ?](how-do-different-countries-differ.md) — cross-national context for E318 and E194
 
 ## Sources
 
@@ -63,3 +62,4 @@ The page does not average these results. Both sides are supported by randomized 
 - [E689] Aarslew (2026). How Violations of Electoral Integrity Undermine Partisan Attachments https://doi.org/10.1017/s0007123426101343
 - [E712] Steur et al. (2026). Vicarious Contact and Elite Cooperation: The Role of Bipartisan Legislation in Reducing Affective Polarization and Anti‐Democratic Spite https://doi.org/10.1111/ssqu.70217
 - [E725] Markant et al. (2025). Correcting Misperceptions at a Glance: Using Data Visualizations to Reduce Political Sectarianism https://doi.org/10.1109/tvcg.2025.3634777
+- [E900] [Hurtado-Parrado et al. (2019)](sources/E900.md). Emotion Regulation and Attitudes Toward Conflict in Colombia: Effects of Reappraisal Training on Negative Emotions and Support for Conciliatory and Aggressive Statements https://doi.org/10.3389/fpsyg.2019.00908

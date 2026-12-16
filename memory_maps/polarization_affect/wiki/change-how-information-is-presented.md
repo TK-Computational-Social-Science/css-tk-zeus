@@ -1,7 +1,7 @@
 # Change how information is presented
 
 ## In short
-Yes, sometimes. Re-ranking feeds, emotion-balanced headlines, humor, and warnings have reduced partisan animosity or perceived polarization in experiments, with humor working where serious in-group criticism would raise it and warnings acting only indirectly; strategy framing cut out-party hostility in one US survey experiment, though a South Korean analysis links it to more online hostility [E68, E287, E741, E789, E269, E244, E871]. Effects are not universal: platform badges, WhatsApp multimedia deactivation in Brazil, and months of feed downranking on Facebook changed nothing, and algorithmic-feed changes shifted policy views but not animosity [E673, E360, E894, E897]. Downranking itself splits between survey and field settings [E68, E894]. Whether downranking works beyond three months, and whether unfollowing works unpaid, remain untested [E894, E896].
+Yes, sometimes. Re-ranking feeds toward bridging content and emotion-balanced headlines reduced partisan animosity or perceived polarization in experiments [E287, E741]; humor reduced polarization only where serious in-group criticism would otherwise raise it [E789], and polarizing-content warnings can indirectly reduce readers' polarization [E269]. Strategy framing cut out-party hostility in one US survey experiment but is linked to more hostility in South Korean data [E244, E871]. Effects are not universal: platform badges, WhatsApp multimedia deactivation in Brazil, and months of feed downranking on Facebook changed nothing [E673, E360, E894]. Whether downranking works beyond three months, and whether unfollowing works unpaid, remain untested [E894, E896].
 
 ## What the studies show
 Research suggests several ways to modify the presentation of information to mitigate polarization:
@@ -14,7 +14,7 @@ Research suggests several ways to modify the presentation of information to miti
 ## Where they disagree
 While some interventions show promise, others do not:
 
-* **Platform Design:** While ranking interventions showed effects [E68, E287], changing platform design elements, such as using an "open-minded badge" versus a "popular user badge," did not significantly affect affective polarization or intellectual humility [E673]. Downranking itself splits: a survey experiment found it reduced partisan animosity [E68], but a randomized field experiment downranking like-minded sources for 23,377 US Facebook users over three months found no measurable change in affective polarization [E894], perhaps because real feeds differ from hypothetical ones. A randomized field experiment with 4,965 US X users found seven weeks on the algorithmic feed shifted policy views conservative but left affective polarization unchanged, and switching it off changed nothing because followed accounts persisted [E897]; unlike the bridging-content experiment [E287], this tested the platform's existing algorithm against a chronological feed, not a re-ranking designed to depolarize.
+* **Platform Design:** While ranking interventions showed effects [E68, E287], changing platform design elements, such as using an "open-minded badge" versus a "popular user badge," did not significantly affect affective polarization or intellectual humility [E673]. Downranking results split, and the two studies downranked different content: a survey experiment found that downranking content from users with anti-democratic attitudes reduced partisan animosity [E68], but a randomized field experiment downranking like-minded sources for 23,377 US Facebook users over three months found no measurable change in affective polarization [E894]; the gap may reflect real feeds differing from hypothetical ones, or simply the different content targeted. A randomized field experiment with 4,965 US X users found seven weeks on the algorithmic feed shifted policy views conservative but left affective polarization unchanged, and switching it off changed nothing because followed accounts persisted [E897]; unlike the bridging-content experiment [E287], this tested the platform's existing algorithm against a chronological feed, not a re-ranking designed to depolarize.
 * **Information Environment Shifts:** A field experiment in Brazil involving the deactivation of WhatsApp multimedia (to reduce exposure to potential misinformation) did not lead to significant changes in political polarization [E360].
 * **Content Type Effects:** In a US survey experiment, politically unifying content reduced affective polarization, an effect mediated by political meta-perceptions, while divisive content had no effect [E109].
 * **Cross-cutting exposure:** A US survey experiment found an incongruent opinion context mitigates discomfort toward out-party supporters and perceived bias [E717], but an observational content analysis of Twitter/X climate-change discussions found exposure to opposing views through mentions intensifies polarization [E426]. The two are not directly comparable: E717 experimentally measured discomfort and perceived bias, while E426 observed ideological divides and emotional engagement in network data, so whether cross-cutting exposure softens or hardens attitudes on the same outcome is untested.
@@ -25,10 +25,12 @@ While some interventions show promise, others do not:
 * Whether the increased trustworthiness found through substantive reframing [E634] translates into long-term changes in issue attitudes.
 
 ## See also
-[What causes affective polarization?](what-causes-affective-polarization.md)
-[How is affective polarization measured?](how-is-affective-polarization-measured.md)
-[How does social media affect polarization?](how-does-social-media-affect-polarization.md)
-[Use technology to balance views](use-technology-to-balance-views.md)
+* [What causes affective polarization?](what-causes-affective-polarization.md)
+* [How is affective polarization measured?](how-is-affective-polarization-measured.md)
+* [How does social media affect polarization?](how-does-social-media-affect-polarization.md)
+* [Use technology to balance views](use-technology-to-balance-views.md)
+* [How long do depolarization effects last?](how-long-do-depolarization-effects-last.md)
+* [Does what works in the United States also work in multiparty countries?](answers/does-what-works-in-the-united-states-also-work-in-multiparty.md)
 
 ## Sources
 

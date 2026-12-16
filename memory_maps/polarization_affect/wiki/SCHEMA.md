@@ -13,3 +13,4 @@
 
 - Use causal words like 'raises', 'drives', or 'increases' only when the study randomly assigned the treatment; for surveys and cross-sectional data write 'is associated with' or 'is linked to'. (seen 11 times by 2026-12-16)
 - Carry the paper's own hedges ('tends to', 'may', 'can', 'suggestive') and its small exceptions into your sentence instead of stating a clean effect or a flat null. (seen 16 times by 2026-12-16)
+- Before keeping any sentence, open the record for each ref it cites and rewrite or cut every detail — the treatment given, who or what was studied, the outcome measured, and the direction of the finding — that the record itself does not state. (seen 29 times by 2026-12-16)

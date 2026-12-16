@@ -237,9 +237,9 @@
 
 ## [2026-12-16 21:26] take in | Choi et al. (2025), A cross‐cultural investigation of the effects of individual privilege, group identification and societal perceptions on global consciousness
 
-- [E900](sources/E900.md), abstract read, 4 findings
+- E900 (taken out again later), abstract read, 4 findings
 - what-role-does-identity-play: adds. Adds group identification's consistent cross-cultural reach beyond partisan hostility.
-- a page is wanted: A page on what predicts global consciousness (awareness, identity, morality) would answer this paper's question: privilege predicts it unevenly across cultures, group identifications predict it consistently, and societal perceptions matter differently in the US and China [E900].
+- a page is wanted: A page on what predicts global consciousness (awareness, identity, morality) would answer this paper's question: privilege predicts it unevenly across cultures, group identifications predict it consistently, and societal perceptions matter differently in the US and China (Choi et al. 2025).
 
 ## [2026-12-16 21:37] dream | [2026-12-16-2050-glm-5.3](../dreams/2026-12-16-2050-glm-5.3/DREAM.md), after 2026-12-16-glm-5.3
 
@@ -262,9 +262,96 @@
 
 ## [2026-12-16 21:42] repair | Claude read what the dream had changed
 
-- taken out again: Choi et al. (2025), the paper on global consciousness that the dream had found [E900]; it says nothing about dislike between people of different politics, and its number goes to the next paper
+- taken out again: Choi et al. (2025), the paper on global consciousness that the dream had found, then numbered E900; it says nothing about dislike between people of different politics, and its number goes to the next paper
 - can-affective-polarization-be-reduced: the settled contradiction about feeds now stands here too; a script had refused the change
 - how-does-populism-drive-polarization: an instruction of the model ("Remove this sentence") had slipped into "In short"
 - does-depolarization-reduce-anti-democratic-behavior: a preprint and its article [E18] no longer count as two studies
 - how-does-social-media-affect-polarization: E73, E368 and E720 say what the corrected findings say; what-are-the-consequences-for-democracy: E123; how-does-polarization-affect-mental-health: E91
 - train-people-to-think-differently: E489 as in the full text, short mindfulness training made extreme anger and disgust more likely
+
+## [2026-12-16 22:16] take in | Hurtado-Parrado et al. (2019), Emotion Regulation and Attitudes Toward Conflict in Colombia: Effects of Reappraisal Training on Negative Emotions and Support for Conciliatory and Aggressive Statements
+
+- [E900](sources/E900.md), full text read, 8 findings
+- train-people-to-think-differently: adds. Adds new randomized reappraisal-training evidence from Colombia, complementing E489.
+- what-role-do-emotions-play-in-polarization: adds. New experimental evidence that reducing emotions shifts conflict attitudes; E900 partially answers this; updates the untested line
+- can-affective-polarization-be-reduced: adds. left as it is (taken back: The page gives a flat null on aggressive statements, hiding the paper's indirect effect through negative emotions and the floor effect in this accord-favoring student sample, and drops the paper's 'moderate effect magnitudes' hedge.)
+- does-depolarization-reduce-anti-democratic-behavior: limits. Adds new non-US emotion-regulation evidence limiting animosity-reduction effects; E900 is a lab experiment, so 'survey experiments' was too strong. (corrected: The passage states a flat null on aggressive statements, but the paper hedges this with a floor effect: support for aggressive statements was low in both groups, possibly because the urban young-adult sample favored the peace accord.) Refused: the passage to change does not stand on the page exactly once, not counting "In short", which is closed.
+- how-do-different-countries-differ: adds. Adds new Colombian lab evidence on emotion-based depolarization outside US/Europe. Refused: the passage to change does not stand on the page exactly once, not counting "In short", which is closed.
+
+## [2026-12-16 22:16] take in | Nassir and Diesendruck (2023), Priming group identities affects children's resource distribution among groups.
+
+- not taken in: no passage about dislike between people of different politics
+
+## [2026-12-16 22:16] take in | Kovács et al. (2026), Information provision survey experiments in public voting
+
+- not taken in: no passage about dislike between people of different politics
+
+## [2026-12-16 22:28] dream | [2026-12-16-2142-glm-5.3](../dreams/2026-12-16-2142-glm-5.3/DREAM.md), after 2026-12-16-2050-glm-5.3
+
+- 155 sentences corrected on 31 of 32 pages checked
+- can-affective-polarization-be-reduced and highlight-similarities-between-groups: settled. E164's record shows the null countries were France, Spain, and Brazil, while the US actually rose about three points, just not conventionally significant (one-tailed p ≈ 0.06); the paper's 'entrenched animus' remark concerns absent downstream effects in the US and Italy, not the warmth result. The highlight-similarities page overstated the US null and misattributed the guess.
+- what-role-does-identity-play and how-is-affective-polarization-measured: open. Both sentences are true to their studies: E277 finds a growing weight of out-party hate over time across 12 Western democracies using composite measures, while E732 finds affective polarization draws more on ingroup attachment in five countries (Germany, Hungary, Italy, Poland, Israel) using discrete emotions. The records show they differ in countries, measures, and trend-versus-level comparison, but no study here says which difference explains the opposite results; a study applying both decompositions to the same countries and time points would settle it.
+- new page: what-role-do-emotions-play-in-polarization, 20 studies
+- new page: does-polarization-rise-during-election-campaigns, 28 studies
+- cut in two: how-does-polarization-affect-social-interaction and how-does-polarization-affect-discrimination
+- cut in two: what-causes-affective-polarization and how-do-campaigns-and-emotions-fuel-polarization
+- cut in two: how-does-social-media-affect-polarization and how-do-algorithms-and-online-interactions-affect-polarizatio
+- 3 of 40 studies that no page cited were filed
+- 1 papers taken in, 8 links added
+- 8 ideas, 2 more had been done before
+- new rule: Before keeping any sentence, open the record for each ref it cites and rewrite or cut every detail — the treatment given, who or what was studied, the outcome measured, and the direction of the finding — that the record itself does not state.
+
+## [2026-12-16 22:34] question | Does what works in the United States also work in multiparty countries?
+
+- [the answer](answers/does-what-works-in-the-united-states-also-work-in-multiparty.md), 6 studies cited, linked from how-does-polarization-affect-discrimination, how-do-different-countries-differ, highlight-similarities-between-groups, what-role-do-emotions-play-in-polarization
+- corrected: The record for E168 says nothing about the mechanism being 'US-validated' — the survey experiment tested the US and Germany together — and the passage drops the record's caveat that political interest moderated the effect in multiparty contexts.
+- taken back: The passage hides where the similarity prompt did and did not work — the US rise was not conventionally significant and France, Spain, and Brazil showed null effects — and 'in both the US and Brazil' claims per-country results for E790 that the record does not state separately.
+- corrected: 'Several European countries' hides where the E5 finding holds — the record specifies Central Eastern and Southern European countries, and that the difference was notably higher.
+
+## [2026-12-16 22:38] repair | Claude read what the dream had changed
+
+- how-do-campaigns-and-emotions-fuel-polarization is now how-do-threats-blame-and-messages-fuel-polarization: two new pages answer the questions on campaigns and emotions; four sentences went to the page on campaigns [E1, E465, E689, E851], seven stood there already
+- can-affective-polarization-be-reduced: E505 raised the chance of voting for candidates who uphold democratic norms, not for Democrats
+- make-people-talk-to-the-other-side: E31 rests on a survey and two experiments, so contact lowers hostility; the dream had made it a relation
+- what-role-do-emotions-play-in-polarization: E193 did measure affective polarization, E900 did not
+- the first answer to the question whether what works in the United States also works in multiparty countries is gone: it rested on studies of measurement, not on treatments; the question is asked again now that the model reads the index first
+
+## [2026-12-16 22:47] question | Does what works in the United States also work in multiparty countries?
+
+- [the answer](answers/does-what-works-in-the-united-states-also-work-in-multiparty.md), 6 studies cited, linked from can-affective-polarization-be-reduced, connect-people-through-shared-identities, change-how-information-is-presented, highlight-similarities-between-groups
+- corrected: None of the cited records says these interventions were US-tested: E164 and E706 describe their interventions without any US origin, and E871 is an observational Korean study, not a treatment test.
+- corrected: "Tested in the US" is a detail no record states — E164 describes a single experiment fielded in nine countries at once, not a US-developed treatment.
+- corrected: "Unfollowing hyperpartisan accounts" and "scalable warmth interventions" appear in no cited record; E164's stated unknowns are effect durability, the contextual factors behind cross-country differences, and its European-oversampled country sample.
+
+## [2026-12-16 22:49] question | How long do the effects of depolarization treatments last, and which treatments last longest?
+
+- [the answer](answers/how-long-do-the-effects-of-depolarization-treatments-last.md), 8 studies cited, linked from how-long-do-depolarization-effects-last, can-affective-polarization-be-reduced, make-people-talk-to-the-other-side, use-technology-to-balance-views
+- corrected: Dropping 'added' strengthens the null: the meta-analysis found stacking or repeating gave no extra benefit beyond a single treatment, not that stacking or repeating produced no benefit at all.
+- corrected: The passage misdescribes the treatment by omitting that users were paid to unfollow (and that they were U.S. Twitter/X users).
+- corrected: The passage never names the treatment — an hour of cooperative online quiz gameplay with an outparty partner — and drops the paper's 'can' hedge.
+- corrected: It says the conversations themselves decayed long-term; the study found the effects on affective polarization decayed, and disagreement conversations had no effect on affective polarization.
+- taken back: 'Never moved polarization' is stronger than the records and hides the study's own small exception — an unexpected reduction in affective polarization among Polish participants who consumed more news.
+
+## [2026-12-16 23:06] question | How long do the effects of depolarization treatments last, and which treatments last longest?
+
+- [the answer](answers/how-long-do-the-effects-of-depolarization-treatments-last.md), 9 studies cited, linked from how-long-do-depolarization-effects-last, can-affective-polarization-be-reduced, make-people-talk-to-the-other-side, use-technology-to-balance-views
+- corrected: The claim that the longest-lasting treatments are ones that 'change what people keep doing' is an unmarked guess — neither study tests a habit mechanism (E896 explicitly leaves processes untested), and the gameplay treatment was a single one-hour session, not ongoing behavior; 'lasted four months' also drops the paper's 'up to'.
+- taken back: 'Moved polarization not at all' hides the record's own small exception — an unexpected drop in affective polarization among Polish participants who consumed more news — and blurs that the U.S. arm cut news while the Polish arm added it.
+
+## [2026-12-16 23:07] repair | ten pages of the second dream checked once more, the right corrections made
+
+- 27 of 32 corrections made; Claude read all of them and left out those with a wrong reason and those that would have taken a study off its only page
+- [how-does-social-media-affect-polarization](how-does-social-media-affect-polarization.md): 6 sentences: E85 studied teens, not users generally; E873 studied young adults in Lahore, not Pakistanis generally; record does not state random assignment; E702 compares environments; it does not disagree with link studies; E896 tested unfollowing, not use itself; E894 omitted; platform studies were not all single-controversy country studies
+- [use-technology-to-balance-views](use-technology-to-balance-views.md): 2 sentences: Omits that the chatbots were prompted to depolarize; E709 on this page already tested one-month persistence
+- [how-do-elites-influence-polarization](how-do-elites-influence-polarization.md): 3 sentences: Text analysis of Trump's rhetoric; no link to mass animosity shown; Dropped the record's 'increasingly over time' qualifier on cultural issues; Record states likelihood of contributing, not amount of speech
+- [what-are-the-economic-drivers-of-polarization](what-are-the-economic-drivers-of-polarization.md): 1 sentence: Different levels of analysis; studies not directly opposed
+- [which-identities-polarize-beyond-partisanship](which-identities-polarize-beyond-partisanship.md): 7 sentences: 'bring' asserts cause; cited studies are observational; E808 is a theory piece; 'led people to' overstates; identity not randomly assigned; paper says 'appear to drive'; cross-sectional six-country data show association, not intensification; cross-sectional shows association, not effect; E311 spans three countries; study covered Jewish Israelis, not all Israelis; US panel sample; who was studied omitted
+- [model-good-behavior-by-leaders](model-good-behavior-by-leaders.md): 2 sentences: E712 shows paired condition worked, not that unpaired failed; Record shows a comparative effect, not absolute
+- [who-is-most-polarized](who-is-most-polarized.md): 3 sentences: E746 record states no finding, only examines link; SDO mislabeled as authoritarianism; distinct traits; Study is about algorithm effects, not who is polarized
+- [answers/does-talking-to-political-opponents-reduce-hostility-and-for](answers/does-talking-to-political-opponents-reduce-hostility-and-for.md): 3 sentences: finding comes from a US lab experiment, not universally; record also shows modest polarization rise in own-perspective group; record hedges the finding with 'can'
+
+## [2026-12-16 23:43] repair | the ideas of the last two dreams judged again, each in a call of its own
+
+- [2026-12-16-2050-glm-5.3](../dreams/2026-12-16-2050-glm-5.3/DREAM.md): 9 ideas stay, 1 had been done
+- [2026-12-16-2142-glm-5.3](../dreams/2026-12-16-2142-glm-5.3/DREAM.md): 9 ideas stay, 1 had been done
+- four verdicts instead of three (same treatment, a step beside, the same cause by other means, only the topic), and a second look at every pair that was called the same
