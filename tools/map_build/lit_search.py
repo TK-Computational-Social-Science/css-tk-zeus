@@ -61,6 +61,11 @@ MM_SLOTS = int(os.environ.get("MAP_MM_SLOTS", 3))                    # MiniMax c
 MM_CAP = int(os.environ.get("MAP_MM_CAP", 260))                      # MiniMax calls of one run of this build
 MM_FLOOR_5H = int(os.environ.get("MAP_MM_FLOOR_5H", 15))             # percent left on MiniMax's plan counter (5-hour window, week)
 MM_FLOOR_WEEK = int(os.environ.get("MAP_MM_FLOOR_WEEK", 25))         # at or under which the build stops using MiniMax
+RETRY_PAUSE = float(os.environ.get("MAP_RETRY_PAUSE", 15))           # seconds before a failed text call is tried again (times the try's number)
+GLM_FAIL_SPAN = float(os.environ.get("MAP_GLM_FAIL_SPAN", 45))       # GLM is rested only when its failures span this many seconds:
+#                                                                      parallel calls that fail in the same second are one failure
+GLM_REST = float(os.environ.get("MAP_GLM_REST", 600))                # seconds GLM is rested after such a run of failures
+GLM_WAITS = int(os.environ.get("MAP_GLM_WAITS", 6))                  # rests one text call waits out before it gives up
 MM_REMAINS = "https://api.minimax.io/v1/api/openplatform/coding_plan/remains"
 ENGINE_MODEL = {"glm": TEXT_MODEL, "minimax": FALLBACK_MODEL}
 # GLM-5.3 thinks about 1,500 tokens per abstract unless told otherwise (measured 15 Dec 2026: same relevance and roles with this line,
@@ -520,7 +525,7 @@ def rank(rows):
 # ------------------------------------------------------------------ text models: GLM-5.3 and MiniMax-M3.1-Flash
 _fb_lock = threading.Lock()
 _FB = {"calls": 0, "stopped": None, "quota": None, "quota_t": 0.0, "quota_start": None}     # MiniMax state of this run
-_GLM = {"blocked_until": 0.0, "fails": 0, "why": None}
+_GLM = {"blocked_until": 0.0, "fails": 0, "why": None, "first_fail": 0.0, "refused": False, "wait_logged": 0.0}
 _FAIL = {"n": 0}          # text calls in a row that brought nothing, over all threads
 _ABORT = [False]           # set after 5 such calls: no text model is answering, so the run stops instead of spinning
 _mm_sem = threading.BoundedSemaphore(max(1, MM_SLOTS))
@@ -648,6 +653,23 @@ def _take(order):
     return None, None
 
 
+def _glm_resting(order):
+    """GLM is only resting after failed calls (the service did not refuse the model), so it will be tried again."""
+    return "glm" in order and not _GLM["refused"] and time.time() < _GLM["blocked_until"] and not _ABORT[0]
+
+
+def _wait_for_glm():
+    left = _GLM["blocked_until"] - time.time()
+    if left <= 0:
+        return
+    with _fb_lock:
+        first = _GLM["wait_logged"] != _GLM["blocked_until"]
+        _GLM["wait_logged"] = _GLM["blocked_until"]
+    if first:
+        log(f"no text model may be used now: waiting {int(left)} s, then GLM is tried again")
+    time.sleep(left + random.random())
+
+
 def cache_path(system, prompt, tag, max_tokens):
     # one file per question, whichever model answers it; the file names that model
     key = hashlib.sha1((TEXT_MODEL + "|" + system + "|" + prompt + f"|{max_tokens}").encode()).hexdigest()[:20]
@@ -663,9 +685,15 @@ def ask(system, prompt, tag, max_tokens=24000, order=None, effort="low"):
         return d["text"], d["model"], d.get("cut", False)
     if _ABORT[0]:
         return None, None, False
-    for attempt in range(4):
-        eng, release = _take(order or ENGINES)
+    order = order or ENGINES
+    attempt = waits = 0
+    while attempt < 4:
+        eng, release = _take(order)
         if eng is None:
+            if waits < GLM_WAITS and _glm_resting(order):       # the service was down, not this request: wait, then its tries start afresh
+                waits += 1; attempt = 0
+                _wait_for_glm()
+                continue
             log("text call", tag, "no engine may be used: GLM", _GLM["why"] or "ok", "| MiniMax", _FB["stopped"] or "ok")
             break
         err = None
@@ -674,20 +702,23 @@ def ask(system, prompt, tag, max_tokens=24000, order=None, effort="low"):
             if eng == "glm":
                 TH["text"].wait()
                 txt, fin = _scicloud(system, prompt, max_tokens)
-                _GLM["fails"] = 0
+                _GLM.update(fails=0, refused=False)
             else:
                 txt, fin = _minimax(system, prompt, max_tokens, effort)
             bump("text" if eng == "glm" else "fallback"); bump("text_seconds", int(time.time() - t0))
         except Exception as e:  # noqa: BLE001
             err = f"{type(e).__name__}: {str(e)[:160]}"
             if eng == "glm":
+                now = time.time()
+                if not _GLM["fails"]:
+                    _GLM["first_fail"] = now
                 _GLM["fails"] += 1
                 if re.search(r"\b403\b|blocked|PermissionDenied", err):
-                    _GLM.update(blocked_until=time.time() + 1800, why=err[:150])
+                    _GLM.update(blocked_until=now + 1800, why=err[:150], refused=True)
                     log("GLM off for 30 minutes: the service refuses the model:", err[:150])
-                elif _GLM["fails"] >= 3:
-                    _GLM.update(blocked_until=time.time() + 600, why=err[:150], fails=0)
-                    log("GLM off for 10 minutes after three failures in a row:", err[:150])
+                elif _GLM["fails"] >= 3 and now - _GLM["first_fail"] >= GLM_FAIL_SPAN:
+                    _GLM.update(blocked_until=now + GLM_REST, why=err[:150], fails=0, refused=False)
+                    log(f"GLM rested for {int(GLM_REST)} s: no call has succeeded for {int(now - _GLM['first_fail'])} s:", err[:150])
         finally:
             release()
         if err is None:
@@ -701,8 +732,9 @@ def ask(system, prompt, tag, max_tokens=24000, order=None, effort="low"):
                 log("text call", tag, model, "empty answer at the token limit", max_tokens)
                 return None, None, True
             err = f"empty answer (finish_reason={fin})"
-        log("text call failed", tag, eng, err, f"(attempt {attempt + 1}/4)")
-        time.sleep(15 * (attempt + 1))
+        attempt += 1
+        log("text call failed", tag, eng, err, f"(attempt {attempt}/4)")
+        time.sleep(RETRY_PAUSE * attempt)
     _FAIL["n"] += 1
     if _FAIL["n"] >= 5 and not _ABORT[0]:
         _ABORT[0] = True
