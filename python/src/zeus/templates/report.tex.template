@@ -10,7 +10,6 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{hyperref}
-\usepackage{cite}
 
 % --- APA Style Bibliography ---
 % Using biblatex with APA style
