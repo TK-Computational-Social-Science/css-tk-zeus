@@ -309,36 +309,37 @@ def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_p
     assert len(obo_sum) == 2
 
 
-def test_config_json_loading_cli_overrides_and_example_config(tmp_path, models_path):
+def test_config_yaml_loading_cli_overrides_and_example_config(tmp_path, models_path):
     # Unknown keys fail loudly
-    bad_cfg = tmp_path / "bad_config.json"
-    bad_cfg.write_text('{"unknown_flag": 123}', encoding="utf-8")
+    bad_cfg = tmp_path / "bad_config.yaml"
+    bad_cfg.write_text("unknown_flag: 123\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Unknown key"):
         load_run_config(bad_cfg)
 
-    # Valid config.json with _comment, model list, extra_body, api_key, compare_csv
-    cfg_path = tmp_path / "config.json"
+    # Valid YAML config with # comments, model list, extra_body, api_key
+    cfg_path = tmp_path / "config.yaml"
     cfg_path.write_text(
-        json.dumps({
-            "_comment": "ignored metadata",
-            "input": str(TK_GLM_CSV),
-            "output_dir": str(tmp_path),
-            "run_id": "from_cfg",
-            "models_yaml": models_path,
-            "models": ["mock-a", "mock-b"],
-            "limit": 2,
-            "blind_ids": True,
-            "api_key": "cfg-secret-key-do-not-save",
-            "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
-        }),
+        "# YAML comment should be ignored\n"
+        f"input: {TK_GLM_CSV}\n"
+        f"output_dir: {tmp_path}\n"
+        "run_id: from_cfg\n"
+        f"models_yaml: {models_path}\n"
+        "models:\n"
+        "  - mock-a\n"
+        "  - mock-b\n"
+        "limit: 2\n"
+        "blind_ids: true\n"
+        "api_key: cfg-secret-key-do-not-save\n"
+        "extra_body:\n"
+        "  chat_template_kwargs:\n"
+        "    enable_thinking: false\n",
         encoding="utf-8",
     )
     loaded = load_run_config(cfg_path)
-    assert "_comment" not in loaded
     assert loaded["models"] == ["mock-a", "mock-b"]
     assert loaded["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
 
-    # CLI flags override config.json (--model replaces config models, --no-blind-ids overrides true, --limit 1 overrides 2)
+    # CLI flags override config.yaml (--model replaces config models, --no-blind-ids overrides true, --limit 1 overrides 2)
     cli_main([
         "--config", str(cfg_path),
         "--model", "mock-a",
@@ -358,8 +359,8 @@ def test_config_json_loading_cli_overrides_and_example_config(tmp_path, models_p
     assert len(rows) == 1
     assert rows[0]["idea_id"] == "T01"
 
-    # Built-in example_config.json works end-to-end with the reformatted novelty neighbor abstracts CSV
-    example_cfg = ROOT / "python" / "src" / "zeus" / "idea_scoring" / "evidence_based" / "example_config.json"
+    # Built-in example_config.yaml works end-to-end with the reformatted novelty neighbor abstracts CSV
+    example_cfg = ROOT / "python" / "src" / "zeus" / "idea_scoring" / "evidence_based" / "example_config.yaml"
     ex_loaded = load_run_config(example_cfg)
     assert ex_loaded["models"] == ["mock-a", "mock-b"]
     cli_main([

@@ -21,6 +21,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+import yaml
+
 if __package__ in (None, ""):
     _src_dir = str(Path(__file__).resolve().parents[3])
     if _src_dir not in sys.path:
@@ -568,13 +570,15 @@ _CONFIG_ALLOWED_KEYS = {
 
 
 def load_run_config(config_path: str | Path) -> Dict[str, Any]:
-    """Load and validate a JSON config file for `run_idea_review.py`."""
+    """Load and validate a YAML (or JSON) config file for `run_idea_review.py`."""
     p = Path(config_path)
     if not p.exists():
         raise FileNotFoundError(f"Config file not found: {p}")
-    raw = json.loads(p.read_text(encoding="utf-8-sig"))
+    raw = yaml.safe_load(p.read_text(encoding="utf-8-sig"))
+    if raw is None:
+        raw = {}
     if not isinstance(raw, dict):
-        raise ValueError(f"Config file {p} must contain a JSON object at top level.")
+        raise ValueError(f"Config file {p} must define a YAML mapping (key: value) at top level.")
 
     normalized: Dict[str, Any] = {}
     unknown: List[str] = []
@@ -587,7 +591,7 @@ def load_run_config(config_path: str | Path) -> Dict[str, Any]:
             unknown.append(str(k))
             continue
         if key in _CONFIG_BOOL_KEYS and not isinstance(v, bool):
-            raise ValueError(f"Config key '{k}' must be a JSON boolean (true/false), got {type(v).__name__}.")
+            raise ValueError(f"Config key '{k}' must be a boolean (true/false), got {type(v).__name__}.")
         normalized[key] = v
 
     if unknown:
@@ -607,7 +611,7 @@ def load_run_config(config_path: str | Path) -> Dict[str, Any]:
 
     if "extra_body" in normalized and normalized["extra_body"] is not None:
         if not isinstance(normalized["extra_body"], Mapping):
-            raise ValueError("Config key 'extra_body' must be a JSON object.")
+            raise ValueError("Config key 'extra_body' must be a mapping/object.")
 
     return normalized
 
@@ -646,9 +650,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
        --resume-run python/runs/ideas_review_20261216_105007Z --model glm-5.3 --retry-errors
 
-  6) Run from a JSON config file (CLI flags override any field in config.json):
+  6) Run from a YAML config file (CLI flags override any field in config.yaml):
      python python/src/zeus/idea_scoring/evidence_based/run_idea_review.py \\
-       --config python/src/zeus/idea_scoring/evidence_based/example_config.json --limit 3
+       --config python/src/zeus/idea_scoring/evidence_based/example_config.yaml --limit 3
 
 Python module integration (inside Zeus):
   import zeus
@@ -673,7 +677,7 @@ Python module integration (inside Zeus):
     io_grp.add_argument(
         "--config",
         default=None,
-        help="Path to a JSON config file with run parameters (CLI flags override config values).",
+        help="Path to a YAML config file with run parameters (CLI flags override config values).",
     )
     io_grp.add_argument(
         "--input",
