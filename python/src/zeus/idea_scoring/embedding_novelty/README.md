@@ -159,3 +159,93 @@ cd python/src/zeus/idea_scoring
   the test set was never re-run under it. The v2.1→v2.2 code diff is
   archived and reversible.
 - Full method specs, rules, validation detail and history: [AGENTS.md](AGENTS.md).
+
+## Variable glossary
+
+Short definitions of the symbols used above. All cosines are between
+L2-normalized vectors (cosine = dot product); `normalize` = L2
+normalization. `ref` = the 2,058,751 reference abstracts.
+
+### Card directions and corpus projections
+
+- **v_c** — direction of concept card c, the contrast of its matched
+  example pairs: `v_c = normalize( mean(positive) − mean(near-miss) )`.
+  One per card: 18 mechanisms + 1 study/outcome.
+- **v_out** — the outcome direction: the study card's v_c blended with a
+  deterministic seed-term field contrast,
+  `v_out = normalize( v_card + normalize( mean(field) − mean(ref) ) )`,
+  where `field` = reference papers whose metadata match the study card's
+  `seed_terms` (18 papers).
+- **placebo directions** — 100 label-permutation directions per card
+  (positive / near-miss labels shuffled): the noise floor that card
+  activations are z-scored against.
+- **t_c(p)** — corpus projection of reference paper p onto card c: the
+  population z-score over the whole ref of `cos(p, v_c)`, i.e.
+  `(cos(p, v_c) − mean_ref cos) / (std_ref cos)`.
+
+### Per-idea scores
+
+- **z (per card)** — the idea text's activation of card c, z-scored
+  per-text against that card's 100 placebos:
+  `z = ( cos(text, v_c) − mean_i cos(text, placebo_i) ) / ( std_i cos(text, placebo_i) + 1e-12 )`.
+  Per-text standardization makes it genre-robust: specificity of alignment
+  matters, not absolute cosine.
+- **z_mech** — z of the winning card m\* (how strongly the text matches
+  the identified mechanism).
+- **z_out / z_outcome** — z of the study/outcome card (whether the text
+  sits in the outcome field at all).
+- **margin** — `z_mech − z_runner-up` (identification confidence).
+- **m\*** — the identified mechanism: argmax of z over the 18 mechanism
+  cards.
+- **p_mech, T** — (v2.2 only, gated off) soft posterior
+  `p(m) = softmax( z_m / T )` over the 18 cards, with temperature T.
+- **direction_ok** — validity check: does the idea's stated predicted
+  direction match the study goal (increase / decrease of affective
+  polarization)? A label comparison, not a score.
+- **intended_quality, flaw** — test-set validation labels (0–10 quality
+  ladder; the dataset's critique). Never scoring inputs.
+
+### Novelty
+
+- **bestmin(m)** — the strongest evidence in the ref that some paper
+  already combines mechanism m with the outcome:
+  `bestmin(m) = max_p min( t_m(p), t_out(p) )` over all ref papers p.
+  High = someone has already made exactly this combination.
+- **top-mass** — how established m is: `|{ p : t_m(p) > topmass_tau }|`
+  with fixed `topmass_tau = 3.5`.
+- **z_hi = 6.16** — probe-calibrated ceiling: `bestmin(perspective_taking)`
+  (the incremental probe is a perspective-taking × affective-polarization
+  field study already in the ref).
+- **z_lo = 4.32** — probe-calibrated floor: lowest bestmin among
+  mechanisms with top-mass ≥ 500 (reactance).
+- **novelty** — the primary score, pure (never composited with validity):
+  `novelty = clip( (z_hi − bestmin(m*)) / (z_hi − z_lo), 0, 1 )`.
+  Weak combination evidence → near 1; evidence at or above the incremental
+  probe → 0.
+- **novelty_hard** — (v2.2 only) the v2.1 rule above, kept alongside the
+  soft-weighted `novelty = Σ_m p(m) · novelty_hard(m)`.
+
+### Verdict ladder (fixed order, first match wins — v2.1 thresholds)
+
+| Verdict | Condition |
+|---|---|
+| OFF-MANIFOLD | z_mech < 2 |
+| OFF-TOPIC | z_out < 1 |
+| INCREMENTAL | bestmin(m\*) ≥ z_hi |
+| FOCUSED | top-mass(m\*) < 500 |
+| BRIDGING | novelty ≥ 0.5 |
+| MILD-BRIDGING | otherwise |
+
+### v1 baseline (kept for comparison)
+
+- **K = 150** — number of k-means concepts (k-means++, seed 0, cosine
+  centroids) on a 100k-abstract subsample.
+- **anchor** — mean cosine of the idea to the two nearest concept
+  centroids (is it on the abstract manifold at all).
+- **span** — `1 − cos(centroid_a, centroid_b)` (how far those two
+  centroids are apart).
+- **mix** — `1 − max concept share among kNN(10)` (how mixed the local
+  neighborhood is).
+- **gap** — `1 − max_p cos(idea, paper_p)` (distance to the nearest
+  reference abstract).
+- **embedding_novelty (v1)** — `anchor × span × mix`.
