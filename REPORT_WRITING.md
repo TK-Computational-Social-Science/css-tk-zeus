@@ -2,8 +2,7 @@
 
 > **Still to do**
 >
-> - Merge the literature review step from its branch. Until then, the prompt marks both reviews as
->   not yet available, and reports contain few or no citations.
+> - TODO: Add a literature review on the mechanism and pass it to the prompt.
 > - Implement the final step, which compiles each report into a PDF.
 > - Leave rejected ideas and treatments out when Zeus writes reports for all ideas.
 > - Replace the placeholder author, Optimus Prime.
@@ -24,18 +23,18 @@ flowchart LR
     subgraph materials["Materials"]
         idea["Research idea<br>ideas.csv"]
         design["Design and treatments<br>design.csv"]
-        reviews["Literature reviews"]
+        reviews["Literature review on the<br>dependent variable"]
         sources[".bib files"]
     end
 
     ideas --> idea
     selection --> design
-    litreview -.-> reviews
+    litreview --> reviews
     litreview -.-> sources
 
     idea --> prompt["Prompt with<br>writing style guide"]
     design --> prompt
-    reviews -.-> prompt
+    reviews --> prompt
     prompt --> model["Language model"]
     model --> report["Report .tex<br>(LaTeX template)"]
     sources --> bib["Bibliography .bib"]
@@ -51,8 +50,10 @@ For each idea, Zeus takes the idea itself from `ideas.csv`. It adds the treatmen
 `design.csv` lists for that idea, together with the placebo and the control. If `design.csv` has no
 treatments for the idea, the prompt marks the design as not available.
 
-The literature review step supplies two reviews, one on the dependent variable and one on the
-mechanism, and the `.bib` files with their sources.
+Zeus also puts the literature review on the dependent variable into the prompt. It reads the review
+from `literature_review_dependent_variable.md` in the run folder, which
+`run_literature_review_dependent_variable()` writes. If that file is missing, the prompt marks the
+review as not available.
 
 ## Procedure
 
@@ -86,8 +87,10 @@ Report writing runs in Python.
 
 ```python
 import zeus
+from zeus.steps import run_literature_review_dependent_variable
 
 run = zeus.open_run("runs/<folder>")
+run_literature_review_dependent_variable(run)
 zeus.generate_reports(
     run,
     model="tk-qwen",

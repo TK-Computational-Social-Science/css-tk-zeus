@@ -19,6 +19,9 @@ from .steps import idea_text
 PROMPT_FILE = "prompts/report_writing.txt"
 REPORT_TEMPLATE = "templates/report.tex.template"
 
+# Written into the run folder by steps.run_literature_review_dependent_variable().
+DV_LIT_REVIEW_FILE = "literature_review_dependent_variable.md"
+
 # Fields the model must return; they are the `data.*` names used in the LaTeX template.
 FIELDS = ["research_idea_title", "introduction_text", "theory_text", "methods_text"]
 
@@ -243,11 +246,14 @@ def generate_report(
     idea = matching_ideas.iloc[0]
 
     # Inputs for the prompt.
-    # TODO: Fill in the literature reviews once they exist.
+    review_path = run.path(DV_LIT_REVIEW_FILE)
+    dv_lit_review = (
+        review_path.read_text(encoding="utf-8") if review_path.exists() else PLACEHOLDER
+    )
+
     prompt_inputs = {
         "idea_text": idea_text(idea),
-        "dependent_variable_lit_review": PLACEHOLDER,
-        "mechanism_lit_review": PLACEHOLDER,
+        "dependent_variable_lit_review": dv_lit_review,
         "treatment_text": design_text(run, research_idea_id),
         "N": max_document_length,
     }

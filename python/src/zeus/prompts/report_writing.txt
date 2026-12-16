@@ -9,15 +9,9 @@ Write the sections of the report for the research idea described above.
 
 {{ idea_text }}
 
-## Literature reviews
-
-### On the Dependent variable
+## Literature review on the dependent variable
 
 {{ dependent_variable_lit_review }}
-
-### On the mechanism
-
-{{ mechanism_lit_review }}
 
 ## Design and treatment
 
