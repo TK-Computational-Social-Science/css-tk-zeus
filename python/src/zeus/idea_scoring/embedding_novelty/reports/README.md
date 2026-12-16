@@ -13,6 +13,20 @@ Method, rules and history: [`../README.md`](../README.md) (short) /
 
 ## Reading rules
 
+- **How to read the CSVs**: every CSV starts with `#` metadata comment
+  lines (`# EMBEDDER=...`, `# method=...`) before the header — a project
+  rule (every report carries its embedder tag). Plain
+  `pd.read_csv(path)` fails on these (`ParserError: Expected 2 fields in
+  line 3, saw 14` — it mistakes a comment line for the header); pass the
+  comment flag:
+  ```python
+  pd.read_csv(path, comment="#")   # e.g. 170 x 14 for the abstracts CSVs
+  ```
+  Do NOT use `skiprows=1` — it silently returns a corrupted 2-column
+  frame (the second comment line becomes the header). The `csv` module
+  works with manual skipping of `#` lines (what the `evidence_based`
+  loader does); the quoted titles/abstracts contain commas, so anything
+  that splits on raw commas miscounts fields.
 - **Group A is frozen** — the validated blind-run result. It is never
   re-scored or overwritten: the live `score_ideas.py` runs the gated-off
   v2.2 code, so `run_pipeline.sh` deliberately does not regenerate it and
