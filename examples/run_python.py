@@ -14,6 +14,7 @@ import zeus
 HERE = Path(__file__).resolve().parent
 REAL = "--real" in sys.argv
 TK = "--tk" in sys.argv
+NOVELTY_ATTEMPTS = 3
 
 if TK:     # the TK models; run examples/check_setup.py first
     generators, reviewers, respondents = ["tk-qwen", "tk-mistral"], ["tk-mistral", "tk-gemma"], ["tk-mistral"]
@@ -27,10 +28,11 @@ run = zeus.start_run(HERE / "phoneless_schools" / "study.yaml", root="runs",
 print("run folder:", run.dir)
 
 zeus.generate_ideas(run, models=generators, n=10,                    # 1. ideas
-                    idea_prompts=["propose_mechanisms", "design_experiments"])
+                    idea_prompts=["propose_mechanisms", "design_experiments"],
+                    idea_novelty_attempts=NOVELTY_ATTEMPTS)
 zeus.review_ideas(run, reviewers=reviewers, replicates=5)            # 2. peer review + ranking
 zeus.iterate_ideas(run, model=generators[0], reviewers=reviewers,    # 2b. learn from feedback
-                   replicates=5, max_attempts=3)
+                   replicates=5, max_attempts=3, check_novelty=NOVELTY_ATTEMPTS > 0)
 zeus.generate_treatments(run, model=generators[0], top_k=3, n_per_idea=3)   # 3. treatments
 zeus.review_treatments(run, reviewers=reviewers, replicates=5)       # 4. treatment review
 zeus.select_design(run)                                              # 4b. best/worst/placebo/control

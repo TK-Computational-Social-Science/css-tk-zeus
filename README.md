@@ -60,7 +60,8 @@ python examples/run_python.py
 ```
 
 Both use the models `mock-a`, `mock-b` and `mock-c`, which return well-formed random answers. The
-"effects" in a mock run are noise, and the example population is synthetic (see below).
+Python example uses the two-prompt flow and novelty screening; it retries only if ideas are missing.
+The "effects" in a mock run are noise, and the example population is synthetic (see below).
 
 ## Run with the TK's own models (Bifrost)
 
@@ -73,7 +74,7 @@ python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> mus
 
 **Launch a configured Python run.** In [`configs/phoneless_schools.yaml`](configs/phoneless_schools.yaml),
 set `population` to your own data file. This config starts with a small run; adjust the
-models, `idea_prompts` order, sample size, and `max_calls` there. From the repo root:
+models, `idea_prompts` order, `idea_novelty_attempts`, sample size, and `max_calls` there. From the repo root:
 
 ```bash
 python tools/run_zeus.py configs/phoneless_schools.yaml
@@ -220,6 +221,30 @@ edit the list and the templates' references to prior replies; see the
 [template contract](docs/idea_generation_contract_input.md#multi-prompt-generation-python).
 Use a new run to try a different sequence, and pass the same list and templates when resuming.
 Without `idea_prompts`, Python and R still use `idea_generation.txt`.
+
+**Novelty retries (Python).** With `propose_mechanisms` before the final prompt, set
+`idea_novelty_attempts: 3` in the run YAML (or `idea_novelty_attempts=3` in `generate_ideas()`
+or `run_zeus()`) for one initial pass and up to two retries. Zeus checks mechanisms across
+models and batches before design, skips exact repeats and clear paraphrases, and asks each
+batch only for the ideas still missing. Borderline cases go through to peer review. If the
+model check is unavailable or unusable, only exact repeats are skipped.
+The terminal shows how many proposals passed, how many duplicates were skipped, and whether
+the model check was skipped. Existing ideas are not deleted from `ideas.csv`. See `calls.jsonl`
+for the model's novelty decisions when available. The starter YAML enables this; `0` disables it.
+Completed initial selections are saved in `initial_ideas.json` and reused on resume with the
+same settings, even if a previously unavailable novelty model has recovered. This preserves
+`ideas.csv` IDs and existing reviews. Use a new run to change the selection settings.
+`iterate_attempts` still controls the separate post-review loop, whose additions are screened
+when novelty retries are enabled.
+
+Before a larger real run, try the six hand-labeled novelty cases from the repo root:
+
+```bash
+python tools/check_idea_novelty.py tk-qwen
+```
+
+This sends **one live model call**. It reports missed paraphrases and related ideas that were
+wrongly skipped. It is a small sanity check, not a general measure of model quality.
 
 The original prompts are from the Zeus R scripts
 (Littvay & Tamaki, 2024-2025), with fixes:

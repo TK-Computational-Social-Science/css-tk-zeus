@@ -24,6 +24,7 @@ Every idea needs three things:
 | `n` | `generate_ideas(n=)` | target ideas per model and batch, integer >= 1 |
 | models | `generate_ideas(models=)` | names from `models.yaml` |
 | `idea_prompts` (Python) | `generate_ideas(idea_prompts=)` | optional ordered list of unique prompt names |
+| `idea_novelty_attempts` (Python) | `generate_ideas(idea_novelty_attempts=)` | maximum passes including the first; `0` (API default) disables novelty checks |
 
 The study spec, all keys present (the form `load_study()` returns and `start_run()` saves):
 
@@ -73,6 +74,18 @@ plus a `title`, `mechanism`, and `intuition`. The final prompt returns the corre
 mechanism into the CSV. Otherwise the final prompt supplies all four idea fields itself.
 Malformed replies or missing ideas are reported; only complete ideas are saved. The CSV's
 `call_id` refers to the final prompt and all calls are logged separately in `calls.jsonl`.
+
+With novelty enabled, Zeus filters `result_propose_mechanisms` before the next prompt. It
+removes exact repeats, then uses `idea_novelty.txt` to flag clear paraphrases among the
+remaining proposals and the completed ideas from previous passes. Borderline cases are kept.
+If the model check fails or its reply is invalid, Zeus logs the fallback and keeps everything
+that passed the exact-repeat check. Every retry receives prior mechanisms and any rejection
+feedback, and `{{n}}` means that batch's remaining slots.
+The comparison adds at most one logged model call per attempt. Passes are not review rounds:
+completed ideas still use `round = 0`, and `call_id` still refers to the final prompt.
+The completed initial selection is committed to `initial_ideas.json` before updating
+`ideas.csv`. Resuming with the same generation settings reuses that selection rather than
+running the judge again, including when a failed check originally fell back to exact matching.
 
 ## Output
 

@@ -328,11 +328,14 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         return json.dumps({"candidates": [dict(candidate_id=i, title=f"Mock idea {key[:4]}-{i}",
                                                mechanism=_text(rng, 8, 15), intuition=_text(rng, 8, 15))
                                           for i in range(1, hint.get("n", 10) + 1)]})
+    if stage == "idea_novelty":
+        return json.dumps({"duplicates": []})
     if stage.startswith("ideas:"):
+        candidate_ids = hint.get("candidate_ids", range(1, hint.get("n", 10) + 1))
         return json.dumps({"ideas": [dict(idea(i), candidate_id=i,
                                          description=" ".join(f"{label}: {_text(rng, 8, 15)}"
                                                               for label in ("Intuition", "Plan", "Design", "Ideal outcome")))
-                                     for i in range(1, hint.get("n", 10) + 1)]})
+                                     for i in candidate_ids]})
     if stage == "idea_iteration":
         return json.dumps(idea(1))
     if stage in ("idea_review", "treatment_review"):

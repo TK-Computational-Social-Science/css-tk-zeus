@@ -28,10 +28,15 @@ def test_run_config_launches_pipeline_and_saves_config(tmp_path, population_path
     assert result.returncode == 0, result.stdout + result.stderr
     (run,) = (tmp_path / "runs").iterdir()
     assert (run / "run_config.yaml").read_bytes() == config.read_bytes()
+    assert (run / "initial_ideas.json").is_file()
     assert (run / "analysis.csv").is_file()
     assert (run / "plots").is_dir()
     calls = [json.loads(line) for line in (run / "calls.jsonl").read_text().splitlines()]
-    assert [call["stage"] for call in calls[:2]] == ["ideas:propose_mechanisms", "ideas:design_experiments"]
+    assert [call["stage"] for call in calls[:3]] == [
+        "ideas:propose_mechanisms", "idea_novelty", "ideas:design_experiments",
+    ]
+    assert "3 screened, 3 passed, 0 duplicates skipped" in result.stdout
+    assert "3/3 ideas kept after 1" in result.stdout
 
     settings["max_calls"] = 1
     config.write_text(yaml.safe_dump(settings), encoding="utf-8")
@@ -39,6 +44,7 @@ def test_run_config_launches_pipeline_and_saves_config(tmp_path, population_path
     assert result.returncode == 1 and "budget left" in result.stderr
     (stopped,) = set((tmp_path / "runs").iterdir()) - {run}
     assert (stopped / "run_config.yaml").read_bytes() == config.read_bytes()
+    assert len((stopped / "calls.jsonl").read_text().splitlines()) == 1
     assert not (stopped / "analysis.csv").exists()
 
 

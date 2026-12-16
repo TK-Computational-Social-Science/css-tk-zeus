@@ -13,7 +13,7 @@ from zeus.llm import resolve_model
 ROLES = ("generators", "reviewers", "respondents")
 PATHS = ("population", "models", "prompts_dir", "literature", "root")
 POSITIVE = ("max_calls", "workers", "n_ideas", "review_replicates", "top_k", "n_per_idea", "n_personas")
-NONNEGATIVE = ("iterate_attempts", "seed")
+NONNEGATIVE = ("iterate_attempts", "idea_novelty_attempts", "seed")
 REQUIRED = {"study", "population", "max_calls", *ROLES}
 ALLOWED = REQUIRED | {*PATHS, *POSITIVE, *NONNEGATIVE, "idea_prompts", "design"}
 
