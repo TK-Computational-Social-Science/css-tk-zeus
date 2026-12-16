@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import zeus
-from zeus.idea_scoring.evidence_based.analyze_idea_reviews import analyze_run
+from zeus.idea_scoring.evidence_based.analyze_idea_reviews import analyze_run, build_idea_dossiers
 from zeus.idea_scoring.evidence_based.io_utils import (
     MOCK_THEORETICAL_CONTEXT,
     load_comparison_neighbors,
@@ -374,6 +374,34 @@ def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_p
     with (tmp_path / "cmp_one_by_one" / "idea_summary.csv").open("r", encoding="utf-8", newline="") as f:
         obo_sum = list(csv.DictReader(f))
     assert len(obo_sum) == 2
+
+    # Combined pairwise-ready dossiers are created automatically in both batch and one-by-one modes
+    for rdir in (tmp_path / "cmp_batch", tmp_path / "cmp_one_by_one"):
+        dossiers = json.loads((rdir / "combined_ideas.json").read_text(encoding="utf-8"))
+        jsonl_lines = [
+            json.loads(line)
+            for line in (rdir / "combined_ideas.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        assert len(dossiers) == 2
+        assert len(jsonl_lines) == 2
+        assert sum(d["n_comparisons"] for d in dossiers) == 3
+        for d in dossiers:
+            txt = d["combined_text"]
+            assert "[ORIGINAL RESEARCH IDEA]" in txt
+            assert "Intuition:" in txt
+            assert "Mechanism:" in txt
+            assert "Description:" in txt
+            assert "Predicted Direction:" in txt
+            assert "[STANDALONE STRENGTHS & WEAKNESSES]" in txt
+            assert "[COMPARATIVE STRENGTHS & WEAKNESSES VS. RELATED LITERATURE]" in txt
+            assert "arXiv:" in txt
+            # Pairwise judge should not see reviewer model names by default
+            assert "mock-a" not in txt
+
+    # Optional include_reviewer_labels=True works via build_idea_dossiers
+    multi_dossiers = build_idea_dossiers(tmp_path / "cmp_batch", include_reviewer_labels=True)
+    assert len(multi_dossiers) == 2
 
 
 def test_config_yaml_loading_cli_overrides_and_example_config(tmp_path, models_path):

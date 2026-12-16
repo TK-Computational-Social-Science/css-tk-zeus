@@ -130,6 +130,8 @@ The model returns raw JSON ([`prompts/idea_review_user.txt`](evidence_based/prom
 | `comparisons.csv` | Per-paper comparative strengths and weaknesses *(written when `--compare-csv` is used)* |
 | `comparisons.json` | Structured JSON array of per-paper comparisons (`strengths` and `weaknesses` lists) *(written when `--compare-csv` is used)* |
 | `idea_summary.csv` | Per-idea aggregated means, `keep_rate`, `ethical_pass_rate`, and `final_decision` |
+| `combined_ideas.json` | Pairwise-ready combined text dossiers (`original idea` + `strengths/weaknesses` + `comparisons` -> `combined_text`) |
+| `combined_ideas.jsonl` | Same combined dossiers in streaming JSONL format (one idea per line) |
 | `report.md` | Ranked Markdown summary table with per-idea strengths, weaknesses, and comparisons |
 
 ---

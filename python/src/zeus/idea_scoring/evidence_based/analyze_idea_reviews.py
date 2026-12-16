@@ -1,10 +1,13 @@
 """Concise post-hoc aggregator for ideas_review outputs.
 
 Produces inside `--run-dir`:
-- reviews.csv      : One row per review record
-- comparisons.csv  : Comparative strengths/weaknesses per reference idea (when present)
-- idea_summary.csv : Aggregated per-idea scores, confidences, and keep/reject decision
-- report.md        : Readable summary table with per-idea strengths, weaknesses & comparisons
+- reviews.csv         : One row per review record
+- comparisons.csv     : Comparative strengths/weaknesses per reference paper (when present)
+- comparisons.json    : Structured JSON array of per-paper comparisons (when present)
+- idea_summary.csv    : Aggregated per-idea scores, confidences, and keep/reject decision
+- combined_ideas.jsonl: One pairwise-ready combined text dossier per idea (JSONL)
+- combined_ideas.json : Pretty-printed JSON list of pairwise-ready combined text dossiers
+- report.md           : Readable summary table with per-idea strengths, weaknesses & comparisons
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ import statistics
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     _src_dir = str(Path(__file__).resolve().parents[3])
@@ -24,6 +27,7 @@ if __package__ in (None, ""):
         sys.path.insert(0, _src_dir)
     __package__ = "zeus.idea_scoring.evidence_based"
 
+from .io_utils import load_ideas
 from .parsing_and_scoring import CONFIDENCE_ELEMENTS, SCORE_AXES
 
 
@@ -40,13 +44,7 @@ def _as_point_list(val: Any) -> List[str]:
     return [s] if s else []
 
 
-def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
-    """Aggregate reviews_raw.jsonl into reviews.csv, idea_summary.csv, report.md (and comparisons.csv)."""
-    rdir = Path(run_dir)
-    raw_path = rdir / "reviews_raw.jsonl"
-    if not raw_path.exists():
-        raise FileNotFoundError(f"Missing reviews_raw.jsonl in {rdir}")
-
+def _load_raw_dedup(raw_path: Path) -> List[Dict[str, Any]]:
     raw_records: List[Dict[str, Any]] = []
     with raw_path.open("r", encoding="utf-8") as f:
         for line in f:
@@ -64,7 +62,233 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
             str(rec.get("compared_to_id") or ""),
         )
         dedup[key] = rec
-    records = list(dedup.values())
+    return list(dedup.values())
+
+
+def _load_fallback_ideas_map(rdir: Path, ideas_path: Optional[str | Path]) -> Dict[str, Dict[str, Any]]:
+    path_to_load = Path(ideas_path) if ideas_path else None
+    if path_to_load is None:
+        meta_path = rdir / "run_meta.json"
+        if meta_path.is_file():
+            try:
+                raw_in = json.loads(meta_path.read_text(encoding="utf-8")).get("input_path")
+                if raw_in:
+                    path_to_load = Path(raw_in)
+            except Exception:
+                path_to_load = None
+    if path_to_load is None or not path_to_load.is_file():
+        return {}
+    return {str(item["idea_id"]): item for item in load_ideas(path_to_load)}
+
+
+def format_combined_idea_text(
+    idea: Mapping[str, Any],
+    evaluations: Sequence[Mapping[str, Any]],
+    *,
+    include_reviewer_labels: bool = False,
+) -> str:
+    """Format one idea's original text, overall strengths/weaknesses, and comparative literature points
+    into a clean, self-contained block suitable for downstream LLM pairwise-comparison prompts."""
+    lines: List[str] = ["[ORIGINAL RESEARCH IDEA]"]
+    field_specs = (
+        ("Title", "title"),
+        ("Intuition", "intuition"),
+        ("Mechanism", "mechanism"),
+        ("Description", "description"),
+        ("Predicted Direction", "predicted_direction"),
+    )
+    for label, key in field_specs:
+        val = str(idea.get(key) or "").strip()
+        if val:
+            lines.append(f"{label}: {val}")
+
+    valid_evals = list(evaluations)
+    multi = len(valid_evals) > 1
+
+    lines.append("")
+    lines.append("[STANDALONE STRENGTHS & WEAKNESSES]")
+    if not valid_evals:
+        lines.append("None available.")
+    else:
+        for idx, ev in enumerate(valid_evals, start=1):
+            if multi:
+                tag = f"Evaluation {idx}"
+                if include_reviewer_labels and ev.get("model_key"):
+                    tag += f" ({ev['model_key']}, rep {ev.get('repeat_idx', 0)})"
+                lines.append(f"{tag}:")
+                indent = "  "
+            else:
+                indent = ""
+            strengths_txt = str(ev.get("strengths") or "").strip() or "(none)"
+            weaknesses_txt = str(ev.get("weaknesses") or "").strip() or "(none)"
+            lines.append(f"{indent}Strengths: {strengths_txt}")
+            lines.append(f"{indent}Weaknesses: {weaknesses_txt}")
+
+    lines.append("")
+    lines.append("[COMPARATIVE STRENGTHS & WEAKNESSES VS. RELATED LITERATURE]")
+    has_any_cmp = any(ev.get("comparisons") for ev in valid_evals)
+    if not has_any_cmp:
+        lines.append("None provided (standalone evaluation only).")
+    else:
+        for idx, ev in enumerate(valid_evals, start=1):
+            cmps = ev.get("comparisons") or []
+            if not cmps:
+                continue
+            if multi:
+                tag = f"Evaluation {idx}"
+                if include_reviewer_labels and ev.get("model_key"):
+                    tag += f" ({ev['model_key']}, rep {ev.get('repeat_idx', 0)})"
+                lines.append(f"{tag}:")
+                base_indent = "  "
+            else:
+                base_indent = ""
+            for c_idx, c in enumerate(cmps, start=1):
+                cid = str(c.get("compared_to_id") or "").strip() or "(unknown-id)"
+                ctitle = str(c.get("compared_to_title") or "").strip() or "(untitled)"
+                lines.append(f'{base_indent}{c_idx}. "{ctitle}" (arXiv:{cid})')
+                c_str = _as_point_list(c.get("strengths"))
+                c_weak = _as_point_list(c.get("weaknesses"))
+                lines.append(f"{base_indent}   Strengths vs. this paper:")
+                for pt in c_str or ["(none)"]:
+                    lines.append(f"{base_indent}     - {pt}")
+                lines.append(f"{base_indent}   Weaknesses vs. this paper:")
+                for pt in c_weak or ["(none)"]:
+                    lines.append(f"{base_indent}     - {pt}")
+
+    return "\n".join(lines).strip()
+
+
+def build_idea_dossiers(
+    run_dir: str | Path,
+    *,
+    ideas_path: Optional[str | Path] = None,
+    include_reviewer_labels: bool = False,
+) -> List[Dict[str, Any]]:
+    """Build one combined pairwise-ready text dossier per idea from a review run directory."""
+    rdir = Path(run_dir)
+    raw_path = rdir / "reviews_raw.jsonl"
+    if not raw_path.exists():
+        raise FileNotFoundError(f"Missing reviews_raw.jsonl in {rdir}")
+
+    records = _load_raw_dedup(raw_path)
+    fallback_ideas = _load_fallback_ideas_map(rdir, ideas_path)
+
+    grouped_recs: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for rec in records:
+        grouped_recs[str(rec.get("idea_id"))].append(rec)
+
+    dossiers: List[Dict[str, Any]] = []
+    for iid in sorted(grouped_recs):
+        recs = grouped_recs[iid]
+        first = recs[0]
+        orig_id = first.get("original_idea_id")
+        lookup_id = str(orig_id or iid)
+
+        idea_obj: Dict[str, Any] = {}
+        for r in recs:
+            if isinstance(r.get("idea"), Mapping) and any(str(v or "").strip() for v in r["idea"].values()):
+                idea_obj = dict(r["idea"])
+                break
+        if not idea_obj and lookup_id in fallback_ideas:
+            src = fallback_ideas[lookup_id]
+            idea_obj = {
+                k: str(src.get(k) or "")
+                for k in ("title", "intuition", "mechanism", "description", "predicted_direction")
+            }
+        if not idea_obj.get("title"):
+            idea_obj["title"] = str(first.get("idea_title") or "")
+
+        # Group valid reviews by (model_key, repeat_idx) so one_by_one calls merge cleanly
+        eval_groups: Dict[Tuple[str, int], Dict[str, Any]] = {}
+        for r in recs:
+            if not r.get("schema_valid"):
+                continue
+            parsed = r.get("parsed_review") or {}
+            mkey = str(r.get("model_key") or "")
+            rep = int(r.get("repeat_idx", 0))
+            ekey = (mkey, rep)
+            if ekey not in eval_groups:
+                eval_groups[ekey] = {
+                    "model_key": mkey,
+                    "repeat_idx": rep,
+                    "strengths": str(parsed.get("strengths") or "").strip(),
+                    "weaknesses": str(parsed.get("weaknesses") or "").strip(),
+                    "comparisons": [],
+                    "_seen_cmps": set(),
+                    "_seen_str": set(),
+                    "_seen_weak": set(),
+                }
+            eg = eval_groups[ekey]
+            s_val = str(parsed.get("strengths") or "").strip()
+            w_val = str(parsed.get("weaknesses") or "").strip()
+            if s_val and s_val not in eg["_seen_str"]:
+                eg["_seen_str"].add(s_val)
+                if eg["strengths"] and s_val != eg["strengths"]:
+                    eg["strengths"] = f"{eg['strengths']} | {s_val}"
+            if w_val and w_val not in eg["_seen_weak"]:
+                eg["_seen_weak"].add(w_val)
+                if eg["weaknesses"] and w_val != eg["weaknesses"]:
+                    eg["weaknesses"] = f"{eg['weaknesses']} | {w_val}"
+            for c in parsed.get("comparisons") or []:
+                if not isinstance(c, dict):
+                    continue
+                cid = str(c.get("compared_to_id") or "").strip()
+                ctitle = str(c.get("compared_to_title") or "").strip()
+                c_str = _as_point_list(c.get("strengths"))
+                c_weak = _as_point_list(c.get("weaknesses"))
+                dedup_cmp_key = (cid, tuple(c_str), tuple(c_weak))
+                if dedup_cmp_key in eg["_seen_cmps"]:
+                    continue
+                eg["_seen_cmps"].add(dedup_cmp_key)
+                eg["comparisons"].append({
+                    "compared_to_title": ctitle,
+                    "compared_to_id": cid,
+                    "strengths": c_str,
+                    "weaknesses": c_weak,
+                })
+
+        eval_list: List[Dict[str, Any]] = []
+        for eg in eval_groups.values():
+            eval_list.append({
+                "model_key": eg["model_key"],
+                "repeat_idx": eg["repeat_idx"],
+                "strengths": eg["strengths"],
+                "weaknesses": eg["weaknesses"],
+                "comparisons": eg["comparisons"],
+            })
+
+        combined_text = format_combined_idea_text(
+            idea_obj,
+            eval_list,
+            include_reviewer_labels=include_reviewer_labels,
+        )
+        dossiers.append({
+            "idea_id": iid,
+            "original_idea_id": orig_id,
+            "idea_title": idea_obj.get("title", ""),
+            "idea": idea_obj,
+            "n_evaluations": len(eval_list),
+            "n_comparisons": sum(len(e["comparisons"]) for e in eval_list),
+            "evaluations": eval_list,
+            "combined_text": combined_text,
+        })
+
+    return dossiers
+
+
+def analyze_run(
+    run_dir: str | Path,
+    *,
+    ideas_path: Optional[str | Path] = None,
+    include_reviewer_labels: bool = False,
+) -> Dict[str, Any]:
+    """Aggregate reviews_raw.jsonl into reviews.csv, idea_summary.csv, combined_ideas.{json,jsonl}, and report.md."""
+    rdir = Path(run_dir)
+    raw_path = rdir / "reviews_raw.jsonl"
+    if not raw_path.exists():
+        raise FileNotFoundError(f"Missing reviews_raw.jsonl in {rdir}")
+
+    records = _load_raw_dedup(raw_path)
 
     review_fields = (
         [
@@ -213,6 +437,20 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
             writer.writeheader()
             writer.writerows(summary_rows)
 
+    dossiers = build_idea_dossiers(
+        rdir,
+        ideas_path=ideas_path,
+        include_reviewer_labels=include_reviewer_labels,
+    )
+    if dossiers:
+        (rdir / "combined_ideas.json").write_text(
+            json.dumps(dossiers, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        with (rdir / "combined_ideas.jsonl").open("w", encoding="utf-8") as f:
+            for d in dossiers:
+                f.write(json.dumps(d, ensure_ascii=False) + "\n")
+
     _write_markdown_report(rdir / "report.md", rdir.name, summary_rows, by_idea)
 
     return {
@@ -221,6 +459,7 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
         "n_models": len({str(r["model_key"]) for r in csv_rows}),
         "n_reviews": len(csv_rows),
         "n_comparisons": len(comparison_rows),
+        "n_dossiers": len(dossiers),
         "n_keep_ideas": sum(1 for r in summary_rows if r["final_decision"] == "keep"),
     }
 
@@ -283,12 +522,22 @@ def _write_markdown_report(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Aggregate ideas_review outputs from a run directory.")
     parser.add_argument("--run-dir", required=True, help="Directory containing reviews_raw.jsonl")
+    parser.add_argument("--ideas-path", default=None, help="Optional fallback ideas CSV path for older runs.")
+    parser.add_argument(
+        "--include-reviewer-labels",
+        action="store_true",
+        help="Include model/replicate labels inside combined_text (omitted by default to avoid pairwise anchoring).",
+    )
     args = parser.parse_args()
 
-    res = analyze_run(args.run_dir)
+    res = analyze_run(
+        args.run_dir,
+        ideas_path=args.ideas_path,
+        include_reviewer_labels=args.include_reviewer_labels,
+    )
     print(
         f"Analyzed {res['n_ideas']} ideas ({res['n_keep_ideas']} keep) across {res['n_models']} model(s) "
-        f"({res['n_comparisons']} comparisons) -> {args.run_dir}"
+        f"({res['n_comparisons']} comparisons, {res['n_dossiers']} combined dossiers) -> {args.run_dir}"
     )
 
 

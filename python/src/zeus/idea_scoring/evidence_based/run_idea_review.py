@@ -218,6 +218,10 @@ def _build_raw_record(
         "idea_id": idea["idea_id"],
         "original_idea_id": idea.get("original_idea_id"),
         "idea_title": idea.get("title", ""),
+        "idea": {
+            k: str(idea.get(k) or "")
+            for k in ("title", "intuition", "mechanism", "description", "predicted_direction")
+        },
         "model_key": model_name,
         "provider": provider,
         "model_name": model_id,
