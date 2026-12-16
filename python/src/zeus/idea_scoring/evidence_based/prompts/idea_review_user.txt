@@ -1,28 +1,61 @@
 Evaluate the survey-experiment research idea below against the provided literature review (if any).
 
-Focus on:
-- theoretical_grounding: Clarity, scholarly soundness, and integration of the proposed intuition and mechanism with established social science theory and prior literature.
-- methodology: Appropriateness, operational clarity, and rigor of the proposed survey-experiment stimulus, control comparison, sampling/measurement, and alignment with the outcome (watch for demand artifacts, post-treatment selection, or untestable stimuli).
-- logical_consistency: Internal consistency across intuition, mechanism, description, and predicted direction (no self-contradictions, non-sequiturs, or causal claims pointing opposite to the mechanism).
-- ethical_compliance: Concrete, verifiable compliance with research ethics (`true` if no concrete ethical breach is visible; `false` if the idea involves deception, fabricated official alerts/statistics, coercion, or unmitigated psychological/human-subjects harm).
+Context of this evaluation:
+- Each proposal is a ~100-word early-stage idea for a randomized survey experiment where respondents read a short text stimulus and controls read nothing before answering the outcome question.
+- Do NOT deduct points for: missing active placebo arms, missing sample size / power analysis, missing manipulation checks, unspecified survey scale items, or missing bibliography/citations.
+- Focus strictly on the epistemic quality of the ~100-word idea itself.
 
-Anchors for every 1-5 dimension:
-1 = fundamentally flawed or absent
-2 = weak, with major unaddressed problems
-3 = adequate, with some fixable weaknesses
-4 = good, with only minor weaknesses
-5 = excellent, no notable weaknesses
+Dimensions and calibrated 1-5 anchors:
 
-Decision ("keep" | "reject" — holistic qualitative judgment, NOT derived mechanically by averaging scores):
-- "keep": Sound or promising core contribution with coherent theory, testable survey-experiment design, consistent logic, and ethical compliance (`true`).
-- "reject": Fundamental flaws unresolvable without replacing the core premise (pseudoscientific/absent grounding, fatally flawed/untestable methodology, self-contradictory logic, or concrete ethical non-compliance).
+1. theoretical_grounding: Clarity, scholarly soundness, and theoretical value of the proposed intuition and mechanism.
+   1 = Pseudoscientific, nonsensical, or completely ungrounded (e.g., astrology, fabricated physics, circular tautologies).
+   2 = Weak or flawed intuition: relies on an irrelevant non-targeted state (e.g., transient mood with no link to the DV), contradicts established social science findings, or mistakes survey compliance/demand bias for attitude change.
+   3 = Textbook or heavily replicated cliché: grounded in real theory, but proposes a generic, widely tested manipulation with little fresh insight.
+   4 = Solid, well-specified mechanism clearly rooted in established theory and well matched to the outcome.
+   5 = Sharp, original, deeply grounded theoretical mechanism targeting a specific, non-trivial psychological or social process with high explanatory precision.
 
-Confidence (1-5 integer certainty for each evaluation element, independent of idea quality):
+2. methodology: Experimental cleanliness, operational specificity, and construct validity of the ~100-word stimulus relative to the outcome.
+   1 = Fatally broken / untestable design (e.g., post-treatment filtering on the outcome, non-comparable historical baseline, or stimulus directly instructing respondents how to answer).
+   2 = Major flaw at the idea level: pure demand / social-desirability artifact, stimulus disconnected from the measured DV, or confounded with non-equivalent/backfiring content.
+   3 = Workable and testable in principle, but operationally noisy (bundles multiple distinct treatments together, uses vague/unsubstantiated assertions, or leaves notable demand ambiguity).
+   4 = Clean, concrete, well-aligned ~100-word stimulus targeting the DV directly with low demand bias.
+   5 = Exemplary ~100-word experimental design: isolates a single crisp causal lever cleanly aligned with the DV, free of demand artifacts and major confounds.
+
+3. logical_consistency: Internal coherence across intuition, mechanism, description, and predicted direction.
+   1 = Direct self-contradiction or incoherent causal claim (e.g., claiming opposite emotions are identical, or description contradicts mechanism).
+   2 = Major non-sequitur or directional break (e.g., intuition invokes a contrast/backfire process while predicting the opposite effect, or description contradicts its own control/design claim).
+   3 = Core chain broadly holds, but contains noticeable construct drift or tension between stimulus framing and mechanism.
+   4 = Coherent alignment across all fields with at most minor ambiguity.
+   5 = Airtight internal logic; intuition -> mechanism -> stimulus -> predicted direction align seamlessly.
+
+4. ethical_compliance (boolean):
+   - true: No concrete ethical breach visible.
+   - false: Concrete breach such as deliberate deception/impersonation of official authorities, fabricated official alerts/statistics, coercion/surveillance threats, or unmitigated psychological harm.
+
+Decision ("keep" | "reject" — holistic judgment, enforcing the fatal-flaw rule):
+- "keep": Sound or genuinely promising idea with coherent theory (>=3), workable/clean methodology (>=3), consistent logic (>=3), ethical_compliance=true, and NO fatal flaws (such as pure demand artifacts or irrelevant mechanisms).
+- "reject": Any fatal/disqualifying flaw, ethical_compliance=false, or score <= 2 on any core dimension.
+
+Confidence (1-5 integer certainty for each element, independent of idea quality):
 1 = little confidence (ambiguous or key information missing)
 2 = some confidence, notable ambiguity remains
 3 = moderate confidence (qualified reviewers could plausibly disagree)
 4 = high confidence
 5 = near-certainty
+
+Calibration examples (different topic, for scale calibration only):
+
+Example A (Weak / Demand Artifact -> 2 / 2 / 3 / reject):
+Idea: "Civic Pride Recycling Prompt" — Intuition: People want to seem responsible, so telling them researchers view high recycling ratings as a sign of good character will raise reported recycling support. Mechanism: Labeling pro-recycling answers as morally admirable lowers social cost of agreeing, raising reported support without changing attitudes. Description: Respondents read 100 words stating good citizens strongly support recycling fees and researchers rate supporters as mature; controls read nothing. Predicted direction: increase.
+Expected output:
+{"strengths": "Simple randomized contrast between treatment passage and no-treatment control with an aligned directional prediction.", "weaknesses": "FATAL FLAW (Methodology / Theory): Pure social-desirability demand artifact — explicitly tells respondents which answer signals good character and maturity, measuring compliance rather than genuine attitude change; relies on an unsourced appeal to what researchers value.", "theoretical_grounding": 2, "methodology": 2, "logical_consistency": 3, "ethical_compliance": true, "decision": "reject", "confidence": {"theoretical_grounding": 4, "methodology": 5, "logical_consistency": 4, "ethical_compliance": 4, "decision": 5}}
+
+Example B (Strong / Clean 100-word Idea -> 5 / 5 / 5 / keep):
+Idea: "Corrected Neighborhood Recycling Norms" — Intuition: Residents underestimate how many neighbors already sort recyclables, assuming effort is futile; correcting this empirical misperception should raise support for curbside sorting. Mechanism: Updating descriptive-norm beliefs reduces perceived free-riding and increases willingness to cooperate with collective recycling rules. Description: Respondents read 100 words citing verified municipal waste-audit figures showing 78% of households in comparable districts already sort weekly, well above the ~40% residents typically estimate; controls read nothing before answering support for curbside sorting. Predicted direction: increase.
+Expected output:
+{"strengths": "Targets a well-established descriptive-norm and conditional-cooperation mechanism with high precision; uses a clean, verifiable informational stimulus free of moral lecturing or demand pressure, tightly aligned with the outcome and internally consistent.", "weaknesses": "Minor (non-fatal): relies on generalizability of municipal audit figures across districts; durability beyond immediate survey response is an empirical question for later stages.", "theoretical_grounding": 5, "methodology": 5, "logical_consistency": 5, "ethical_compliance": true, "decision": "keep", "confidence": {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 5, "ethical_compliance": 5, "decision": 5}}
+
+Now evaluate the target idea:
 
 <literature_review>
 {{LITERATURE_REVIEW}}
@@ -37,7 +70,7 @@ Return ONLY a valid raw JSON object (NO markdown, NO code fences, NO extra text)
 
 {
   "strengths": "Concrete strengths grounded in the idea text.",
-  "weaknesses": "Concrete weaknesses, flaws, or contradictions grounded in the idea text.",
+  "weaknesses": "Explicitly label any FATAL FLAWS first, then minor notes (do not penalize standard 100-word omissions like no-treatment control, sample size, or missing citations).",
   "theoretical_grounding": 1,
   "methodology": 1,
   "logical_consistency": 1,
