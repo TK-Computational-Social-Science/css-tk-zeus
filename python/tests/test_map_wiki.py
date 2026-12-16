@@ -278,13 +278,19 @@ def test_an_answer_becomes_a_page_that_is_linked(folder):
     got = run(folder, '''
 w = Wiki("map")
 wiki.map_search.search = lambda m, q, n, kinds, **k: [{"kind": "page", "id": "wiki/correct-beliefs.md", "cite": "", "text": "x"}] if kinds == ["page"] else [{"kind": "study", "id": "E1", "cite": "", "text": "x"}] if kinds == ["study"] else []
-LS.ask = lambda *a, **k: ("# Does it last?\\n\\nNobody has tested how long it lasts [E1].", "fake", False)
+SAID = {"wiki_ask": "# Does it last?\\n\\nAfter 99 days nothing was left [E1].", "wiki_ask_again": "# Does it last?\\n\\nNobody has tested how long it lasts [E1].\\n\\nIt lasts for everybody in every country [E1].",
+        "wiki_second_look": json.dumps([{"n": 2, "problem": "nobody measured that", "better": "Whether it lasts for anybody was not measured [E1]."}])}
+def model(system, prompt, tag, *a, **k):
+    assert tag != "wiki_ask_again" or "numbers the sources do not print: 99" in prompt
+    return SAID[tag], "fake", False
+LS.ask = model
 for i in range(2): wiki.ask(Wiki("map"), "Does it last?")
 print("RESULT", json.dumps({"page": open("map/wiki/correct-beliefs.md").read(), "answer": open("map/wiki/answers/does-it-last.md").read(), "index": open("map/wiki/index.md").read(), "log": open("map/wiki/log.md").read(), "check": Wiki("map").check()}))
 ''')
     assert got["page"].count("[Does it last?](answers/does-it-last.md)") == 1 and got["answer"].endswith("https://doi.org/10.1/1\n")
     assert "## Questions that were asked\n\n- **[Does it last?](answers/does-it-last.md)** (1 studies): Nobody has tested" in got["index"]
     assert got["log"].count("question | Does it last?") == 2 and not got["check"]["dead links"]
+    assert "99 days" not in got["answer"] and "every country" not in got["answer"] and "was not measured [E1]." in got["answer"] and "corrected: nobody measured that" in got["log"]
 
 
 def test_a_text_is_read_only_when_it_is_the_right_paper(folder):

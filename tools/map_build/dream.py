@@ -30,6 +30,7 @@ import derive_structure as DS
 import lit_search as LS
 import wiki as W
 from idea_twins import look_up
+from map_records import quoted
 from wiki import DV, Wiki, apply, body, by_number, each, refs, slug, title
 
 SYS = ("You think over the stored records of a literature map. Use ONLY the records given, never your memory of the literature. "
@@ -310,12 +311,30 @@ def had_before(m):
     return out
 
 
-def have_ideas(w, K, where, by, puzzles, fresh):
-    """Ideas that nobody is known to have tested, and those that turned out to be done: (ideas, done before, dropped). Two rounds, so that the second
-    learns from what the first found done."""
+def in_map(ideas, rows):
+    """Which ideas has a study of the map already tried? {title: that study, as a paper that look_up() found}. The model gets every study that tried to lower
+    hostility, not those that a search finds: all seven ideas of the first two dreams that had been done were done by studies of the map, and a search among
+    them would have missed two."""
+    got = W.ask_list(SYS, f"""Each idea is a treatment for an experiment on {DV}. Further down are all {len(rows)} studies of the map that tried to lower it.
+Which ideas has one of these studies already tried? Tried = its participants were given essentially this treatment, so that somebody who knows the study would say:
+this has been done. Other wording is not a difference. A shared topic, or the same cause by other means, is not enough.
+Return a list, only for ideas that have been tried, with the closest study: {{"idea": "<its title, copied>", "ref": "E1", "words": "<EXACT words of that study below that name the treatment, at least five>", "differs": "<what the idea would still add, one short sentence>"}}
+
+IDEAS
+""" + "\n".join(f"- {o['title']}: {o['idea']}" for o in ideas) + "\n\nSTUDIES\n" + "\n".join(map(line, rows)), "dream_in_map", ROOM * 8000)
+    E, titles, out = {r["ref"]: r for r in rows}, {LS.norm(o["title"]): o["title"] for o in ideas}, {}
+    for o in got:
+        e, t = E.get(str(o.get("ref"))), titles.get(LS.norm(str(o.get("idea") or "")))
+        if e and t and quoted(str(o.get("words") or ""), line(e), 20):
+            out.setdefault(t, {"verdict": "same", "title": e["title"], "year": e.get("year"), "doi": e.get("doi"), "quote": o["words"], "differs": o.get("differs"), "ref": e["ref"]})
+    return out
+
+
+def have_ideas(w, K, where, by, puzzles):
+    """Ideas that nobody is known to have tested, and those that turned out to be done: (ideas, done before, dropped). Each is compared with the studies of the
+    map and then with Semantic Scholar. Two rounds, so that the second learns from what the first found done."""
     E, good, done, dropped = w.studies, [], [], 0
-    newest = lambda rs: rs[:7] + [r for r in sorted(rs[7:], key=lambda r: (r["ref"] in fresh, r.get("year") or 0), reverse=True)[:3]]      # noqa: E731
-    table = "\n\n".join(f"KIND {K[i - 1]['kind']}\n" + "\n".join(map(line, newest(by[i]))) for i in range(1, len(K) + 1) if by[i])
+    table = "\n\n".join(f"KIND {K[i - 1]['kind']}\n" + "\n".join(map(line, by[i])) for i in range(1, len(K) + 1) if by[i])
     old = "\n".join(f"- {t}: {str(d or '')[:170]}" for t, d in had_before(w.map))
     for again in (False, True):
         n = IDEAS - len(good)
@@ -340,8 +359,9 @@ IDEAS OF EARLIER DREAMS (do not repeat them, nor come close)
                 new.append(dict(o, refs=r))
             else:
                 dropped += 1
+        tried = in_map(new[:n], [r for rs in by.values() for r in rs]) if new else {}
         with cf.ThreadPoolExecutor(4) as ex:
-            looked = list(ex.map(lambda o: look_up("I", o["title"], o["idea"]), new[:n]))
+            looked = list(ex.map(lambda o: {"searched": 0, "judged": 0, "hits": [tried[o["title"]]]} if o["title"] in tried else look_up("I", o["title"], o["idea"]), new[:n]))
         for o, t in zip(new, looked):
             o["done"] = {k: t[k] for k in ("searched", "judged", "hits")}
             (done if any(h["verdict"] == "same" for h in t["hits"]) else good).append(o)
@@ -455,10 +475,10 @@ def report(w, D, last, when):
     for n, o in enumerate(D["ideas"], 1):
         t = o["done"]; hits = t["hits"][:2]
         L.append(f"- **I{n}. {o.get('title')}.** {named(o.get('idea'))}\n   - Why: {named(o.get('why'))}\n   - Closest already tested: {named(o.get('closest_tested'))}\n   - Could fail because: {named(o.get('could_fail'))}\n   - Has it been done? "
-                 + (f"Not in the {t['searched']} papers that a search found." if t["judged"] else "The search found nothing to judge.") + "".join(f" The same cause by other means: {doi(h)} ({h['year']}), \"{h['quote']}\" Still new: {h['differs']}" for h in hits))
+                 + f"Not by the {sum(map(len, by.values()))} studies of the map that tried to lower hostility. " + (f"Not in the {t['searched']} papers that a search found." if t["judged"] else "The search found nothing to judge.") + "".join(f" The same cause by other means: {doi(h)} ({h['year']}), \"{h['quote']}\" Still new: {h['differs']}" for h in hits))
     if D["done_before"]:
         L.append("\n### Thought of, and then found to be done\n")
-        L += [f"- **{o['title']}.** {named(o['idea'])} Done by {doi(o['done']['hits'][0])} ({o['done']['hits'][0]['year']}): \"{o['done']['hits'][0]['quote']}\"" for o in D["done_before"]]
+        L += [f"- **{o['title']}.** {named(o['idea'])} Done by {doi(o['done']['hits'][0])} ({o['done']['hits'][0]['year']}{', a study of this map' if o['done']['hits'][0].get('ref') else ''}): \"{o['done']['hits'][0]['quote']}\"" for o in D["done_before"]]
     L.append(f"\n{D['dropped']} more were dropped by the script (no such record, or only one kind of treatment).\n\n## To read next\n")
     L += [f"- {p['title']} ({p.get('year')})" + (f", https://doi.org/{p['doi']}" if p.get("doi") else "") + ": had one of these ideas before; the next dream reads it" for p in D["to_read"]]
     if D["unread"]:
@@ -498,10 +518,12 @@ def dream(where, after=None):
     D = {"model": LS.TEXT_MODEL, "when": f"{when:%Y-%m-%d %H:%M}", "after": start.name if start else None, **repair(w, last)}
     D["rules"] = learn(w, faults(w, D))
     D["rnd"], D["aims"], D["kinds"], D["kind_of"], D["by"], D["disagreements"] = sort_treatments(w, last)
-    D["ideas"], D["done_before"], D["dropped"] = have_ideas(w, D["kinds"], D["kind_of"], D["by"], D["puzzles"], {g["ref"] for g in D["taken in"]})
+    D["ideas"], D["done_before"], D["dropped"] = have_ideas(w, D["kinds"], D["kind_of"], D["by"], D["puzzles"])
     D["to_read"] = [dict(p) for p in {h["title"]: h for o in D["done_before"] for h in o["done"]["hits"][:1]}.values() if not w.known(p)]
     for o in D["ideas"] + D["done_before"]:
-        o["done"]["hits"] = [{k: h[k] for k in ("verdict", "title", "year", "doi", "quote", "differs")} for h in o["done"]["hits"]]
+        for h in o["done"]["hits"]:
+            h.update({"ref": w.known(h)["ref"]} if w.known(h) else {})
+        o["done"]["hits"] = [{k: h[k] for k in ("verdict", "title", "year", "doi", "quote", "differs", "ref") if k in h} for h in o["done"]["hits"]]
     unread = [v for p in LS.OUT.glob("records/reviews*.json") for v in json.loads(p.read_text()).values() if not v.get("read")]
     D["unread"] = sorted({v["key"]: v for v in unread}.values(), key=lambda v: (-(v.get("on_topic") or 0), -(v.get("citations") or 0)))
     if w.pages:

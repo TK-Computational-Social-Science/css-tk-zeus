@@ -204,10 +204,14 @@ with the full text, and `{"ref": "E12"}` a study the map already has, which is t
 
 It writes the pages, `wiki/sources/E880.md` (what the paper found and what it changed), `wiki/log.md`, `wiki/index.md`, and the paper's row in `added.jsonl`.
 
+**A question** (`ask`) is answered from the nearest pages and studies. A script checks refs and numbers, the second look compares each sentence with the
+records, and the answer becomes a page under `wiki/answers/` that other pages link to. The next question can find it, and the next dream checks it like any page.
+
 **A dream** (`dream.py`) goes over everything stored: (1) each page that changed since the last dream beside the records of its studies; (2) all pages
 side by side: contradictions are settled from the records or kept as open puzzles, missing pages and links are made, a page over 1,200 words becomes two;
 (3) studies that no page cites are filed; (4) papers that answer open questions are searched and taken in, at most five; (5) the treatments: what each was
-meant to do, its kind, where results of one kind disagree; (6) ideas, each looked up on Semantic Scholar before it is written down; (7) a fault that came
+meant to do, its kind, where results of one kind disagree; (6) ideas, each compared with all studies of the map that tried to lower hostility and then looked up on Semantic Scholar, before it is written down
+(of the first 15 ideas seven had been done, all by studies that the map already had); (7) a fault that came
 up three times becomes a rule in `SCHEMA.md`. The kinds of treatment, the open puzzles, and the papers that had an idea first are handed to the next
 dream, and no idea comes twice. `DREAM.md` is the page to read, `dream.json` holds everything, with each changed sentence before and after. Ideas are guesses, never evidence.
 

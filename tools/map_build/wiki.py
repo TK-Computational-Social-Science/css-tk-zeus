@@ -721,19 +721,29 @@ def build(w, dream=None):
 
 # ------------------------------------------------------------------ questions
 def ask(w, q):
-    """Answer a question from the wiki and the map. The answer becomes a page, the pages it drew on link to it, and it can be found by the next question."""
+    """Answer a question from the wiki and the map. A script checks refs and numbers, and each sentence is compared with the records once more. The answer becomes a
+    page, the pages it drew on link to it, and the next question can find it."""
     hits = map_search.search(w.map, q, 6, ["page"]) + map_search.search(w.map, q, 10, ["study"]) + map_search.search(w.map, q, 4, ["treatment", "conclusion"])
-    ans = clean(LS.ask(w.system, f"QUESTION: {q}\n\nWHAT THE SEARCH FOUND\n" + "\n\n".join(line(w.studies[h["id"]]) if h["kind"] == "study" else f"({h['kind']} {h['id']} {h['cite']}) {h['text']}" for h in hits) +
-                       f"\n\nAnswer in at most 250 words, with refs like [E12] for every statement; say plainly what is not known. Begin with '# {q}'. Return only the page in Markdown.", "wiki_ask", 12000)[0])
-    if not ans or refs(ans) - set(w.studies):
-        raise SystemExit("no usable answer")
-    name = f"answers/{slug(q)}"; w.pages[name] = ans
-    drew = list(dict.fromkeys(h["id"].removeprefix("wiki/")[:-3] for h in hits if h["kind"] == "page" and h["id"].removeprefix("wiki/")[:-3] in w.pages))
+    drew = [n for n in dict.fromkeys(h["id"].removeprefix("wiki/")[:-3] for h in hits if h["kind"] == "page") if n in w.pages]
+    found = "\n\n".join([body(w.pages[n]) for n in drew[:3]] + [w.record(h["id"]) if h["kind"] == "study" else f"({h['kind']} {h['id']} {h['cite']}) {h['text']}" for h in hits if h["kind"] != "page"])
+    name, why = f"answers/{slug(q)}", ""
+    for tag in ("wiki_ask", "wiki_ask_again"):
+        ans = clean(LS.ask(w.system, f"QUESTION: {q}\n\nWHAT THE SEARCH FOUND: THE NEAREST PAGES, THEN STUDIES\n{found}\n\nAnswer in at most 250 words, with refs like [E12] for every statement: the answer "
+                           f"first, then what speaks against it; say plainly what is not known. Begin with '# {q}'. Return only the page in Markdown." + (f"\n\nA script refused the last try: {why}." if why else ""), tag, 24000)[0])
+        alien = refs(ans) - set(w.studies); known = found + "\n" + "\n".join(map(w.record, by_number(refs(ans) - alien)))
+        strange = sorted(n for n in numbers(ans.split("\n", 1)[-1]) if not printed(n, known))
+        why = "it was empty or named no study" if not refs(ans) else f"studies the map does not have: {', '.join(by_number(alien))}" if alien else f"numbers the sources do not print: {', '.join(strange)}" if strange else ""
+        if not why:
+            break
+    else:
+        raise SystemExit(f"no usable answer: {why}")
+    w.pages[name] = ans
+    said = second_look(w, name, [{"find": "", "replace": s, "why": ""} for _, s in w.statements([name]) if refs(s)], "\n".join(map(w.record, by_number(refs(ans)))), known)[1]
     for n in drew[:4]:
         w.see_also(n, name)
     w.save()
-    w.log("question", q, [f"[the answer]({name}.md), {len(refs(ans))} studies cited, linked from {', '.join(drew[:4]) or 'no page'}"])
-    return ans
+    w.log("question", q, [f"[the answer]({name}.md), {len(refs(body(w.pages[name])))} studies cited, linked from {', '.join(drew[:4]) or 'no page'}"] + said)
+    return body(w.pages[name])
 
 
 def main():
