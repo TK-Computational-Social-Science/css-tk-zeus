@@ -31,6 +31,15 @@ def _mean(vals: List[float]) -> Optional[float]:
     return round(statistics.mean(vals), 4) if vals else None
 
 
+def _as_point_list(val: Any) -> List[str]:
+    if isinstance(val, list):
+        return [str(x).strip() for x in val if str(x).strip()]
+    if val is None:
+        return []
+    s = str(val).strip()
+    return [s] if s else []
+
+
 def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
     """Aggregate reviews_raw.jsonl into reviews.csv, idea_summary.csv, report.md (and comparisons.csv)."""
     rdir = Path(run_dir)
@@ -76,6 +85,7 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
 
     csv_rows: List[Dict[str, Any]] = []
     comparison_rows: List[Dict[str, Any]] = []
+    comparison_json_items: List[Dict[str, Any]] = []
     by_idea: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
 
     for rec in records:
@@ -109,15 +119,29 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
 
         for c in comps:
             if isinstance(c, dict):
+                c_strengths = _as_point_list(c.get("strengths"))
+                c_weaknesses = _as_point_list(c.get("weaknesses"))
+                c_title = str(c.get("compared_to_title") or "")
+                c_id = str(c.get("compared_to_id") or "")
+                comparison_json_items.append({
+                    "idea_id": rec.get("idea_id"),
+                    "idea_title": rec.get("idea_title", ""),
+                    "model_key": rec.get("model_key"),
+                    "repeat_idx": rec.get("repeat_idx", 0),
+                    "compared_to_title": c_title,
+                    "compared_to_id": c_id,
+                    "strengths": c_strengths,
+                    "weaknesses": c_weaknesses,
+                })
                 comparison_rows.append({
                     "idea_id": rec.get("idea_id"),
                     "idea_title": rec.get("idea_title", ""),
                     "model_key": rec.get("model_key"),
                     "repeat_idx": rec.get("repeat_idx", 0),
-                    "compared_to_id": c.get("compared_to_id", ""),
-                    "compared_to_title": c.get("compared_to_title", ""),
-                    "strengths": c.get("strengths", ""),
-                    "weaknesses": c.get("weaknesses", ""),
+                    "compared_to_title": c_title,
+                    "compared_to_id": c_id,
+                    "strengths": json.dumps(c_strengths, ensure_ascii=False),
+                    "weaknesses": json.dumps(c_weaknesses, ensure_ascii=False),
                 })
 
     with (rdir / "reviews.csv").open("w", encoding="utf-8", newline="") as f:
@@ -131,8 +155,8 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
             "idea_title",
             "model_key",
             "repeat_idx",
-            "compared_to_id",
             "compared_to_title",
+            "compared_to_id",
             "strengths",
             "weaknesses",
         ]
@@ -140,6 +164,10 @@ def analyze_run(run_dir: str | Path) -> Dict[str, Any]:
             writer = csv.DictWriter(f, fieldnames=comp_fields)
             writer.writeheader()
             writer.writerows(comparison_rows)
+        (rdir / "comparisons.json").write_text(
+            json.dumps(comparison_json_items, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     summary_rows: List[Dict[str, Any]] = []
     for iid in sorted(by_idea):
@@ -235,9 +263,18 @@ def _write_markdown_report(
             lines.append(f"  - *Weaknesses:* {m['weaknesses']}")
             for c in m.get("comparisons") or []:
                 lines.append(
-                    f"  - *vs `{c.get('compared_to_id')}` ({c.get('compared_to_title')}):* "
-                    f"**+** {c.get('strengths')} | **-** {c.get('weaknesses')}"
+                    f"  - *vs `{c.get('compared_to_id')}` — {c.get('compared_to_title')}:*"
                 )
+                c_str = _as_point_list(c.get("strengths"))
+                c_weak = _as_point_list(c.get("weaknesses"))
+                if c_str:
+                    lines.append("    - *Strengths:*")
+                    for pt in c_str:
+                        lines.append(f"      - {pt}")
+                if c_weak:
+                    lines.append("    - *Weaknesses:*")
+                    for pt in c_weak:
+                        lines.append(f"      - {pt}")
         lines.append("")
 
     out_path.write_text("\n".join(lines), encoding="utf-8")

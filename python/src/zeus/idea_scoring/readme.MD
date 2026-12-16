@@ -111,7 +111,7 @@ See [`embedding_novelty/README.md`](embedding_novelty/README.md) and [`embedding
 ### Output Schema (per LLM review)
 
 The model returns raw JSON ([`prompts/idea_review_user.txt`](evidence_based/prompts/idea_review_user.txt)):
-- `comparisons` *(only when `--compare-csv` is provided and matched)*: list of `{"compared_to_id", "compared_to_title", "strengths", "weaknesses"}` objects for every matched `arxiv_id`.
+- `comparisons` *(only when `--compare-csv` is provided and matched)*: list of `{"compared_to_title", "compared_to_id", "strengths": [...], "weaknesses": [...]}` objects for every matched `arxiv_id`.
 - `strengths`, `weaknesses`: concise evidence-grounded summaries (disqualifying defects labeled `FATAL FLAW`).
 - `theoretical_grounding`, `methodology`, `logical_consistency`: `1–5` integer scores calibrated for ~100-word survey-experiment proposals (ideas are not penalized for Zeus's fixed `"controls read nothing"` baseline, or for omitting sample size, power calculations, or citations).
 - `ethical_compliance`: boolean (`true` / `false`).
@@ -127,6 +127,7 @@ The model returns raw JSON ([`prompts/idea_review_user.txt`](evidence_based/prom
 | `reviews_raw.jsonl` | Raw + validated review records (`schema_valid`, `mean_score`, `validation_errors`) |
 | `reviews.csv` | Flat table with one row per review record |
 | `comparisons.csv` | Per-paper comparative strengths and weaknesses *(written when `--compare-csv` is used)* |
+| `comparisons.json` | Structured JSON array of per-paper comparisons (`strengths` and `weaknesses` lists) *(written when `--compare-csv` is used)* |
 | `idea_summary.csv` | Per-idea aggregated means, `keep_rate`, `ethical_pass_rate`, and `final_decision` |
 | `report.md` | Ranked Markdown summary table with per-idea strengths, weaknesses, and comparisons |
 

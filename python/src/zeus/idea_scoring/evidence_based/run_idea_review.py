@@ -15,12 +15,14 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime as dt
+import difflib
 import json
 import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+import requests
 import yaml
 
 if __package__ in (None, ""):
@@ -30,7 +32,7 @@ if __package__ in (None, ""):
     __package__ = "zeus.idea_scoring.evidence_based"
 
 from ...config import load_dotenv, load_models
-from ...llm import check_models, chat_many, model_config
+from ...llm import _base_url, _headers, check_models, chat_many, model_config
 from ...run import Run
 from .analyze_idea_reviews import analyze_run
 from .io_utils import (
@@ -258,6 +260,157 @@ def _build_raw_record(
     }
 
 
+def run_sanity_checks(
+    run: Run,
+    *,
+    in_path: Path,
+    sys_prompt_path: Path,
+    usr_prompt_path: Path,
+    ideas: Sequence[Dict[str, Any]],
+    model_names: Sequence[str],
+    compare_csv: Optional[str | Path] = None,
+    neighbors_by_id: Optional[Mapping[str, List[Dict[str, str]]]] = None,
+    workers: Optional[int] = None,
+    replicates: int = 1,
+    timeout: Optional[int] = None,
+    dry_run: bool = False,
+    ping_endpoints: bool = True,
+    log_fn: Any = None,
+) -> Dict[str, Any]:
+    """Run fast preflight checks on files, inputs, parameters, credentials, and LLM endpoints."""
+    def _log(msg: str) -> None:
+        if log_fn is not None:
+            log_fn(msg)
+
+    if int(replicates) < 1:
+        raise ValueError(f"Sanity check failed: repeats must be >= 1 (got {replicates}).")
+    eff_workers = workers if workers is not None else run.workers
+    if int(eff_workers) < 1:
+        raise ValueError(f"Sanity check failed: workers must be >= 1 (got {eff_workers}).")
+    if timeout is not None and int(timeout) <= 0:
+        raise ValueError(f"Sanity check failed: timeout must be > 0 (got {timeout}).")
+
+    if not in_path.is_file():
+        raise FileNotFoundError(f"Sanity check failed: input ideas file not found: {in_path}")
+    if not ideas:
+        raise ValueError(f"Sanity check failed: no ideas loaded from {in_path}")
+    _log(f"[sanity] OK: input ideas -> {in_path} ({len(ideas)} idea(s))")
+
+    for label, p in (("system prompt", sys_prompt_path), ("user prompt", usr_prompt_path)):
+        if not p.is_file():
+            raise FileNotFoundError(f"Sanity check failed: {label} template not found: {p}")
+    _log(f"[sanity] OK: prompt templates -> {sys_prompt_path.name}, {usr_prompt_path.name}")
+
+    if compare_csv is not None:
+        cmp_p = Path(compare_csv)
+        if not cmp_p.is_file():
+            raise FileNotFoundError(f"Sanity check failed: compare_csv file not found: {cmp_p}")
+        nb = neighbors_by_id or {}
+        matched_ideas = 0
+        matched_papers = 0
+        empty_abstracts = 0
+        for idea in ideas:
+            lookup_id = str(idea.get("original_idea_id") or idea["idea_id"])
+            refs = nb.get(lookup_id) or []
+            if refs:
+                matched_ideas += 1
+                matched_papers += len(refs)
+                empty_abstracts += sum(1 for r in refs if not str(r.get("abstract") or "").strip())
+        if matched_ideas == 0:
+            _log(
+                f"[sanity] WARN: compare_csv exists ({cmp_p}) but matched 0/{len(ideas)} idea(s); "
+                "continuing standalone."
+            )
+        elif empty_abstracts > 0:
+            _log(
+                f"[sanity] WARN: compare_csv matched {matched_ideas}/{len(ideas)} ideas "
+                f"({matched_papers} papers), but {empty_abstracts} paper(s) have empty abstract."
+            )
+        else:
+            _log(
+                f"[sanity] OK: compare_csv matched {matched_ideas}/{len(ideas)} ideas "
+                f"({matched_papers} neighbor papers with abstracts)."
+            )
+
+    ping_cache: Dict[Tuple[str, Tuple[Tuple[str, str], ...]], Tuple[int, Optional[set[str]]]] = {}
+    results: List[Dict[str, Any]] = []
+
+    for name in model_names:
+        mcfg, pcfg = model_config(run, name)
+        prov = str(mcfg.get("provider") or "")
+        model_id = str(mcfg.get("model") or name)
+
+        if pcfg.get("mock"):
+            _log(f"[sanity] OK: model '{name}' -> mock (offline)")
+            results.append({"model": name, "status": "mock"})
+            continue
+
+        base = _base_url(pcfg, prov)
+        if not (base.startswith("http://") or base.startswith("https://")):
+            raise ValueError(f"Sanity check failed: invalid base_url '{base}' for model '{name}'.")
+        headers = _headers(pcfg)
+
+        if dry_run or not ping_endpoints:
+            _log(f"[sanity] OK: model '{name}' -> credentials/config ready ({base}, ping skipped)")
+            results.append({"model": name, "status": "skipped_ping", "base_url": base})
+            continue
+
+        cache_key = (base, tuple(sorted((str(k), str(v)) for k, v in headers.items())))
+        if cache_key not in ping_cache:
+            ping_timeout = min(10.0, float(timeout or pcfg.get("timeout") or 10.0))
+            try:
+                resp = requests.get(f"{base}/models", headers=headers, timeout=ping_timeout)
+            except requests.RequestException as exc:
+                raise ConnectionError(
+                    f"Sanity check failed: cannot reach LLM endpoint for '{name}' at {base} "
+                    f"({type(exc).__name__}: {exc})"
+                ) from exc
+
+            served_ids: Optional[set[str]] = None
+            if resp.status_code == 200:
+                try:
+                    payload = resp.json()
+                    if isinstance(payload, dict) and isinstance(payload.get("data"), list):
+                        served_ids = {
+                            str(item["id"])
+                            for item in payload["data"]
+                            if isinstance(item, dict) and item.get("id") is not None
+                        }
+                except ValueError:
+                    served_ids = None
+            ping_cache[cache_key] = (resp.status_code, served_ids)
+
+        status_code, served_ids = ping_cache[cache_key]
+        if status_code in (401, 403):
+            raise RuntimeError(
+                f"Sanity check failed: authentication rejected (HTTP {status_code}) for '{name}' "
+                f"at {base} (check API key / auth header)."
+            )
+        if status_code >= 500:
+            raise ConnectionError(
+                f"Sanity check failed: LLM endpoint for '{name}' returned HTTP {status_code} at {base}."
+            )
+        if status_code == 200:
+            if served_ids and model_id not in served_ids:
+                low_map = {s.lower(): s for s in served_ids}
+                near = [low_map[x] for x in difflib.get_close_matches(model_id.lower(), list(low_map), n=3, cutoff=0.6)]
+                hint = f"; similar: {', '.join(near)}" if near else ""
+                _log(
+                    f"[sanity] WARN: endpoint for '{name}' ({base}) reachable (HTTP 200), "
+                    f"but '{model_id}' not listed in /models{hint}"
+                )
+            else:
+                _log(f"[sanity] OK: endpoint for '{name}' ({base}) reachable (HTTP 200)")
+        else:
+            _log(
+                f"[sanity] WARN: endpoint for '{name}' ({base}) reachable "
+                f"(GET /models -> HTTP {status_code}), proceeding."
+            )
+        results.append({"model": name, "status": f"http_{status_code}", "base_url": base})
+
+    return {"ok": True, "models": results}
+
+
 def review_ideas(
     run: Run,
     models: Sequence[str] | str,
@@ -285,6 +438,7 @@ def review_ideas(
     extra_body: Optional[Mapping[str, Any]] = None,
     retry_errors: bool = False,
     dry_run: bool = False,
+    sanity_check: bool = True,
     raise_if_all_failed: bool = True,
     verbose: bool = True,
 ) -> Dict[str, Any]:
@@ -298,7 +452,15 @@ def review_ideas(
         raise ValueError("At least one model must be provided.")
 
     in_path = Path(ideas_path) if ideas_path is not None else run.path("ideas.csv")
-    _log(f"[ideas_review] Loading ideas from {in_path}...")
+    if not in_path.is_file():
+        raise FileNotFoundError(f"Input ideas file not found: {in_path}")
+
+    sys_p_path = Path(system_prompt_path) if system_prompt_path is not None else DEFAULT_SYSTEM_PROMPT_PATH
+    usr_p_path = Path(user_prompt_path) if user_prompt_path is not None else DEFAULT_USER_PROMPT_PATH
+    if not sys_p_path.is_file():
+        raise FileNotFoundError(f"System prompt template not found: {sys_p_path}")
+    if not usr_p_path.is_file():
+        raise FileNotFoundError(f"User prompt template not found: {usr_p_path}")
 
     if any(x is not None for x in (base_url, api_key, auth_header, auth_prefix, timeout, extra_body)) or any(
         _split_inline_base_url(m)[1] is not None for m in raw_model_names
@@ -328,11 +490,7 @@ def review_ideas(
             )
         )
 
-    out_dir = Path(output_dir).resolve() if output_dir is not None else (run.dir / "ideas_review").resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    sys_p_path = Path(system_prompt_path) if system_prompt_path is not None else DEFAULT_SYSTEM_PROMPT_PATH
-    usr_p_path = Path(user_prompt_path) if user_prompt_path is not None else DEFAULT_USER_PROMPT_PATH
+    _log(f"[ideas_review] Loading ideas from {in_path}...")
     system_tmpl, user_tmpl = load_prompt_pair(sys_p_path, usr_p_path)
 
     ideas_raw = load_ideas(in_path)
@@ -343,14 +501,27 @@ def review_ideas(
     ideas = prepare_ideas_for_run(ideas_raw, blind_ids=blind_ids, seed=seed)
 
     neighbors_by_id = load_comparison_neighbors(compare_csv)
-    if compare_csv is not None and not neighbors_by_id:
-        _log(f"[ideas_review] Compare CSV missing or empty ({compare_csv}); running standalone.")
-    elif neighbors_by_id:
-        total_refs = sum(len(v) for v in neighbors_by_id.values())
-        _log(
-            f"[ideas_review] Loaded {total_refs} neighbor paper(s) across {len(neighbors_by_id)} idea(s) "
-            f"from {compare_csv} (mode={'one_by_one' if compare_one_by_one else 'batch'})."
+
+    if sanity_check:
+        run_sanity_checks(
+            run,
+            in_path=in_path,
+            sys_prompt_path=sys_p_path,
+            usr_prompt_path=usr_p_path,
+            ideas=ideas,
+            model_names=model_names,
+            compare_csv=compare_csv,
+            neighbors_by_id=neighbors_by_id,
+            workers=workers,
+            replicates=replicates,
+            timeout=timeout,
+            dry_run=dry_run,
+            ping_endpoints=True,
+            log_fn=_log,
         )
+
+    out_dir = Path(output_dir).resolve() if output_dir is not None else (run.dir / "ideas_review").resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     if theoretical_context is not None and theoretical_context.strip():
         eff_ctx: Optional[str] = theoretical_context.strip()
@@ -537,6 +708,7 @@ _CONFIG_BOOL_KEYS = {
     "mock_theoretical_context",
     "check_models",
     "dry_run",
+    "skip_sanity_check",
 }
 
 _CONFIG_ALLOWED_KEYS = {
@@ -612,6 +784,25 @@ def load_run_config(config_path: str | Path) -> Dict[str, Any]:
     if "extra_body" in normalized and normalized["extra_body"] is not None:
         if not isinstance(normalized["extra_body"], Mapping):
             raise ValueError("Config key 'extra_body' must be a mapping/object.")
+
+    cfg_dir = p.resolve().parent
+    for path_key in (
+        "input",
+        "models_yaml",
+        "env_file",
+        "compare_csv",
+        "theoretical_context_file",
+        "system_prompt",
+        "user_prompt",
+        "resume_run",
+    ):
+        raw_val = normalized.get(path_key)
+        if isinstance(raw_val, str) and raw_val.strip():
+            cand = Path(raw_val)
+            if not cand.is_absolute() and not cand.exists():
+                rel_to_cfg = (cfg_dir / cand).resolve()
+                if rel_to_cfg.exists():
+                    normalized[path_key] = str(rel_to_cfg)
 
     return normalized
 
@@ -879,6 +1070,12 @@ Python module integration (inside Zeus):
         default=False,
         help="Render prompts and write dry_run_prompt_preview.txt without calling any LLM.",
     )
+    inf_grp.add_argument(
+        "--skip-sanity-check",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Skip preflight sanity checks (file checks and LLM endpoint /models ping).",
+    )
 
     scalar_defaults = {
         k: v
@@ -933,6 +1130,13 @@ def _resolve_cli_or_config_api_keys(
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     args = parse_args(argv)
+    if args.models_yaml and not Path(args.models_yaml).is_file():
+        print(f"ERROR: --models-yaml file not found: {args.models_yaml}", file=sys.stderr)
+        sys.exit(1)
+    if args.env_file and args.env_file != ".env" and not Path(args.env_file).is_file():
+        print(f"ERROR: --env-file not found: {args.env_file}", file=sys.stderr)
+        sys.exit(1)
+
     load_dotenv(args.env_file)
     models_cfg = copy.deepcopy(load_models(args.models_yaml))
 
@@ -973,12 +1177,14 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     if args.resume_run:
         run_dir = Path(args.resume_run).resolve()
+        if not run_dir.is_dir():
+            print(f"ERROR: --resume-run directory not found: {run_dir}", file=sys.stderr)
+            sys.exit(1)
         run_id = run_dir.name
     else:
         run_id = args.run_id or dt.datetime.now(dt.timezone.utc).strftime("ideas_review_%Y%m%d_%H%M%SZ")
         run_dir = (Path(args.output_dir) / run_id).resolve()
 
-    run_dir.mkdir(parents=True, exist_ok=True)
     input_path = Path(args.input).resolve() if args.input else None
     if input_path is None:
         meta_file = run_dir / "run_meta.json"
@@ -986,10 +1192,19 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             print(f"ERROR: --input not provided and {meta_file} not found.", file=sys.stderr)
             sys.exit(1)
         input_path = Path(json.loads(meta_file.read_text(encoding="utf-8"))["input_path"])
+    elif not input_path.is_file():
+        print(f"ERROR: --input file not found: {input_path}", file=sys.stderr)
+        sys.exit(1)
 
     ctx_text = args.theoretical_context
     if args.theoretical_context_file:
-        ctx_text = Path(args.theoretical_context_file).read_text(encoding="utf-8")
+        ctx_file = Path(args.theoretical_context_file)
+        if not ctx_file.is_file():
+            print(f"ERROR: --theoretical-context-file not found: {ctx_file}", file=sys.stderr)
+            sys.exit(1)
+        ctx_text = ctx_file.read_text(encoding="utf-8")
+
+    run_dir.mkdir(parents=True, exist_ok=True)
 
     run = Run(
         run_dir,
@@ -1025,6 +1240,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         extra_body=args.extra_body,
         retry_errors=args.retry_errors,
         dry_run=args.dry_run,
+        sanity_check=not args.skip_sanity_check,
     )
 
     if args.dry_run:
