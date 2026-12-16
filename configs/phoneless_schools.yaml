@@ -1,0 +1,18 @@
+# TK/Bifrost run. Put credentials in .env, not this file.
+# Paths here are relative to this config (absolute paths and ~ also work).
+study: phoneless_schools
+population: null  # Set this to your population file before running.
+root: ../runs
+models: ../models.yaml
+prompts_dir: ../prompts
+
+generators: [tk-qwen, tk-mistral]
+reviewers: [tk-mistral, tk-gemma]
+respondents: [tk-mistral]
+idea_prompts: [propose_mechanisms, design_experiments]
+
+# Start small for a first live run; increase these and the budget deliberately.
+n_ideas: 3
+review_replicates: 2
+n_personas: 30
+max_calls: 400

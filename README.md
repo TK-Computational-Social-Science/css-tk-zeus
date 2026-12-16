@@ -71,6 +71,19 @@ cp .env.example .env        # then fill in BIFROST_VIRTUAL_KEY=...; BIFROST_BASE
 python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> must end with READY
 ```
 
+**Launch a configured Python run.** In [`configs/phoneless_schools.yaml`](configs/phoneless_schools.yaml),
+set `population` to your own data file. This config starts with a small run; adjust the
+models, `idea_prompts` order, sample size, and `max_calls` there. From the repo root:
+
+```bash
+python tools/run_zeus.py configs/phoneless_schools.yaml
+```
+
+Paths in the YAML are relative to that YAML file (absolute paths also work). The starter config
+reads templates directly from `prompts/`. Each launch starts a new folder under `runs/` and saves
+`run_config.yaml` there before sending model calls. Keep keys in `.env`, not in the YAML.
+Use `examples/run_python.py` without flags for the offline demo.
+
 `models.yaml` has short names for the TK models: `tk-mistral` (fast, many requests at once: good
 for reviews and respondents), `tk-qwen` (Qwen 3.6 27B, for generation), `tk-gemma` (Gemma 4 26B).
 `tk-deepseek` is kept for when DeepSeek is served again. Model names on the servers change; when
@@ -192,7 +205,23 @@ both, draw once and continue the run in the other language.
 
 The prompts are in `prompts/*.txt`, shared by both languages (copies in the packages). Edit them
 there and run `python tools/sync_prompts.py`, or use your own folder:
-`start_run(..., prompts_dir = "my_prompts")`. They are the prompts of the Zeus R scripts
+`start_run(..., prompts_dir = "my_prompts")`.
+
+**Multi-prompt idea generation (Python, opt-in).** To brainstorm mechanisms first and then
+turn them into experiment ideas:
+
+```python
+zeus.generate_ideas(run, models=["mock-a"], n=4,
+                    idea_prompts=["propose_mechanisms", "design_experiments"])
+```
+
+`zeus.run_zeus(..., idea_prompts=[...])` accepts the same list. To add or reorder steps,
+edit the list and the templates' references to prior replies; see the
+[template contract](docs/idea_generation_contract_input.md#multi-prompt-generation-python).
+Use a new run to try a different sequence, and pass the same list and templates when resuming.
+Without `idea_prompts`, Python and R still use `idea_generation.txt`.
+
+The original prompts are from the Zeus R scripts
 (Littvay & Tamaki, 2024-2025), with fixes:
 
 - The goal and DV come from the study file. The 2025 script hard-coded "decrease affective

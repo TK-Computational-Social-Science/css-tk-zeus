@@ -21,8 +21,9 @@ Every idea needs three things:
 | topic | `start_run(<topic>)` | one of `phoneless_schools`, `affective_polarization`, `prejudice_immigrants`; anything else is an error |
 | study spec | `examples/<topic>/study.yaml`, saved in the run folder as `study.yaml` | see below |
 | literature summary | `literature_review.md` in the run folder (copied from `start_run(..., literature=)` or from next to the study file) | free text; may be missing, then the prompt says so and a warning is shown |
-| `n` | `generate_ideas(n=)` | ideas per model call, integer >= 1 |
+| `n` | `generate_ideas(n=)` | target ideas per model and batch, integer >= 1 |
 | models | `generate_ideas(models=)` | names from `models.yaml` |
+| `idea_prompts` (Python) | `generate_ideas(idea_prompts=)` | optional ordered list of unique prompt names |
 
 The study spec, all keys present (the form `load_study()` returns and `start_run()` saves):
 
@@ -51,9 +52,31 @@ The three topics:
 `{{study_block}}` (DV name, definition, question, options, built from the spec), `{{words}}`,
 `{{goal}}`, `{{dv_name}}`, `{{literature_review}}`, `{{n}}`. An unfilled `{{name}}` is an error.
 
+## Multi-prompt generation (Python)
+
+Pass `idea_prompts=["propose_mechanisms", "design_experiments"]` to `generate_ideas()` or
+`run_zeus()` to opt in. Names are template filenames without `.txt`; use names like
+`check_feasibility` and the usual `=== SYSTEM ===` / `=== USER ===` sections. If using a
+custom `prompts_dir`, it must contain the templates used in the run.
+
+Each intermediate prompt returns a non-empty JSON object. Later templates can include any
+earlier reply with `{{result_<name>}}`, e.g. `{{result_propose_mechanisms}}`. Those results
+are separate for each model and batch. Study variables such as `{{study_block}}`,
+`{{literature_review}}`, and `{{n}}` remain available to every prompt. For example, insert
+`check_feasibility` before the design prompt, then reference `{{result_check_feasibility}}`
+in the design template to use its result. The Python loop doesn't need to change.
+
+The last prompt uses the `ideas` array below. If the sequence includes `propose_mechanisms`
+as an intermediate step, its `candidates` need a unique integer `candidate_id` from 1 to `n`,
+plus a `title`, `mechanism`, and `intuition`. The final prompt returns the corresponding
+`candidate_id`, `description`, and `predicted_direction`; Python carries the original title and
+mechanism into the CSV. Otherwise the final prompt supplies all four idea fields itself.
+Malformed replies or missing ideas are reported; only complete ideas are saved. The CSV's
+`call_id` refers to the final prompt and all calls are logged separately in `calls.jsonl`.
+
 ## Output
 
-The model replies with JSON:
+In the original one-prompt path the model replies with JSON:
 
 ```json
 {"ideas": [{"title": "...", "mechanism": "...",

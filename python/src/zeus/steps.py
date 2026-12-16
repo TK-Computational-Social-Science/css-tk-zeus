@@ -1,9 +1,12 @@
 """Steps 1-5 of the Zeus Protocol. Each step writes a CSV in the run folder (see README)."""
 from __future__ import annotations
 
+import json
 import math
 import random
+import re
 import warnings
+from collections.abc import Sequence
 from itertools import product
 
 import pandas as pd
@@ -57,32 +60,130 @@ def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> di
 
 # --- 1. ideas ---------------------------------------------------------------------------------
 
+def _named_idea_replies(run, names, jobs, values):
+    """Run each prompt for every active batch, then pass its JSON to later prompts."""
+    templates = [read_prompt(name, run.prompts_dir) for name in names]
+    available = values.copy()
+    for name, (system, user) in zip(names, templates):
+        # Catch bad or forward references before paying for any model calls.
+        fill(system, **available)
+        fill(user, **available)
+        available[f"result_{name}"] = ""
+
+    active = [(job, {}) for job in jobs]
+    for i, (name, (system, user)) in enumerate(zip(names, templates)):
+        final = i == len(names) - 1
+        requests = []
+        for job, results in active:
+            context = {**values, **{f"result_{key}": json.dumps(obj, ensure_ascii=False)
+                                   for key, obj in results.items()}}
+            requests.append(dict(job, stage=f"ideas:{name}",
+                                 messages=[{"role": "system", "content": fill(system, **context)},
+                                           {"role": "user", "content": f"Idea step: {name}\n\n" + fill(user, **context)}]))
+        next_active = []
+        for (job, results), rec in zip(active, chat_many(run, requests)):
+            obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
+            where = f"{name} from {job['model']} (batch {job['replicate']}); see calls.jsonl {rec['call_id']}"
+            if not isinstance(obj, dict) or not obj:
+                warnings.warn(f"unusable reply for {where}")
+                continue
+            if final:
+                yield job, rec, obj, results.get("propose_mechanisms")
+                continue
+            if name == "propose_mechanisms":
+                candidates = obj.get("candidates")
+                candidates = candidates if isinstance(candidates, list) else []
+                valid = {}
+                for item in candidates:
+                    k = item.get("candidate_id") if isinstance(item, dict) else None
+                    if (type(k) is int and 1 <= k <= values["n"] and k not in valid
+                            and _text_fields(item, "title", "mechanism", "intuition")):
+                        valid[k] = item
+                if len(valid) != values["n"] or len(valid) != len(candidates):
+                    warnings.warn(f"kept {len(valid)}/{values['n']} mechanism proposals for {where}")
+                if not valid:
+                    continue
+                obj = {"candidates": list(valid.values())}
+            results[name] = obj
+            next_active.append((job, results))
+        active = next_active
+        if not active:
+            break
+
+
+def _text_fields(obj, *fields):
+    return all(isinstance(obj.get(field), str) and obj[field].strip() for field in fields)
+
+
 def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
-                   temperature: float | None = None) -> pd.DataFrame:
-    """Each model proposes n ideas (per batch). Writes ideas.csv."""
+                   temperature: float | None = None, *,
+                   idea_prompts: Sequence[str] | None = None) -> pd.DataFrame:
+    """Ask each model for n ideas per batch. Opt into named prompts with idea_prompts."""
     models = [models] if isinstance(models, str) else list(models)
-    base = _base(run)
-    lit = literature_review(run)
-    jobs, meta = [], []
-    for model, b in product(models, range(batches)):
-        jobs.append(dict(model=model, stage="ideas", replicate=b, temperature=temperature,
-                         messages=_messages(run, "idea_generation", n=n, literature_review=lit, **base),
-                         hint={"n": n, "words": run.study["treatment_words"]}))
-        meta.append((model, b))
+    staged = idea_prompts is not None
+    if staged:
+        if not isinstance(idea_prompts, Sequence) or isinstance(idea_prompts, str):
+            raise ValueError("idea_prompts must be an ordered sequence of prompt names")
+        names = tuple(idea_prompts)
+        if (not names or not all(isinstance(name, str) and name.isidentifier() for name in names)
+                or len(set(names)) != len(names)):
+            raise ValueError("idea_prompts must contain non-empty, unique template names (e.g. 'propose_mechanisms')")
+        if n < 1:
+            raise ValueError("staged idea generation needs n >= 1")
+    values = dict(_base(run), n=n, literature_review=literature_review(run))
+    jobs = [dict(model=model, replicate=b, temperature=temperature,
+                 hint={"n": n, "words": run.study["treatment_words"]})
+            for model, b in product(models, range(batches))]
+    if staged:
+        replies = _named_idea_replies(run, names, jobs, values)
+    else:
+        legacy = [dict(job, stage="ideas", messages=_messages(run, "idea_generation", **values)) for job in jobs]
+        replies = ((job, rec, extract_json(rec["output"]) if rec["status"] == "ok" else None, None)
+                   for job, rec in zip(jobs, chat_many(run, legacy)))
+
     rows = []
-    for (model, b), rec in zip(meta, chat_many(run, jobs)):
-        obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
+    for job, rec, obj, proposals in replies:
+        model, b, call_id = job["model"], job["replicate"], rec["call_id"]
         ideas = obj.get("ideas") if isinstance(obj, dict) else None
         if not isinstance(ideas, list):
-            warnings.warn(f"ideas from {model} (batch {b}) could not be read; see calls.jsonl {rec['call_id']}")
+            warnings.warn(f"ideas from {model} (batch {b}) could not be read; see calls.jsonl {call_id}")
             continue
-        for i, it in enumerate(ideas):
-            if isinstance(it, dict):
-                rows.append(_idea_row(it, f"{model}_r0_{b * n + i + 1}", 0, model, rec["call_id"]))
+        kept = set()
+        by_id = {item["candidate_id"]: item for item in proposals["candidates"]} if proposals else {}
+        for i, it in enumerate(ideas, 1):
+            if not isinstance(it, dict):
+                continue
+            k = it.get("candidate_id") if proposals else i
+            if staged:
+                if type(k) is not int or not 1 <= k <= n or k in kept or (proposals and k not in by_id):
+                    continue
+                if proposals:
+                    it = dict(it, title=by_id[k]["title"], mechanism=by_id[k]["mechanism"])
+                if (not _text_fields(it, "title", "mechanism", "description", "predicted_direction")
+                        or it["predicted_direction"].strip().lower() not in {"increase", "decrease"}
+                        or not re.fullmatch(r"Intuition:\s*\S.*?Plan:\s*\S.*?Design:\s*\S.*?Ideal outcome:\s*\S.*",
+                                            it["description"].strip(), re.S)):
+                    continue
+            kept.add(k)
+            rows.append(_idea_row(it, f"{model}_r0_{b * n + k}", 0, model, call_id))
+        if staged and (len(kept) != n or len(kept) != len(ideas)):
+            warnings.warn(f"kept {len(kept)}/{n} ideas from {model} (batch {b}); see calls.jsonl {call_id}")
+    if staged and jobs and not rows:
+        raise RuntimeError("no complete ideas from the prompt sequence; see calls.jsonl")
     new = pd.DataFrame(rows)
     if len(new):
+        old = run.read("ideas.csv")
+        if len(old):
+            prior = old.set_index("idea_id").get("call_id", pd.Series(dtype=str)).to_dict()
+            conflicts = {prior[row["idea_id"]] for row in rows
+                         if row["idea_id"] in prior and prior[row["idea_id"]] != row["call_id"]}
+            if conflicts and (staged or any(rec["call_id"] in conflicts and rec["stage"].startswith("ideas:")
+                                            for rec in run.cache.values())):
+                raise ValueError("the idea prompt sequence would replace existing ideas; start a new run "
+                                 "or resume with the original settings")
         run.add("ideas.csv", new, ["idea_id"])
-    print(f"ideas: {len(new)} new ideas from {len(models)} model(s) -> ideas.csv")
+    prompt_summary = f" ({len(names)} prompts)" if staged else ""
+    print(f"ideas: {len(new)} new ideas from {len(models)} model(s){prompt_summary} -> ideas.csv")
     return new
 
 

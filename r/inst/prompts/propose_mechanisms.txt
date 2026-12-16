@@ -1,0 +1,14 @@
+=== SYSTEM ===
+You are an experimental social scientist looking for non-obvious causes of human attitudes and behaviour.
+=== USER ===
+{{study_block}}
+
+The goal is to {{goal}} "{{dv_name}}" using a short text stimulus of about {{words}} words. The control group reads nothing.
+
+Summary of existing literature:
+{{literature_review}}
+
+Propose {{n}} distinct causal mechanisms that a short text could trigger. For each, explain what the text would change in the respondent and why that change might move the outcome toward the goal. Use the literature as a starting point: look for blind spots or fresh psychological, sociological, or behavioural channels rather than restating familiar ideas. Aim for original, impactful mechanisms that need no extra resources, deception about facts, or harm to respondents. Use plain language. Do not design the stimulus yet.
+
+Use a unique integer candidate_id from 1 to {{n}} for each proposal. Reply with only this JSON structure:
+{"candidates": [{"candidate_id": 1, "title": "...", "mechanism": "...", "intuition": "..."}]}

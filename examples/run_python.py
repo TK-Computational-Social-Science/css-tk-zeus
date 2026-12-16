@@ -26,7 +26,8 @@ run = zeus.start_run(HERE / "phoneless_schools" / "study.yaml", root="runs",
                      models=str(HERE.parent / "models.yaml"), max_calls=20000)
 print("run folder:", run.dir)
 
-zeus.generate_ideas(run, models=generators, n=10)                    # 1. ideas
+zeus.generate_ideas(run, models=generators, n=10,                    # 1. ideas
+                    idea_prompts=["propose_mechanisms", "design_experiments"])
 zeus.review_ideas(run, reviewers=reviewers, replicates=5)            # 2. peer review + ranking
 zeus.iterate_ideas(run, model=generators[0], reviewers=reviewers,    # 2b. learn from feedback
                    replicates=5, max_attempts=3)

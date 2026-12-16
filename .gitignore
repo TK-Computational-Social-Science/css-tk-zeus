@@ -1,6 +1,7 @@
 .env
 *.env
 !.env.example
+/AGENTS.md
 runs/
 __pycache__/
 *.egg-info/
