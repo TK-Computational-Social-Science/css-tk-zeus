@@ -12,7 +12,7 @@ version: "0.2"                 # bump the minor version for new optional columns
                                # the major version for anything that breaks a reader
 step: "2a"
 owner: Zeus core               # who answers questions about this contract
-status: implemented            # draft | implemented | deprecated
+status: draft                  # baseline implementation exists; stricter validation is proposed
 implemented_by:
   python: zeus.review_ideas(run, reviewers, replicates = 5)
   r: review_ideas(run, reviewers, replicates = 5)
@@ -37,16 +37,15 @@ inputs:
       mechanism:           {type: string, required: true, non_empty: true}
       description:         {type: string, required: true}
       predicted_direction: {type: string, required: true, allowed: [increase, decrease]}
-      predicted_effect:    {type: number, required: false, min: 0, unit: answer-scale points toward the goal}
-      max_effect:          {type: number, required: false, min: 0, unit: answer-scale points toward the goal}
       model:               {type: string, required: true, note: generator model, used by skip_self}
-      call_id:             {type: string, required: true, note: points into calls.jsonl}
 
 parameters:
   reviewers:     {type: "list of model names", required: true, note: "names from models.yaml"}
   replicates:    {type: integer, default: 5, min: 1}
   accept_share:  {type: number, default: 0.5, note: "accepted = more than this share of readable reviews say accept"}
   skip_self:     {type: boolean, default: false, note: "a model does not review its own ideas"}
+  ideas: {type: "list of idea IDs", default: null, nullable: true}
+  temperature: {type: number, default: null, nullable: true}
 
 # ---------------------------------------------------------------------------
 outputs:
@@ -62,13 +61,15 @@ outputs:
       promise:        {type: number, required: true, range: [1, 4], nullable: true}
       soundness:      {type: number, required: true, range: [1, 4], nullable: true}
       contribution:   {type: number, required: true, range: [1, 4], nullable: true}
-      testability:    {type: number, required: false, range: [1, 4], nullable: true, since: "0.3"}
       overall:        {type: number, required: true, range: [1, 10], nullable: true}
       confidence:     {type: number, required: true, range: [1, 5], nullable: true}
       score:          {type: number, required: true, nullable: true, note: "overall x confidence, computed in code, never by the model"}
       ethics_concern: {type: boolean, required: true}
       decision:       {type: string, required: true, allowed: [accept, reject, unreadable]}
-      weaknesses:     {type: string, required: true, note: "fed back to the generator in 2b"}
+      weaknesses:     {type: string, required: true, nullable: true, note: "fed back to the generator in 2b; can be empty"}
+      ethics_notes:   {type: string, required: true, nullable: true}
+      summary:        {type: string, required: true, nullable: true}
+      strengths:      {type: string, required: true, nullable: true}
       call_id:        {type: string, required: true, references: calls.jsonl/call_id}
 
   - file: idea_ranking.csv
@@ -79,6 +80,7 @@ outputs:
       n_reviews:    {type: integer, required: true, min: 0}
       n_accept:     {type: integer, required: true, min: 0}
       mean_score:   {type: number, required: true, nullable: true}
+      mean_overall: {type: number, required: true, nullable: true}
       ethics_flags: {type: integer, required: true, min: 0}
       rank:         {type: integer, required: true, min: 1}
       status:       {type: string, required: true, allowed: [accepted, rejected]}
@@ -101,7 +103,7 @@ rules:   # always true when the step has finished; each one is checkable
   - id: R6
     text: "Every call_id in idea_reviews.csv exists in calls.jsonl (provenance)."
   - id: R7
-    text: "Re-running the step with the same inputs makes no new model calls (answers come from calls.jsonl)."
+    text: "Matching successful calls may be reused from the call cache; changed prompt/settings and failures can require new calls. Review rows are upserted, and old rows can remain."
 
 checks:
   automatic: "python check_contract.py examples/idea_review.contract.yaml example_run/"
@@ -115,3 +117,10 @@ example_rows:
   idea_ranking.csv: |
     idea_id,n_reviews,n_accept,mean_score,mean_overall,ethics_flags,rank,status
     mock-b_r0_3,4,3,21.75,5.5,0,1,accepted
+
+source_revision: {branch: main, commit: 1415b08157b9e750de73299ff2394f1d32aa290f}
+implementation_notes:
+  rule_status: "R1 is conditional on successful calls and selection; R2-R5 are desired constraints, not full parser validation. Parser chiefly requires overall and decision; out-of-range values and unknown decisions can count as readable. Missing confidence yields null score. Unreadable partial replies may lose ethics flags; all calls failing may abort. Python and R null handling differ."
+  aggregation: "Readable reviews only; acceptance requires accept share strictly greater than threshold and no readable ethics flag. Order accepted first, then accept count and mean score; deterministic ties are not specified. Empty readable groups require explicit integration policy."
+  versioning: "Baseline v0.2 has five rubric scores; predictions branch extension is documented separately in room_check v0.3, including testability and predicted effect fields."
+  rerun: "Matching keys replace; changing selection, models or replicates does not delete stale rows. Cache identity is call content/settings, not a guarantee of no calls."

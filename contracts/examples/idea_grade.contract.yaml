@@ -1,0 +1,124 @@
+# Contract: the idea grader inside a run (steps 1 and 2b)
+#
+# Written in the form of the contract examples on the branch ricsi/contract-examples
+# (contracts/README.md and check_contract.py are there).
+
+contract: idea_grade
+version: "0.2"                 # 0.2: the grades count in the order of idea_ranking.csv
+step: "1, 2b"                  # right after the ideas of step 1, and again after the new ideas of step 2b
+owner: Gena
+status: implemented
+implemented_by:
+  python: zeus.idea_grader.grade_run_ideas(run, model = "tk-idea-grader"); zeus.idea_grader.rank_with_grades(run, weight = 0.5)
+  r: none (Python only)
+
+purpose: >-
+  Our own idea model (a LoRA on Qwen 9B, trained on the 12-month citations of published
+  papers) grades every idea of the run as bad, ok or great, and the grades count in the order
+  of the ideas: who is accepted stays with the reviewers of step 2a, and among the accepted
+  ideas the order is the mean of the reviewers' position and the grader's. Step 3 writes its
+  treatments for the first ideas of that order.
+
+inputs:
+  - file: study.yaml
+    from_step: "0"
+    uses: [dv_name, survey_question, treatment_words]
+    note: "the design every idea of the run shares (a survey experiment, a short text, a control group that reads nothing, the outcome question) is written out for the grader"
+
+  - file: ideas.csv
+    from_step: "1"             # or 2b, which appends rows to the same file
+    key: [idea_id]
+    columns:
+      idea_id:     {type: string, required: true}
+      title:       {type: string, required: true}
+      mechanism:   {type: string, required: true}
+      description: {type: string, required: true, note: sent to the grader as the idea's design}
+      intuition:   {type: string, required: false, note: "written by step 1 since 15 December 2026. The grader was trained on ideas with intuition, mechanism and design; without it the row gets complete = False"}
+
+  - file: idea_ranking.csv
+    from_step: "2a"
+    key: [idea_id]
+    columns:
+      idea_id: {type: string, required: true}
+      rank:    {type: integer, required: true, min: 1}
+      status:  {type: string, required: true, allowed: [accepted, rejected]}
+
+parameters:
+  model:      {type: "model name", default: tk-idea-grader, note: "a name from models.yaml (provider scorer); mock gives made-up grades offline"}
+  memory_map: {type: "path", default: null, note: "a memory map: fills closest and earlier"}
+  remember:   {type: boolean, default: false, note: "write the graded ideas into that map as notes of kind idea"}
+  weight:     {type: number, default: 0.5, note: "the grader's share of the order, 0 to 1; 0 leaves the reviewers' order"}
+
+outputs:
+  - file: idea_grades.csv
+    key: [idea_id]             # an idea that failed is graded again on the next call; an idea with a grade is not
+    one_row_per: idea
+    columns:
+      idea_id:        {type: string, required: true, references: ideas.csv/idea_id}
+      title:          {type: string, required: true}
+      status:         {type: string, required: true, allowed: [ok, failed]}
+      grade:          {type: integer, required: true, range: [0, 2], nullable: true, note: "0 bad, 1 ok, 2 great: the most likely of the three"}
+      label:          {type: string, required: true, allowed: [bad, ok, great], nullable: true}
+      expected_grade: {type: number, required: true, range: [0, 2], nullable: true, note: "P(ok) + 2 P(great)"}
+      p_bad:          {type: number, required: true, range: [0, 1], nullable: true, note: "no citation within 12 months"}
+      p_ok:           {type: number, required: true, range: [0, 1], nullable: true, note: "1 or 2 citations"}
+      p_great:        {type: number, required: true, range: [0, 1], nullable: true, note: "3 or more citations"}
+      complete:       {type: boolean, required: true, note: "the idea had intuition, mechanism and design"}
+      closest:        {type: string, required: false, nullable: true, note: "ids of the closest papers of the memory map"}
+      earlier:        {type: string, required: false, nullable: true, note: "ids of notes on earlier ideas alike"}
+      scorer:         {type: string, required: true, nullable: true, note: "which model and checkpoint answered"}
+      error:          {type: string, required: false, nullable: true}
+      call_id:        {type: string, required: true, nullable: true, references: calls.jsonl/call_id}
+
+  - file: idea_ranking.csv
+    key: [idea_id]
+    one_row_per: idea
+    note: "the file of step 2a, in the new order, with three more columns; the other columns are untouched"
+    columns:
+      idea_id:        {type: string, required: true, references: ideas.csv/idea_id}
+      rank:           {type: integer, required: true, min: 1, note: "the order that step 3 follows"}
+      status:         {type: string, required: true, allowed: [accepted, rejected], note: "as the reviewers decided"}
+      rank_reviewers: {type: integer, required: false, min: 1, note: "the rank the reviewers gave; missing when the order was left as it was"}
+      grade:          {type: integer, required: false, range: [0, 2]}
+      expected_grade: {type: number, required: false, range: [0, 2]}
+
+  - file: calls.jsonl
+    note: "one line per call to the grader, stage idea_grade"
+
+rules:
+  - id: G1
+    text: "Every idea in ideas.csv has exactly one row in idea_grades.csv."
+  - id: G2
+    text: "A grade is never guessed: if the grader cannot be reached or its answer is not three probabilities that sum to 1, status = failed and grade, label and the probabilities are empty."
+  - id: G3
+    text: "p_bad + p_ok + p_great = 1 (within 0.02) for every row with status ok; grade is the largest of the three."
+  - id: G4
+    text: "status in idea_ranking.csv is the reviewers' decision, rank is 1..n without gaps, and accepted ideas come before rejected ones (rule R4 of idea_review still holds)."
+  - id: G7
+    text: "Among the accepted ideas, and among the rejected ones, the order is by (1 - weight) x the reviewers' position + weight x the grader's position (by expected grade); equal values keep the reviewers' order."
+  - id: G8
+    text: "If any idea of the ranking has no readable grade, idea_ranking.csv is left exactly as the reviewers made it."
+  - id: G5
+    text: "A failed grader does not stop the run."
+  - id: G6
+    text: "Every call_id exists in calls.jsonl; calling the step again makes no new call for an idea that has a grade."
+
+checks:
+  automatic: "python check_contract.py examples/idea_grade.contract.yaml <run folder>   (check_contract.py: branch ricsi/contract-examples)"
+  tests: "python/tests/test_scorers.py"
+
+open_questions:
+  - "Should the generator of step 2b also be told the grades of its earlier ideas? Today it sees the reviewers' criticism only."
+  - "Is an equal share (weight 0.5) right? It has not been tested which share picks the better ideas."
+  - "The grade says how well cited similar published ideas became. It does not tell a silly idea from a sound one: that stays with the reviewers."
+
+example_rows:
+  idea_grades.csv: |
+    idea_id,title,status,grade,label,expected_grade,p_bad,p_ok,p_great,complete,closest,earlier,scorer,error,call_id
+    mock-a_r0_1,Ask why first,ok,0,bad,0.3666,0.6812,0.271,0.0478,False,,,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),,ca239c983910af46
+
+source_revision: {branch: Gena_branch, commit: c069d1da2ed8dad0c7a14a2444ed2d6773d7fe28}
+implementation_notes:
+  rerun: "Successful grades reused by idea_id even if content changes; failures retried. Revision-aware invalidation is needed. Grader reorders but does not choose acceptance; treatments consume ranking."
+  provenance: "Model/checkpoint and calls are recorded when available. Model training and calibration are version metadata, not claims about individual scientific quality."
+  rule_status: "G1 and G6 are conditional on a completed run and available call IDs; missing grades leave reviewer order."

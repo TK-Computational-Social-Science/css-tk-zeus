@@ -1,0 +1,72 @@
+contract: integration_handoffs
+version: '0.1'
+status: proposed; no branch implements this shared interface
+source_revisions:
+  idea_generation: 5c73d64c547254fb0ab45424a62207d1ccd7beb9
+  literature_workflow: 413945750f52d41ecbf22f46e84437122060b116
+  evidence_review: d44b024519baf33d0db8e2e83f3636d3001e22e0
+  pairwise: 3a9f471db067c168490c51f6ab1513d2f21b4dbe
+  memory_maps: e4cec73a1190487181c2dea9ce5d4b111d1e57e9
+  gena: c069d1da2ed8dad0c7a14a2444ed2d6773d7fe28
+  predictions: ce476eaccd5166551588d1ba688d470a4880d8cf
+  reports: 08c9e0c4361ed4a0641dc68ed7f9991dda324936
+inputs: []
+outputs:
+  - file: idea_revisions.csv
+    key: [study_id, idea_id, revision]
+    columns:
+      study_id: {type: string, required: true, references: study.yaml/study_id}
+      idea_id: {type: string, required: true}
+      revision: {type: integer, required: true, min: 1}
+      parent_idea_id: {type: string, required: true, nullable: true}
+      parent_revision: {type: integer, required: true, nullable: true}
+      content_hash: {type: string, required: true, note: hash canonical idea content}
+      call_id: {type: string, required: true, nullable: true, references: calls.jsonl/call_id}
+    note: "Producer generation/iteration adapter; consumers reviews, evidence, selection, treatment, analysis and reports. Retain immutable content snapshot and parent reference. Reusing an ID with changed content requires a new revision and invalidation of dependent outputs."
+  - file: evidence_manifest.csv
+    key: [evidence_id]
+    columns:
+      evidence_id: {type: string, required: true}
+      study_id: {type: string, required: true, references: study.yaml/study_id}
+      idea_id: {type: string, required: true, nullable: true}
+      revision: {type: integer, required: true, nullable: true}
+      scope: {type: string, required: true, allowed: [study, idea]}
+      status: {type: string, required: true, allowed: [complete, partial, unavailable]}
+      report_path: {type: string, required: true, nullable: true}
+      bibliography_path: {type: string, required: true, nullable: true}
+      source_snapshot: {type: string, required: true}
+      limitations: {type: string, required: true, nullable: true}
+    note: "Study scope has null idea/revision; idea scope requires both referencing idea_revisions. Adapters from R workflow and map retrieval retain partial results, source inputs, search/coding failures and editable cache versions. Consumers generation, iteration, evidence review and reports must check status; complete criteria remain to be agreed."
+  - file: evidence_citations.csv
+    key: [evidence_id, source_id]
+    columns:
+      evidence_id: {type: string, required: true, references: evidence_manifest.csv/evidence_id}
+      source_id: {type: string, required: true, note: source-local paper ID with namespace}
+      doi: {type: string, required: true, nullable: true}
+      source_url: {type: string, required: true, nullable: true}
+      bib_key: {type: string, required: true, nullable: true}
+      provenance: {type: string, required: true, note: source/map version and retrieval or coding basis}
+      resolution_status: {type: string, required: true, allowed: [resolved, missing, ambiguous]}
+    note: "Adapter resolves source IDs, map-local E IDs and Markdown citations to bibliography keys; unresolved citations stay explicit. Consumers review and report."
+  - file: selection_feedback.csv
+    key: [study_id, idea_id, revision, review_id]
+    columns:
+      study_id: {type: string, required: true}
+      idea_id: {type: string, required: true}
+      revision: {type: integer, required: true}
+      review_id: {type: string, required: true}
+      selection: {type: string, required: true, allowed: [selected, rejected, pending]}
+      rank: {type: integer, required: true, nullable: true, min: 1}
+      feedback: {type: string, required: true, nullable: true}
+      provenance: {type: string, required: true, note: source review artifact and model calls or comparison set}
+    note: "Adapters from rubric, evidence-based and pairwise reviews map decisions and actionable criticism to immutable revisions. Consumers iteration and treatment generation need explicit selection policy and deterministic ordering."
+rules:
+  - id: H1
+    text: "Proposed only: require referential integrity, path safety, immutable snapshots, completeness and citation resolution checks before accepting handoffs. Fail closed or retain explicit partial status; do not silently substitute evidence or decisions."
+  - id: H2
+    text: "A rerun with identical inputs can reuse a matching versioned artifact; changed idea, evidence, prompt, model or settings must produce a distinct revision or invalidate derived artifacts. No current branch guarantees this."
+open_questions:
+  - "Who owns global idea/revision IDs and migration from existing positional IDs?"
+  - "What qualifies as complete evidence and which missing citations block a report?"
+  - "Which reviewer or ranker decides selection, thresholds, tie breaks and feedback; are accepted ideas sufficient for treatment?"
+  - "Are reports per selected idea before analysis, one post-analysis report, or both?"

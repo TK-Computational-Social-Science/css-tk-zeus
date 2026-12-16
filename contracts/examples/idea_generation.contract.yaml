@@ -1,0 +1,134 @@
+# Draft contract for step 1 on origin/idea-generation at commit 5c73d64.
+# The branch's prompt requests the structure below, but generate_ideas() does
+# not yet enforce every rule. Step 2b also writes to ideas.csv using an older
+# prompt; the four-label requirement here applies to step 1's round-0 rows.
+
+contract: idea_generation
+version: "0.1"
+step: "1"
+owner: TBD
+status: draft
+implemented_by:
+  python: "zeus.generate_ideas(run, models, n=10, batches=1, temperature=None)"
+  r: "generate_ideas(run, models, n=10, batches=1, temperature=NULL)"
+  note: "Implementation on origin/idea-generation; contract rules are not all enforced yet."
+
+purpose: >-
+  Generate ideas for a short-text survey experiment aimed at a study's
+  dependent variable. Each idea explains its mechanism, intuition, plan,
+  primary treatment design and ideal outcome for idea review and later
+  treatment generation.
+
+inputs:
+  - file: study.yaml
+    from_step: "0 (setup)"
+    note: >-
+      The normalized study saved in the run folder. start_run accepts one of
+      the named topics, or a study file or object. For a named topic, study_id
+      is that topic. Custom studies are also supported by the branch.
+    fields:
+      study_id: {type: string, required: true, note: "Named topics: phoneless_schools, affective_polarization, prejudice_immigrants; custom IDs are possible with a study file or object."}
+      dv_name: {type: string, required: true}
+      survey_question: {type: string, required: true}
+      response_options: {type: "list of strings", required: true, note: "At least two options, in order; the first has response code 1."}
+      reverse_coded: {type: boolean, required: true, note: "True when a higher response code means less of the dependent variable."}
+      concept_definition: {type: string, required: true}
+      goal: {type: string, required: true, allowed: [increase, decrease], note: "Direction of the dependent variable, not necessarily of its numeric code."}
+      treatment_words: {type: "list of two integers", required: true, note: "Minimum and maximum treatment length; their rounded midpoint is requested in the prompt."}
+      persona:
+        type: object
+        required: true
+        note: "Normalized configuration saved by setup; included in the study spec, though idea generation does not use it."
+        fields:
+          id_column: {type: string, required: true}
+          weight_column: {type: string, required: true}
+          format: {type: string, required: true, allowed: [list, interview]}
+          columns: {type: "list of strings", required: true, nullable: true}
+          questions: {type: object, required: true, note: "Mapping from persona column names to questions."}
+
+  - file: literature_review.md
+    from_step: "caller, study folder, or future literature-review workflow"
+    required: false
+    note: >-
+      Free-text literature summary in the run folder. start_run can copy an
+      explicitly supplied file or one next to the study file. If missing or
+      empty, generation warns and uses a no-summary placeholder in the prompt.
+
+parameters:
+  models: {type: "model name or list of model names", required: true, note: "Generator model names resolved by the model configuration."}
+  n: {type: integer, default: 10, min: 1, note: "Requested number of ideas per model call."}
+  batches: {type: integer, default: 1, min: 1, note: "Number of generation calls per model."}
+  temperature: {type: number, default: null, nullable: true, note: "Optional model sampling setting."}
+
+outputs:
+  - file: ideas.csv
+    key: [idea_id]
+    one_row_per: generated idea
+    note: >-
+      Step 1 writes round-0 rows; step 2b may later add rows to this same file.
+      Re-running replaces rows with matching idea_id. The label and per-call
+      count rules below are scoped to this step's output, not iteration rows.
+    columns:
+      idea_id: {type: string, required: true, non_empty: true, note: "Step 1 uses <model>_r0_<k>; unique within ideas.csv."}
+      round: {type: integer, required: true, min: 0, note: "0 for step 1; later rounds are written by step 2b."}
+      model: {type: string, required: true, non_empty: true, note: "Generator model name."}
+      title: {type: string, required: true, non_empty: true}
+      mechanism: {type: string, required: true, non_empty: true, note: "How the independent variable is expected to move the dependent variable."}
+      description: {type: string, required: true, non_empty: true, note: "Intuition:, Plan:, Design:, Ideal outcome:, in order; Design describes the primary treatment."}
+      predicted_direction: {type: string, required: true, allowed: [increase, decrease], note: "Direction of the dependent variable."}
+      call_id: {type: string, required: true, references: calls.jsonl/call_id}
+
+  - file: calls.jsonl
+    note: "Model-call log; each generated row's call_id identifies the record with the prompt and answer."
+
+rules:
+  - id: G1
+    text: "For a run started by named topic, the topic is phoneless_schools, affective_polarization or prejudice_immigrants, and equals study.yaml study_id; an unknown topic name is an error. File and object study inputs are also allowed."
+  - id: G2
+    text: "Each step-1 idea has non-empty title and mechanism; its description has non-empty Intuition:, Plan:, Design: and Ideal outcome: sections in that order. Design identifies the primary treatment."
+  - id: G3
+    text: "Each step-1 idea has predicted_direction increase or decrease. If it differs from study.yaml goal, report it as a warning for review, not an automatic contract failure."
+  - id: G4
+    text: "Every readable, successful generation call yields exactly n valid ideas; report a count or content mismatch as a contract failure. An unreadable or failed answer is reported and never replaced with guessed ideas."
+  - id: G5
+    text: "Every generated idea has a unique idea_id and a call_id found in calls.jsonl; the referenced call records the prompt and model answer."
+  - id: G6
+    text: "When literature_review.md is missing or empty, warn and explicitly tell the model that no literature summary is available; otherwise supply its text to the prompt."
+
+checks:
+  automatic: >-
+    Once a run exists, python check_contract.py examples/idea_generation.contract.yaml
+    RUN_FOLDER/ (from contracts/) checks CSV columns, supported types, allowed
+    values, keys and call_id references. It does not check study.yaml,
+    literature presence, non-empty whitespace, description labels, per-call
+    counts, or the rules. It checks all CSV rows, including any from step 2b.
+  tests: >-
+    To be written for both implementations: validate the normalized study,
+    named-topic and custom-study paths, literature present/missing/empty,
+    labeled sections, direction warnings, n ideas per call across models and
+    batches, call provenance, unreadable and malformed answers, and reruns.
+    Include a run with step-2b rows to check the step-1 scope explicitly.
+
+open_questions:
+  - "Should missing or malformed sections and the wrong number of ideas fail the step, trigger retries, or be saved with an explicit invalid status? The current parser does not enforce these rules."
+  - "How should the run record or report literature presence beyond the prompt and warning, including on cached calls?"
+  - "How should changed n or batches and reruns interact with existing idea_id values and old rows?"
+  - "Should step 2b adopt the same four-section description and literature input, or have a separate contract for its rows?"
+  - "Should intuition, plan, design and ideal outcome become separate CSV columns in a future version?"
+  - "How will outputs from the literature-review workflow be converted to the optional free-text summary?"
+  - "How should a mismatch between predicted_direction and goal be surfaced to the next step?"
+
+# Illustrative structure only; not a model result from an existing run.
+example_rows:
+  ideas.csv: |
+    idea_id,round,model,title,mechanism,description,predicted_direction,call_id
+    example-model_r0_1,0,example-model,Shared routines,A shared routine makes the policy feel more practical.,"Intuition: Familiar routines feel manageable. Plan: Describe a school routine. Design: A neutral school message describes one shared routine. Ideal outcome: Greater policy support.",increase,example_call_id
+
+source_revision: {branch: idea-generation, commit: 5c73d64c547254fb0ab45424a62207d1ccd7beb9}
+implementation_notes:
+  actual_prompt_inputs: [dv_name, concept_definition, goal, survey_question, response_options, treatment_words_midpoint, n, literature_summary]
+  unused_study_fields: [study_id, persona, reverse_coded]
+  rule_status: "G1 and G6 describe default setup and shipped prompt; custom prompts can omit literature. G2, G3 and G4 are proposed validation, not enforced. Nonempty text, valid direction and exact n are not checked; direction-versus-goal warning is proposed. Positive n and batches are not explicitly validated."
+  failure: "Malformed outer responses and individual objects may be skipped with warnings; all transport failures can abort before parsing."
+  rerun: "IDs use model, round 0 and batch*n+position; write upserts by ID. Changed n, model, batch count or literature can replace content or leave old rows; overlong answers can collide. Existing downstream references are not invalidated."
+  iteration: "Step 2b shares ideas.csv but uses an older free-form prompt without literature and does not guarantee round-0 labels."

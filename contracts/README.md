@@ -21,13 +21,25 @@ keep working. This lets several teams work on different steps at the same time.
 
 ## Files here
 
-| file | what it shows |
-|---|---|
-| `examples/idea_review.contract.yaml` | **Start here.** A contract for a step that already exists: Zeus step 2a, idea review. Every column of the real output is listed, with types, ranges and references. |
-| `examples/pairwise_bt.contract.yaml` | A contract **before the code exists**: pairwise comparison with Bradley-Terry scores, a component a hackathon team could build. Note the `open_questions` part. |
-| `examples/TEMPLATE.contract.yaml` | The empty template for new contracts. |
-| `example_run/` | The files of a small Zeus run with offline mock models (fake answers; made on the `balint/dienes-predictions` branch, hence the `testability` column): `study.yaml`, `ideas.csv`, `idea_reviews.csv`, `idea_ranking.csv`, `calls.jsonl`. |
-| `check_contract.py` | Checks a run folder against a contract: required columns, types, allowed values, ranges, unique keys, and that every `idea_id` / `call_id` points to something that exists. |
+| Contract | Branch and pinned commit | Coverage |
+|---|---|---|
+| [setup](examples/setup.contract.yaml) | idea-generation `5c73d64` | Caller and normalized study, named topics and literature |
+| [idea generation](examples/idea_generation.contract.yaml) | idea-generation `5c73d64` | Round 0 and iteration distinction |
+| [rubric idea review](examples/idea_review.contract.yaml) | main `1415b08` | Baseline reviewer and ranking |
+| [treatment](examples/treatment.contract.yaml) | main `1415b08` | Placeholder for treatment generation, review and design selection |
+| [literature workflow](examples/literature_review.contract.yaml) | levente/lit-review-workflow `4139457` | Three R steps and fixed outputs |
+| [evidence idea review](examples/evidence_idea_review.contract.yaml) | ideas_review `d44b024` | Scorer and summaries |
+| [pairwise BT](examples/pairwise_bt.contract.yaml) | Yujin_branch `3a9f471` | Benchmark and diagnostics |
+| [memory map and retrieval](examples/memory_map.contract.yaml) | Gena_memory_maps `e4cec73`, head `4656d06` | Maps, retrieval and optional synthesis |
+| [idea evidence](examples/idea_evidence.contract.yaml) | Gena_branch `c069d1d` | Evidence shown and cited by ideas |
+| [idea grade](examples/idea_grade.contract.yaml) | Gena_branch `c069d1d` | Grader and reranking |
+| [citation prediction](examples/citation_prediction.contract.yaml) | Gena_branch `c069d1d` | Paper scorer |
+| [room check and predictions](examples/room_check.contract.yaml) | balint/dienes-predictions `ce476ea` | Pilot, prediction and Bayes-factor extension |
+| [report writing](examples/report_writing.contract.yaml) | report-writing `08c9e0c` | Per-idea scaffold and proposed report |
+| [integration handoffs](examples/integration_handoffs.contract.yaml) | Multiple pinned branches | Proposed idea revisions, evidence and selection adapters |
+| [template](examples/TEMPLATE.contract.yaml) | Authoring example | Not a pipeline contract |
+| `example_run/` | predictions branch offline mock | CSV fixture with testability extension |
+| `check_contract.py` | Current workspace | CSV shape, supported types, keys and references only |
 
 ```bash
 pip install pandas pyyaml
@@ -45,19 +57,18 @@ delete the `confidence` column) and run it again to see what a broken contract l
 2. **`inputs`**: only the columns the step actually uses. If step 1 adds a column, step 2a does
    not care; if step 1 renames `mechanism`, step 2a breaks, and the contract says so in advance.
 3. **`parameters`**: what the caller can set (reviewers, replicates, ...).
-4. **`outputs`**: every column a later step may rely on. `key` = which columns make a row
-   unique (re-running a step replaces rows with the same key). `references` = this value must
+4. **`outputs`**: every column a later step may rely on. `key` = which columns identify a row; rerun behavior is specified separately for each artifact. `references` = this value must
    exist in another file (`idea_id` in `ideas.csv`, `call_id` in `calls.jsonl`).
 5. **`rules`**: the promises that cannot be expressed as column types. They are checked by the
    step's own tests, not by `check_contract.py`.
 6. **`example_rows`**: a few real rows, because one example says more than ten definitions.
 
-## Three conventions every Zeus contract follows
+## Proposed conventions (not yet universal guarantees)
 
-- **Provenance.** Every row a model produced carries a `call_id`; `calls.jsonl` holds the exact
+- **Provenance.** Where supported, model-produced rows carry a `call_id`; `calls.jsonl` holds the exact
   prompt and answer of that call. Anyone can trace a number back to the model output behind it.
 - **Never guess.** An answer that cannot be read is stored as `unreadable` / empty and left out of
-  the statistics. A contract never allows a default value in place of a failed answer.
+  the statistics. Branch failure handling varies; consult each contract.
 - **Versions.** A new optional column is a minor version (0.2 → 0.3: e.g. `testability` in the
   example). Renaming or removing a column, or changing its meaning or unit, is a major version
   and needs every reader to be updated.

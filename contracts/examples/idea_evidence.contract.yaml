@@ -1,0 +1,29 @@
+contract: idea_evidence
+version: '0.1'
+status: branch implementation
+source_revision: {branch: Gena_branch, commit: c069d1da2ed8dad0c7a14a2444ed2d6773d7fe28}
+implemented_by: python/src/zeus/idea_evidence.py
+inputs:
+  - file: study.yaml
+    note: "Study selects a covering memory map."
+  - file: memory_maps/<map>/evidence.json
+    note: "Plus optional added.jsonl; see memory_map contract."
+  - file: ideas.csv
+    key: [idea_id]
+    note: "link_idea_evidence scans intuition, mechanism and description for [E12] and grouped references."
+parameters:
+  max_rows: {type: integer, default: 30, unit: evidence rows}
+outputs:
+  - file: idea_evidence_shown.csv
+    key: [ref]
+    note: "One map's selected papers: ref, short, year, design, finding, effect, left_open, cite, doi, score, map. Year, effect and DOI may be empty; scores dimensionless. Key is map-scoped."
+  - file: idea_evidence.csv
+    key: [idea_id, ref]
+    note: "One named reference per idea; known boolean says whether shown. short, cite and doi empty when unknown. idea_id refers to ideas.csv; ref refers to shown table only when known."
+rules:
+  - id: I1
+    text: "evidence_for_run returns formatted evidence block for generation and iteration and writes shown table; uncovered or empty map warns and returns None. Unknown cited refs are retained with known=false and a warning, not resolved by guessing."
+  - id: I2
+    text: "Linking rewrites the linked table from current idea text and shown table. Replacing shown evidence or idea content changes meaning under same IDs; evidence snapshot and revisions are not recorded. No-evidence path can leave a previously written shown file."
+open_questions:
+  - "Attach evidence snapshot to each generation/iteration call and map-local references to global citation provenance."

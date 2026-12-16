@@ -1,0 +1,52 @@
+contract: room_check_and_predictions
+version: '0.3'
+status: branch implementation
+source_revision: {branch: balint/dienes-predictions, commit: ce476eaccd5166551588d1ba688d470a4880d8cf}
+implemented_by: [python/src/zeus/steps.py, python/src/zeus/stats.py, r/R/steps.R, r/R/stats.R]
+inputs:
+  - file: study.yaml
+    note: "response_options define ordered 1-based scale; goal and reverse_coded set direction."
+  - file: personas.csv
+    note: "First n personas are control pilot."
+  - file: design.csv
+    key: [arm_id]
+    note: "role and optional idea_id; joins ideas.csv by idea_id."
+  - file: ideas.csv
+    key: [idea_id]
+    note: "Branch extension adds nullable predicted_effect and max_effect, absolute magnitudes in answer-scale points; predicted_direction supplies direction. Missing or invalid numeric values become NaN."
+parameters:
+  models: {type: string or list, required: true}
+  n: {type: integer, default: 50, unit: personas, note: capped at available sample}
+  design: {type: string, default: within, note: between uses sample divided by arm count}
+  temperature: {default: null, nullable: true}
+outputs:
+  - file: room_check.csv
+    key: [model, arm_id]
+    columns:
+      model: {type: string, required: true}
+      arm_id: {type: string, required: true, references: design.csv/arm_id}
+      role: {type: string, required: true}
+      idea_id: {type: string, required: true, nullable: true, references: ideas.csv/idea_id}
+      n_pilot: {type: integer, required: true, unit: readable control answers}
+      mean_control: {type: number, required: true, nullable: true, unit: answer-scale points}
+      sd_control: {type: number, required: true, nullable: true, unit: answer-scale points}
+      room_to_move: {type: number, required: true, nullable: true, unit: answer-scale points}
+      n_per_arm: {type: integer, required: true, unit: personas}
+      expected_se: {type: number, required: true, nullable: true, unit: answer-scale points}
+      predicted_effect: {type: number, required: true, nullable: true, unit: answer-scale points}
+      max_effect: {type: number, required: true, nullable: true, unit: answer-scale points}
+      flags: {type: string, required: true, nullable: true, note: space-separated floor and exceeds_room}
+  - file: idea_reviews.csv
+    note: "Extension adds nullable testability, requested 1–4; parser does not enforce bounds. Baseline review v0.2 does not require it."
+  - file: analysis.csv
+    key: [model, arm_id]
+    note: "Adds nullable room_to_move, h1_scale, bf, log10_bf, bf_conclusion, rr_low, rr_high, idea_max_effect and bf_idea. Scales and robustness bounds are answer-scale points; Bayes factors are dimensionless."
+rules:
+  - id: C1
+    text: "Non-control arm rows share model pilot statistics; floor if expected_se >= room/2, exceeds_room if either predicted magnitude exceeds room. Flags are warnings, not gatekeeping. Insufficient readable answers produce missing statistics."
+  - id: C2
+    text: "Treatment selection carries idea_id into design.csv; analysis maps design.arm_id to idea_id to ideas.max_effect, uses max_effect/2 for bf_idea. Main bf uses room/2, goal-adjusted effect and default threshold 3; missing max yields missing bf_idea. Responses join control by persona for within design."
+  - id: C3
+    text: "Missing personas or design raises; failed or unreadable controls are omitted, and all-call failure can abort. Pilot respondent calls use the same control prompts as simulation and matching calls may be cached; rerun overwrites room_check.csv."
+open_questions:
+  - "Should floor or exceeds_room stop simulation? How should stale predictions be invalidated when an idea changes?"

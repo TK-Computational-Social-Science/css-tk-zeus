@@ -1,0 +1,48 @@
+contract: report_writing
+version: '0.2'
+status: partial implementation; post-analysis interface proposed
+source_revision: {branch: report-writing, commit: 08c9e0c4361ed4a0641dc68ed7f9991dda324936}
+implemented_by: python/src/zeus/report_writing.py
+inputs:
+  - file: ideas.csv
+    key: [idea_id]
+    note: "generate_report selects first matching idea; missing ID raises KeyError. generate_reports defaults to all ideas, including rejected; explicit ideas list can restrict it."
+parameters:
+  model: {required: true, type: string}
+  temperature: {default: null, nullable: true}
+  max_tokens: {default: null, nullable: true}
+  max_retries: {default: 2, unit: additional malformed-answer attempts}
+outputs:
+  - file: reports/<idea_id>.tex
+    key: [idea_id]
+    note: "Per-idea TeX template with title, Introduction, Theory, Methods and bibliography reference; no PDF. Model JSON requires research_idea_title, introduction_text, theory_text and methods_text strings; empty strings accepted."
+  - file: reports/<idea_id>.bib
+    key: [idea_id]
+    note: "Placeholder comment created only if absent; existing bibliography preserved. Not a source merge."
+  - file: calls.jsonl
+    note: "Report requests and answers logged; no section provenance manifest."
+rules:
+  - id: W1
+    text: "BUG: research_idea is passed to the template but its only interpolation is in a Jinja comment, so the selected idea is absent from the model prompt. Cache reuse can cross ideas."
+  - id: W2
+    text: "Malformed JSON gets up to max_retries new replicates; failed transport raises immediately. Earlier files remain if batch later fails. TeX is overwritten on rerun; bibliography is retained."
+  - id: W3
+    text: "No automatic LaTeX, citation, content, bibliography or evidence validation; strings are stripped and extra JSON keys ignored."
+proposed_post_analysis:
+  inputs: "Study rationale, study and per-idea literature and citation mapping, selected idea revisions, treatments.csv joined by idea_id, design.csv by arm_id, arm_summary.csv and analysis.csv, plus call provenance. None are consumed by this writer."
+  outputs: "Potential run-wide report.tex and report_sections.csv with section/call links; not implemented."
+open_questions:
+  - "Pre-analysis per-idea reports, post-analysis report, or both? Who chooses ideas? Who supplies rationale, literature, citations, design and results? How are citations validated and bibliographies merged?"
+
+proposed_post_analysis_detail:
+  status: draft; not consumed or written by branch implementation
+  inputs:
+    study: "study.yaml study_id, DV, survey question, response options, definition, goal and proposed research_question_rationale. Setup currently does not generate a rationale."
+    ideas: "Nonempty selected idea revisions, with title, mechanism, description and source call."
+    literature_reviews: "Proposed literature_reviews.csv: unique review_id, review_file, bib_file and nullable idea_id; null idea_id denotes study-wide review. Input review paths and bib paths are relative to the run folder. Existing workflow writes Markdown and BibTeX, not this manifest. Prefer the richer proposed evidence_manifest and citation mapping in integration_handoffs."
+    design_and_results: "treatments.csv idea_id, design.csv arm_id, arm_summary.csv and analysis.csv, joined to selected idea and response artifacts."
+    provenance: "calls.jsonl and a possible shared filename registry; neither section provenance nor registry exists in this writer."
+  outputs:
+    report_tex: "Proposed report.tex explaining rationale, selected ideas and literature, design and results; TeX only."
+    report_sections: "Proposed report_sections.csv keyed by section_id, with call_id referencing calls.jsonl and a corresponding unique LaTeX section label."
+  required_checks: "Resolve every manifest path and citation key; agree duplicate keys, Markdown conversion and selected scope; compare design and numbers to source artifacts. Missing required inputs or unreadable answers must result in explicit failure or partial status, not a purported complete report. These are proposed guarantees."

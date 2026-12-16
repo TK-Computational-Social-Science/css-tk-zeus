@@ -1,0 +1,38 @@
+contract: memory_map_and_literature
+version: '0.1'
+status: branch implementation
+source_revision: {branch: Gena_memory_maps, commit: e4cec73a1190487181c2dea9ce5d4b111d1e57e9}
+newer_head: {commit: 4656d06e3129a78be08478902cc469a03fa22695, difference: "MAP_GLM_PER_MIN defaults to 20; baseline throttle was 30 calls/minute. No artifact schema change in this commit."}
+implemented_by: [python/src/zeus/memory_map.py, python/src/zeus/literature.py, tools/map_build/lit_search.py]
+inputs:
+  - file: memory_maps/<map>/evidence.json
+    note: "Object with domain, claims and evidence array. Each evidence row has map-local unique ref E<number>, title, finding, role and valid claim references; bibliographic fields and bibliographic fields support retrieval. Other fields may be missing or empty."
+  - source: "question and/or study object/file and/or idea text or row; memory_map can name a single map or a folder of maps."
+parameters:
+  max_rows: {type: integer, default: 40, unit: evidence rows}
+  min_relevance: {type: integer, default: 2}
+  model: {default: null, nullable: true, note: no model gives an offline digest}
+  temperature: {default: 0.2, nullable: true}
+  out_dir: {default: null, nullable: true}
+outputs:
+  - file: memory_maps/<map>/added.jsonl
+    note: "Optional append-only added evidence; title and finding required, source required, ref allocated map-locally; duplicate DOI or normalized title skipped; invalid batch writes nothing."
+  - file: memory_maps/<map>/notes.jsonl
+    note: "Optional append-only notes: local id N<number>, kind, text, source, time and optional fields; refs must exist in map. recall returns score and fields; no global identity."
+  - file: literature_review.md
+    note: "Optional out_dir digest or generated narrative."
+  - file: literature_rows.csv
+    note: "Selected evidence with part, ref, provenance fields, score and cited indicator; ref is scoped to map."
+  - file: literature_review.json
+    note: "status ok/digest/digest_fallback/not_covered, kind depvar/idea/question, topic, map, domain, coverage, covered, model nullable, cited and checks. Status ok can still contain fallback parts; inspect checks."
+  - file: calls.jsonl
+    note: "With model and out_dir, model calls recorded there; no model call for offline digest."
+rules:
+  - id: M1
+    text: "Loading appends added.jsonl and validates map; missing or invalid maps raise. Retrieval uses lexical weighted relevance and coverage, not exhaustive literature search. Scores are dimensionless."
+  - id: M2
+    text: "Not covered produces a warning-like result, not fabricated evidence. Invalid or insufficient model citations cause part or whole digest fallback; unknown references, unsupported numbers and uncited paragraphs are reported in checks, not scientific verification."
+  - id: M3
+    text: "Repeated output to the same out_dir overwrites review artifacts; additions and notes append. Map-local ref may change meaning between maps or versions; pin snapshot and source identity."
+open_questions:
+  - "Who snapshots map versions and reconciles E references with DOI and BibTeX citation keys?"
