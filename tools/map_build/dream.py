@@ -183,7 +183,7 @@ def split(w, n):
 
 Make two pages of it. The first keeps its title and its main question, the second gets a question of its own. Move statements whole, with their refs, and change words only where a sentence needs it; where several
 studies show the same, say it once with all their refs, so that each page has at most 900 words. Every ref of the page has to stand on one of the two; no other ref and no new number. Both have the usual sections
-and link to each other under "See also", like [[title of the page]]. Return only the two pages in Markdown: the first begins with "# {title(old)}", the second with "# " and its question in 3 to 9 words.{why}""", tag, ROOM * 8000)[0] or ""
+and link to each other under "See also", like [[title of the page]]. The second asks something that no page asks yet; these questions are taken: {'; '.join(title(t) for x, t in w.pages.items() if x != n)}. Return only the two pages in Markdown: the first begins with "# {title(old)}", the second with "# " and its question in 3 to 9 words.{why}""", tag, ROOM * 8000)[0] or ""
         parts = [re.sub(r"(?m)^#{3,} (?=(?:In short|What|Where|See also))", "## ", p).strip() for p in re.split(r"(?m)^(?=# )", re.sub(r"(?m)^(```\w*|-{3,})\s*$", "", ans)) if p.startswith("# ")]
         lost, alien, strange = refs(old) - refs(" ".join(parts)), refs(" ".join(parts)) - refs(old), W.numbers(" ".join(parts)) - W.numbers(old)
         if len(parts) == 2 and not (lost or alien or strange) and slug(title(parts[1])) not in {*w.pages, ""} and min(len(refs(p)) for p in parts) > 3 and all("## In short" in p for p in parts):
@@ -380,7 +380,7 @@ def learn(w, faults):
         return []
     got = W.ask_list(w.system, "FAULTS FOUND IN THE WIKI SINCE THE LAST DREAM\n" + "\n".join(f"{i}. {f}" for i, f in enumerate(faults, 1)) +
                      "\n\nIs there a fault that came up at least three times and that a rule would prevent? Say the rule to the one who writes the pages, in one plain sentence that can be followed; not what the rules say already.\n"
-                     'Return a JSON list of at most 2: {"rule": "<one sentence>", "faults": [<numbers of the faults it would have prevented>]}. An empty list when nothing keeps coming back.', "dream_rules", ROOM * 4000)
+                     'Return a JSON list of at most 2: {"rule": "<one sentence>", "faults": [<numbers of the faults it would have prevented>]}. An empty list when nothing keeps coming back.', "dream_rules", ROOM * 10000)
     out = []
     for o in got[:2]:
         n = len({x for x in o.get("faults") or [] if type(x) is int and 1 <= x <= len(faults)}); rule = " ".join(str(o.get("rule") or "").split())
@@ -430,7 +430,7 @@ def repair(w, last):
     for r, n in taken_off(D):
         D["taken off"][r] = sorted({n, *D["taken off"].get(r, [])})
     D["studies filed"] = file_studies(w, D["taken off"])
-    each(lambda n: W.sum_up(w, n), [n for n, t in w.pages.items() if below(t) != then.get(n)])
+    each(lambda n: W.sum_up(w, n), [n for n, t in w.pages.items() if below(t) != then.get(n) or len(t[slice(*W.short_at(t))].split()) > W.SHORT])
     D["puzzles"] = [{"pages": o["pages"], "why": o["why"]} for o in D["contradictions"] if o["verdict"] == "open" and o["why"]]
     w.save("\n".join(f"- {' / '.join(title(w.pages[n]) for n in p['pages'])}: {p['why']}" for p in D["puzzles"]) or "No contradiction is open.")
     D["searches"] = [{k: o.get(k) for k in ("problem", "words")} for o in seen["search"][:4]]

@@ -48,7 +48,7 @@ def answer(tag, prompt):
         assert SEEN.get("second") or "numbers the source does not print: 77" in prompt and "Nobody compared the two [E1] [E2]." in prompt
         return [{"find": "Nothing yet.", "replace": "Whether talking does more is open [E1, E2].", "why": "says what is open"}]
     if tag == "dream_page_studies": return [{"ref": f"E{n}"} for n in (4, 5, 6, 7, 8, 9)] + [{"ref": "E77"}]
-    if tag == "wiki_in": return "# How long does it last?\\n\\n## In short\\nNobody knows [E4, E5, E6, E7, E8, E9].\\n"
+    if tag == "wiki_in": return "# How long does it last?\\n\\n## In short\\n" + "Nobody knows how long. " * 40 + "Nobody at all [E4, E5, E6, E7, E8, E9].\\n\\n**Sources:** [E4], [E5]\\n"
     if tag == "dream_file": return [{"ref": "E12", "pages": ["talk-to-them", "no-such-page"], "why": "news"}, {"ref": "E11", "pages": ["talk-to-them"], "why": "television"}]
     if tag == "wiki_change":
         new = "E13" if "A NEW PAPER" in prompt else "E12"
@@ -100,6 +100,8 @@ print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": roo
     assert [c["verdict"] for c in d["contradictions"]] == ["open"] and "Whether talking does more is open [E1, E2]." in facts      # passages that stand nowhere are no contradiction
     assert "Correct beliefs / Talk to them: Nobody compared the two [E1] [E2]." in got["wiki"]["index"] and "measure different things" not in got["wiki"]["index"]
     assert d["new pages"][0]["page"] == "how-long-does-it-last" and "(how-long-does-it-last.md)" in talk and "E77" not in got["wiki"]["how-long-does-it-last"]
+    # the summary of a new page is written again when it is too long, and the model's own list of sources goes
+    new = got["wiki"]["how-long-does-it-last"]; assert "Nobody knows how long." not in new and "as far as anybody can tell" in new and "**Sources:**" not in new and new.count("## Sources") == 1
     assert talk.split("## What the")[0].endswith("as far as anybody can tell from the few studies that have tried it [E2, E4, E12].\n\n") and "still open [E1, E2].\n\n## What" in facts      # "In short" is written again
     assert "[E2, E12]" in talk and d["studies filed"]["filed"] >= 1 and d["taken in"] == []
     # what the check took off a page is not filed there again, neither in this dream nor in the next
@@ -149,10 +151,10 @@ r = DR.cut(w, ["big"])[0]
 bad = iter([A + "\\n\\n# Who was studied\\n\\n## In short\\nIn 3,000 people [E6, E7, E8, E9, E10]."] * 2)
 w2 = Wiki("map"); w2.studies = w.studies; w2.pages["big"] = "# The big page\\n\\n## In short\\nA lot is known [E1, E2, E3, E4, E5].\\n\\n## What the studies show\\nIn 2,846 people [E6, E7, E8, E9, E10]."
 LS.ask = lambda *a, **k: (next(bad), "fake", False)
-print("RESULT", json.dumps({"r": r, "again": asked[1][-120:], "pages": w.pages, "lists": w.lists, "refused": DR.cut(w2, ["big"]), "kept": w2.pages["big"], "lists_read": [LS.parse_json_list(x) for x in
+print("RESULT", json.dumps({"r": r, "taken": asked[0].split("these questions are taken: ")[1].split(".")[0], "again": asked[1][-120:], "pages": w.pages, "lists": w.lists, "refused": DR.cut(w2, ["big"]), "kept": w2.pages["big"], "lists_read": [LS.parse_json_list(x) for x in
       ('{"a": "see [E1]"}\\n{"a": "b"}', '```json\\n[{"a": 1}]\\n```', '[]', 'no list [E2]', '{"list": [{"a": 1}, {"a": 2}]}', '[{"a": 1}, {"a": ')]}))
 ''')
     assert got["r"]["new"] == "who-was-studied" and "lost: E10" in got["again"] and got["lists"] == {"L": ["big", "who-was-studied"]}
     assert "## In short\nIn 2,846 people" in got["pages"]["who-was-studied"] and "(big.md)" in got["pages"]["who-was-studied"] and "(who-was-studied.md)" in got["pages"]["big"]
-    assert got["refused"] == [] and "2,846" in got["kept"]
+    assert got["refused"] == [] and "2,846" in got["kept"] and "Talk to them" in got["taken"] and "big" not in got["taken"]
     assert got["lists_read"] == [[{"a": "see [E1]"}, {"a": "b"}], [{"a": 1}], [], None, [{"a": 1}, {"a": 2}], [{"a": 1}]]

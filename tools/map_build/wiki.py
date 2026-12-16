@@ -64,7 +64,6 @@ RULES = """# How this wiki is kept
 
 refs = lambda t: set(re.findall(r"\bE\d+\b", str(t or "")))                                       # noqa: E731
 by_number = lambda rs: sorted(rs, key=lambda r: int(r[1:]))                                      # noqa: E731
-slug = lambda t: re.sub(r"[^a-z0-9]+", "-", str(t).lower()).strip("-")[:60].strip("-")           # noqa: E731
 now = lambda: datetime.now().strftime("%Y-%m-%d %H:%M")                                          # noqa: E731
 body = lambda t: t.split("\n## Sources")[0].rstrip()                                             # noqa: E731
 title = lambda t: (re.search(r"(?m)^# (.+)$", t) or [None, "?"])[1].strip()                      # noqa: E731
@@ -73,6 +72,12 @@ title = lambda t: (re.search(r"(?m)^# (.+)$", t) or [None, "?"])[1].strip()     
 def dreams(where):
     """The folders of the dreams, oldest first; the first ones have no time of day in their name."""
     return sorted((p.parent for p in Path(where).glob("dreams/*/dream.json")), key=lambda p: (p.name[:10], m[1] if (m := re.match(r".{10}-(\d{4})-", p.name)) else "0000", p.name))
+
+
+def slug(t):
+    """A file name of at most 60 characters that ends with a whole word."""
+    s = re.sub(r"[^a-z0-9]+", "-", str(t).lower()).strip("-")
+    return s if len(s) <= 60 else s[:61].rsplit("-", 1)[0][:60]
 
 
 def each(fn, xs):
@@ -210,6 +215,11 @@ def take_back(text, made):
     return text[:at[0]] + made["find"] + text[at[1]:] if at else text
 
 
+def one_source_list(t):
+    """The script writes the list of sources; a list that a model wrote into the text goes."""
+    return re.sub(r"(?m)^[ \t]*[*_#]*[ \t]*Sources?[ \t]*[:*_]*[ \t]*(?:\[?\(?E\d+\)?\]?[,;.· \t]*)+$\n?", "", t)
+
+
 def see_also_list(t):
     """"See also" has one link a line, with the remark behind it, and no page twice."""
     m = re.search(r"(?ms)^## See also[ \t]*\n(.*?)(?=^## |\Z)", t)
@@ -292,7 +302,7 @@ class Wiki:
     def save(self, pulls=None):
         """Write every page with its list of sources, and the index. pulls = the places where pages pull against each other."""
         for n, t in self.pages.items():
-            t = see_also_list(self.link(self.one_study(own_lines(body(t))), n))
+            t = see_also_list(self.link(self.one_study(own_lines(one_source_list(body(t)))), n))
             src = self.source_list(t)
             f = self.dir / f"{n}.md"; f.parent.mkdir(exist_ok=True)
             self.pages[n] = t + (src.replace("](sources/", "](../sources/") if "/" in n else src)
