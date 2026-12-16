@@ -66,6 +66,8 @@ GLM_FAIL_SPAN = float(os.environ.get("MAP_GLM_FAIL_SPAN", 45))       # GLM is re
 #                                                                      parallel calls that fail in the same second are one failure
 GLM_REST = float(os.environ.get("MAP_GLM_REST", 600))                # seconds GLM is rested after such a run of failures
 GLM_WAITS = int(os.environ.get("MAP_GLM_WAITS", 6))                  # rests one text call waits out before it gives up
+GLM_PER_MIN = float(os.environ.get("MAP_GLM_PER_MIN", 20))           # the science-cloud key allows 40 requests a minute (16 Dec 2026),
+#                                                                      and the map builders are not its only user
 MM_REMAINS = "https://api.minimax.io/v1/api/openplatform/coding_plan/remains"
 ENGINE_MODEL = {"glm": TEXT_MODEL, "minimax": FALLBACK_MODEL}
 # GLM-5.3 thinks about 1,500 tokens per abstract unless told otherwise (measured 15 Dec 2026: same relevance and roles with this line,
@@ -121,7 +123,7 @@ class Throttle:
 
 _SH = Path.home() / ".cache" / "map_builders"; _SH.mkdir(parents=True, exist_ok=True)
 TH = {"s2": Throttle(1.1, _SH / "s2.lock"), "openalex": Throttle(0.6, _SH / "openalex.lock"), "crossref": Throttle(0.25),
-      "text": Throttle(2.0, _SH / "glm.lock")}      # at most 30 GLM calls a minute from the map builders (the key allows 50)
+      "text": Throttle(60.0 / GLM_PER_MIN, _SH / "glm.lock")}      # GLM calls a minute from all map builders on this machine
 
 
 OA_DEAD = [False]            # the daily budget of this IP is gone: no OpenAlex request for the rest of the run
