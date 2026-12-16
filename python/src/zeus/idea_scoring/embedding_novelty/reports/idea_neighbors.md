@@ -2,7 +2,7 @@
 
 EMBEDDER=gte-base-en-v1.5:cpu:st6.3.0
 
-Retrieval only — mechanisms, verdicts and novelty are the canonical v2.1 blind-run values (`novelty_scores.csv`); nothing here was re-scored. Ideas: T01–T10, the canonical blind-run set (T11–T17 were added to the ideas file after that run, have never been scored, and are excluded as blind material). Two lists per idea:
+Retrieval only — mechanisms, verdicts and novelty are the canonical v2.1 blind-run values (`novelty_scores.csv`); nothing here was re-scored. Ideas: T01–T10, the canonical blind-run set. T11–T17 were added to the ideas file after that run; they have since been scored post-hoc with the working v2.1 score (`novelty_scores_unscored.md`; a NEW experiment, canonical reports untouched) and are not part of this file. Two lists per idea:
 
 - **combination evidence** — strongest arXiv evidence that anyone already combined the idea's identified mechanism with the study outcome (top-5 of the frozen per-mechanism `nearest_works`; score = min corpus-z of the two card projections). These are the papers the novelty verdict weighs.
 - **semantic nearest** — top-5 reference abstracts by raw cosine to the idea's whole text (title | intuition | mechanism | description). Reality check: these must be topically related to the idea.

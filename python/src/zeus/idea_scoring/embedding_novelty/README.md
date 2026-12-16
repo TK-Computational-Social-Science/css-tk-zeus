@@ -121,6 +121,17 @@ flowchart LR
 ```bash
 cd python/src/zeus/idea_scoring
 
+# unified entry point — all deterministic stages in dependency order
+# (ref/anchors skipped when present; canonical v2.1 re-scoring NOT run —
+# see the CAUTION below; verifies at the end that the canonical reports
+# are untouched; ~10 min on the validated machine):
+./embedding_novelty/run_pipeline.sh
+# stage selection / forced rebuilds (stages: ref validate anchors
+# neighbors unscored abstracts; `probes` = opt-in v2.2 gate, currently
+# exits 1 by design):
+#   ./embedding_novelty/run_pipeline.sh <stage> [...]
+#   ./embedding_novelty/run_pipeline.sh --force-ref --force-anchors
+
 # one-time setup (data stays local, gitignored — see Required inputs):
 #   1. model weights  -> .models/gte-base-en-v1.5
 #   2. 18 year-parquets -> embedding_novelty/index/ref_raw_gte/<year>.parquet
@@ -128,14 +139,22 @@ cd python/src/zeus/idea_scoring
 .venv/bin/python embedding_novelty/score_ideas.py ref
 .venv/bin/python embedding_novelty/score_ideas.py validate   # mean cos >= 0.99, else STOP
 
-# score the test set (the normal call) -> embedding_novelty/reports/
-.venv/bin/python embedding_novelty/score_ideas.py score-ideas-novelty
+# per-idea neighbour retrieval + post-hoc extension (safe to rerun):
+.venv/bin/python embedding_novelty/neighbors.py all
+.venv/bin/python embedding_novelty/score_unscored.py
+.venv/bin/python embedding_novelty/fetch_neighbor_abstracts.py
+.venv/bin/python embedding_novelty/fetch_neighbor_abstracts.py \
+    embedding_novelty/reports/idea_neighbors_by_novelty.csv
 
-# score any CSV of texts
+# CAUTION: score-ideas-novelty / score-novelty now run the GATED-OFF v2.2
+# code. Do NOT point them at the canonical reports (they would overwrite
+# the committed v2.1 results). The canonical v2.1 reports are on disk;
+# the post-hoc T11–T17 extension is score_unscored.py (v2.1 code verbatim).
+# To score arbitrary texts, write to a scratch location:
 .venv/bin/python embedding_novelty/score_ideas.py score-novelty \
-    --file <file.csv> --text-columns a,b [--id-column id] [--out out.json]
+    --file <file.csv> --text-columns a,b [--id-column id] [--out /tmp/out.json]
 
-# v2.2 identification-probe gate (exits 1 while failing)
+# v2.2 identification-probe gate (exits 1 while failing — by design)
 .venv/bin/python embedding_novelty/eval_ident_probes.py
 ```
 
@@ -149,9 +168,15 @@ cd python/src/zeus/idea_scoring
 - **The test set grew after the blind run:** a teammate added T11–T14
   ("smoke test" ideas, intended_quality 0) and T15–T17 ("brilliant_test",
   intended_quality 10) to `tk-glm/ideas.csv` after the v2.1 run. T01–T10
-  are unchanged, so the canonical reports remain valid — but
-  `score-ideas-novelty` now scores all 17 rows, so a rerun is a NEW
-  experiment, not a refresh of the validated one.
+  are unchanged, so the canonical reports remain valid — and
+  `score-ideas-novelty` now scores all 17 rows, so a rerun of it is a NEW
+  experiment, not a refresh of the validated one. T11–T17 were scored
+  post-hoc (2026-12-16) with the working v2.1 score via `score_unscored.py`
+  (hard self-test first; canonical reports untouched): T11–T14 all novelty
+  0.0000, T15 INCREMENTAL 0.0000, T16 MILD-BRIDGING 0.1581, T17 BRIDGING
+  0.5747 (tied with T05/T06 — same mechanism). All-17 ranking and the
+  neighbours in that order: `novelty_ranking_all_ideas.*`,
+  `idea_neighbors_by_novelty.*`.
 - **v2.1 is the validated final method.** Blind run of the original 10
   ideas: T10
   ranked #1 with the correct mechanism; Spearman(novelty, intended_quality)
@@ -161,7 +186,12 @@ cd python/src/zeus/idea_scoring
 - **v2.2 (field-wise identification + soft assignment) is implemented but
   GATED OFF** — its identification-probe gate failed (0.31 top-1 vs ≥ 0.80);
   the test set was never re-run under it. The v2.1→v2.2 code diff is
-  archived and reversible.
+  archived at `reports/archive/v2.2-gate-fail/` — verified (2026-12-16)
+  against the live code: all 19 code regions are in the v2.2 state and
+  reverse-apply cleanly to restore the pre-patch v2.1 code (parses); only
+  the module docstring region has diverged (it was manually extended
+  after the patch was applied), and the patch's `PATH` constant is stale
+  — see AGENTS.md.
 - Full method specs, rules, validation detail and history: [AGENTS.md](AGENTS.md).
 
 ## Variable glossary

@@ -330,10 +330,12 @@ def main(argv: list[str]) -> int:
                        "Retrieval only — mechanisms, verdicts and novelty "
                        "are the canonical v2.1 blind-run values "
                        "(`novelty_scores.csv`); nothing here was re-scored. "
-                       "Ideas: T01–T10, the canonical blind-run set "
-                       "(T11–T17 were added to the ideas file after that "
-                       "run, have never been scored, and are excluded as "
-                       "blind material). Two lists per idea:")
+                       "Ideas: T01–T10, the canonical blind-run set. "
+                       "T11–T17 were added to the ideas file after that "
+                       "run; they have since been scored post-hoc with the "
+                       "working v2.1 score (`novelty_scores_unscored.md`; "
+                       "a NEW experiment, canonical reports untouched) and "
+                       "are not part of this file. Two lists per idea:")
             for j, i in enumerate(canonical_ids):
                 p = ideas_by_id[i]
                 r = by_id[i]
@@ -350,16 +352,18 @@ def main(argv: list[str]) -> int:
             _md_header(f,
                        "Retrieval only — nothing here was re-scored. "
                        "Ideas: T11–T17, added to the file after the blind "
-                       "run and never scored. Mechanisms by the v2.1 "
-                       "whole-text identification rule (self-tested to "
-                       "reproduce the canonical T01–T10 values to within "
-                       "1e-6). Nothing here is part of the canonical "
-                       "reports and no novelty/verdict is claimed — "
-                       "identification is the known weak point of the "
-                       "method (see AGENTS.md, Method v2.2), so read the "
-                       "lists as indicative. intended_quality is shown for "
-                       "context only (a validation label, never a scoring "
-                       "input). Two lists per idea:")
+                       "run. They were scored post-hoc with the working "
+                       "v2.1 score (`novelty_scores_unscored.md` — a NEW "
+                       "experiment, canonical reports untouched); the "
+                       "scores/verdicts there are the post-hoc values. "
+                       "Mechanisms by the v2.1 whole-text identification "
+                       "rule (self-tested to reproduce the canonical T01–T10 "
+                       "values to within 1e-6). Nothing here is part of the "
+                       "canonical reports; identification is the known weak "
+                       "point of the method (see AGENTS.md, Method v2.2), so "
+                       "read the lists as indicative. intended_quality is "
+                       "shown for context only (a validation label, never a "
+                       "scoring input). Two lists per idea:")
             with open(si.DEFAULT_IDEAS_CSV, newline="", encoding="utf-8") as f2:
                 iq = {r_[si.IDEA_ID_COLUMN]: r_.get("intended_quality", "")
                       for r_ in csv.DictReader(f2)}
