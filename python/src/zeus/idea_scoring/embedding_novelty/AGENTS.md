@@ -17,7 +17,10 @@ Methods, in validation order:
   vs >= 0.80 required; see Method v2.2): the code is on disk but its output
   must not be used as results, and the test set was NOT re-run. The v2.1
   reports are reproducible only after reversing
-  `reports/archive/v2.2-gate-fail/patch_v21_to_v22.py`.
+  `reports/archive/v2.2-gate-fail/patch_v21_to_v22.py` (verified
+  2026-12-16: the 19 code regions reverse-apply cleanly to restore the
+  pre-patch v2.1 code; the docstring region has diverged — see Method
+  v2.2).
 - **v1 (baseline)** — whole-text bridging (k-means concepts,
   anchor x span x mix), kept for comparison; it cannot read the test set's
   quality ladder (see Current state).
@@ -40,6 +43,20 @@ their value as a fresh blind set was already reduced.
 ## Pipeline
 
 ```bash
+# UNIFIED ENTRY POINT — every deterministic stage in dependency order
+# (works from any CWD; heavy stages skipped when their outputs exist):
+./run_pipeline.sh                     # ref validate anchors neighbors unscored abstracts
+# subset / options:
+#   ./run_pipeline.sh <stage> [...]   # stages: ref, validate, anchors,
+#                                     # neighbors, unscored, abstracts
+#   ./run_pipeline.sh --force-ref     # rebuild the reference index
+#   ./run_pipeline.sh --force-anchors # rebuild the anchor state
+#   ./run_pipeline.sh probes          # opt-in v2.2 gate — currently
+#                                     # EXITS 1 by design (gate FAIL)
+# The pipeline NEVER runs score-ideas-novelty / score-novelty (the live
+# code is the gated-off v2.2 scorer) and verifies at the end that the
+# canonical v2.1 reports are untouched.
+#
 # one-time setup (already done): 18 year-parquets in index/ref_raw_gte/
 # (bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5);
 # model in ../.models/gte-base-en-v1.5, venv in ../.venv (both one level up);
@@ -142,9 +159,16 @@ re-touched):
 
 ## Method v2.2 (implemented; identification gate FAILED — not validated)
 
-Two changes over v2.1, both in `score_ideas.py` (exact, reversible v2.1 ->
-v2.2 code diff archived at
-`reports/archive/v2.2-gate-fail/patch_v21_to_v22.py`):
+Two changes over v2.1, both in `score_ideas.py`. The v2.1 -> v2.2 code
+diff is archived at
+`reports/archive/v2.2-gate-fail/patch_v21_to_v22.py`; verified 2026-12-16
+against the live code: all 19 code regions are in the v2.2 state and
+reverse-apply cleanly (the restored file parses; `novelty_score_texts`
+comes back exactly pre-patch). Two caveats: the module docstring region
+has DIVERGED — the docstring was manually extended after the patch was
+applied — so the patch script's asserts fail on that one region in both
+directions, and the patch's `PATH` constant is stale (old absolute path);
+run it by adjusting those two spots, not blindly.
 
 - **field-wise identification**: the four idea fields (title, intuition,
   mechanism, description) are embedded separately; a card's identification
@@ -347,6 +371,14 @@ bridge probe; see `K_note` in novelty.json). Probes live in
 
 ## Layout
 
+- `run_pipeline.sh`: unified entry point — every deterministic stage in
+  dependency order (ref, validate, anchors, neighbors, unscored,
+  abstracts); `ref`/`anchors` skipped when their outputs exist
+  (`--force-ref` / `--force-anchors` rebuild), stage subset via args,
+  `probes` stage opt-in (the v2.2 gate, currently exits 1 by design).
+  Deliberately never runs `score-ideas-novelty` / `score-novelty`
+  (gated-off v2.2 code); verifies at the end that the canonical v2.1
+  reports are untouched.
 - `cards/`: `study_affective_polarization.yaml` (outcome card + seed_terms),
   `mechanisms.yaml` (18 mechanism cards).
 - `eval_ident_probes.py`: v2.2 identification-probe gate + soft-temperature

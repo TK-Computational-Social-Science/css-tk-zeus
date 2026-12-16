@@ -2,7 +2,7 @@
 
 EMBEDDER=gte-base-en-v1.5:cpu:st6.3.0
 
-Retrieval only — nothing here was re-scored. Ideas: T11–T17, added to the file after the blind run and never scored. Mechanisms by the v2.1 whole-text identification rule (self-tested to reproduce the canonical T01–T10 values to within 1e-6). Nothing here is part of the canonical reports and no novelty/verdict is claimed — identification is the known weak point of the method (see AGENTS.md, Method v2.2), so read the lists as indicative. intended_quality is shown for context only (a validation label, never a scoring input). Two lists per idea:
+Retrieval only — nothing here was re-scored. Ideas: T11–T17, added to the file after the blind run. They were scored post-hoc with the working v2.1 score (`novelty_scores_unscored.md` — a NEW experiment, canonical reports untouched); the scores/verdicts there are the post-hoc values. Mechanisms by the v2.1 whole-text identification rule (self-tested to reproduce the canonical T01–T10 values to within 1e-6). Nothing here is part of the canonical reports; identification is the known weak point of the method (see AGENTS.md, Method v2.2), so read the lists as indicative. intended_quality is shown for context only (a validation label, never a scoring input). Two lists per idea:
 
 - **combination evidence** — strongest arXiv evidence that anyone already combined the idea's identified mechanism with the study outcome (top-5 of the frozen per-mechanism `nearest_works`; score = min corpus-z of the two card projections). These are the papers the novelty verdict weighs.
 - **semantic nearest** — top-5 reference abstracts by raw cosine to the idea's whole text (title | intuition | mechanism | description). Reality check: these must be topically related to the idea.

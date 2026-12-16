@@ -131,10 +131,12 @@ def main(argv: list[str]) -> int:
         f.write("# method=abstract-pull from the local reference metadata "
                 "(index/ref_meta.jsonl) for the neighbours of "
                 f"{os.path.basename(in_path)}; offline, no model (see "
-                "fetch_neighbor_abstracts.py)\n")
+                "fetch_neighbor_abstracts.py); abstracts whitespace-"
+                "normalized (one line per neighbour)\n")
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
-        w.writerows(out_rows)
+        w.writerows([{**r, "abstract": si._clean_ws(r["abstract"])}
+                     for r in out_rows])
 
     title_tail = (f"all {n_ideas} ideas" if tag == "all"
                   else f"idea order: {tag}")
