@@ -18,6 +18,7 @@ import math
 import os
 import re
 import urllib.request
+import warnings
 from collections import Counter
 from pathlib import Path
 
@@ -25,6 +26,7 @@ import numpy as np
 
 MODEL = "vllm/google/embeddinggemma-2"
 KINDS = ("study", "treatment", "conclusion", "gap", "page", "idea")
+LOOKED = set()          # the maps whose index was compared with the map in this run
 
 
 def embed(texts: list[str], batch: int = 24) -> np.ndarray:
@@ -101,10 +103,21 @@ def word_scores(query: str, texts: list[str]) -> np.ndarray:
                          for w in words if w in d) for d, n in zip(docs, size)])
 
 
+def missing(memory_map) -> int:
+    """How many entries of the map its index does not have: more than 0 when the map has changed since the index was built."""
+    f = Path(memory_map) / "index" / "entries.json"
+    have = {r["text"] for r in json.loads(f.read_text(encoding="utf-8"))["entries"]}
+    return sum(r["text"] not in have for r in entries(memory_map))
+
+
 def search(memory_map, query: str, n: int = 8, kinds=None, vector=None) -> list[dict]:
-    """The n entries closest in meaning to the query, best first, each with its closeness in meaning."""
+    """The n entries closest in meaning to the query, best first, each with its closeness in meaning. Warns once when the index is older than the map."""
     d = Path(memory_map) / "index"
     rows = json.loads((d / "entries.json").read_text(encoding="utf-8"))["entries"]
+    if str(d) not in LOOKED:
+        LOOKED.add(str(d)); k = missing(memory_map)
+        if k:
+            warnings.warn(f"{k} entries of {memory_map} are not in its search index: build it again (build_index, or --build)", stacklevel=2)
     X = np.load(d / "vectors.npy").astype(np.float32)
     keep = [i for i, r in enumerate(rows) if r["kind"] in set(kinds or KINDS)]
     near = X[keep] @ (embed([query])[0] if vector is None else np.asarray(vector, dtype=np.float32))

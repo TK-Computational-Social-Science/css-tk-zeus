@@ -210,6 +210,19 @@ def take_back(text, made):
     return text[:at[0]] + made["find"] + text[at[1]:] if at else text
 
 
+def see_also_list(t):
+    """"See also" has one link a line, with the remark behind it, and no page twice."""
+    m = re.search(r"(?ms)^## See also[ \t]*\n(.*?)(?=^## |\Z)", t)
+    if not m:
+        return t
+    out, seen = [], set()
+    for part in re.split(r"\n|(?=\[[^\]]+\]\([^)\s]+\.md\))", m[1]):
+        s, to = part.strip(" *-,;\t"), links(part)
+        if s and not (to and to <= seen):
+            out.append(f"* {s}"); seen |= to
+    return t[:m.start(1)] + "\n".join(out) + ("\n\n" if m.end(1) < len(t) else "") + t[m.end(1):]
+
+
 # ------------------------------------------------------------------ the wiki on disk
 class Wiki:
     def __init__(self, where):
@@ -279,7 +292,7 @@ class Wiki:
     def save(self, pulls=None):
         """Write every page with its list of sources, and the index. pulls = the places where pages pull against each other."""
         for n, t in self.pages.items():
-            t = self.link(self.one_study(own_lines(body(t))), n)
+            t = see_also_list(self.link(self.one_study(own_lines(body(t))), n))
             src = self.source_list(t)
             f = self.dir / f"{n}.md"; f.parent.mkdir(exist_ok=True)
             self.pages[n] = t + (src.replace("](sources/", "](../sources/") if "/" in n else src)
