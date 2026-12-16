@@ -107,6 +107,7 @@ flowchart LR
 | `reports/novelty_summary.md` | Human-readable: method parameters, probe results, mechanism×outcome joint-evidence table, novelty ranking, validation against the test set's quality ladder. |
 | `reports/novelty_probes.json` | v2.1 probe gate record (incremental / bridge / short-text / nonsense). |
 | `reports/identification_probes.json` | v2.2 identification-probe gate record (currently **FAIL**). |
+| `reports/idea_neighbors.csv` / `.md` | Top-5 closest articles per idea (T01–T10, the canonical v2.1 blind-run set): the **combination-evidence** works (strongest arXiv evidence the identified mechanism × outcome is already combined — the papers the novelty verdict weighs) and the **semantic-nearest** abstracts (raw cosine to the idea's whole text — the reality check). Retrieval only, via `neighbors.py`; no scores computed. |
 | `index/anchors.json` (+ `anchors_dir.npy`, `anchors_placebo.npy`) | Frozen instrument state: gated/calibrated directions, per-mechanism `bestmin` / top-mass / nearest works, probe calibration. |
 | `reports/archive/` | v1 baseline + capped v1 run, canonical v2.1 copies, v2.2 gate-fail evidence pack (field diagnostics, probe rerun, reversible code patch). |
 

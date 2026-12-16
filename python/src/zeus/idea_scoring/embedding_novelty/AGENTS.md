@@ -327,12 +327,18 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   `mechanisms.yaml` (18 mechanism cards).
 - `eval_ident_probes.py`: v2.2 identification-probe gate + soft-temperature
   calibration (exits 1 on gate failure by design).
+- `neighbors.py`: top-5 closest articles per idea — read-only retrieval
+  over the canonical v2.1 results + frozen anchors (combination-evidence
+  works and semantic-nearest abstracts; no scores computed,
+  score_ideas.py untouched).
 - `probes/`: `novelty_probes.csv` (fixed v2.1 probe input),
   `identification_probes.csv` (fixed v2.2 identification-probe input).
 - `reports/`: `novelty_scores.csv` + `novelty_summary.md` (v2.1 primary,
   canonical), `novelty_probes.json` (v2.1 probes),
   `identification_probes.json` (v2.2 gate record — FAIL), `scores.csv` +
   `summary.md` (v1 baseline, no cap), `probes.json` (v1 probes),
+  `idea_neighbors.csv` + `idea_neighbors.md` (top-5 closest articles per
+  idea, T01–T10, retrieval only),
   `archive/v2.1/` (canonical v2.1 report copies),
   `archive/v2.2-gate-fail/` (v2.2 probe rerun, field diagnostics + script,
   reversible v2.1->v2.2 code patch), `archive/` top level (v1 capped run).
