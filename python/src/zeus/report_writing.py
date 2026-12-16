@@ -16,6 +16,9 @@ REPORT_TEMPLATE = "templates/report.tex.template"
 # Fields the model must return; they are the `data.*` names used in the LaTeX template.
 FIELDS = ["research_idea_title", "introduction_text", "theory_text", "methods_text"]
 
+# Stands in for prompt inputs that no step of the pipeline produces yet.
+PLACEHOLDER = "[Not yet available]"
+
 
 def query_report_fields(
     run: Run,
@@ -90,6 +93,26 @@ def query_report_fields(
     )
 
 
+def design_text(run: Run, research_idea_id: str) -> str:
+    """Describe the arms in design.csv that belong to an idea, or return the placeholder.
+
+    These are the idea's own treatments plus the arms shared by all ideas (placebo, control).
+    """
+    design = run.read("design.csv")
+
+    if not len(design) or not (design["idea_id"] == research_idea_id).any():
+        return PLACEHOLDER
+
+    arms = design[(design["idea_id"] == research_idea_id) | design["idea_id"].isna()]
+
+    descriptions = []
+    for _, arm in arms.iterrows():
+        text = arm["text"] if isinstance(arm["text"], str) and arm["text"] else "(no text shown)"
+        descriptions.append(f"Arm '{arm['role']}':\n{text}")
+
+    return "\n\n".join(descriptions)
+
+
 def generate_report(
     run: Run,
     research_idea_id: str,
@@ -97,6 +120,7 @@ def generate_report(
     temperature: float | None = None,
     max_tokens: int | None = None,
     max_retries: int = 2,
+    max_document_length: int = 1500,
 ) -> str:
     """Generate a registered report from template for a research idea.
 
@@ -116,6 +140,9 @@ def generate_report(
         Maximum answer length. Defaults to the model's setting in models.yaml.
     max_retries : int, default 2
         How many times to ask the model again when its answer is malformed.
+    max_document_length : int, default 1500
+        Maximum number of words the model is asked to write. The limit is stated in the
+        prompt and not checked afterwards.
 
     Returns
     -------
@@ -141,10 +168,13 @@ def generate_report(
     idea = matching_ideas.iloc[0]
 
     # Inputs for the prompt.
-    # TODO: Add all the extra fields: litreview DV, litreview mechanism, bib files, treatment
+    # TODO: Fill in the literature reviews and bib files once they exist.
     prompt_inputs = {
-        "research_idea": idea_text(idea),
-        # "reviews": ...,
+        "idea_text": idea_text(idea),
+        "dependent_variable_lit_review": PLACEHOLDER,
+        "mechanism_lit_review": PLACEHOLDER,
+        "treatment_text": design_text(run, research_idea_id),
+        "N": max_document_length,
     }
 
     # Build the prompt.
@@ -184,7 +214,7 @@ def generate_reports(
     run: Run,
     model: str,
     ideas: list[str] | None = None,
-    **kwargs: float | None,
+    **kwargs: float | int | None,
 ) -> list[str]:
     """Generate registered reports for all ideas. Iteratively calls `generate_report`.
 
@@ -197,7 +227,8 @@ def generate_reports(
     ideas : list of str, optional
         Identifiers of the ideas to write reports for. Defaults to all ideas in ideas.csv.
     **kwargs
-        Passed on to `generate_report` (`temperature`, `max_tokens`, `max_retries`).
+        Passed on to `generate_report` (`temperature`, `max_tokens`, `max_retries`,
+        `max_document_length`).
 
     Returns
     -------
