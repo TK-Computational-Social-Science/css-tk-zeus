@@ -114,6 +114,15 @@ print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": roo
     assert got["unlooked"][0][0]["replace"] == "b [E1]." and got["unlooked"][1][0].startswith("no second look") and not any("no answer" in o["rule"] for o in got["d2"]["rules"])
 
 
+def test_the_first_dream_needs_no_wiki(folder):  # noqa: F811
+    got = run(folder, MODEL + '''
+shutil.rmtree("map/wiki"); out = DR.dream("map"); d = json.load(open(out / "dream.json"))
+print("RESULT", json.dumps({"calls": sorted(CALLS), "kinds": len(d["kinds"]), "ideas": len(d["ideas"]), "md": open(out / "DREAM.md").read(), "pages": sorted(Wiki("map").pages)}))
+''')
+    assert "dream_round" not in got["calls"] and "dream_check" not in got["calls"] and got["kinds"] == 2 and got["ideas"] and got["pages"] == []
+    assert "## Where the results disagree" in got["md"]
+
+
 def test_a_page_is_cut_in_two_only_when_nothing_is_lost(folder):  # noqa: F811
     got = run(folder, '''
 import dream as DR

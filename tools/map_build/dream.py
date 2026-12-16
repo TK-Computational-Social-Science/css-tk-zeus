@@ -383,7 +383,9 @@ def below(t):
 
 
 def repair(w, last):
-    """Steps 1 to 4. Returns what was done."""
+    """Steps 1 to 4. Returns what was done. A map without a wiki has nothing to repair: the first dream only sorts the treatments, and `wiki.py build` starts from it."""
+    if not w.pages:
+        return {"studies filed": {"looked at": 0, "pages": [], "filed": 0}, "pages": {}, **{k: [] for k in ("checked", "contradictions", "second look", "links", "new pages", "cut in two", "puzzles", "searches", "taken in", "wanted")}}
     then = {n: below(t) for n, t in w.pages.items()}
     D = {"checked": each(lambda n: check_page(w, n), [n for n, t in w.pages.items() if (last.get("pages") or {}).get(n) != mark(t)])}
     silent = {c["page"] for c in D["checked"] if c.get("no answer")}
@@ -488,8 +490,8 @@ def dream(where, after=None):
         o["done"]["hits"] = [{k: h[k] for k in ("verdict", "title", "year", "doi", "quote", "differs")} for h in o["done"]["hits"]]
     unread = [v for p in LS.OUT.glob("records/reviews*.json") for v in json.loads(p.read_text()).values() if not v.get("read")]
     D["unread"] = sorted({v["key"]: v for v in unread}.values(), key=lambda v: (-(v.get("on_topic") or 0), -(v.get("citations") or 0)))
-    puzzles = re.search(r"(?ms)^## Where pages pull against each other\n+(.*?)(?=^## |\Z)", (w.dir / "index.md").read_text(encoding="utf-8")).group(1)
-    w.save(puzzles)
+    if w.pages:
+        w.save(re.search(r"(?ms)^## Where pages pull against each other\n+(.*?)(?=^## |\Z)", (w.dir / "index.md").read_text(encoding="utf-8")).group(1))
     out = w.map / "dreams" / f"{when:%Y-%m-%d-%H%M}-{NAME}"; out.mkdir(parents=True, exist_ok=True)
     (out / "DREAM.md").write_text(report(w, D, last, when), encoding="utf-8")
     (out / "dream.json").write_text(json.dumps({k: v for k, v in D.items() if k not in ("rnd", "by", "unread")}, ensure_ascii=False, indent=1), encoding="utf-8")
