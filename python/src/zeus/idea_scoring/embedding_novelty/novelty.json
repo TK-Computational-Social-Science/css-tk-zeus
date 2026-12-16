@@ -4,7 +4,7 @@
   "ref_source": "bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5",
   "embedding": {
     "style": "plain",
-    "model_path": ".models/gte-base-en-v1.5"
+    "model_path": "../.models/gte-base-en-v1.5"
   },
   "K": 150,
   "K_note": "K chosen by the probe gate: smallest K at which BOTH mandatory probes pass the fixed thresholds on the full reference (K=100: bridge probe FOCUSED, mix 0.40; K=150: incremental INCREMENTAL + bridge BRIDGING mix 0.60). Never adjust thresholds to force a probe to pass.",
