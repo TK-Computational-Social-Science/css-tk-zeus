@@ -13,6 +13,25 @@ no timestamps in outputs. Every report carries an
 `EMBEDDER=gte-base-en-v1.5:cpu:st<version>` tag, and double-runs are
 byte-identical.
 
+## Required inputs (NOT in this repo)
+
+The repo carries the code, config, cards, probes, the **frozen anchor
+state** (`index/anchors.json` + `anchors_dir.npy` + `anchors_placebo.npy`)
+and all reports. The heavy data assets are gitignored and must exist
+locally before anything can run:
+
+| Input | Get it from | Put it at | Size | Needed for |
+|---|---|---|---|---|
+| **Embedding model** — `Alibaba-NLP/gte-base-en-v1.5` (768-d, plain encode, no prompt) | HuggingFace `Alibaba-NLP/gte-base-en-v1.5` | `python/src/zeus/idea_scoring/.models/gte-base-en-v1.5` (sibling of this folder) | 2.1 GB | **every run** — all idea / probe / card embedding |
+| **Reference database** — 18 year-parquets, 2,058,751 abstracts (2007–2024); each row: `id` (arXiv), `title`, `abstract`, `categories`, `abstract_embedding` (768-float list) | HuggingFace `bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5` | `index/ref_raw_gte/<year>.parquet` | 7.6 GB | only the one-time `ref` + `validate` (rebuilds `index/ref_embeddings.npy`, 5.9 GB, gitignored) |
+| **Python venv** — Python 3.10 with `torch 2.14.1+cpu`, `transformers 5.20.2`, `sentence-transformers 6.3.0`, `pyarrow`, `numpy 2.2.6`, `PyYAML 6.0.5` | local build | `python/src/zeus/idea_scoring/.venv` | — | every run |
+
+**Minimum viable setup:** to re-score ideas or re-run the probes (i.e.
+reproduce the canonical v2.1 reports) you only need the **model weights +
+the venv** — the frozen instrument state is committed, and the scoring
+commands never touch the corpus. The 7.6 GB of parquets are needed only
+when you change the cards / outcome / reference and must re-run `anchor`.
+
 ## Pipeline
 
 ```mermaid
@@ -44,7 +63,7 @@ flowchart LR
     CARDS --> R2
     IDEAS --> R4
     PROBES --> R3
-    R2 -. frozen index/anchors.json .-> R4
+    R2 -.->|frozen index/anchors.json| R4
     R4 --> O1
     R4 --> O2
     R3 --> O3
@@ -72,13 +91,13 @@ flowchart LR
 
 ## Inputs used
 
-| Input | Path / source | Notes |
-|---|---|---|
-| Idea cards | `tests/idea_test_set/affective_polarization/tk-glm/ideas.csv` (repo root, read-only) | 10 ideas T01–T10 written to rise horrible→brilliant. Scored text = `title / intuition / mechanism / description`; `flaw` and `intended_quality` are validation targets only, **never scoring inputs**. |
-| Concept cards | `cards/mechanisms.yaml`, `cards/study_affective_polarization.yaml` | AnchorSAE-style: definition, include/exclude, hold_constant, matched positive/near-miss pairs. Cards are the method's resolution lever — a failing card is rewritten, never the thresholds. |
-| Reference database | `bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5` | 2,058,751 arXiv abstracts (2007–2024), 768-d. Materialized in `index/` by `ref`; the heavy files (memmap, metadata, raw parquets) are gitignored. |
-| Local model | `../.models/gte-base-en-v1.5` (sibling of this folder, gitignored) | `Alibaba-NLP/gte-base-en-v1.5` — the same model that built the reference; plain encode, no prompt, CPU only. |
-| Probes | `probes/novelty_probes.csv` (4), `probes/identification_probes.csv` (36) | Fixed by the method spec; mandatory before any test-set scoring. |
+| Input | Path / source | In git? | Notes |
+|---|---|---|---|
+| Idea cards | `tests/idea_test_set/affective_polarization/tk-glm/ideas.csv` (repo root, read-only) | yes | Written to rise horrible→brilliant; the canonical v2.1 blind run scored T01–T10. The file has since grown to 17 rows (T11–T14 "smoke test" ideas, intended_quality 0; T15–T17 "brilliant_test" ideas, intended_quality 10) — see Current state. Scored text = `title / intuition / mechanism / description`; `flaw` and `intended_quality` are validation targets only, **never scoring inputs**. |
+| Concept cards | `cards/mechanisms.yaml`, `cards/study_affective_polarization.yaml` | yes | AnchorSAE-style: definition, include/exclude, hold_constant, matched positive/near-miss pairs. Cards are the method's resolution lever — a failing card is rewritten, never the thresholds. |
+| Reference database | `bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5` | **no** — parquets gitignored (the frozen anchors derived from it ARE committed) | 2,058,751 arXiv abstracts (2007–2024), 768-d. Materialized in `index/` by `ref`; see Required inputs. |
+| Local model | `../.models/gte-base-en-v1.5` (sibling of this folder) | **no** — gitignored | `Alibaba-NLP/gte-base-en-v1.5` — the same model that built the reference; plain encode, no prompt, CPU only. See Required inputs. |
+| Probes | `probes/novelty_probes.csv` (4), `probes/identification_probes.csv` (36) | yes | Fixed by the method spec; mandatory before any test-set scoring. |
 
 ## Outputs
 
@@ -95,6 +114,13 @@ flowchart LR
 
 ```bash
 cd python/src/zeus/idea_scoring
+
+# one-time setup (data stays local, gitignored — see Required inputs):
+#   1. model weights  -> .models/gte-base-en-v1.5
+#   2. 18 year-parquets -> embedding_novelty/index/ref_raw_gte/<year>.parquet
+#   3. rebuild + verify the index (already done on this machine):
+.venv/bin/python embedding_novelty/score_ideas.py ref
+.venv/bin/python embedding_novelty/score_ideas.py validate   # mean cos >= 0.99, else STOP
 
 # score the test set (the normal call) -> embedding_novelty/reports/
 .venv/bin/python embedding_novelty/score_ideas.py score-ideas-novelty
@@ -114,7 +140,14 @@ cd python/src/zeus/idea_scoring
 
 ## Current state
 
-- **v2.1 is the validated final method.** Blind run of all 10 ideas: T10
+- **The test set grew after the blind run:** a teammate added T11–T14
+  ("smoke test" ideas, intended_quality 0) and T15–T17 ("brilliant_test",
+  intended_quality 10) to `tk-glm/ideas.csv` after the v2.1 run. T01–T10
+  are unchanged, so the canonical reports remain valid — but
+  `score-ideas-novelty` now scores all 17 rows, so a rerun is a NEW
+  experiment, not a refresh of the validated one.
+- **v2.1 is the validated final method.** Blind run of the original 10
+  ideas: T10
   ranked #1 with the correct mechanism; Spearman(novelty, intended_quality)
   **0.326** vs v1 baseline 0.115 / −0.018; primary band criterion
   FAIL-narrow (new 0.3580 vs textbook 0.3832, n=3/band), with the
