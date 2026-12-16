@@ -1,7 +1,7 @@
 # Train people to think differently
 
 ## In short
-Yes, mental training can reduce partisan hostility. Meditation, mindfulness, intellectual humility, metacognition, and skill-building exercises all show this [E155, E220, E232, E395, E644]. The gains are often in perceptions only: underlying opinions, own-view extremity, and even disliking of opponents can stay unchanged [E232, E330]. Effects can vary by party, and some findings are noisy [E395, E711]. Whether reduced animosity leads to long-term change for democracy, or can be scaled to large populations, is untested.
+Mental training can reduce partisan hostility: meditation, mindfulness, intellectual humility, and metacognition exercises show this [E155, E220, E232, E644], while skill-building showed a noisy effect that lost significance after correction [E395]. Some gains are in perceptions only: intellectual humility left underlying opinions unchanged [E232], and one Canadian study cut perceived opponent extremity but not own extremity or disliking [E330]. Effects can vary by party, and some findings are noisy [E395, E711]. Whether reduced animosity leads to long-term change for democracy, or can be scaled to large populations, is untested.
 
 ## What the studies show
 Several types of mental interventions have been tested to reduce [What causes affective polarization?](what-causes-affective-polarization.md):
@@ -9,8 +9,8 @@ Several types of mental interventions have been tested to reduce [What causes af
 *   **Meditation and Mindfulness:** 
     *   Brief "befriending" meditations have been shown to reduce affective polarization by increasing positive feelings toward the out-group more than the in-group [E155]. This was observed among Democrats and Republicans in the United States [E155] and among Brexit Remainers and Leavers in the United Kingdom [E284]. 
     *   Longer-term interventions, such as an 8-week mindfulness program, also significantly reduced affective polarization among Brexit Remainers and Leavers in the UK [E220].
-    *   In a lab experiment, mindfulness training participants were less likely to respond with extreme levels of anger and disgust to inflammatory partisan news clips compared to those undergoing cognitive reappraisal training [E489].
-    *   Regarding specific practices, loving-kindness meditation can reduce affective polarization among Republicans, but mindfulness meditation did not show the same effect for Democrats [E711].
+    *   In a lab experiment with 72 people, those who had a short mindfulness training were more likely than those trained in cognitive reappraisal to respond with extreme anger and disgust to inflammatory partisan news clips; milder anger and disgust did not change [E489].
+    *   Regarding specific practices, ten minutes of loving-kindness meditation lowered affective polarization among self-identified Republicans, while mindfulness meditation raised anthropocentrism among Democrats [E711].
 *   **Intellectual and Historical Thinking:** Priming intellectual humility can decrease hostility toward political dissenters, though it does not change underlying opinions [E232]. Similarly, a "historicist thinking" intervention (using narratives and life experience messages) reduced "cold feelings" toward the outparty and, specifically for Republicans, reduced feelings of disgust, disapproval, anger, and contempt [E423].
 *   **Skill-Building and Metacognition:** 
     *   Within-group skill-building interventions—involving recognizing one's own animus toward the outparty and challenging one's own in-group members—diminished partisan animosity in a randomized study of Americans who had signed up for Braver Angels depolarization workshops, though the effect was noisy and lost significance after a pre-specified multiple-comparisons correction [E395]. That study found little to no evidence of increased donations, social-media engagement, or event registration, with only marginal increases in some of these behaviors [E395]. 
@@ -29,6 +29,7 @@ While many interventions reduce animosity, they differ in their depth of impact.
 [Can affective polarization be reduced?](can-affective-polarization-be-reduced.md)
 [What causes affective polarization?](what-causes-affective-polarization.md)
 [How is affective polarization measured?](how-is-affective-polarization-measured.md)
+* [How long do depolarization effects last?](how-long-do-depolarization-effects-last.md)
 
 ## Sources
 

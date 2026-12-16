@@ -1,17 +1,17 @@
 # Use technology to balance views
 
 ## In short
-Yes, technology can help. AI chatbots and counter-attitudinal or expectation-challenging AI messages reduce outgroup animosity, misperceptions, and affective polarization [E197, E570, E582, E709]. Voting advice applications also reduced polarization among Swiss voters [E510]. But effects may not last: one AI intervention's effects vanished after a month [E709]. And restructuring feeds to reduce like-minded exposure did not move affective polarization among US Facebook users [E894]. Whether gains persist without repeated intervention remains untested [E197, E510, E570, E582].
+Yes, technology can help. AI chatbots and counter-attitudinal or expectation-challenging AI messages can reduce outgroup animosity, misperceptions, and affective polarization [E197, E570, E582, E709], though the counter-attitudinal evidence is preliminary [E197], and voting advice applications reduced polarization among Swiss voters [E510]. But gains may not last: most effects of one AI intervention faded after a month [E709], and restructuring feeds to cut like-minded exposure did not move affective polarization among US Facebook users [E894]. Whether effects persist without repeated intervention remains untested [E197, E510, E570, E582].
 
 ## What the studies show
 Research has explored several technological interventions to mitigate polarization:
 
 *   **AI-driven dialogues:** Engaging in conversations with AI chatbots can reduce animosity toward and social distance from opposing partisans [E570]. Specifically, when AI chatbots represent the political outgroup, they can correct misperceptions and increase warmth toward members of the opposing party [E582].
-*   **Counter-attitudinal messaging:** Receiving messages that oppose a user's current views from an AI source can diminish outgroup animosity [E197]. Furthermore, conversations with AI that violate partisan expectations regarding identity and policy stances can reduce both affective and issue polarization [E709].
+*   **Counter-attitudinal messaging:** Receiving counterattitudinal messages from an AI rather than a human source can diminish outgroup animosity, though the evidence is preliminary [E197]. Furthermore, conversations with AI that violate partisan expectations regarding identity and policy stances can reduce both affective and issue polarization [E709].
 *   **Voting Advice Applications (VAAs):** In a field experiment during the 2023 Swiss national election, the use of VAAs contributed to a reduction in both ideological and affective polarization among voters [E510].
 
 ## Where they disagree
-While these technologies show promise, the longevity of their effects is a point of tension. One study found that while expectation-challenging conversations with an AI chatbot reduced affective and issue polarization, these effects disappeared after one month [E709]. By contrast, a randomized field experiment downranked like-minded sources in US Facebook users' feeds for three months, cutting such exposure by about a third, yet found no measurable change in affective polarization [E894].
+While these technologies show promise, their limits are becoming clear. One study found that while expectation-challenging conversations with an AI chatbot reduced affective and issue polarization, most of these effects disappeared after one month [E709]. In a different technological approach, a randomized field experiment downranked like-minded sources in US Facebook users' feeds for three months, cutting such exposure by about a third, yet found no measurable change in affective polarization [E894]; because it tested feed restructuring rather than AI conversation, it does not directly contradict the chatbot findings.
 
 ## What nobody has tested
 It is currently unknown if the reduction in animosity provided by AI sources [E197, E570, E582] or the reduction in polarization via VAAs [E510] can be sustained over long periods of time without repeated intervention.
@@ -21,6 +21,7 @@ It is currently unknown if the reduction in animosity provided by AI sources [E1
 [Show people the other side](show-people-the-other-side.md)
 [Correct what people believe about the other side](correct-what-people-believe-about-the-other-side.md)
 [How does social media affect polarization?](how-does-social-media-affect-polarization.md)
+* [How long do depolarization effects last?](how-long-do-depolarization-effects-last.md)
 
 ## Sources
 

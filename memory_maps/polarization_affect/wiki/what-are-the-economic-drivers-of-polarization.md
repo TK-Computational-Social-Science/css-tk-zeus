@@ -1,7 +1,7 @@
 # What are the economic drivers of polarization?
 
 ## In short
-The relationship between economics and polarization is complex and bidirectional. Economic instability—including high unemployment, inequality, and rurality—is linked to increased affective polarization and electoral divisiveness in several contexts [E7, E243, E842]. However, the role of personal versus collective hardship is debated, with some evidence suggesting only collective threats drive animosity [E356], while other studies find no link between economic hardship and polarization [E347]. Furthermore, polarization itself can drive economic outcomes by reducing growth through impacts on investment and productivity [E622].
+Economic and territorial conditions—unemployment, inequality, and rurality—are linked to stronger affective polarization and electoral divisiveness in several countries [E7, E243, E842]. The evidence is contested: in Spain only collective, not personal, economic threats predicted animosity [E356], one study of 11 European countries finds no hardship–polarization link [E347], and a German experiment even found distress reducing hostility toward AfD supporters [E46]. Polarization also feeds back into the economy: across 75 countries it lowered growth via investment and productivity [E622], and in 27 European countries partisan—but not ideological—polarization related to lower growth [E298]. How economic drivers interact with populism across electoral systems remains untested.
 
 ## What the studies show
 Several studies link economic instability and territorial conditions to increased partisan resentment or divisiveness:
@@ -11,9 +11,8 @@ Several studies link economic instability and territorial conditions to increase
 - In Spain, subjective collective economic threats (as opposed to personal economic threats) positively predict affective polarization toward politicians and partisans [E356].
 - Priming individuals with debates over economic issues can increase distrust of out-partisans [E382].
 
-Economic factors also influence social capital and perceptions of utility:
+
 - In the United States, people living in communities with higher levels of "economic bridging" (social capital within zip codes) are less affectively polarized [E547].
-- In Hungary, party preference and ideological position influence how voters perceive the utility and benefits of science [E729].
 
 Polarization also appears to impact economic accountability and growth:
 - In the United States, political polarization and perceived ideological distance cloud responsibility for economic conditions, reducing the willingness of partisans to sanction incumbents for poor economic performance [E151].
@@ -23,7 +22,7 @@ Polarization also appears to impact economic accountability and growth:
 ## Where they disagree
 There is significant disagreement regarding the direct impact of economic hardship on partisan animosity:
 - While some studies find that inequality and unemployment increase polarization [E7], a cross-sectional study of 11 European countries and the Benelux region found that neither objective nor subjective measures of economic hardship are linked to affective polarization [E347].
-- Regarding the direction of sentiment, a survey experiment in Germany found that economic distress due to crisis actually decreased the negative sentiment of voters toward AfD supporters [E46], which contrasts with findings that economic distress generally increases resentment [E7].
+- Regarding the direction of sentiment, a survey experiment in Germany found that economic distress due to crisis actually decreased the negative sentiment of voters toward AfD supporters [E46], which runs opposite to findings that unemployment and inequality intensify affective polarization [E7], though E7 concerns country-level conditions rather than individuals' distress.
 
 ## What nobody has tested
 It remains unclear how the interaction between economic drivers and [How does populism drive polarization?](how-does-populism-drive-polarization.md) functions across different types of electoral systems beyond the majoritarian institutions noted in [E7].
@@ -45,5 +44,4 @@ It remains unclear how the interaction between economic drivers and [How does po
 - [E382] Gidron et al. (2025). Beyond Observational Relationships: Evidence from a Ten-Country Experiment that Policy Disputes Cause Affective Polarization https://doi.org/10.1017/s0007123425000158
 - [E547] Campbell (2023). Social Capital in a Divided America: The Relationship between Economic Bridging and Affective Polarization https://doi.org/10.1177/00027162241228121
 - [E622] Kang et al. (2025). Political Polarization, State Capacity, and Economic Growth https://doi.org/10.1016/j.ecosys.2025.101333
-- [E729] Kristóf (2024). National Pride or Economic Utility? Attitudes towards Science in the Light of Political Polarisation 1 https://doi.org/10.2478/pce-2024-0013
 - [E842] Bustamante et al. (2025). ‘It’s the economy, stupid’: mapping electoral divisiveness in Chile from 1989 to 2021 https://doi.org/10.1080/21681376.2025.2518158

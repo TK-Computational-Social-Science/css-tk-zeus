@@ -1,7 +1,7 @@
 # Does talking to political opponents reduce hostility, and for how long?
 
 ## In short
-Yes, at least briefly: direct or mediated conversations between opponents reduce affective polarization and outparty hostility [E135, E149, E238]. Structure and topic matter: cooperative tasks, non-political topics, structured deliberation, and preparatory reading help [E26, E31, E467, E555]. Some interventions backfire [E132, E206, E254], and online workshops may lower polarization at the cost of less willingness to confront false or racist speech [E624]. Many effects are short-term [E26, E229], though some last a month or a year [E278, E889]. Long-term durability remains open [E113].
+Yes, at least briefly: direct or mediated conversations between opponents reduce affective polarization and outparty hostility [E135, E238]. Structure and topic matter: cooperative tasks, non-political topics, structured deliberation, and preparatory reading help [E26, E31, E555]. Some interventions backfire [E132, E206, E254], and online workshops may lower polarization at the cost of less willingness to confront false or racist speech [E624]. Many effects are short-term [E26, E229], though some last a month or several months [E278, E395, E467]. Long-term durability remains open [E113].
 
 ## What the studies show
 * **Types of discussion and structure:** Participating in heterogeneous cross-party political discussions substantially reduces affective polarization compared to homogeneous or apolitical controls, with effects lasting at least one week [E135]. In Honduras, deliberation—specifically when participants were randomly assigned to defend an out-partisan perspective—reduced affective polarization and out-partisan animus [E598]. In a US field experiment with a separately recruited control group, 526 registered voters who deliberated in moderated cross-party groups over a long weekend warmed 13–14 thermometer points toward the other party and converged on policy [E889]. But in a randomized US experiment, a workshop teaching skills for cross-partisan dialogue showed no effect on animus a month later, while a within-party depolarizing workshop reduced it among 799 Braver Angels registrants, with suggestive evidence it worked best in all-Democrat groups [E395]. Among Swedish secondary students, preparatory reading in structured classroom discussions was found to reduce affective polarization [E555]. In the US, two-way persuasion conversations used in voter outreach campaigns reduce affective polarization among activists by fostering perspective-getting and humanizing outpartisans [E149]. In Germany, in-person conversations with contrary-minded individuals significantly reduced negative beliefs and attitudes toward ideological out-group members [E186]. Additionally, brief conversations with an AI chatbot representing the political outgroup corrected misperceptions and warmed affect among U.S. partisans [E582].
@@ -10,7 +10,10 @@ Yes, at least briefly: direct or mediated conversations between opponents reduce
 While many interventions reduce animosity, some treatments can backfire [E132, E206, E254].
 
 ## What nobody has tested
-The long-term durability of these effects beyond the documented periods is not fully established; while some treatments show durability for at least a month [E278, E395] and some deliberation effects persisted over a year [E889], many effects tend to decay within two weeks [E113].
+The long-term durability of these effects beyond the documented periods is not fully established; while some treatments show durability for at least a month [E278, E395] and cooperative gameplay effects persisted up to four months [E467], many effects tend to decay within two weeks [E113].
+
+## See also
+* [How long do depolarization effects last?](../how-long-do-depolarization-effects-last.md)
 
 ## Sources
 

@@ -123,6 +123,11 @@ def whole(text, a, b):
         not after.strip() or re.search(ends + "$", text[a:b].rstrip()) or re.match(ends, after))
 
 
+def own_lines(t):
+    """Every bullet on a line of its own: models sometimes write the next one behind the last."""
+    return re.sub(r"(?m)(^[ \t]*[*-] .*)$", lambda m: re.sub(r"(?<=[.!?\]]) [*-] (?=[A-Z(\[*“\"])", "\n* " if m[0].lstrip()[0] == "*" else "\n- ", m[0]), t)
+
+
 def bare(t):
     """A passage without the bullet in front of it: the page keeps its own."""
     return re.sub(r"^[*-]\s+", "", str(t or "").strip())
@@ -274,7 +279,7 @@ class Wiki:
     def save(self, pulls=None):
         """Write every page with its list of sources, and the index. pulls = the places where pages pull against each other."""
         for n, t in self.pages.items():
-            t = self.link(self.one_study(body(t)), n)
+            t = self.link(self.one_study(own_lines(body(t))), n)
             src = self.source_list(t)
             f = self.dir / f"{n}.md"; f.parent.mkdir(exist_ok=True)
             self.pages[n] = t + (src.replace("](sources/", "](../sources/") if "/" in n else src)

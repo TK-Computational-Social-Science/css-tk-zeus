@@ -1,20 +1,20 @@
 # Model good behavior by leaders
 
 ## In short
-Leaders can reduce affective polarization by demonstrating warmth, civility, and congenial attitudes toward opponents [E48, E413, E771]. While bipartisan policy compromise alone may not reduce polarization [E48], combining successful legislation with positive elite contact can increase warmth toward the out-party and reduce anti-democratic spite [E712].
+Yes, to a point: in the United States, leaders who show warmth, civility, and congeniality toward opponents reduce affective polarization and hostility toward out-party supporters [E48, E413, E771]. Elite coalition cues cut out-party dislike in Austria [E95]; in the U.S., bipartisan legislative success with positive elite contact cut affective polarization and anti-democratic spite [E712], and bipartisan agreement on a foreign threat cut polarization [E379]. In one U.S. survey experiment, policy compromise by itself did not reduce affective polarization [E48], and a U.S. classroom visit by a Republican county chair failed to change the mostly-Democrat students' partisan evaluations [E690]. Whether effects depend on the medium or persist over time is untested.
 
 ## What the studies show
-Research suggests that the *style* of elite interaction is often more impactful than the specific policy outcomes.
+One U.S. survey experiment suggests the *style* of elite interaction can matter more than the specific policy outcomes [E48].
 
 *   **Warmth and Civility:** In the United States, watching civil televised debates has been shown to mitigate affective polarization by reducing out-group hostility [E771]. Similarly, politicians using congenial messages—such as respectful statements about opponents—significantly reduce negative emotions and the desire to socially distance from outpartisans [E413]. In a lab experiment with a U.S.-representative sample, expressions of intellectual humility in political posts were found to indirectly affect polarization through perceived warmth, competence, and cognitive reactance [E361].
 *   **Coalition and Cooperation:** In Austria, respondents exposed to fictional news stories implying an elite coalition between parties showed reduced dislike toward supporters of the out-party [E95]. In the U.S., successful bipartisan legislation, when paired with positive elite contact, reduces affective polarization and anti-democratic spite [E712].
-*   **External Threats:** Domestic polarization is significantly reduced when policymakers show bipartisan agreement regarding a vivid foreign threat [E379].
+*   **External Threats:** In the United States, domestic polarization was significantly reduced when policymakers showed bipartisan agreement regarding a vivid foreign threat [E379].
 
 ## Where they disagree
 There is evidence that elite behavior does not always translate to reduced partisan tension:
 
 *   **Policy vs. Style:** One study in the United States found that while warm leader relations reduced affective polarization, policy compromise by itself did not [E48].
-*   **Direct Interaction:** In a classroom setting in the U.S., direct interaction with an out-party elite (a Republican county chair) failed to change students' partisan evaluations [E690].
+*   **Direct Interaction:** In a classroom setting in the U.S., direct interaction with an out-party elite (a Republican county chair) failed to change the partisan evaluations of students, who were almost entirely Democrats [E690].
 
 ## What nobody has tested
 It is currently unknown if the effectiveness of modeled leader behavior depends on the specific medium (e.g., social media posts vs. televised debates) or if these effects persist over long periods of time.

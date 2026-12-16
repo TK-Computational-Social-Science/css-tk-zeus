@@ -125,12 +125,20 @@ Return one JSON object: {{"verdict": "settled"|"open"|"nothing", "why": "<one or
 
 
 def carry_out(w, found):
-    """The changes that settle contradictions: made one after another, then every page that changed is looked at once more."""
+    """The changes that settle contradictions: made one after another, a refused one tried once more with the reason; then every page that changed is looked at
+    once more."""
     done, known = defaultdict(list), defaultdict(str)
     for o in found:
         o["made"] = []
         for n in o["pages"]:
             w.pages[n], made, refused = apply(w.pages[n], [c for c in o["changes"] if isinstance(c, dict) and str(c.get("page", "")).removesuffix(".md") == n], w.studies, o["known"], room=90)
+            refused = [(c, why) for c, why in refused if why != "nothing changes"]
+            if refused:
+                again = W.ask_list(w.system, f"THE PAGE ({n})\n{body(w.pages[n])}\n\nWHAT WAS FOUND OUT\n{o['why']}\n\nWHAT THE MAP KNOWS ABOUT THE STUDIES\n{o['known']}\n\nA script refused these changes of the page. Make them so that they pass:\n" +
+                                   "\n".join(f"- {json.dumps({k: c.get(k) for k in ('find', 'replace')}, ensure_ascii=False)}: {why}" for c, why in refused) +
+                                   '\n\nReturn a JSON list: {"find": "<EXACT copy of the whole sentence or bullet to change, with its refs and full stop>", "replace": "<the new text in its place, every ref kept>", "why": "<3 to 12 words>"}', "dream_settle_again", ROOM * 5000)
+                w.pages[n], more, refused = apply(w.pages[n], again, w.studies, o["known"], room=90)
+                made += more
             done[n] += made; known[n] += o["known"] + "\n"; o["made"].append({"page": n, "made": made, "refused": [why for _, why in refused]})
         del o["changes"], o["known"]
     said = each(lambda n: W.second_look(w, n, done[n], "\n".join(map(w.record, by_number(refs(" ".join(m["replace"] for m in done[n]))))), known[n])[1], [n for n in done if done[n]])
@@ -466,7 +474,7 @@ def report(w, D, last, when):
     for o in D["contradictions"]:
         if o["verdict"] in ("settled", "open"):
             L.append(f"- **{'Settled' if o['verdict'] == 'settled' else 'Open'}**, {' and '.join(page_link(w, n) for n in o['pages'])}: {named(o['why'])}")
-    L += [f"- **New page**, {page_link(w, p['page'])}, {p['studies']} studies: {p['why']}" for p in D["new pages"]]
+    L += [f"- **New page**, {page_link(w, p['page'])}, {p['studies']} studies: {named(p['why'])}" for p in D["new pages"]]
     L += [f"- **Cut in two**, {page_link(w, p['page'])} and {page_link(w, p['new'])}: {p['words'][0]} words became {p['words'][1]} and {p['words'][2]}" for p in D["cut in two"]]
     f = D["studies filed"]
     L += [f"- **{f['filed']} of {f['looked at']} studies that no page cited** were filed on {many(sum(bool(p['made']) for p in f['pages']), 'page')}."] if f["looked at"] else []
@@ -474,6 +482,12 @@ def report(w, D, last, when):
     L += [f"- **Linked**: {many(len(D['links']), 'link')} between pages added."] if D["links"] else []
     L += [f"- **A new rule** ([the rules](../../wiki/SCHEMA.md)), after {o['seen']} faults of the same sort: {o['rule']}" for o in D["rules"]]
     return "\n".join(L) + "\n"
+
+
+def one_a_line(d):
+    """JSON with every item of a list on a line of its own: short enough for git, and a change stays readable."""
+    row = lambda x: json.dumps(x, ensure_ascii=False)                                                # noqa: E731
+    return "{\n" + ",\n".join(f"{row(k)}: " + ("[\n" + ",\n".join(map(row, v)) + "\n]" if v and isinstance(v, list) else row(v)) for k, v in d.items()) + "\n}\n"
 
 
 def dream(where, after=None):
@@ -494,7 +508,7 @@ def dream(where, after=None):
         w.save(re.search(r"(?ms)^## Where pages pull against each other\n+(.*?)(?=^## |\Z)", (w.dir / "index.md").read_text(encoding="utf-8")).group(1))
     out = w.map / "dreams" / f"{when:%Y-%m-%d-%H%M}-{NAME}"; out.mkdir(parents=True, exist_ok=True)
     (out / "DREAM.md").write_text(report(w, D, last, when), encoding="utf-8")
-    (out / "dream.json").write_text(json.dumps({k: v for k, v in D.items() if k not in ("rnd", "by", "unread")}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "dream.json").write_text(one_a_line({k: v for k, v in D.items() if k not in ("rnd", "by", "unread")}), encoding="utf-8")
     fixed = sum(len(c["made"]) for c in D["checked"])
     w.log("dream", f"[{out.name}](../dreams/{out.name}/DREAM.md)" + (f", after {start.name}" if start else ""),
           [f"{fixed} sentences corrected on {sum(bool(c['made']) for c in D['checked'])} of {len(D['checked'])} pages checked"] +

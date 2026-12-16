@@ -43,7 +43,10 @@ def answer(tag, prompt):
                 {"kind": "page", "title": "How long does it last?", "pages": ["talk-to-them"], "problem": "How long effects last"}, {"kind": "link", "pages": ["talk-to-them", "correct-beliefs"], "problem": "the other remedy"},
                 {"kind": "search", "pages": ["talk-to-them"], "problem": "Do letters help?", "words": "letters between partisans"}]
     if tag == "dream_settle":
-        return {"verdict": "open", "why": "Nobody compared the two [E1] [E2].", "changes": [{"page": "correct-beliefs", "find": "Nothing yet.", "replace": "Whether talking does more is open [E1, E2].", "why": "says what is open"}]}
+        return {"verdict": "open", "why": "Nobody compared the two [E1] [E2].", "changes": [{"page": "correct-beliefs", "find": "Nothing yet.", "replace": "Whether talking does 77 points more is open [E1, E2].", "why": "says what is open"}]}
+    if tag == "dream_settle_again":                            # a refused change is tried once more, with the reason
+        assert SEEN.get("second") or "numbers the source does not print: 77" in prompt and "Nobody compared the two [E1] [E2]." in prompt
+        return [{"find": "Nothing yet.", "replace": "Whether talking does more is open [E1, E2].", "why": "says what is open"}]
     if tag == "dream_page_studies": return [{"ref": f"E{n}"} for n in (4, 5, 6, 7, 8, 9)] + [{"ref": "E77"}]
     if tag == "wiki_in": return "# How long does it last?\\n\\n## In short\\nNobody knows [E4, E5, E6, E7, E8, E9].\\n"
     if tag == "dream_file": return [{"ref": "E12", "pages": ["talk-to-them", "no-such-page"], "why": "news"}]

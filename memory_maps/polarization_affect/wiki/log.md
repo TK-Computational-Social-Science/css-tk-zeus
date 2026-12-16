@@ -226,3 +226,45 @@
 - E889: a field experiment with a separately recruited control group, no longer called randomized (4 pages)
 - three bold labels and one link that a change had lost are back; one citation that a correction had missed [E884]
 - "In short" written again on the 23 pages that changed, and compared with the page
+
+## [2026-12-16 21:26] take in | Mello et al. (2024), Twitter (X) use predicts substantial changes in well-being, polarization, sense of belonging, and outrage
+
+- [E899](sources/E899.md), full text read, 8 findings
+- how-does-social-media-affect-polarization: adds. Adds new within-person evidence linking Twitter use to short-term outrage and polarization. (corrected: The page calls the outrage rise 'small', but the paper judged the 0.19 SD outrage effect larger than its benchmark (an in-person social interaction on well-being, +0.15 SD); only the polarization effect (0.03 SD) was small.)
+- how-does-media-coverage-impact-polarization: adds. Adds new momentary, non-experimental evidence of small polarization link.
+- who-is-most-polarized: adds. Adds new behavioral marker (retweeters) and null moderators from E899. (corrected: The passage says Twitter use 'raised' polarization, a causal claim E899's non-randomized experience-sampling design cannot support, and it hides that the heavy-retweeter difference is a between-person association.)
+- a page is wanted: A page on how everyday social media use affects momentary well-being and emotions: in a one-week US experience-sampling study Twitter use tracked lower well-being, more boredom and outrage, and more online belonging, with what people did (scrolling, replying) and why (escapism) mattering more than personality, age, or gender.
+
+## [2026-12-16 21:26] take in | Choi et al. (2025), A cross‐cultural investigation of the effects of individual privilege, group identification and societal perceptions on global consciousness
+
+- [E900](sources/E900.md), abstract read, 4 findings
+- what-role-does-identity-play: adds. Adds group identification's consistent cross-cultural reach beyond partisan hostility.
+- a page is wanted: A page on what predicts global consciousness (awareness, identity, morality) would answer this paper's question: privilege predicts it unevenly across cultures, group identifications predict it consistently, and societal perceptions matter differently in the US and China [E900].
+
+## [2026-12-16 21:37] dream | [2026-12-16-2050-glm-5.3](../dreams/2026-12-16-2050-glm-5.3/DREAM.md), after 2026-12-16-glm-5.3
+
+- 136 sentences corrected on 25 of 27 pages checked
+- what-are-the-consequences-for-democracy and what-are-the-effects-on-political-behavior: settled. E10 is cross-sectional observational US survey work, so it shows an association, not a cause; E16 is an experiment that induced polarization and found no effect on democratic norms. The consequences page stated E10 causally ('causing'), which is too strong, and omitted the experimental null [E16].
+- change-how-information-is-presented and how-does-social-media-affect-polarization: settled. The two results come from different designs, countries, and measures: E244 is a US survey experiment on readers' out-party hostility, while E871 is a South Korean content analysis linking strategy frames to hostile comments (an association, not a cause). Both pages should name the other result so readers see the split.
+- can-affective-polarization-be-reduced and change-how-information-is-presented: settled. The two experiments tested different things: E897 switched users between X's existing algorithmic and chronological feeds, which is not a depolarization intervention, while E287 tested a purpose-built 'bridging content' ranking that did reduce affective polarization slightly (0.03 SD). The reduction page's claim that 'changing the feed algorithm' leaves polarization unchanged was therefore too strong and must be narrowed to the default-algorithm switch.
+- change-how-information-is-presented and how-does-social-media-affect-polarization: settled. The two studies measure different things in different designs: E717 is a US survey experiment (N=574) measuring discomfort toward out-party supporters and perceived bias, while E426 is an observational content analysis of Twitter/X climate-change discussions measuring ideological divides and emotional engagement—a relation, not a cause. So the sentences disagree because one tests discomfort/perceived bias experimentally and the other observes structural polarization; whether cross-cutting exposure softens or hardens attitudes on the same outcome remains untested.
+- connect-people-through-shared-identities and what-role-does-identity-play: settled. The two studies primed national identity but measured animosity toward different outgroups: Levendusky (2018) measured liking of the opposing party in the US [E14], while Wojcieszak and Garrett (2018) measured affect toward undocumented immigrants [E43]. Both can be true: the prime softens views of rival partisans as fellow nationals while hardening views of non-citizen outgroups, so the effect depends on the target group. Both pages must say this so neither reads the prime as uniformly safe or uniformly harmful.
+- new page: how-long-do-depolarization-effects-last, 15 studies
+- new page: does-depolarization-reduce-anti-democratic-behavior, 12 studies
+- cut in two: what-role-does-identity-play and which-identities-polarize-beyond-partisanship
+- cut in two: can-affective-polarization-be-reduced and do-conversations-and-contact-reduce-polarization
+- cut in two: what-are-the-consequences-for-democracy and does-polarization-fuel-violence-and-corruption
+- 40 of 40 studies that no page cited were filed
+- 2 papers taken in, 7 links added
+- 7 ideas, 3 more had been done before
+- new rule: Use causal words like 'raises', 'drives', or 'increases' only when the study randomly assigned the treatment; for surveys and cross-sectional data write 'is associated with' or 'is linked to'.
+- new rule: Carry the paper's own hedges ('tends to', 'may', 'can', 'suggestive') and its small exceptions into your sentence instead of stating a clean effect or a flat null.
+
+## [2026-12-16 21:42] repair | Claude read what the dream had changed
+
+- taken out again: Choi et al. (2025), the paper on global consciousness that the dream had found [E900]; it says nothing about dislike between people of different politics, and its number goes to the next paper
+- can-affective-polarization-be-reduced: the settled contradiction about feeds now stands here too; a script had refused the change
+- how-does-populism-drive-polarization: an instruction of the model ("Remove this sentence") had slipped into "In short"
+- does-depolarization-reduce-anti-democratic-behavior: a preprint and its article [E18] no longer count as two studies
+- how-does-social-media-affect-polarization: E73, E368 and E720 say what the corrected findings say; what-are-the-consequences-for-democracy: E123; how-does-polarization-affect-mental-health: E91
+- train-people-to-think-differently: E489 as in the full text, short mindfulness training made extreme anger and disgust more likely

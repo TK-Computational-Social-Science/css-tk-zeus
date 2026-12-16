@@ -1,13 +1,13 @@
 # The map of affective polarization
 
-**Ways in:** [the wiki](wiki/index.md) (pages to read); dreams (guesses, not evidence): [GLM 5.3, 2026-12-16](dreams/2026-12-16-glm-5.3/DREAM.md), [Gemma, 2026-12-16](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [Codex, 2026-12-16](dreams/2026-12-16-codex/DREAM.md); [ideas made later from a dream, and which of them somebody has done](ideas/); [one page per idea](idea_notes/); and search:
+**Ways in:** [the wiki](wiki/index.md) (pages to read); dreams (guesses, not evidence): [GLM 5.3, 2026-12-16 20:50](dreams/2026-12-16-2050-glm-5.3/DREAM.md), [GLM 5.3, 2026-12-16](dreams/2026-12-16-glm-5.3/DREAM.md), [Gemma, 2026-12-16](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [Codex, 2026-12-16](dreams/2026-12-16-codex/DREAM.md); [ideas made later from a dream, and which of them somebody has done](ideas/); [one page per idea](idea_notes/); and search:
 `PYTHONPATH=python/src python -m zeus.map_search memory_maps/polarization_affect "does talking to opponents help?"`
 
 184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 132 experiments read in full with 338 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
 
 7 of the 879 are preprints or data deposits of another one; the wiki and the dreams count them once.
 
-19 more papers came in one by one after the map was built; they stand in [the wiki](wiki/index.md#papers-read-one-by-one) and in `added.jsonl`, not in the tables below.
+20 more papers came in one by one after the map was built; they stand in [the wiki](wiki/index.md#papers-read-one-by-one) and in `added.jsonl`, not in the tables below.
 
 ## What has been tried to change it
 
