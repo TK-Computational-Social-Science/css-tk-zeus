@@ -1,0 +1,1761 @@
+{
+ "model": "codex/default",
+ "aims": {
+  "E2": {
+   "ref": "E2",
+   "aim": "neither",
+   "what": "Party cues and partisan identity"
+  },
+  "E4": {
+   "ref": "E4",
+   "aim": "raise",
+   "what": "Party status threats and reassurances"
+  },
+  "E6": {
+   "ref": "E6",
+   "aim": "lower",
+   "what": "Correcting beliefs about opposing party"
+  },
+  "E9": {
+   "ref": "E9",
+   "aim": "lower",
+   "what": "Exposure to opposing political news"
+  },
+  "E13": {
+   "ref": "E13",
+   "aim": "neither",
+   "what": "Social sorting and cross-cutting identities"
+  },
+  "E14": {
+   "ref": "E14",
+   "aim": "lower",
+   "what": "Priming shared American national identity"
+  },
+  "E17": {
+   "ref": "E17",
+   "aim": "raise",
+   "what": "Media coverage of partisan polarization"
+  },
+  "E18": {
+   "ref": "E18",
+   "aim": "lower",
+   "what": "Misperception corrections and cross-party interactions"
+  },
+  "E21": {
+   "ref": "E21",
+   "aim": "lower",
+   "what": "Treatments targeting partisan animosity"
+  },
+  "E24": {
+   "ref": "E24",
+   "aim": "neither",
+   "what": "Partisan identity versus policy disagreement"
+  },
+  "E26": {
+   "ref": "E26",
+   "aim": "lower",
+   "what": "Cross-party conversations on assigned topics"
+  },
+  "E29": {
+   "ref": "E29",
+   "aim": "lower",
+   "what": "Correcting stereotypes about opposing partisans"
+  },
+  "E31": {
+   "ref": "E31",
+   "aim": "lower",
+   "what": "Positive and negative interparty contact"
+  },
+  "E36": {
+   "ref": "E36",
+   "aim": "raise",
+   "what": "Like-minded partisan discussion groups"
+  },
+  "E39": {
+   "ref": "E39",
+   "aim": "lower",
+   "what": "Increase or decrease animosity content"
+  },
+  "E40": {
+   "ref": "E40",
+   "aim": "raise",
+   "what": "Elite incivility and issue polarization"
+  },
+  "E41": {
+   "ref": "E41",
+   "aim": "raise",
+   "what": "Intergroup threat in online media"
+  },
+  "E43": {
+   "ref": "E43",
+   "aim": "raise",
+   "what": "National identity priming and news"
+  },
+  "E46": {
+   "ref": "E46",
+   "aim": "neither",
+   "what": "Economic distress during the crisis"
+  },
+  "E48": {
+   "ref": "E48",
+   "aim": "lower",
+   "what": "Warm leader interactions and compromise"
+  },
+  "E66": {
+   "ref": "E66",
+   "aim": "lower",
+   "what": "Party competition and cooperation primes"
+  },
+  "E67": {
+   "ref": "E67",
+   "aim": "lower",
+   "what": "Heightened external threat from China"
+  },
+  "E68": {
+   "ref": "E68",
+   "aim": "lower",
+   "what": "Remove or downrank antidemocratic content"
+  },
+  "E72": {
+   "ref": "E72",
+   "aim": "raise",
+   "what": "Partisan source cues on messages"
+  },
+  "E73": {
+   "ref": "E73",
+   "aim": "raise",
+   "what": "Negative-sentiment news recommendations"
+  },
+  "E77": {
+   "ref": "E77",
+   "aim": "raise",
+   "what": "Induced political anger"
+  },
+  "E92": {
+   "ref": "E92",
+   "aim": "lower",
+   "what": "Ambivalence and self-affirmation interventions"
+  },
+  "E94": {
+   "ref": "E94",
+   "aim": "neither",
+   "what": "Party loyalty versus policy agreement"
+  },
+  "E95": {
+   "ref": "E95",
+   "aim": "lower",
+   "what": "Fictional coalition news stories"
+  },
+  "E103": {
+   "ref": "E103",
+   "aim": "raise",
+   "what": "Moralized messages about immigration"
+  },
+  "E104": {
+   "ref": "E104",
+   "aim": "raise",
+   "what": "Misinformation and extreme partisan information"
+  },
+  "E106": {
+   "ref": "E106",
+   "aim": "neither",
+   "what": "Political versus nonpolitical settings"
+  },
+  "E109": {
+   "ref": "E109",
+   "aim": "lower",
+   "what": "Unifying or divisive media content"
+  },
+  "E110": {
+   "ref": "E110",
+   "aim": "lower",
+   "what": "Coalition partnership between parties"
+  },
+  "E112": {
+   "ref": "E112",
+   "aim": "raise",
+   "what": "Targeted versus widespread repression primes"
+  },
+  "E113": {
+   "ref": "E113",
+   "aim": "lower",
+   "what": "Stacked or repeated depolarization interventions"
+  },
+  "E116": {
+   "ref": "E116",
+   "aim": "lower",
+   "what": "Frame cross-partisan empathy as useful"
+  },
+  "E121": {
+   "ref": "E121",
+   "aim": "lower",
+   "what": "Correct misperceptions of opposing voters"
+  },
+  "E126": {
+   "ref": "E126",
+   "aim": "lower",
+   "what": "Prompt perspective-taking and show outgroup feeds"
+  },
+  "E133": {
+   "ref": "E133",
+   "aim": "raise",
+   "what": "Expose partisan stereotypes of everyday attributes"
+  },
+  "E134": {
+   "ref": "E134",
+   "aim": "neither",
+   "what": "Measure emotions toward political outgroups"
+  },
+  "E135": {
+   "ref": "E135",
+   "aim": "lower",
+   "what": "Hold cross-party political discussions"
+  },
+  "E136": {
+   "ref": "E136",
+   "aim": "neither",
+   "what": "Assess support for the MeToo movement"
+  },
+  "E139": {
+   "ref": "E139",
+   "aim": "raise",
+   "what": "Induce general or issue-specific anger"
+  },
+  "E140": {
+   "ref": "E140",
+   "aim": "neither",
+   "what": "Vary survey social desirability cues"
+  },
+  "E144": {
+   "ref": "E144",
+   "aim": "lower",
+   "what": "Correct perceptions of ingroup norms"
+  },
+  "E146": {
+   "ref": "E146",
+   "aim": "neither",
+   "what": "Vary patients' political party affiliation"
+  },
+  "E149": {
+   "ref": "E149",
+   "aim": "lower",
+   "what": "Conduct two-way voter outreach conversations"
+  },
+  "E154": {
+   "ref": "E154",
+   "aim": "neither",
+   "what": "Pro- versus anti-independence policy positions"
+  },
+  "E155": {
+   "ref": "E155",
+   "aim": "lower",
+   "what": "Brief befriending meditation"
+  },
+  "E163": {
+   "ref": "E163",
+   "aim": "lower",
+   "what": "Message discouraging blame"
+  },
+  "E164": {
+   "ref": "E164",
+   "aim": "lower",
+   "what": "Intervention to reduce affective polarization"
+  },
+  "E167": {
+   "ref": "E167",
+   "aim": "lower",
+   "what": "Corrections of out-party misperceptions"
+  },
+  "E173": {
+   "ref": "E173",
+   "aim": "raise",
+   "what": "Sharing content through partisan networks"
+  },
+  "E175": {
+   "ref": "E175",
+   "aim": "neither",
+   "what": "Coronavirus pandemic thought prime"
+  },
+  "E185": {
+   "ref": "E185",
+   "aim": "lower",
+   "what": "Perspectives online educational program"
+  },
+  "E191": {
+   "ref": "E191",
+   "aim": "raise",
+   "what": "Exposure to candidates’ Twitter accounts"
+  },
+  "E193": {
+   "ref": "E193",
+   "aim": "lower",
+   "what": "Induction of incidental happiness"
+  },
+  "E195": {
+   "ref": "E195",
+   "aim": "neither",
+   "what": "COVID-19 policy group membership"
+  },
+  "E197": {
+   "ref": "E197",
+   "aim": "lower",
+   "what": "AI-sourced counterattitudinal messages"
+  },
+  "E200": {
+   "ref": "E200",
+   "aim": "neither",
+   "what": "Responsiveness to values versus social pressure"
+  },
+  "E203": {
+   "ref": "E203",
+   "aim": "neither",
+   "what": "European identity and electoral context"
+  },
+  "E215": {
+   "ref": "E215",
+   "aim": "raise",
+   "what": "News about out-party campaign deepfakes"
+  },
+  "E216": {
+   "ref": "E216",
+   "aim": "lower",
+   "what": "Misperception correction and friendship invitation"
+  },
+  "E219": {
+   "ref": "E219",
+   "aim": "raise",
+   "what": "Exposure to mediated political attacks"
+  },
+  "E220": {
+   "ref": "E220",
+   "aim": "lower",
+   "what": "Eight-week mindfulness program"
+  },
+  "E222": {
+   "ref": "E222",
+   "aim": "raise",
+   "what": "Revelations of electoral malpractice"
+  },
+  "E228": {
+   "ref": "E228",
+   "aim": "lower",
+   "what": "Making shared similarities more salient"
+  },
+  "E229": {
+   "ref": "E229",
+   "aim": "lower",
+   "what": "Facilitated interaction between Brexit groups"
+  },
+  "E230": {
+   "ref": "E230",
+   "aim": "raise",
+   "what": "Exposure to harsh campaign communication"
+  },
+  "E232": {
+   "ref": "E232",
+   "aim": "lower",
+   "what": "Priming intellectual humility"
+  },
+  "E233": {
+   "ref": "E233",
+   "aim": "neither",
+   "what": "Friend's political group and relationship status"
+  },
+  "E234": {
+   "ref": "E234",
+   "aim": "neither",
+   "what": "Hero or villain political identities"
+  },
+  "E235": {
+   "ref": "E235",
+   "aim": "lower",
+   "what": "Empathic concern and perspective-taking exercises"
+  },
+  "E238": {
+   "ref": "E238",
+   "aim": "lower",
+   "what": "Brief cross-partisan discussions"
+  },
+  "E240": {
+   "ref": "E240",
+   "aim": "raise",
+   "what": "Political self-confidence manipulation"
+  },
+  "E244": {
+   "ref": "E244",
+   "aim": "lower",
+   "what": "Exposure to strategy news coverage"
+  },
+  "E248": {
+   "ref": "E248",
+   "aim": "lower",
+   "what": "China threat primes and messengers"
+  },
+  "E260": {
+   "ref": "E260",
+   "aim": "lower",
+   "what": "Calls for cross-party unity"
+  },
+  "E267": {
+   "ref": "E267",
+   "aim": "raise",
+   "what": "Sexist uncivil messages and warnings"
+  },
+  "E269": {
+   "ref": "E269",
+   "aim": "lower",
+   "what": "Warning about polarizing content"
+  },
+  "E271": {
+   "ref": "E271",
+   "aim": "neither",
+   "what": "Candidate party and tragic framing"
+  },
+  "E272": {
+   "ref": "E272",
+   "aim": "neither",
+   "what": "Job applicants' political dissimilarity"
+  },
+  "E273": {
+   "ref": "E273",
+   "aim": "neither",
+   "what": "Partisan identity and policy trade-offs"
+  },
+  "E276": {
+   "ref": "E276",
+   "aim": "lower",
+   "what": "July 4th shared identity priming"
+  },
+  "E278": {
+   "ref": "E278",
+   "aim": "lower",
+   "what": "Positive portrayals, accurate information, and similarities"
+  },
+  "E284": {
+   "ref": "E284",
+   "aim": "lower",
+   "what": "Brief befriending meditation"
+  },
+  "E287": {
+   "ref": "E287",
+   "aim": "lower",
+   "what": "Social media ranking of bridging content"
+  },
+  "E290": {
+   "ref": "E290",
+   "aim": "neither",
+   "what": "Conjoint profiles with overlapping social identities"
+  },
+  "E291": {
+   "ref": "E291",
+   "aim": "neither",
+   "what": "Information about polarization among groups"
+  },
+  "E295": {
+   "ref": "E295",
+   "aim": "raise",
+   "what": "Ideologically biased news recommendations"
+  },
+  "E303": {
+   "ref": "E303",
+   "aim": "lower",
+   "what": "Priming civic obligation to others"
+  },
+  "E304": {
+   "ref": "E304",
+   "aim": "neither",
+   "what": "Opponent's Trump or Clinton support"
+  },
+  "E307": {
+   "ref": "E307",
+   "aim": "lower",
+   "what": "Priming the pandemic's onset"
+  },
+  "E308": {
+   "ref": "E308",
+   "aim": "neither",
+   "what": "Dating profiles with party tags"
+  },
+  "E310": {
+   "ref": "E310",
+   "aim": "raise",
+   "what": "Priming respondents' factual beliefs"
+  },
+  "E312": {
+   "ref": "E312",
+   "aim": "neither",
+   "what": "Party affiliation in trolley scenarios"
+  },
+  "E315": {
+   "ref": "E315",
+   "aim": "lower",
+   "what": "Game with corrective political information"
+  },
+  "E318": {
+   "ref": "E318",
+   "aim": "neither",
+   "what": "Online civic education messages"
+  },
+  "E323": {
+   "ref": "E323",
+   "aim": "neither",
+   "what": "Local framing in representative appeals"
+  },
+  "E328": {
+   "ref": "E328",
+   "aim": "lower",
+   "what": "Policy or party coalition information"
+  },
+  "E329": {
+   "ref": "E329",
+   "aim": "lower",
+   "what": "National identity salience prime"
+  },
+  "E330": {
+   "ref": "E330",
+   "aim": "neither",
+   "what": "Education about false polarization"
+  },
+  "E334": {
+   "ref": "E334",
+   "aim": "neither",
+   "what": "Food preference cues about others"
+  },
+  "E335": {
+   "ref": "E335",
+   "aim": "neither",
+   "what": "Partisanship and immigration attitude cues"
+  },
+  "E336": {
+   "ref": "E336",
+   "aim": "raise",
+   "what": "Misinformation invoking identity cleavages"
+  },
+  "E337": {
+   "ref": "E337",
+   "aim": "neither",
+   "what": "Political party versus other identities"
+  },
+  "E341": {
+   "ref": "E341",
+   "aim": "neither",
+   "what": "Vaccine passport historical precedent"
+  },
+  "E342": {
+   "ref": "E342",
+   "aim": "raise",
+   "what": "Inducing feelings of being adversarial"
+  },
+  "E348": {
+   "ref": "E348",
+   "aim": "lower",
+   "what": "Highlighting shared views with opponents"
+  },
+  "E359": {
+   "ref": "E359",
+   "aim": "raise",
+   "what": "Incumbent attacks and elite endorsement"
+  },
+  "E360": {
+   "ref": "E360",
+   "aim": "lower",
+   "what": "Reducing exposure to WhatsApp misinformation"
+  },
+  "E361": {
+   "ref": "E361",
+   "aim": "lower",
+   "what": "Using intellectual humility in political posts"
+  },
+  "E362": {
+   "ref": "E362",
+   "aim": "raise",
+   "what": "Coordinated negative rhetoric against opponents"
+  },
+  "E363": {
+   "ref": "E363",
+   "aim": "raise",
+   "what": "Exposure to climate change threats"
+  },
+  "E369": {
+   "ref": "E369",
+   "aim": "lower",
+   "what": "Attentive, nonjudgmental listening during conversation"
+  },
+  "E370": {
+   "ref": "E370",
+   "aim": "neither",
+   "what": "Hiding a partner’s payoff consequences"
+  },
+  "E373": {
+   "ref": "E373",
+   "aim": "neither",
+   "what": "Identifying protesters as opponents or allies"
+  },
+  "E374": {
+   "ref": "E374",
+   "aim": "neither",
+   "what": "Disclosing shared or opposing partisanship"
+  },
+  "E375": {
+   "ref": "E375",
+   "aim": "neither",
+   "what": "Identifying political group membership of faces"
+  },
+  "E379": {
+   "ref": "E379",
+   "aim": "lower",
+   "what": "Vivid foreign threat and bipartisan agreement"
+  },
+  "E381": {
+   "ref": "E381",
+   "aim": "raise",
+   "what": "Exposure to intense elite political conflict"
+  },
+  "E382": {
+   "ref": "E382",
+   "aim": "raise",
+   "what": "Priming economic or cultural policy debates"
+  },
+  "E383": {
+   "ref": "E383",
+   "aim": "raise",
+   "what": "Changing ideological distance between parties"
+  },
+  "E385": {
+   "ref": "E385",
+   "aim": "lower",
+   "what": "Perceiving opponents' statements as self-disclosing"
+  },
+  "E388": {
+   "ref": "E388",
+   "aim": "neither",
+   "what": "Hypothetical election wins or losses"
+  },
+  "E395": {
+   "ref": "E395",
+   "aim": "lower",
+   "what": "Within-party skills for challenging partisan animus"
+  },
+  "E397": {
+   "ref": "E397",
+   "aim": "lower",
+   "what": "Coalition signals toward the radical right"
+  },
+  "E398": {
+   "ref": "E398",
+   "aim": "neither",
+   "what": "Ideological or movement-related political cues"
+  },
+  "E400": {
+   "ref": "E400",
+   "aim": "neither",
+   "what": "Partisan cues about affect or ideology"
+  },
+  "E401": {
+   "ref": "E401",
+   "aim": "neither",
+   "what": "Ingroup or outgroup social identity"
+  },
+  "E402": {
+   "ref": "E402",
+   "aim": "lower",
+   "what": "Inoculation against polarized social media content"
+  },
+  "E405": {
+   "ref": "E405",
+   "aim": "raise",
+   "what": "Exposure to partisan online incivility"
+  },
+  "E411": {
+   "ref": "E411",
+   "aim": "raise",
+   "what": "Nostalgic narratives with scapegoating"
+  },
+  "E412": {
+   "ref": "E412",
+   "aim": "neither",
+   "what": "Varying information about political identities"
+  },
+  "E413": {
+   "ref": "E413",
+   "aim": "lower",
+   "what": "Politicians' respectful messages about opponents"
+  },
+  "E414": {
+   "ref": "E414",
+   "aim": "lower",
+   "what": "Correcting misperceptions of group policy stances"
+  },
+  "E419": {
+   "ref": "E419",
+   "aim": "neither",
+   "what": "In-group favoritism and out-group animosity"
+  },
+  "E423": {
+   "ref": "E423",
+   "aim": "lower",
+   "what": "Historicist thinking and life experience messages"
+  },
+  "E424": {
+   "ref": "E424",
+   "aim": "neither",
+   "what": "Social network density"
+  },
+  "E434": {
+   "ref": "E434",
+   "aim": "neither",
+   "what": "Party and leader cues"
+  },
+  "E438": {
+   "ref": "E438",
+   "aim": "neither",
+   "what": "Political dissimilarity in hiring decisions"
+  },
+  "E441": {
+   "ref": "E441",
+   "aim": "lower",
+   "what": "Surprise framing of counter-stereotypes"
+  },
+  "E443": {
+   "ref": "E443",
+   "aim": "neither",
+   "what": "Partisanship disclosure and facial trustworthiness"
+  },
+  "E454": {
+   "ref": "E454",
+   "aim": "neither",
+   "what": "Post-election victory or defeat scenarios"
+  },
+  "E457": {
+   "ref": "E457",
+   "aim": "neither",
+   "what": "Partisan cues and party endorsements"
+  },
+  "E460": {
+   "ref": "E460",
+   "aim": "lower",
+   "what": "Positive mediated contact across parties"
+  },
+  "E461": {
+   "ref": "E461",
+   "aim": "raise",
+   "what": "Priming generational group divisions"
+  },
+  "E464": {
+   "ref": "E464",
+   "aim": "raise",
+   "what": "Exaggerated prevalence of opponents’ extremism"
+  },
+  "E465": {
+   "ref": "E465",
+   "aim": "raise",
+   "what": "Exposure to partisan political symbols"
+  },
+  "E467": {
+   "ref": "E467",
+   "aim": "lower",
+   "what": "Cooperative quiz with outparty partner"
+  },
+  "E469": {
+   "ref": "E469",
+   "aim": "raise",
+   "what": "Making the border wall salient"
+  },
+  "E479": {
+   "ref": "E479",
+   "aim": "neither",
+   "what": "Victim’s party affiliation in violence"
+  },
+  "E481": {
+   "ref": "E481",
+   "aim": "neither",
+   "what": "Facial cues of perceived partisanship"
+  },
+  "E483": {
+   "ref": "E483",
+   "aim": "lower",
+   "what": "Receptiveness to opposing political views"
+  },
+  "E485": {
+   "ref": "E485",
+   "aim": "raise",
+   "what": "Norm encouraging rejection of out-bloc partisans"
+  },
+  "E489": {
+   "ref": "E489",
+   "aim": "lower",
+   "what": "Mindfulness versus cognitive reappraisal training"
+  },
+  "E491": {
+   "ref": "E491",
+   "aim": "neither",
+   "what": "Products linked to partisan groups"
+  },
+  "E492": {
+   "ref": "E492",
+   "aim": "lower",
+   "what": "Moral and immoral group behavior"
+  },
+  "E495": {
+   "ref": "E495",
+   "aim": "raise",
+   "what": "Polarization cues in newspaper articles"
+  },
+  "E503": {
+   "ref": "E503",
+   "aim": "raise",
+   "what": "Partisan ratings on political books"
+  },
+  "E510": {
+   "ref": "E510",
+   "aim": "lower",
+   "what": "Use of voting advice applications"
+  },
+  "E521": {
+   "ref": "E521",
+   "aim": "neither",
+   "what": "Flag overlay on social profile"
+  },
+  "E525": {
+   "ref": "E525",
+   "aim": "lower",
+   "what": "Perspective taking and compassion training"
+  },
+  "E526": {
+   "ref": "E526",
+   "aim": "raise",
+   "what": "Expected in-party disapproval of empathy"
+  },
+  "E527": {
+   "ref": "E527",
+   "aim": "neither",
+   "what": "Partisan identity and presidential proximity"
+  },
+  "E531": {
+   "ref": "E531",
+   "aim": "lower",
+   "what": "Documentary showing intergroup contact"
+  },
+  "E551": {
+   "ref": "E551",
+   "aim": "neither",
+   "what": "Discussant race and partisan affiliation"
+  },
+  "E552": {
+   "ref": "E552",
+   "aim": "lower",
+   "what": "Fairness or kindness from opponents"
+  },
+  "E555": {
+   "ref": "E555",
+   "aim": "lower",
+   "what": "Preparatory reading and structured discussion"
+  },
+  "E557": {
+   "ref": "E557",
+   "aim": "raise",
+   "what": "Exposure to political conflict frames"
+  },
+  "E560": {
+   "ref": "E560",
+   "aim": "raise",
+   "what": "Priming reasons for partisan attachment"
+  },
+  "E562": {
+   "ref": "E562",
+   "aim": "raise",
+   "what": "Exposure to extreme group perspectives"
+  },
+  "E565": {
+   "ref": "E565",
+   "aim": "lower",
+   "what": "Research on biology of political beliefs"
+  },
+  "E566": {
+   "ref": "E566",
+   "aim": "lower",
+   "what": "Inducing authentic national identity"
+  },
+  "E568": {
+   "ref": "E568",
+   "aim": "lower",
+   "what": "Message emphasizing bipartisan agreement"
+  },
+  "E569": {
+   "ref": "E569",
+   "aim": "lower",
+   "what": "Priming Russia's invasion of Ukraine"
+  },
+  "E570": {
+   "ref": "E570",
+   "aim": "lower",
+   "what": "AI dialogues to reduce animosity"
+  },
+  "E572": {
+   "ref": "E572",
+   "aim": "lower",
+   "what": "Positive biography of opposing candidate"
+  },
+  "E582": {
+   "ref": "E582",
+   "aim": "lower",
+   "what": "Conversations with political outgroup chatbots"
+  },
+  "E591": {
+   "ref": "E591",
+   "aim": "neither",
+   "what": "Partisan composition of geographic niches"
+  },
+  "E592": {
+   "ref": "E592",
+   "aim": "neither",
+   "what": "Shared partisanship with a legislator"
+  },
+  "E598": {
+   "ref": "E598",
+   "aim": "lower",
+   "what": "Deliberation from own or opposing perspective"
+  },
+  "E601": {
+   "ref": "E601",
+   "aim": "neither",
+   "what": "Victim's party and vaccination stance"
+  },
+  "E619": {
+   "ref": "E619",
+   "aim": "raise",
+   "what": "Protest songs versus unity songs"
+  },
+  "E621": {
+   "ref": "E621",
+   "aim": "lower",
+   "what": "Deliberative outpartisan examples or bias correction"
+  },
+  "E624": {
+   "ref": "E624",
+   "aim": "lower",
+   "what": "Online depolarization workshops"
+  },
+  "E627": {
+   "ref": "E627",
+   "aim": "neither",
+   "what": "Leaver versus Remainer identity"
+  },
+  "E628": {
+   "ref": "E628",
+   "aim": "neither",
+   "what": "Palestinian posts in Facebook timelines"
+  },
+  "E634": {
+   "ref": "E634",
+   "aim": "neither",
+   "what": "LLM debiasing of liberal headlines"
+  },
+  "E642": {
+   "ref": "E642",
+   "aim": "lower",
+   "what": "Affirming opposing arguments or intentions"
+  },
+  "E644": {
+   "ref": "E644",
+   "aim": "lower",
+   "what": "Metacognitive and mentalizing intervention"
+  },
+  "E650": {
+   "ref": "E650",
+   "aim": "raise",
+   "what": "Athlete activism scenarios"
+  },
+  "E652": {
+   "ref": "E652",
+   "aim": "neither",
+   "what": "Evaluations of liked and disliked others"
+  },
+  "E654": {
+   "ref": "E654",
+   "aim": "lower",
+   "what": "Correcting beliefs about ingroup open-mindedness"
+  },
+  "E655": {
+   "ref": "E655",
+   "aim": "raise",
+   "what": "Opinionated and ideologically aligned beliefs"
+  },
+  "E661": {
+   "ref": "E661",
+   "aim": "lower",
+   "what": "Personal information about political opponents"
+  },
+  "E663": {
+   "ref": "E663",
+   "aim": "neither",
+   "what": "Exposure to political conspiracy theories"
+  },
+  "E673": {
+   "ref": "E673",
+   "aim": "lower",
+   "what": "Social media open-mindedness badges"
+  },
+  "E676": {
+   "ref": "E676",
+   "aim": "neither",
+   "what": "Conjoint profiles varying social identities"
+  },
+  "E679": {
+   "ref": "E679",
+   "aim": "neither",
+   "what": "Repeated treatments across survey waves"
+  },
+  "E683": {
+   "ref": "E683",
+   "aim": "neither",
+   "what": "Conjoint profiles varying democratic attributes"
+  },
+  "E685": {
+   "ref": "E685",
+   "aim": "raise",
+   "what": "News stories about election interference"
+  },
+  "E689": {
+   "ref": "E689",
+   "aim": "neither",
+   "what": "Exposure to electoral violations"
+  },
+  "E690": {
+   "ref": "E690",
+   "aim": "lower",
+   "what": "Discussion with an out-party elite"
+  },
+  "E694": {
+   "ref": "E694",
+   "aim": "lower",
+   "what": "Subtle national flag primes"
+  },
+  "E696": {
+   "ref": "E696",
+   "aim": "raise",
+   "what": "Salience of partisan political conflict"
+  },
+  "E697": {
+   "ref": "E697",
+   "aim": "neither",
+   "what": "Partisan and national group identities"
+  },
+  "E701": {
+   "ref": "E701",
+   "aim": "neither",
+   "what": "Partisanship and perceived partisan threat"
+  },
+  "E706": {
+   "ref": "E706",
+   "aim": "lower",
+   "what": "Primes highlighting shared European values"
+  },
+  "E707": {
+   "ref": "E707",
+   "aim": "lower",
+   "what": "Moderated or impromptu political conversations"
+  },
+  "E708": {
+   "ref": "E708",
+   "aim": "lower",
+   "what": "Priming a shared national identity"
+  },
+  "E709": {
+   "ref": "E709",
+   "aim": "lower",
+   "what": "Chatbot conversations challenging partisan expectations"
+  },
+  "E711": {
+   "ref": "E711",
+   "aim": "lower",
+   "what": "Loving-kindness or mindfulness meditation"
+  },
+  "E712": {
+   "ref": "E712",
+   "aim": "lower",
+   "what": "Bipartisan legislation and positive elite contact"
+  },
+  "E717": {
+   "ref": "E717",
+   "aim": "raise",
+   "what": "Exposure to differing partisan comments"
+  },
+  "E724": {
+   "ref": "E724",
+   "aim": "lower",
+   "what": "Perceiving outgroup sees ingroup as human"
+  },
+  "E725": {
+   "ref": "E725",
+   "aim": "lower",
+   "what": "Visualizations correcting misperceptions of outparty views"
+  },
+  "E726": {
+   "ref": "E726",
+   "aim": "lower",
+   "what": "Correcting exaggerated perceptions of outgroup dehumanization"
+  },
+  "E730": {
+   "ref": "E730",
+   "aim": "neither",
+   "what": "Politician characteristics and anti-violence interventions"
+  },
+  "E738": {
+   "ref": "E738",
+   "aim": "lower",
+   "what": "Shared sports fandom with partisans"
+  },
+  "E739": {
+   "ref": "E739",
+   "aim": "raise",
+   "what": "Policy disagreement under varying official control"
+  },
+  "E741": {
+   "ref": "E741",
+   "aim": "lower",
+   "what": "Fear and hope news reframing"
+  },
+  "E742": {
+   "ref": "E742",
+   "aim": "raise",
+   "what": "Narratives about coordinated electoral interference"
+  },
+  "E744": {
+   "ref": "E744",
+   "aim": "raise",
+   "what": "Emotional language in political messages"
+  },
+  "E749": {
+   "ref": "E749",
+   "aim": "lower",
+   "what": "Priming shared European and democratic values"
+  },
+  "E752": {
+   "ref": "E752",
+   "aim": "neither",
+   "what": "Welfare recipients' motivation and political affiliation"
+  },
+  "E754": {
+   "ref": "E754",
+   "aim": "neither",
+   "what": "Disinformation accusations involving political actors"
+  },
+  "E769": {
+   "ref": "E769",
+   "aim": "lower",
+   "what": "Messages about changing public opinion"
+  },
+  "E771": {
+   "ref": "E771",
+   "aim": "lower",
+   "what": "Exposure to more civil debates"
+  },
+  "E774": {
+   "ref": "E774",
+   "aim": "neither",
+   "what": "Perceived thoughtfulness about political issues"
+  },
+  "E778": {
+   "ref": "E778",
+   "aim": "neither",
+   "what": "Politician's party affiliation"
+  },
+  "E785": {
+   "ref": "E785",
+   "aim": "neither",
+   "what": "Zero-sum perceptions of political gains"
+  },
+  "E789": {
+   "ref": "E789",
+   "aim": "lower",
+   "what": "Humorous political intergroup messages"
+  },
+  "E790": {
+   "ref": "E790",
+   "aim": "lower",
+   "what": "Highlighting shared economic values"
+  },
+  "E793": {
+   "ref": "E793",
+   "aim": "lower",
+   "what": "Taking another's moral perspective"
+  },
+  "E794": {
+   "ref": "E794",
+   "aim": "lower",
+   "what": "Hearing an opponent's perspective"
+  },
+  "E796": {
+   "ref": "E796",
+   "aim": "neither",
+   "what": "Empathy framing in journalism"
+  },
+  "E802": {
+   "ref": "E802",
+   "aim": "neither",
+   "what": "Interaction partner's political affiliation"
+  },
+  "E817": {
+   "ref": "E817",
+   "aim": "raise",
+   "what": "Outrage messages attacking political opponents"
+  },
+  "E821": {
+   "ref": "E821",
+   "aim": "raise",
+   "what": "Exposure to differing social opinions"
+  },
+  "E822": {
+   "ref": "E822",
+   "aim": "neither",
+   "what": "Urban or rural identity in conjoint"
+  },
+  "E833": {
+   "ref": "E833",
+   "aim": "lower",
+   "what": "Awareness of multiple identity dimensions"
+  },
+  "E834": {
+   "ref": "E834",
+   "aim": "neither",
+   "what": "Negative feelings toward Democratic politicians"
+  },
+  "E835": {
+   "ref": "E835",
+   "aim": "neither",
+   "what": "Politician's party in crisis news"
+  },
+  "E838": {
+   "ref": "E838",
+   "aim": "neither",
+   "what": "Political versus other social diversity"
+  },
+  "E839": {
+   "ref": "E839",
+   "aim": "raise",
+   "what": "Political labels for typefaces"
+  },
+  "E845": {
+   "ref": "E845",
+   "aim": "neither",
+   "what": "Partisan and nonpartisan group affiliations"
+  },
+  "E849": {
+   "ref": "E849",
+   "aim": "neither",
+   "what": "In-party and out-party politicians"
+  },
+  "E850": {
+   "ref": "E850",
+   "aim": "neither",
+   "what": "Partisanship and issue positions in conjoint"
+  },
+  "E853": {
+   "ref": "E853",
+   "aim": "neither",
+   "what": "Enjoyment of news"
+  },
+  "E855": {
+   "ref": "E855",
+   "aim": "lower",
+   "what": "Different norms for climate deliberation"
+  },
+  "E857": {
+   "ref": "E857",
+   "aim": "lower",
+   "what": "Congruent, incongruent, or two-sided discussions"
+  },
+  "E859": {
+   "ref": "E859",
+   "aim": "neither",
+   "what": "Named versus hypothetical prime minister"
+  },
+  "E867": {
+   "ref": "E867",
+   "aim": "lower",
+   "what": "Favorable thoughts about the monarchy"
+  },
+  "E876": {
+   "ref": "E876",
+   "aim": "neither",
+   "what": "Applicant's left-wing or right-wing affiliation"
+  },
+  "E877": {
+   "ref": "E877",
+   "aim": "neither",
+   "what": "Group identity and political beliefs"
+  },
+  "E878": {
+   "ref": "E878",
+   "aim": "raise",
+   "what": "Exposure to perceived threats"
+  },
+  "E879": {
+   "ref": "E879",
+   "aim": "neither",
+   "what": "Conflict or consensus news framing"
+  }
+ },
+ "kinds": [
+  {
+   "kind": "Correct beliefs about political groups",
+   "means": "Show people information that corrects mistaken beliefs about a political group or its views.",
+   "not": "Messages that promote a norm without correcting a stated misperception belong elsewhere."
+  },
+  {
+   "kind": "Highlight shared identities and values",
+   "means": "Remind people of an identity, interest, value, or view they share across political lines.",
+   "not": "Information correcting a mistaken estimate of the other side's views belongs elsewhere."
+  },
+  {
+   "kind": "Show individual qualities or behavior",
+   "means": "Show people personal details or actions that portray a political opponent as an individual.",
+   "not": "Scenes of people from opposing sides interacting belong elsewhere."
+  },
+  {
+   "kind": "Talk or cooperate across political lines",
+   "means": "Have people converse or work with someone presented as holding an opposing political affiliation or view.",
+   "not": "Watching other people interact belongs elsewhere."
+  },
+  {
+   "kind": "Watch interactions across political lines",
+   "means": "Show people an interaction between members or leaders of opposing political groups.",
+   "not": "Taking part in the interaction belongs elsewhere."
+  },
+  {
+   "kind": "Practice seeing another person's perspective",
+   "means": "Ask people to consider, hear, or affirm another person's perspective or intentions.",
+   "not": "General meditation or mood exercises belong elsewhere."
+  },
+  {
+   "kind": "Practice managing thoughts and feelings",
+   "means": "Have people practice a mental exercise such as meditation, self-affirmation, or reappraising a feeling.",
+   "not": "Exercises centered on a particular opponent's perspective belong elsewhere."
+  },
+  {
+   "kind": "Encourage a way of treating or engaging with others",
+   "means": "Promote a behavior or standard such as listening carefully, being humble, avoiding blame, or challenging animosity.",
+   "not": "Correcting a mistaken belief about what one's group already thinks belongs elsewhere."
+  },
+  {
+   "kind": "Show messages about party cooperation",
+   "means": "Tell people that political parties agree, cooperate, form coalitions, or call for unity.",
+   "not": "Showing an actual interaction between opposing leaders belongs elsewhere."
+  },
+  {
+   "kind": "Change the political content people encounter",
+   "means": "Change which political news, posts, or other media people see or how prominently they see them.",
+   "not": "Content selected specifically to correct a stated misperception belongs elsewhere."
+  },
+  {
+   "kind": "Warn people about persuasive content",
+   "means": "Alert people to potentially polarizing or misleading content or prepare them to recognize it.",
+   "not": "Changing how much of that content appears in a feed belongs elsewhere."
+  },
+  {
+   "kind": "Bring a wider event or threat to mind",
+   "means": "Prompt people to think about an external threat or a major public event.",
+   "not": "Prompts that primarily highlight a shared identity or value belong elsewhere."
+  }
+ ],
+ "kind_of": {
+  "E6": 1,
+  "E9": 10,
+  "E14": 2,
+  "E26": 4,
+  "E29": 1,
+  "E39": 10,
+  "E48": 5,
+  "E66": 9,
+  "E67": 12,
+  "E68": 10,
+  "E92": 7,
+  "E95": 9,
+  "E109": 10,
+  "E116": 8,
+  "E121": 1,
+  "E126": 6,
+  "E135": 4,
+  "E144": 1,
+  "E149": 4,
+  "E155": 7,
+  "E163": 8,
+  "E167": 1,
+  "E216": 1,
+  "E220": 7,
+  "E228": 2,
+  "E229": 4,
+  "E232": 8,
+  "E235": 6,
+  "E238": 4,
+  "E244": 10,
+  "E248": 12,
+  "E260": 9,
+  "E269": 11,
+  "E276": 2,
+  "E284": 7,
+  "E287": 10,
+  "E303": 8,
+  "E307": 12,
+  "E315": 1,
+  "E329": 2,
+  "E348": 2,
+  "E360": 10,
+  "E369": 4,
+  "E379": 12,
+  "E385": 3,
+  "E395": 8,
+  "E397": 9,
+  "E402": 11,
+  "E414": 1,
+  "E423": 6,
+  "E460": 5,
+  "E467": 4,
+  "E489": 7,
+  "E525": 6,
+  "E531": 5,
+  "E552": 3,
+  "E566": 2,
+  "E568": 9,
+  "E569": 12,
+  "E572": 3,
+  "E582": 4,
+  "E598": 6,
+  "E621": 3,
+  "E642": 6,
+  "E644": 7,
+  "E654": 1,
+  "E661": 3,
+  "E690": 4,
+  "E694": 2,
+  "E706": 2,
+  "E708": 2,
+  "E711": 7,
+  "E712": 5,
+  "E725": 1,
+  "E726": 1,
+  "E738": 2,
+  "E741": 10,
+  "E749": 2,
+  "E769": 8,
+  "E771": 5,
+  "E790": 2,
+  "E793": 6,
+  "E794": 6,
+  "E855": 8
+ },
+ "disagreements": {
+  "1": {
+   "sums_up": "Most records report that correcting beliefs about political groups reduces some measure of negative feelings toward opponents, but E167 finds no consistent effect on partisan animosity. E315 also finds a reduction among Democrats but not Republicans.",
+   "disagreements": [
+    {
+     "what": "E29 reports that correcting stereotypes about out-partisans sharply reduces partisan animus, whereas E167 finds no consistent effect on partisan animosity.",
+     "maybe_because": "A possible explanation is that E29 corrected beliefs about ideological extremity and political engagement, while E167 corrected beliefs about demographics, policy attitudes, and support for undemocratic practices.",
+     "refs": [
+      "E29",
+      "E167"
+     ]
+    },
+    {
+     "what": "E315 reports that a corrective-information game reduces negative feelings toward out-party supporters among Democrats but not Republicans.",
+     "maybe_because": "A possible explanation is that Democrats and Republicans responded differently to the game or its corrective information; the records do not establish why.",
+     "refs": [
+      "E315"
+     ]
+    }
+   ]
+  },
+  "2": {
+   "sums_up": "Several records report that highlighting shared identities or similarities reduces some forms of partisan animosity (E14, E228, E348, E566, E694, E738), while others find null or limited effects (E276, E329, E706, E708, E749). Effects can also differ by measure: E348 finds changes on some explicit measures but not implicit ones, and E694 finds a reduction in social distancing in Sweden but not in trait stereotyping or party dislike.",
+   "disagreements": [
+    {
+     "what": "E14 finds that priming American national identity increases liking for the opposing party, whereas its replication E708 finds that national identity priming no longer constrains affective polarization.",
+     "maybe_because": "A possible explanation is a change in the US political context between the original study and the replication.",
+     "refs": [
+      "E14",
+      "E708"
+     ]
+    },
+    {
+     "what": "E14 finds reduced affective polarization after national identity priming, while E276 finds no effect of proximity to July 4th on social distance.",
+     "maybe_because": "A possible explanation is that E14 includes identity-priming experiments and measures opposing-party liking, whereas E276 studies holiday proximity in a 2019 longitudinal design and measures social distance.",
+     "refs": [
+      "E14",
+      "E276"
+     ]
+    },
+    {
+     "what": "E228 finds that making similarities salient further reduces hostility, whereas E706 finds that highlighting shared European and democratic values does not reduce affective polarization.",
+     "maybe_because": "A possible explanation is that E228 concerns similarities in US social networks, while E706 primes shared values across a multi-party European context just before an election.",
+     "refs": [
+      "E228",
+      "E706"
+     ]
+    }
+   ]
+  },
+  "3": {
+   "sums_up": "Self-disclosure and individuating information reduce animosity or hostility toward political opponents in E385 and E661, while fairness or kindness does not reduce moral derogation in E552. E621 reports greater willingness to converse, and E572 does not report an outcome direction.",
+   "disagreements": [
+    {
+     "what": "E385 and E661 report reduced animosity or hostility, whereas E552 finds no reduction in moral derogation.",
+     "maybe_because": "A possible explanation is that self-disclosure and information about social roles, emotions, and personality build connection or empathy, while isolated acts of fairness or kindness may not change moral judgments; the studies also measured different outcomes.",
+     "refs": [
+      "E385",
+      "E661",
+      "E552"
+     ]
+    }
+   ]
+  },
+  "4": {
+   "sums_up": "Most records report warmer views or less animosity after cross-partisan interaction, though effects depend on the activity and may fade over time (E26, E135, E149, E229, E238, E467, E582). E690 finds no change in partisan evaluations, while E369 finds greater openness but no change in political attitudes.",
+   "disagreements": [
+    {
+     "what": "Political discussions reduced affective polarization in E135, but conversations about political disagreement had no effect in E26.",
+     "maybe_because": "A guess is that the assigned focus on disagreement in E26 made those conversations different from the heterogeneous discussions in E135.",
+     "refs": [
+      "E135",
+      "E26"
+     ]
+    },
+    {
+     "what": "Outparty interaction reduced negative partisanship in E467, whereas interaction with an out-party elite did not change partisan evaluations in E690.",
+     "maybe_because": "A guess is that cooperation with a fellow partisan in a quiz game worked differently from a classroom discussion with a party official, and the studies measured outcomes differently.",
+     "refs": [
+      "E467",
+      "E690"
+     ]
+    },
+    {
+     "what": "Reductions lasted at least one week in E135 and up to four months for some measures in E467, while E26 and E229 report effects that faded or were only short-term.",
+     "maybe_because": "A guess is that political discussion or repeated cooperation during an hour-long game produced different persistence from a perfect-day conversation or facilitated intergroup interaction; the studies also used different measures and groups.",
+     "refs": [
+      "E135",
+      "E467",
+      "E26",
+      "E229"
+     ]
+    }
+   ]
+  },
+  "5": {
+   "sums_up": "E48, E531, E712, and E771 report reduced polarization after people watched positive or civil interactions across political lines. E460 also finds that positive mediated contact can reduce partisan tensions, but reports a condition under which negative affect can worsen.",
+   "disagreements": [
+    {
+     "what": "E460 reports that identifying with a co-partisan character can exacerbate negative affect, whereas E531 reports reduced polarization after viewers watched a documentary about an intergroup contact workshop.",
+     "maybe_because": "One guess is that identification with a co-partisan character in E460's entertainment narrative may have affected viewers differently from watching a workshop in E531's documentary; the studies also used different measures.",
+     "refs": [
+      "E460",
+      "E531"
+     ]
+    }
+   ]
+  },
+  "6": {
+   "sums_up": "Perspective-taking is associated with reduced polarization or improved relations in several records, though the measures range from understanding to out-partisan animus (E126, E235, E598, E642). The records also report different results for related compassion and empathic concern treatments (E235, E525).",
+   "disagreements": [
+    {
+     "what": "E235 reports that empathic concern increased affective polarization among Dutch voters, while E525 reports small, individually statistically insignificant effects of compassion training on positive feelings toward out-group members.",
+     "maybe_because": "A guess is that empathic concern and compassion training differ in what participants did, or that effects on affective polarization and positive out-group feelings differ; the studies also covered different populations.",
+     "refs": [
+      "E235",
+      "E525"
+     ]
+    }
+   ]
+  },
+  "7": {
+   "sums_up": "Most records report reduced affective polarization or related emotional responses after practices involving meditation, mindfulness, or mentalizing (E155, E220, E284, E489, E644). Effects vary by ideological identity, party, and practice (E92, E711).",
+   "disagreements": [
+    {
+     "what": "E92 finds that heightening partisan ambivalence increases affective polarization among people with extreme ideological identities, while meditation and mindfulness studies report reductions (E155, E220, E284).",
+     "maybe_because": "A guess is that making partisan ambivalence salient affects people with extreme identities differently from practicing befriending or mindfulness; the studies also involve different political groups in the US and UK.",
+     "refs": [
+      "E92",
+      "E155",
+      "E220",
+      "E284"
+     ]
+    },
+    {
+     "what": "E711 reports no comparable reduction from mindfulness meditation among Democrats, whereas an eight-week mindfulness program reduced affective polarization among UK Brexit Remainers and Leavers in E220.",
+     "maybe_because": "A guess is that the difference reflects the length or content of the mindfulness practice, or differences between US Democrats and the UK Brexit groups.",
+     "refs": [
+      "E711",
+      "E220"
+     ]
+    }
+   ]
+  },
+  "8": {
+   "sums_up": "Several records report less hostility or animosity after encouraging empathy, humility, civic obligation, or within-party skills (E116, E232, E303, E395). E769 reports warmer outparty attitudes, while E855 finds little support for effects of deliberation norms; E163 concerns blame tied to social identity rather than partisan polarization.",
+   "disagreements": [
+    {
+     "what": "E116 and E232 report reduced partisan animosity or hostility after empathy and humility prompts, while E855 finds little support for effects of deliberation norms on affective polarization.",
+     "maybe_because": "A guess is that brief prompts about empathy or humility work differently from norms used in online climate deliberation; the studies also differ in setting, participants, and measures.",
+     "refs": [
+      "E116",
+      "E232",
+      "E855"
+     ]
+    },
+    {
+     "what": "E395 reports that within-party skill building diminished partisan animosity, but its intergroup contact intervention did not.",
+     "maybe_because": "A guess is that practicing how to recognize animus and challenge fellow party members affected attitudes differently from intergroup contact.",
+     "refs": [
+      "E395"
+     ]
+    }
+   ]
+  },
+  "9": {
+   "sums_up": "Messages about party cooperation generally promoted more favorable attitudes across party lines in E66, E95, and E568, while E397 found both reduced and increased antipathy depending on the supporters involved. E260 found rejection of calls for unity, using a measure of intergroup sensitivity rather than direct dislike.",
+   "disagreements": [
+    {
+     "what": "E95 found that coalition signals reduced dislike toward supporters of the prospective coalition partner, whereas E397 found that signals of cooperation with the radical right increased center-left supporters’ antipathy toward the center right.",
+     "maybe_because": "A guess is that E397’s signals involved cooperation with the radical right and measured reactions from center-left supporters, while E95 measured dislike toward supporters of the signaled out-party partner.",
+     "refs": [
+      "E95",
+      "E397"
+     ]
+    },
+    {
+     "what": "E568 found that a bipartisan agreement message predicted more favorable attitudes toward opposing party members, whereas E260 found that U.S. Democratic and Republican voters rejected calls for unity.",
+     "maybe_because": "A guess is that emphasizing specific agreement works differently from calling for unity, or that the results differ because E260 measured rejection of criticism and reconciliatory behavior during the 2020 election rather than animosity directly.",
+     "refs": [
+      "E568",
+      "E260"
+     ]
+    }
+   ]
+  },
+  "10": {
+   "sums_up": "Several records report reduced affective polarization or out-party hostility after changes to political content, though effects vary by intervention and measure (E9, E68, E109, E244, E287). E360 reports no significant change in political polarization, while E741 measures perceived polarization and negative emotions rather than out-party attitudes.",
+   "disagreements": [
+    {
+     "what": "E360 found no significant change in political polarization after WhatsApp multimedia deactivation, whereas E68 found reduced partisan animosity after removing or downranking content.",
+     "maybe_because": "A guess is that reducing potential misinformation sources on WhatsApp in Brazil had a different effect from directly targeting anti-democratic content in US partisans' feeds; the studies also describe their polarization measures differently.",
+     "refs": [
+      "E360",
+      "E68"
+     ]
+    },
+    {
+     "what": "E109 found that unifying content reduced affective polarization but divisive content had no effect, whereas E9 found that counter-attitudinal news reduced negative attitudes toward the opposing party.",
+     "maybe_because": "A guess is that divisive content and counter-attitudinal news affect attitudes differently, or that the results reflect differences between the samples and measures.",
+     "refs": [
+      "E109",
+      "E9"
+     ]
+    }
+   ]
+  },
+  "11": null,
+  "12": {
+   "sums_up": "China threat primes showed no measurable reduction in affective polarization in E67 and E248, while pandemic and invasion primes reduced it in E307 and E569. E379 found reduced domestic polarization when a vivid foreign threat was paired with bipartisan policymaker agreement, though its measure is described more broadly.",
+   "disagreements": [
+    {
+     "what": "E67 and E248 found null effects on affective polarization, whereas E307 found that priming the onset of COVID-19 reduced it.",
+     "maybe_because": "Guess: A pandemic may evoke a different shared experience than a security threat from China; E307's location is not stated.",
+     "refs": [
+      "E67",
+      "E248",
+      "E307"
+     ]
+    },
+    {
+     "what": "E67 and E248 found null effects on affective polarization, whereas E569 found a modest reduction.",
+     "maybe_because": "Guess: Russia's full-scale invasion of Ukraine may have made a military threat more immediate or salient to Americans than the China threat primes.",
+     "refs": [
+      "E67",
+      "E248",
+      "E569"
+     ]
+    },
+    {
+     "what": "E67 and E248 found null effects on affective polarization, whereas E379 found reduced domestic polarization.",
+     "maybe_because": "Guess: E379 combined a vivid foreign threat with bipartisan policymaker agreement, and its reported outcome was domestic polarization rather than specifically affective polarization.",
+     "refs": [
+      "E67",
+      "E248",
+      "E379"
+     ]
+    }
+   ]
+  }
+ },
+ "ideas": [
+  {
+   "title": "A corrected norm in a personal exchange",
+   "idea": "Participants read a short exchange in which an out-partisan describes feeling nervous about discussing politics, and an in-partisan responds with attentive, nonjudgmental listening. A brief, accurately sourced note then corrects a misperception about how open-minded members of the participant’s own party are.",
+   "why": "E385 links self-disclosure to reduced animosity, E369 links attentive listening to openness, and E654 finds that correcting perceived ingroup norms increases curiosity. Combining these elements may make respectful engagement seem both personally rewarding and socially acceptable.",
+   "refs": [
+    "E385",
+    "E369",
+    "E654"
+   ],
+   "closest_tested": "E654",
+   "could_fail": "Greater curiosity and openness may not translate into warmer feelings or greater trust toward the out-party."
+  },
+  {
+   "title": "A policy correction with an opponent’s story",
+   "idea": "Participants read accurately sourced information correcting a common misperception about out-partisans’ views on one controversial policy. They then read an out-partisan’s brief first-person account of the experiences that led them to hold a view on that policy.",
+   "why": "E414 finds that correcting perceived group stances on a single policy can reduce affective polarization, while E423 finds benefits from a narrative about how life experiences shape political views. The combination may make the corrected statistic easier to interpret in human terms.",
+   "refs": [
+    "E414",
+    "E423",
+    "E167"
+   ],
+   "closest_tested": "E414",
+   "could_fail": "One person’s story may be dismissed as unrepresentative, and E167 finds no consistent effect of out-party misperception corrections on animosity."
+  },
+  {
+   "title": "A cooperative task told through two perspectives",
+   "idea": "Participants read a brief account of an in-partisan and an out-partisan solving a practical community problem together. Each person explains in a sentence what they initially misunderstood about the other and what they learned by listening.",
+   "why": "E467 finds that cooperation with an out-party partner can reduce negative partisanship, and E126 finds that perspective-taking prompts improve understanding. A text account could make cooperation and perspective-taking visible within a short survey.",
+   "refs": [
+    "E467",
+    "E126",
+    "E460"
+   ],
+   "closest_tested": "E467",
+   "could_fail": "Reading about cooperation may be much less engaging than participating in it, and identification with the in-partisan character could exacerbate negative affect, as cautioned by E460."
+  },
+  {
+   "title": "A warning followed by a listening example",
+   "idea": "Before reading a divisive political headline, participants see a short warning that such content can encourage sweeping judgments about opponents. They then read a brief example of someone responding to the headline by asking an out-partisan what they mean and listening to the answer.",
+   "why": "E269 finds that a polarizing-content warning can indirectly reduce affective polarization, while E369 finds that high-quality listening increases openness. The example gives readers a concrete response to the risk identified in the warning.",
+   "refs": [
+    "E269",
+    "E369"
+   ],
+   "closest_tested": "E269",
+   "could_fail": "A warning may be ignored or feel patronizing, and observing a listening example may not change participants’ own reactions."
+  },
+  {
+   "title": "A changing norm illustrated by a conversation",
+   "idea": "Participants read an accurately sourced description of a change over time in support for respectful cross-party discussion. They then read a short conversation in which two political opponents acknowledge one another’s arguments while maintaining their disagreement.",
+   "why": "E769 finds that a dynamic norm message increases expected common ground and out-party warmth, while E642 finds that affirming opposing arguments improves relational perceptions. The exchange may make the changing norm concrete.",
+   "refs": [
+    "E769",
+    "E642"
+   ],
+   "closest_tested": "E769",
+   "could_fail": "The example may seem staged, and a change in support for discussion may be too weak or unfamiliar to shift feelings toward the out-party."
+  },
+  {
+   "title": "A shared project with individuating details",
+   "idea": "Participants read about two political opponents who work together on a local project, with a few details about each person’s family roles, interests, and feelings about the work. The account makes clear that they continue to disagree politically.",
+   "why": "E661 finds that individuating information reduces hostility and increases empathy, while E712 finds that positive contact paired with bipartisan cooperation increases warmth. Personal details may help readers see the cooperation as occurring between recognizable people.",
+   "refs": [
+    "E661",
+    "E712",
+    "E552"
+   ],
+   "closest_tested": "E661",
+   "could_fail": "Warmth toward two individuals may not generalize to their parties, and E552 finds that acts of kindness or fairness do not necessarily reduce moral derogation."
+  }
+ ]
+}

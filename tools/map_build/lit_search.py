@@ -16,6 +16,8 @@ Stages (each cached, so re-runs are cheap):
   synth    the text model writes the brief from the verified entries, using entry keys only
 No measurements, no respondent servers.
 """
+import tempfile
+import subprocess
 import os, sys, re, json, time, hashlib, threading, argparse, unicodedata, csv, html, fcntl, random, contextlib
 import concurrent.futures as cf
 from collections import Counter
@@ -121,7 +123,7 @@ class Throttle:
             self.t = time.time()
 
 
-_SERVICE = "gateway" if TEXT_MODEL.startswith("vllm/") else "glm"      # each service has its own rate and slots
+_SERVICE = "gateway" if TEXT_MODEL.startswith("vllm/") else "codex" if TEXT_MODEL.startswith("codex/") else "glm"      # each service has its own rate and slots
 _SH = Path.home() / ".cache" / "map_builders"; _SH.mkdir(parents=True, exist_ok=True)
 TH = {"s2": Throttle(1.1, _SH / "s2.lock"), "openalex": Throttle(0.6, _SH / "openalex.lock"), "crossref": Throttle(0.25),
       "text": Throttle(60.0 / GLM_PER_MIN, _SH / f"{_SERVICE}.lock")}      # GLM calls a minute from all map builders on this machine
@@ -561,8 +563,24 @@ def glm_slot():
         f.close()
 
 
+def _codex(system, prompt):
+    """MAP_TEXT_MODEL=codex/<model or default>: the Codex command line, without tools to speak of (empty folder, read-only)."""
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "answer.txt"; name = TEXT_MODEL.split("/", 1)[1]
+        r = subprocess.run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-C", d, "-o", str(out),
+                            "-c", f"model_reasoning_effort={os.environ.get('MAP_CODEX_EFFORT', 'high')}",
+                            *([] if name == "default" else ["-m", name]), "-"],
+                           input=system + "\n\nAnswer from this message alone: run no commands and open no files.\n\n" + prompt,
+                           text=True, capture_output=True, timeout=1500)
+        if r.returncode or not out.exists():
+            raise RuntimeError("codex: " + (r.stderr or r.stdout)[-300:])
+        return out.read_text(encoding="utf-8"), "stop"
+
+
 def _scicloud(system, prompt, max_tokens):
     """The text model: on HUN-REN's science cloud, or, when MAP_TEXT_MODEL names a model of the gateway (vllm/...), through Bifrost."""
+    if TEXT_MODEL.startswith("codex/"):
+        return _codex(system, prompt)
     gateway = TEXT_MODEL.startswith("vllm/")
     r = requests.post(os.environ["BIFROST_BASE_URL"].rstrip("/") + "/chat/completions" if gateway else SCICLOUD_URL, timeout=1500,
                       headers={**(bifrost_headers() if gateway else {"Authorization": "Bearer " + scicloud_key()}), "Content-Type": "application/json"},

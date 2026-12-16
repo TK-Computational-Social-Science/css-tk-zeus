@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """A wiki compiled from the map, after Karpathy's "LLM wiki": the model keeps linked pages and REWRITES them as sources come in.
 
-    python3 wiki.py <map> build            # plan the pages, take in every study batch by batch, lint, write index and log
+    [WIKI_DREAM=<folder of dreams/>] python3 wiki.py <map> build            # plan the pages, take in every study batch by batch, lint, write index and log
     python3 wiki.py <map> ask "question"   # answer from pages and records found by embedding search; the answer is kept as a page
 
 Layers: sources = the map's records (never changed here); wiki/ = pages the model writes; wiki/SCHEMA.md = the rules.
 A script guards every rewrite: refs must exist, and a rewrite that loses more than a quarter of the refs is refused.
 """
-import concurrent.futures as cf, json, re, sys
+import concurrent.futures as cf, json, os, re, sys
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +17,7 @@ import lit_search as LS
 
 M = Path(sys.argv[1]); W = M / "wiki"; W.mkdir(exist_ok=True)
 E = {r["ref"]: r for r in json.loads((M / "evidence.json").read_text(encoding="utf-8"))["evidence"]}
-D = json.loads(sorted((M / "dreams").glob("*/dream.json"))[-1].read_text(encoding="utf-8"))
+D = json.loads((M / "dreams" / os.environ["WIKI_DREAM"] / "dream.json" if os.environ.get("WIKI_DREAM") else sorted((M / "dreams").glob("*/dream.json"))[-1]).read_text(encoding="utf-8"))
 DV = "affective polarization (dislike and distrust of political opponents)"
 slug = lambda t: re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")[:60]                          # noqa: E731
 refs = lambda t: set(re.findall(r"\bE\d+\b", t or ""))                                          # noqa: E731

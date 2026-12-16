@@ -68,7 +68,7 @@ def entries(memory_map) -> list[dict]:
             add("page", f"{p.relative_to(d)}", part[:1500])
     for p in sorted((d / "dreams").glob("*/dream.json")):
         for i, o in enumerate(json.loads(p.read_text(encoding="utf-8")).get("ideas") or [], 1):
-            add("idea", f"I{i}", f"{o.get('title')}. {o.get('idea')} {o.get('why')}")
+            add("idea", f"{p.parent.name} I{i}", f"{o.get('title')}. {o.get('idea')} {o.get('why')}")
     return out
 
 

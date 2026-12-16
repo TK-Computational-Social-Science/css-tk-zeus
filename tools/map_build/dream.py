@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A dream of the map: a pass over what is already stored, with no new papers.
 
-    python3 dream.py memory_maps/polarization_affect        # writes <map>/dreams/<date>/
+    python3 dream.py memory_maps/polarization_affect        # writes <map>/dreams/<date>-<model>/
 
 It (1) asks of every randomized study whether its treatment was meant to lower or to raise the outcome, (2) sorts the
 treatments meant to lower it into plain, specific kinds, (3) looks for results that disagree within a kind, (4) connects
@@ -19,8 +19,10 @@ import lit_search as LS
 
 SYS = ("You think over the stored records of a literature map. Use ONLY the records given, never your memory of the literature. "
        "Name records by their ref, like E12. Output only valid JSON." + LS.THINK_BRIEF)
+ROOM = 1 if "gemma" in LS.TEXT_MODEL.lower() else 3          # models that think share the limit between thought and answer
 AIMS = ["lower", "raise", "neither"]
-M = Path(sys.argv[1]); OUT = M / "dreams" / date.today().isoformat(); OUT.mkdir(parents=True, exist_ok=True)
+M = Path(sys.argv[1]); NAME = "codex" if LS.TEXT_MODEL.startswith("codex/") else re.sub(r"[^a-z0-9.]+", "-", LS.TEXT_MODEL.split("/")[-1].lower())
+OUT = M / "dreams" / f"{date.today().isoformat()}-{NAME}"; OUT.mkdir(parents=True, exist_ok=True)
 doc = json.loads((M / "evidence.json").read_text(encoding="utf-8")); E = {r["ref"]: r for r in doc["evidence"]}
 DV = "affective polarization (dislike and distrust of political opponents)"
 rnd = [r for r in doc["evidence"] if r["role"] == "threat"]          # randomized, on this outcome
@@ -51,7 +53,7 @@ For each randomized study say what its treatment was MEANT to do to the outcome:
 "neither" = it measures hostility or tests something else (a conjoint, a behavioural game, a consequence of hostility).
 Judge the treatment, not the result. Return a list: {{"ref": "E1", "aim": "lower"|"raise"|"neither", "what": "<the treatment in 3 to 8 plain words>"}}
 
-""" + "\n".join(map(line, b)), "dream_aim", 12000)
+""" + "\n".join(map(line, b)), "dream_aim", ROOM * 12000)
     return got
 
 
@@ -64,14 +66,14 @@ A kind says what people are made to do or see, in plain words a student understa
 Kinds must not overlap, must not be mixtures, and none may be called other, mixed, general, psychological or institutional.
 Return a list: {{"kind": "<name>", "means": "<one sentence>", "not": "<what belongs elsewhere>"}}
 
-""" + "\n".join(f"- {A[r['ref']].get('what')}: {r['mechanism'][:140]}" for r in low), "dream_kinds", 12000)
+""" + "\n".join(f"- {A[r['ref']].get('what')}: {r['mechanism'][:140]}" for r in low), "dream_kinds", ROOM * 12000)
 K = [k for k in got if isinstance(k, dict) and k.get("kind")]
 listing = "\n".join(f"{i}. {k['kind']}: {k.get('means')} (not: {k.get('not')})" for i, k in enumerate(K, 1))
 
 
 def place(b):
     got, _ = DS.ask_list(SYS, f"KINDS\n{listing}\n\nPut each study into the ONE kind of its main treatment, or null when none fits.\n"
-                         'Return a list: {"ref": "E1", "kind": <number or null>}\n\n' + "\n".join(map(line, b)), "dream_place", 8000)
+                         'Return a list: {"ref": "E1", "kind": <number or null>}\n\n' + "\n".join(map(line, b)), "dream_place", ROOM * 8000)
     return got
 
 
@@ -93,7 +95,7 @@ Where do these results DISAGREE, and what difference between the studies (who, w
 Return {{"sums_up": "<one or two sentences on what the records show together, with refs>",
 "disagreements": [{{"what": "<sentence with refs of both sides>", "maybe_because": "<a guess, marked as a guess>", "refs": ["E1", "E2"]}}]}}. At most 3; an empty list when they agree.
 
-""" + "\n".join(line(r) + f" Where: {r['data']}. Measure: {r['measures']}" for r in by[i][:30]), "dream_clash", 10000)
+""" + "\n".join(line(r) + f" Where: {r['data']}. Measure: {r['measures']}" for r in by[i][:30]), "dream_clash", ROOM * 10000)
     return i, o
 
 
@@ -105,7 +107,7 @@ got, _ = DS.ask_list(SYS, f"""Outcome to lower: {DV}. Connect findings that no s
 survey experiment. Each joins records of at least TWO different kinds, and must not repeat a treatment that a record already tested.
 Return a list: {{"title": "", "idea": "<what people would read, two or three sentences>", "why": "<the reasoning, with refs>", "refs": ["E1", "E9"], "closest_tested": "<ref of the most similar tested treatment>", "could_fail": "<the strongest reason it may not work>"}}
 
-{table}""", "dream_ideas", 14000)
+{table}""", "dream_ideas", ROOM * 14000)
 ideas, dropped = [], 0
 for o in got:
     r = refs(o, E) if isinstance(o, dict) else []
@@ -124,7 +126,7 @@ link = lambda x: f"[{E[x]['short']}](https://doi.org/{E[x]['doi']})" if E[x].get
 named = lambda t: re.sub(r"\[?\(?\b(E\d+)\b\)?\]?", lambda m: link(m.group(1)) if m.group(1) in E else m.group(0), str(t or ""))      # noqa: E731
 count = lambda rows: Counter(r["direction"] for r in rows)                                                           # noqa: E731
 aims = Counter(a["aim"] for a in A.values())
-L = [f"# A dream of the map, {date.today().day} {date.today():%B %Y}\n",
+L = [f"# A dream of the map by {NAME}, {date.today().day} {date.today():%B %Y}\n",
      "*The model went over the stored records; no new paper was read. This is thinking, **not evidence**: check the linked studies before using any of it.*\n",
      f"## What the treatments were meant to do\n\nOf {len(rnd)} randomized studies, {aims['lower']} tried to lower hostility, {aims['raise']} tried to provoke it, {aims['neither']} did neither"
      f"{f', {len(rnd) - len(A)} were not sorted' if len(rnd) > len(A) else ''}. The map had mixed these.\n\n| Meant to | Lowered it | Raised it | No effect | Mixed or unclear |\n|---|---|---|---|---|"]
