@@ -21,6 +21,7 @@ python/src/zeus/idea_scoring/
 │   ├── score_unscored.py                   # Post-blind-run v2.1 scoring of T11-T17 + all-idea ranking
 │   ├── fetch_neighbor_abstracts.py         # Offline arXiv abstract pull for the neighbours
 │   ├── run_pipeline.sh                     # Unified pipeline entry point (all deterministic stages)
+│   ├── run_config.yaml                     # General run config for the pipeline (execution parameters only)
 │   ├── eval_ident_probes.py                # v2.2 identification-probe gate
 │   ├── novelty.json                        # Embedder, thresholds & card gate configuration
 │   ├── cards/                              # Mechanism and study/outcome concept cards (YAML)
@@ -76,7 +77,7 @@ See [`embedding_novelty/README.md`](embedding_novelty/README.md) and [`embedding
   - Leading lines starting with `#` are metadata comments (e.g., `# EMBEDDER=...`).
   - Standard columns: `idea_id, list, rank, arxiv_id, title, score, identified_mechanism, mechanism_source` plus two per-idea columns repeated on each of the idea's rows — `bestmin` (rank-1 combination-evidence score, min corpus-z) and `semantic_nearest_top` (rank-1 semantic-nearest score, raw cosine).
   - **Comparative LLM review extension:** when augmented with an `abstract` column, the `evidence_based/` step compares each target idea against those retrieved paper abstracts.
-- **Unified pipeline (`run_pipeline.sh`):** runs every deterministic stage in dependency order (ref → validate → anchors → neighbors → unscored → abstracts; heavy stages skipped when outputs exist) and verifies at the end that the canonical v2.1 reports stay untouched. The gated-off v2.2 scorer is deliberately excluded.
+- **Unified pipeline (`run_pipeline.sh`):** runs every deterministic stage in dependency order (ref → validate → anchors → neighbors → unscored → abstracts; heavy stages skipped when outputs exist) and verifies at the end that the canonical v2.1 reports stay untouched. The gated-off v2.2 scorer is deliberately excluded. Run parameters (venv python, stage selection, force flags, canonical-report guard, abstracts inputs) live in `run_config.yaml`; CLI arguments override the file, and method parameters stay frozen in `novelty.json` + `cards/*.yaml`.
 - **Post-blind-run extension (`score_unscored.py`):** T11–T17 (added to the test set after the blind run) were scored post-hoc (2026-12-16) with the working v2.1 score — a new experiment, canonical reports untouched; the all-17 ranking is `reports/novelty_ranking_all_ideas.*` and the per-idea neighbours in that order are `reports/idea_neighbors_by_novelty.*` (+ `idea_neighbor_abstracts_by_novelty.*` with full abstracts).
 
 ---

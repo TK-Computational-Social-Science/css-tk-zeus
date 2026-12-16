@@ -123,15 +123,17 @@ flowchart LR
 cd python/src/zeus/idea_scoring
 
 # unified entry point — all deterministic stages in dependency order
-# (ref/anchors skipped when present; canonical v2.1 re-scoring NOT run —
-# see the CAUTION below; verifies at the end that the canonical reports
-# are untouched; ~10 min on the validated machine):
+# (run parameters live in embedding_novelty/run_config.yaml; ref/anchors
+# skipped when present; canonical v2.1 re-scoring NOT run — see the
+# CAUTION below; verifies at the end that the canonical reports are
+# untouched; ~10 min on the validated machine):
 ./embedding_novelty/run_pipeline.sh
-# stage selection / forced rebuilds (stages: ref validate anchors
-# neighbors unscored abstracts; `probes` = opt-in v2.2 gate, currently
-# exits 1 by design):
+# stage selection / forced rebuilds (CLI arguments override the config;
+# stages: ref validate anchors neighbors unscored abstracts; `probes` =
+# opt-in v2.2 gate, currently exits 1 by design):
 #   ./embedding_novelty/run_pipeline.sh <stage> [...]
 #   ./embedding_novelty/run_pipeline.sh --force-ref --force-anchors
+#   ./embedding_novelty/run_pipeline.sh --config other.yaml
 
 # one-time setup (data stays local, gitignored — see Required inputs):
 #   1. model weights  -> .models/gte-base-en-v1.5

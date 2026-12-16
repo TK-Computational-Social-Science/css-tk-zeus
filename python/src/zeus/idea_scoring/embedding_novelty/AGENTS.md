@@ -43,19 +43,22 @@ their value as a fresh blind set was already reduced.
 ## Pipeline
 
 ```bash
-# UNIFIED ENTRY POINT — every deterministic stage in dependency order
-# (works from any CWD; heavy stages skipped when their outputs exist):
-./run_pipeline.sh                     # ref validate anchors neighbors unscored abstracts
-# subset / options:
-#   ./run_pipeline.sh <stage> [...]   # stages: ref, validate, anchors,
-#                                     # neighbors, unscored, abstracts
-#   ./run_pipeline.sh --force-ref     # rebuild the reference index
-#   ./run_pipeline.sh --force-anchors # rebuild the anchor state
+# UNIFIED ENTRY POINT — parameters live in run_config.yaml (venv python,
+# stage selection, force flags, canonical-report guard, abstracts inputs);
+# CLI arguments override the file, --config selects another file:
+./run_pipeline.sh                     # stages from run_config.yaml (default:
+#                                     # all, in dependency order; heavy stages
+#                                     # skipped when their outputs exist)
+#   ./run_pipeline.sh <stage> [...]   # override the config's stages
+#   ./run_pipeline.sh --config X.yaml # a different run config
+#   ./run_pipeline.sh --force-ref / --force-anchors / --skip-canonical-check
 #   ./run_pipeline.sh probes          # opt-in v2.2 gate — currently
 #                                     # EXITS 1 by design (gate FAIL)
-# The pipeline NEVER runs score-ideas-novelty / score-novelty (the live
-# code is the gated-off v2.2 scorer) and verifies at the end that the
-# canonical v2.1 reports are untouched.
+# The config covers EXECUTION parameters only — method parameters stay
+# frozen in novelty.json + cards/*.yaml. The pipeline NEVER runs
+# score-ideas-novelty / score-novelty (the live code is the gated-off
+# v2.2 scorer) and verifies at the end that the canonical v2.1 reports
+# are untouched (check_canonical + canonical_files in the config).
 #
 # one-time setup (already done): 18 year-parquets in index/ref_raw_gte/
 # (bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5);
@@ -379,6 +382,14 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   Deliberately never runs `score-ideas-novelty` / `score-novelty`
   (gated-off v2.2 code); verifies at the end that the canonical v2.1
   reports are untouched.
+- `run_config.yaml`: general run configuration consumed by
+  `run_pipeline.sh` — the venv python path, stage selection (`all` or a
+  subset; `probes` opt-in), `force_ref` / `force_anchors`, the
+  canonical-report guard (`check_canonical` + `canonical_files`) and the
+  abstracts-stage inputs. EXECUTION parameters only: method parameters
+  stay frozen in `novelty.json` + `cards/*.yaml` (thresholds are never
+  tuned; cards are the lever — see Rules). Override the file with
+  `--config <path>`; CLI arguments take precedence over the file.
 - `cards/`: `study_affective_polarization.yaml` (outcome card + seed_terms),
   `mechanisms.yaml` (18 mechanism cards).
 - `eval_ident_probes.py`: v2.2 identification-probe gate + soft-temperature

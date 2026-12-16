@@ -3,7 +3,8 @@
 Everything the deterministic scorer writes lives here. Every file carries
 the `EMBEDDER=gte-base-en-v1.5:cpu:st6.3.0` tag (CSVs as leading `#`
 comment lines before the header); no timestamps anywhere; every stage is
-double-run byte-identical. Regeneration is `../run_pipeline.sh` (the
+double-run byte-identical. Regeneration is `../run_pipeline.sh` (run
+parameters: `../run_config.yaml` — CLI arguments override the file; the
 stage that produces each group is noted below) — with one deliberate
 exception: the canonical v2.1 reports (group A) are frozen.
 
