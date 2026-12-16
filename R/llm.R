@@ -128,3 +128,17 @@ generate_cached <- function(path, based_on, prompt, schema, system = NULL, effor
 str_array <- function(desc) list(type = "array", items = list(type = "string"), description = desc)
 obj_schema <- function(props) list(type = "object", properties = props,
                                    required = as.list(names(props)), additionalProperties = FALSE)
+
+# Several requests at once: f is applied to each item in parallel (forked processes).
+# A failed item returns NULL
+# with a message, so one bad request does not stop the others.
+# How many at a time: LLM_PARALLEL environment variable, else `parallel=` in .env, else 6.
+LLM_PARALLEL <- max(1L, suppressWarnings(as.integer(
+  if (nzchar(Sys.getenv("LLM_PARALLEL"))) Sys.getenv("LLM_PARALLEL") else (.ENV$parallel %||% 6))), na.rm = TRUE)
+llm_map <- function(items, f) {
+  if (!length(items)) return(list())
+  res <- parallel::mclapply(items, function(x) tryCatch(f(x), error = function(e) {
+    message("  request failed: ", conditionMessage(e)); NULL }),
+    mc.cores = min(LLM_PARALLEL, length(items)), mc.preschedule = FALSE)
+  map(res, ~ if (inherits(.x, "try-error")) NULL else .x)
+}
