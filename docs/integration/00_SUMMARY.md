@@ -135,16 +135,19 @@ The **structural fix**:
 
 **Machines ([06](06_COMPUTE_AND_DEPLOYMENT.md)): no large VM exists, so none is assumed.**
 
-- No source records the CPU cores of any machine, or the RAM and free disk of Vibe, Faramir, Orc and Elrond.
-  The November survey covered only the four GPU hosts.
-- Proposal, to confirm by a survey:
+- RAM, as the team gave it: Monster 192 GB, Elrond 192 GB, the three Sparks 128 GB unified each, Orc 64 GB,
+  Faramir about 32 GB, Vibe 16 GB.
+- CPU cores were never measured. The team estimates about 2x20 for Elrond and 2x6 or 2x8 for Monster, to be
+  measured. The free disk of Vibe, Faramir, Orc and Elrond is not recorded: the November survey covered only
+  the four GPU hosts.
+- Proposal, to confirm by a survey of cores and disk:
   - the platform (API, UI, gateway, workers) on **Faramir** (disposable, no GPU; needs about 4 cores, 8 GB
-    RAM, 50 GB disk at minimum);
+    RAM, 50 GB disk at minimum; its RAM is enough);
   - its database and durable storage on **Orc's Postgres and RAID**;
-  - the sandbox on **Elrond**;
+  - the sandbox on **Elrond** (192 GB of RAM for Gena's agents);
   - nothing on the busy GPU hosts.
-- If Faramir is too small: API and gateway on Vibe, next to Bifrost. If nothing fits: a small VM from TK IT
-  inside the network.
+- If Faramir has too few cores or too little disk: the platform on Orc, next to its database. Vibe (16 GB) is
+  not a fallback. If nothing fits: a small VM from TK IT inside the network.
 - The real bottleneck is **shared model time**. The gateway caps concurrency per model, across all runs and
   people (for example GLM 5.3: 4 in total; `tk-mistral`: 16).
 - One full v1 run is about 6,500 calls and 1-3 hours, mostly waiting.
@@ -190,8 +193,9 @@ The full list is in [08](08_ROADMAP.md), section 9 (D1-D15). The most urgent:
 The pipeline page (`docs/hackathon/pipeline-map.md`) shows the plan of the morning of 15 December, and most of its
 rows are out of date. The rows that differ: [09](09_MKDOCS_UPDATE.md). A ready replacement page, with a Mermaid
 diagram, the S0-S14 numbering and the mapping of the old steps: [mkdocs/pipeline.md](mkdocs/pipeline.md). The
-machine pages there need the same survey: Vibe's name is now settled, and four machines have no recorded
-CPU, RAM or disk.
+machine pages there need the same survey: Vibe's name is now settled and every machine's RAM is recorded,
+but CPU cores (only estimates, for Elrond and Monster) and free disk (Vibe, Faramir, Orc, Elrond) are still
+to be measured.
 
 ## 8. Documents
 

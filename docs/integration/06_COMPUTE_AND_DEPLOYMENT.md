@@ -5,31 +5,34 @@ internal site, and deliberately not here (this repository is public).
 
 ## 1. What we have: the TK machines
 
-Sources: the team's machine overview (December 2026), the read-only survey of 11 November 2026
-(`css-tk-discovery`, host inventory `20261111T180141Z`) and `css-tk-mkdocs` (reference / machines). All machines
-are in the TK server room and reachable only from the TK network or the VPN. From outside the server room only
-ports 8000-15000 are open. Permissions are given per machine: user, docker user, or superuser.
+Sources: the team's machine overview (December 2026), the RAM of each machine as the team gave it (December
+2026), the read-only survey of 11 November 2026 (`css-tk-discovery`, host inventory `20261111T180141Z`) and
+`css-tk-mkdocs` (reference / machines). All machines are in the TK server room and reachable only from the TK
+network or the VPN. From outside the server room only ports 8000-15000 are open. Permissions are given per
+machine: user, docker user, or superuser.
 
-| Machine | Role (machine overview) | What is known | Surveyed |
-|---|---|---|---|
-| Monster | large LLM for agentic tasks | 2x Quadro RTX 8000 with NVLink (after a GPU change), 192 GB RAM. In November: GPUs at 99-100 %, disks at 93-95 % | 11 Nov, before the GPU change |
-| Frodo + Sam | DGX Spark pair: one large model (head and worker) | 121 GiB memory shared by CPU and GPU, mostly used by the model | 11 Nov |
-| Bilbo | DGX Spark, one model | 121 GiB shared; 1.4 GiB free and swapping in November | 11 Nov |
-| Vibe | Bifrost, a medium LLM, light services in Docker (the documentation site runs there too) | 1x RTX PRO 4000 Blackwell 24 GB; "junk, except for its GPU" | **never** |
-| Faramir | agentic components and agents, disposable | no GPU; "junk" | **never** |
-| Orc | standard GPU services (Whisper, embeddings, TTS, a small LLM) and **Postgres on RAID** | Quadro RTX 8000, RTX 2000E Ada, T1000 | **never** |
-| Elrond | Gena's projects ("petting zoo") | nothing recorded | **never** |
+| Machine | Role (machine overview) | RAM (team) | What else is known | Surveyed |
+|---|---|---|---|---|
+| Monster | large LLM for agentic tasks | 192 GB (system RAM, unchanged by the GPU change) | CPU: about 2x6 or 2x8 cores (team's estimate, to be measured). 2x Quadro RTX 8000 with NVLink (after a GPU change). In November: GPUs at 99-100 %, disks at 93-95 % | 11 Nov, before the GPU change |
+| Frodo + Sam | DGX Spark pair: one large model (head and worker) | 128 GB unified each (shared by CPU and GPU; the system shows 121 GiB) | mostly used by the model | 11 Nov |
+| Bilbo | DGX Spark, one model | 128 GB unified | 1.4 GiB free and swapping in November | 11 Nov |
+| Vibe | Bifrost, a medium LLM, light services in Docker (the documentation site runs there too) | **16 GB** | 1x RTX PRO 4000 Blackwell 24 GB; "junk, except for its GPU" | **never** |
+| Faramir | agentic components and agents, disposable | about 32 GB (not certain) | no GPU; "junk" | **never** |
+| Orc | standard GPU services (Whisper, embeddings, TTS, a small LLM) and **Postgres on RAID** | 64 GB | Quadro RTX 8000, RTX 2000E Ada, T1000 | **never** |
+| Elrond | Gena's projects ("petting zoo") | 192 GB | CPU: about 2x20 cores (team's estimate, to be measured) | **never** |
 
-**What is not known.** No source records the **CPU cores** of any machine. For the four machines that could
-host the platform (Vibe, Faramir, Orc, Elrond), no source records RAM or free disk either: the November
-survey covered the four GPU hosts only (memory, disks, GPUs, containers, ports). The team's assessment is that
-no machine offers 16 cores, 64 GB of RAM and 500 GB of free disk, and that Vibe has neither 64 GB nor 500 GB
-free. **This plan therefore does not assume a large dedicated VM.**
+**What is not known.** No survey has measured the **CPU cores** of any machine: the November collector does not
+record them, and the figures above for Elrond and Monster are the team's estimates. The **free disk** of Vibe,
+Faramir, Orc and Elrond is not recorded either: the November survey covered the four GPU hosts only (memory,
+disks, GPUs, containers, ports). The team's assessment is that Vibe has neither 64 GB of RAM (it has 16) nor
+500 GB of free disk. The machines with 64 GB or more are already in use: Monster and the Sparks serve models,
+Elrond (probably also the machine with the most cores) holds Gena's projects, Orc runs GPU services and
+Postgres. **This plan therefore does not assume a large dedicated VM.**
 
 So the platform is designed to be **small and spread over the machines that exist**, and every placement
-below is a proposal until a survey of Vibe, Faramir, Orc and Elrond records cores, RAM and free disk (task
-P0.10 in [08](08_ROADMAP.md); the survey's collector needs `nproc` and `lscpu` added, as it does not record
-CPU cores today).
+below is a proposal until a survey of Vibe, Faramir, Orc and Elrond records cores and free disk and confirms
+Faramir's RAM (task P0.10 in [08](08_ROADMAP.md); the survey's collector needs `nproc` and `lscpu` added, as
+it does not record CPU cores today).
 
 ## 2. What the platform needs, and where it goes
 
@@ -38,23 +41,23 @@ model inference is light: a pipeline run spends almost all of its time waiting f
 
 | Component | Needs (estimate) | Placement (proposal) | Why |
 |---|---|---|---|
-| Platform API and UI, gateway, HTTP cache, workers | 2 cores, 4 GB RAM, 20 GB disk + caches; **at most 2 runs and 1 background job at a time** (a setting, not hardware) | **Faramir** | its stated role ("agentic components, disposable"); no GPU needed. Because it is disposable, nothing durable lives only there |
+| Platform API and UI, gateway, HTTP cache, workers | 2 cores, 4 GB RAM, 20 GB disk + caches; **at most 2 runs and 1 background job at a time** (a setting, not hardware) | **Faramir** | its stated role ("agentic components, disposable"); no GPU needed; about 32 GB of RAM, several times what the platform needs. Because it is disposable, nothing durable lives only there |
 | Trace store and job table (Postgres) | metadata only: a few GB a year (estimate) | **a database on Orc's Postgres (RAID)** | durable, and already the institute's Postgres; keeps Faramir stateless. Fallback for the MVP: SQLite on the platform host, backed up nightly |
 | Run folders, evidence store, trace bodies (prompts and answers) | 10-100 MB per live run; about 1 GB per evidence field; bodies compressed, with a retention period | **durable storage**: Orc's RAID or the institute's storage, synced from Faramir | Bifrost on Vibe keeps only one day of logs because a longer history overloaded its log database. Here: bodies as compressed files, metadata in Postgres, old bodies archived |
-| Sandbox (Gena's agents) | whatever Elrond has | **Elrond** | already Gena's machine. Isolation is then physical: the agents cannot starve the platform's runs, whatever they do |
-| Embedding novelty (arXiv index 13.5 GB + model 2.1 GB; 4 threads, 8 GB RAM while running) | on demand, rarely (once per batch of ideas) | where its data already is, or Orc if disk and RAM allow; **not on the platform host** | the largest single footprint of the pipeline |
+| Sandbox (Gena's agents) | Elrond's 192 GB of RAM (and probably about 40 cores): room for many agents, local embeddings and a bulk abstract corpus in memory | **Elrond** | already Gena's machine. Isolation is then physical: the agents cannot starve the platform's runs, whatever they do |
+| Embedding novelty (arXiv index 13.5 GB + model 2.1 GB; 4 threads, 8 GB RAM while running) | on demand, rarely (once per batch of ideas) | where its data already is, or Orc (64 GB RAM) if its disk allows; **not on the platform host** | the largest single footprint of the pipeline |
 | Embeddings for search | small | the existing embeddings service (Bifrost's `embeddinggemma`; it may have moved from Monster to Orc) | no new service |
 | Citation scorer, idea grader | one GPU, about 12-16 GB at 24k tokens (estimate for 4-bit 9B + LoRA + long context) | a GPU with headroom: Orc's RTX 8000 if it is free, otherwise Monster at night | Monster's GPUs were saturated in November |
 | LLMs | - | Bifrost (Sparks, Monster, Orc, Vibe) and GenAI4Science | shared with the whole institute: the scarce resource (section 3) |
 | Full texts (as text, no PDFs kept) | 2-5 GB per field | durable storage, with the evidence store; never in git | publisher terms |
 
-**Minimum for the platform host**, to check in the survey: 4 cores, 8 GB free RAM, 50 GB free disk.
-Comfortable: 8 cores, 16 GB, 100 GB.
+**Minimum for the platform host**: 4 cores, 8 GB free RAM, 50 GB free disk. Comfortable: 8 cores, 16 GB,
+100 GB. Faramir's RAM (about 32 GB) covers both; its cores and free disk are what the survey has to check.
 
 | If the survey shows | Then |
 |---|---|
 | Faramir meets the minimum | as proposed above |
-| Faramir is below it | API, UI and gateway on Vibe (small, next to Bifrost), workers on Faramir with one run at a time |
+| Faramir has too few cores or too little disk | the platform on Orc (64 GB RAM), next to its database, with one run at a time. Vibe is not a fallback: 16 GB of RAM, already running Bifrost, a medium LLM and the documentation site |
 | neither fits | ask TK IT for a small VM **inside the TK network** (4 cores, 16 GB, 100 GB); outside the network it could not reach Bifrost and the GPU hosts |
 
 **Ports.** UI, API and gateway inside 8000-15000, because laptops on the VPN need them; the HTTP cache and
@@ -161,7 +164,7 @@ docker compose (project zeus-lab-stable)          docker compose (project zeus-l
 | Shared GPUs saturated (capacity page: Monster's GPUs at 99-100 %, Bilbo under memory pressure) | slow or failing runs; the scorer competes with LLM serving | budgets at the gateway; fallback upstreams; run the scorer at night or on a GPU with headroom |
 | GenAI4Science availability (Gena: builds restarted 6-9 times on 15 Dec) | stalled literature work | fallback to Bifrost models through the gateway; resumable modules |
 | Served model names change (capacity page, R11) | "model not found" | `models.yaml` names resolved by the gateway in one place; the Live models page as a check |
-| Weak, unsurveyed machines | the platform does not fit, or competes with Bifrost on Vibe | survey first (P0.10); small footprint by design; concurrency caps; a small VM from TK IT as fallback |
+| Cores and free disk not surveyed | the platform does not fit on Faramir, or competes with Orc's GPU services and Postgres | survey first (P0.10); small footprint by design; concurrency caps; a small VM from TK IT as fallback |
 | A disposable host (Faramir) | a rebuild loses state | nothing durable on it: runs synced to durable storage, database on Orc, everything else rebuilt from git and the release manifests |
 | Orc is new and unsurveyed (RAID, Postgres) | no durable storage or database yet | SQLite and a nightly copy to the institute's storage for the MVP |
 | Disk fills with caches and full texts | services fail | quotas per folder, alerts at 80 %, cache eviction |
