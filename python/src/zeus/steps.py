@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import math
 import random
+import shutil
 import warnings
 from itertools import product
+from pathlib import Path
 
 import pandas as pd
 
@@ -44,6 +46,14 @@ def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> di
             "description": str(obj.get("description", "")).strip(),
             "predicted_direction": str(obj.get("predicted_direction", "")).strip().lower(),
             "call_id": call_id}
+
+
+# --- 0. literature review ---------------------------------------------------------------------
+
+def run_literature_review_dependent_variable(run) -> None:
+    """Copy the literature review into the run folder. Writes literature_review_dependent_variable.md."""
+    source = Path(__file__).parents[3] / "literature_review_affective_polarization.md"
+    shutil.copyfile(source, run.path("literature_review_dependent_variable.md"))
 
 
 # --- 1. ideas ---------------------------------------------------------------------------------
