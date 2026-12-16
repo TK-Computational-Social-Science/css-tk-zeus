@@ -1,0 +1,204 @@
+# `zeus.idea_scoring` — Research Idea Scoring & Review Module
+
+This directory groups the research-idea evaluation components of the Zeus Protocol into three decoupled, complementary tracks:
+
+1. **`embedding_novelty/`** — deterministic, LLM-free local CPU embedding scorer and literature-neighbor retriever over ~2.06M arXiv abstracts.
+2. **`ethical_prescreening/`** — standalone, reusable single-LLM ethical prescreening against a plain-text ethical guidelines document (works on ideas, treatments, or arbitrary text).
+3. **`evidence_based/`** — LLM-based structured peer review (`ideas_review` step) scoring each idea's theoretical grounding, methodology, logical consistency, and ethical compliance, with optional literature review (`<literature_review>`) and optional comparative evaluation against retrieved neighbor abstracts (`--compare-csv`).
+
+---
+
+## Directory Layout
+
+```text
+python/src/zeus/idea_scoring/
+├── readme.MD                               # This documentation
+├── embedding_novelty/                      # LLM-free arXiv embedding novelty & neighbor retrieval
+│   ├── README.md                           # Method overview (v2.1, v2.2 status, variable glossary)
+│   ├── AGENTS.md                           # Full specification, validation gates & history
+│   ├── score_ideas.py                      # Main embedding-based novelty scorer
+│   ├── neighbors.py                        # Top-5 combination_evidence + semantic_nearest retrieval
+│   ├── eval_ident_probes.py                # v2.2 identification-probe gate
+│   ├── novelty.json                        # Embedder, thresholds & card gate configuration
+│   ├── cards/                              # Mechanism and study/outcome concept cards (YAML)
+│   ├── probes/                             # Fixed novelty and identification probe sets (CSV)
+│   ├── index/                              # Frozen anchors.json & .npy directions (corpus gitignored)
+│   └── reports/                            # Outputs (novelty_scores.csv, idea_neighbors_all.csv, etc.)
+├── ethical_prescreening/                   # Standalone single-LLM ethical prescreening
+│   ├── prescreen.py                        # CLI & reusable API (`prescreen_text`, `prescreen_items`, `prescreen_csv`)
+│   ├── ethical_guidelines.txt              # Default plain-text ethical guidelines document
+│   └── prompts/
+│       ├── prescreen_system.txt
+│       └── prescreen_user.txt
+└── evidence_based/                         # LLM-based `ideas_review` scoring & comparison
+    ├── run_idea_review.py                  # Main CLI and Python API (`review_ideas`, `register_remote_model`)
+    ├── io_utils.py                         # CSV/JSONL loaders, neighbor-CSV reader, blinding, JSONL I/O
+    ├── parsing_and_scoring.py              # Prompt assembly, JSON recovery, schema validation
+    ├── analyze_idea_reviews.py             # Aggregation (`reviews.csv`, `comparisons.csv`, `idea_summary.csv`, `report.md`)
+    └── prompts/
+        ├── idea_review_system.txt          # Referee rules & FATAL FLAW consistency enforcement
+        └── idea_review_user.txt            # Calibrated 1-5 anchors, examples & JSON schema
+```
+
+---
+
+## End-to-End Workflow
+
+```mermaid
+flowchart LR
+    IDEAS["ideas.csv<br/>(title, intuition, mechanism,<br/>description, predicted_direction)"]
+    ETH["ethical_prescreening/<br/>prescreen.py<br/>(single-LLM vs flowtext guidelines)"]
+    EMB["embedding_novelty/<br/>score_ideas.py + neighbors.py<br/>(deterministic, LLM-free)"]
+    NEIGH["idea_neighbors_all.csv<br/>(+ `abstract` column)<br/>combination_evidence & semantic_nearest"]
+    REV["evidence_based/<br/>run_idea_review.py<br/>(`ideas_review` LLM step)"]
+    OUT["Outputs:<br/>reviews_raw.jsonl, reviews.csv,<br/>comparisons.csv, idea_summary.csv, report.md"]
+
+    IDEAS --> ETH
+    IDEAS --> EMB
+    EMB --> NEIGH
+    IDEAS --> REV
+    NEIGH -- "--compare-csv (optional)" --> REV
+    REV --> OUT
+```
+
+---
+
+## 1. `embedding_novelty/` — Deterministic Novelty & Neighbor Retrieval
+
+See [`embedding_novelty/README.md`](embedding_novelty/README.md) and [`embedding_novelty/AGENTS.md`](embedding_novelty/AGENTS.md) for full methodological details.
+
+- **Purpose:** Measures (without any LLM calls) how strongly an idea's identified mechanism (`m*`) has already been combined with the study outcome (`affective_polarization`) across 2,058,751 pre-embedded arXiv abstracts (`Alibaba-NLP/gte-base-en-v1.5`, 2007–2024).
+- **Neighbor Retrieval CSV (`neighbors.py` → `reports/idea_neighbors_all.csv`):**
+  Retrieves up to 5 papers per `idea_id` from two lists: `combination_evidence` and `semantic_nearest`.
+  - Leading lines starting with `#` are metadata comments (e.g., `# EMBEDDER=...`).
+  - Standard columns: `idea_id, list, rank, arxiv_id, title, score, identified_mechanism, mechanism_source`.
+  - **Comparative LLM review extension:** when augmented with an `abstract` column, the `evidence_based/` step compares each target idea against those retrieved paper abstracts.
+
+---
+
+## 2. `evidence_based/` — LLM-Based `ideas_review` & Comparative Analysis
+
+### Inputs
+
+1. **Ideas (`--input`, e.g. `tests/idea_test_set/affective_polarization/tk-glm/ideas.csv`):**
+   - For `.csv` files, only `idea_id` (or `id`) and the five content columns are loaded: `title`, `intuition`, `mechanism`, `description`, `predicted_direction`.
+   - All other columns (`intended_quality`, `flaw`, `model`, `call_id`, `round`) are ignored so ground-truth labels or critiques never leak into prompts.
+   - `--limit N` evaluates only the first `N` target ideas (useful for quick smoke tests).
+   - `--blind-ids` replaces `idea_id` with `BLIND_001...` and shuffles presentation order deterministically (neighbor-CSV lookup still matches via `original_idea_id`).
+
+2. **Literature Review (optional, off by default):**
+   - `--literature-review "..."` or `--literature-review-file path.txt`: passes custom background text into `<literature_review>`.
+   - `--mock-literature`: injects a built-in 2-paragraph mock literature review for testing (never injected automatically).
+
+3. **Comparative Neighbor Papers CSV (`--compare-csv`, optional):**
+   - Expects a CSV in the `idea_neighbors_all.csv` format extended with an `abstract` column.
+   - `load_comparison_neighbors()` in [`io_utils.py`](evidence_based/io_utils.py):
+     - skips blank lines and `#` comment lines,
+     - matches rows to each target idea by `idea_id`,
+     - deduplicates by `arxiv_id` per `idea_id` (merging `list` tags if a paper appears in both `combination_evidence` and `semantic_nearest`),
+     - injects each paper's `arxiv_id` (`ref_id`), `title`, and `abstract` inside `<comparison_papers>`.
+   - If `--compare-csv` is omitted, missing, or empty, the runner falls back cleanly to standalone evaluation.
+   - **Call granularity (`--compare-one-by-one`):**
+     - **Default (flag omitted — `batch`):** 1 LLM call per target idea, comparing the idea against all matched neighbor abstracts in one prompt.
+     - **`--compare-one-by-one` (`one_by_one`):** 1 separate LLM call per `(target idea, neighbor paper)` pair, useful when reference sets or abstracts are large.
+
+### Output Schema (per LLM review)
+
+The model returns raw JSON ([`prompts/idea_review_user.txt`](evidence_based/prompts/idea_review_user.txt)):
+- `comparisons` *(only when `--compare-csv` is provided and matched)*: list of `{"compared_to_id", "compared_to_title", "strengths", "weaknesses"}` objects for every matched `arxiv_id`.
+- `strengths`, `weaknesses`: concise evidence-grounded summaries (disqualifying defects labeled `FATAL FLAW`).
+- `theoretical_grounding`, `methodology`, `logical_consistency`: `1–5` integer scores calibrated for ~100-word survey-experiment proposals (ideas are not penalized for Zeus's fixed `"controls read nothing"` baseline, or for omitting sample size, power calculations, or citations).
+- `ethical_compliance`: boolean (`true` / `false`).
+- `decision`: `"keep"` / `"reject"` (any `FATAL FLAW`, ethical breach, or core axis score `<= 2` requires `"reject"`).
+- `confidence`: `1–5` integer certainty for each of the 5 evaluated elements (`theoretical_grounding`, `methodology`, `logical_consistency`, `ethical_compliance`, `decision`).
+
+### Output Files (per run folder)
+
+| File | Contents |
+|---|---|
+| `run_meta.json` | Run configuration metadata (API keys are never written to disk) |
+| `calls.jsonl` | Zeus LLM call log and response cache |
+| `reviews_raw.jsonl` | Raw + validated review records (`schema_valid`, `mean_score`, `validation_errors`) |
+| `reviews.csv` | Flat table with one row per review record |
+| `comparisons.csv` | Per-paper comparative strengths and weaknesses *(written when `--compare-csv` is used)* |
+| `idea_summary.csv` | Per-idea aggregated means, `keep_rate`, `ethical_pass_rate`, and `final_decision` |
+| `report.md` | Ranked Markdown summary table with per-idea strengths, weaknesses, and comparisons |
+
+---
+
+## Usage Examples
+
+Run from the repository root (`hackathon/`) using `python/.venv`:
+
+### 1. Offline smoke test with mock models (first 3 ideas)
+```powershell
+.\python\.venv\Scripts\python.exe python/src/zeus/idea_scoring/evidence_based/run_idea_review.py `
+  --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv `
+  --model mock-a --model mock-b `
+  --limit 3
+```
+
+### 2. Comparative review against neighbor abstracts CSV + remote model
+```powershell
+.\python\.venv\Scripts\python.exe python/src/zeus/idea_scoring/evidence_based/run_idea_review.py `
+  --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv `
+  --compare-csv python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_all.csv `
+  --model glm-5.3 `
+  --base-url https://api.example.com/v1 `
+  --api-key YOUR_API_KEY `
+  --limit 5
+```
+*(Add `--compare-one-by-one` to send one separate LLM call per neighbor paper instead of one batch call per idea.)*
+
+### 3. Python module integration inside Zeus
+```python
+import zeus
+from zeus.idea_scoring.evidence_based.run_idea_review import review_ideas
+
+run = zeus.start_run("study.yaml")
+summary = review_ideas(
+    run,
+    models=["tk-mistral", "tk-gemma"],
+    compare_csv="python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_all.csv",
+    compare_one_by_one=False,
+    limit=5,
+)
+```
+
+Full CLI help:
+```powershell
+.\python\.venv\Scripts\python.exe python/src/zeus/idea_scoring/evidence_based/run_idea_review.py --help
+```
+
+---
+
+## 3. `ethical_prescreening/` — Standalone Reusable Ethical Prescreening
+
+A lightweight, single-LLM gate completely decoupled from novelty checks and quality scoring so it can be reused across Zeus stages (`ideas.csv`, `treatments.csv`, or arbitrary strings).
+
+- **Inputs:** Any text or file (`.csv`, `.jsonl`, `.json`, `.txt`, `.md`) + a plain-text ethical guidelines document (`--guidelines-file`, `--guidelines`, or the built-in [`ethical_guidelines.txt`](ethical_prescreening/ethical_guidelines.txt)).
+- **Outputs:** `ethical_prescreening.jsonl`, `ethical_prescreening.csv` (`item_id`, `ethical_pass`, `confidence`, `violated_principles`, `reasoning`), `guidelines_snapshot.txt`, and `report.md`.
+- **CLI example:**
+  ```powershell
+  .\python\.venv\Scripts\python.exe python/src/zeus/idea_scoring/ethical_prescreening/prescreen.py `
+    --input tests/idea_test_set/affective_polarization/tk-glm/ideas.csv `
+    --guidelines-file python/src/zeus/idea_scoring/ethical_prescreening/ethical_guidelines.txt `
+    --model mock-a --limit 5
+  ```
+- **Reusable Python API:**
+  ```python
+  import zeus
+  from zeus.idea_scoring.ethical_prescreening.prescreen import prescreen_text, prescreen_csv
+
+  run = zeus.start_run("study.yaml")
+  res1 = prescreen_text(run, "tk-mistral", "Some stimulus text...", guidelines="No deception.")
+  res2 = prescreen_csv(run, "tk-mistral", "treatments.csv", guidelines_file="my_guidelines.txt")
+  ```
+
+---
+
+## Tests
+```powershell
+cd c:\Work\GIT\hackathon\python
+.\.venv\Scripts\python.exe -m pytest tests\test_idea_scoring.py tests\test_ethical_prescreening.py -v
+```

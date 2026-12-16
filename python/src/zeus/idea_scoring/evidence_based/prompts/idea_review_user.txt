@@ -1,4 +1,4 @@
-Evaluate the survey-experiment research idea below against the provided literature review (if any).
+Evaluate the survey-experiment research idea below against the provided literature review (if any){{COMPARISON_HEADLINE}}.
 
 Context of this evaluation:
 - Each proposal is a ~100-word early-stage idea for a randomized survey experiment where respondents read a short text stimulus and controls read nothing before answering the outcome question.
@@ -60,7 +60,7 @@ Now evaluate the target idea:
 <literature_review>
 {{LITERATURE_REVIEW}}
 </literature_review>
-
+{{COMPARISON_SECTION}}
 <research_idea id="{{IDEA_ID}}">
 Title: {{IDEA_TITLE}}
 {{IDEA_BODY}}
@@ -69,7 +69,7 @@ Title: {{IDEA_TITLE}}
 Return ONLY a valid raw JSON object (NO markdown, NO code fences, NO extra text) using this EXACT field order:
 
 {
-  "strengths": "Concrete strengths grounded in the idea text.",
+{{COMPARISONS_JSON_FIELD}}  "strengths": "Concrete overall strengths grounded in the target idea text.",
   "weaknesses": "Explicitly label any FATAL FLAWS first, then minor notes (do not penalize standard 100-word omissions like no-treatment control, sample size, or missing citations).",
   "theoretical_grounding": 1,
   "methodology": 1,

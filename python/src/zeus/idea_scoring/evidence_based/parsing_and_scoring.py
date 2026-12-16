@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
 SCORE_AXES = (
@@ -45,17 +45,67 @@ def format_idea_body(idea: Dict[str, Any]) -> str:
     return "\n\n".join(parts).strip() or "(empty)"
 
 
+def format_comparison_block(comparison_papers: Sequence[Dict[str, Any]]) -> str:
+    """Format neighbor reference papers (title + abstract) inside <comparison_papers>."""
+    blocks: List[str] = []
+    for ref in comparison_papers:
+        rid = str(ref.get("ref_id") or ref.get("arxiv_id") or ref.get("idea_id") or "").strip()
+        title = str(ref.get("title") or "(untitled)").strip()
+        abstract = str(ref.get("abstract") or "").strip() or "(abstract not provided)"
+        meta_parts = []
+        if ref.get("list"):
+            meta_parts.append(f"source={ref['list']}")
+        if ref.get("rank"):
+            meta_parts.append(f"rank={ref['rank']}")
+        meta_str = f" ({', '.join(meta_parts)})" if meta_parts else ""
+        blocks.append(f"[ref_id={rid}] Title: {title}{meta_str}\nAbstract:\n{abstract}")
+    return "\n\n---\n\n".join(blocks)
+
+
 def build_idea_prompts(
     system_template: str,
     user_template: str,
     idea: Dict[str, Any],
     *,
     literature_review: Optional[str] = None,
+    comparison_papers: Optional[Sequence[Dict[str, Any]]] = None,
 ) -> Tuple[str, str]:
     """Assemble (system_prompt, user_prompt) for one idea."""
     lit_text = (literature_review or "").strip() or "None provided."
+    refs = list(comparison_papers or [])
+
+    if refs:
+        cmp_headline = " and compare its relative strengths and weaknesses against the reference paper abstracts in <comparison_papers>"
+        cmp_section = (
+            "\n<comparison_papers>\n"
+            "Compare the target idea against EACH reference paper abstract below. For every paper, "
+            "state concretely where the target idea is stronger (\"strengths\", e.g., novel mechanism, "
+            "cleaner causal isolation, or gap filled) and where it is weaker (\"weaknesses\", e.g., "
+            "overlap with prior findings, stronger evidence in the paper, or unaddressed limitation) "
+            "relative to that paper's abstract.\n\n"
+            f"{format_comparison_block(refs)}\n"
+            "</comparison_papers>\n"
+        )
+        cmp_json_field = (
+            '  "comparisons": [\n'
+            '    {\n'
+            '      "compared_to_id": "exact ref_id (e.g. arxiv_id) from <comparison_papers>",\n'
+            '      "compared_to_title": "title of that reference paper",\n'
+            '      "strengths": "Concrete ways the target idea is stronger than or advances beyond this paper.",\n'
+            '      "weaknesses": "Concrete ways the target idea is weaker than or overlapped by this paper."\n'
+            '    }\n'
+            '  ],\n'
+        )
+    else:
+        cmp_headline = ""
+        cmp_section = ""
+        cmp_json_field = ""
+
     user_prompt = (
-        user_template.replace("{{LITERATURE_REVIEW}}", lit_text)
+        user_template.replace("{{COMPARISON_HEADLINE}}", cmp_headline)
+        .replace("{{LITERATURE_REVIEW}}", lit_text)
+        .replace("{{COMPARISON_SECTION}}", cmp_section)
+        .replace("{{COMPARISONS_JSON_FIELD}}", cmp_json_field)
         .replace("{{IDEA_ID}}", str(idea.get("idea_id", "")))
         .replace("{{IDEA_TITLE}}", str(idea.get("title") or "(untitled)"))
         .replace("{{IDEA_BODY}}", format_idea_body(idea))
@@ -182,8 +232,12 @@ def _normalize_text(val: Any) -> str:
     return str(val).strip()
 
 
-def validate_review(parsed: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """Validate the simplified review JSON and compute mean_score."""
+def validate_review(
+    parsed: Optional[Dict[str, Any]],
+    *,
+    expected_ref_ids: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
+    """Validate the simplified review JSON (plus optional comparisons) and compute mean_score."""
     if not isinstance(parsed, dict):
         return {
             "schema_valid": False,
@@ -229,13 +283,51 @@ def validate_review(parsed: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             else:
                 clean_conf[elem] = cval
 
+    clean_comparisons: List[Dict[str, str]] = []
+    raw_comps = parsed.get("comparisons")
+    expected_ids = [str(r).strip() for r in (expected_ref_ids or []) if str(r).strip()]
+    if expected_ids:
+        if not isinstance(raw_comps, list) or not raw_comps:
+            errors.append("Missing or empty 'comparisons' list.")
+        else:
+            seen_refs = set()
+            for item in raw_comps:
+                if not isinstance(item, dict):
+                    continue
+                cid = str(item.get("compared_to_id") or "").strip()
+                ctitle = str(item.get("compared_to_title") or "").strip()
+                cstr = _normalize_text(item.get("strengths"))
+                cweak = _normalize_text(item.get("weaknesses"))
+                if not cid or not cstr or not cweak:
+                    errors.append(f"Incomplete comparison item: {item!r}")
+                    continue
+                seen_refs.add(cid)
+                clean_comparisons.append({
+                    "compared_to_id": cid,
+                    "compared_to_title": ctitle,
+                    "strengths": cstr,
+                    "weaknesses": cweak,
+                })
+            missing_refs = [rid for rid in expected_ids if rid not in seen_refs]
+            if missing_refs:
+                errors.append(f"Missing comparison entries for ref_id(s): {', '.join(missing_refs)}")
+    elif isinstance(raw_comps, list):
+        for item in raw_comps:
+            if isinstance(item, dict):
+                clean_comparisons.append({
+                    "compared_to_id": str(item.get("compared_to_id") or "").strip(),
+                    "compared_to_title": str(item.get("compared_to_title") or "").strip(),
+                    "strengths": _normalize_text(item.get("strengths")),
+                    "weaknesses": _normalize_text(item.get("weaknesses")),
+                })
+
     mean_score = (
         round(sum(scores[a] for a in SCORE_AXES) / len(SCORE_AXES), 4)
         if len(scores) == len(SCORE_AXES)
         else None
     )
 
-    normalized = {
+    normalized: Dict[str, Any] = {
         "strengths": strengths,
         "weaknesses": weaknesses,
         **{a: scores.get(a) for a in SCORE_AXES},
@@ -243,6 +335,8 @@ def validate_review(parsed: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "decision": decision,
         "confidence": clean_conf,
     }
+    if expected_ids or clean_comparisons:
+        normalized["comparisons"] = clean_comparisons
 
     return {
         "schema_valid": len(errors) == 0,

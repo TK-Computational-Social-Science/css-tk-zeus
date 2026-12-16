@@ -1,4 +1,4 @@
-"""Input loading, blinding, optional mock literature review, and JSONL persistence."""
+"""Input loading, neighbors-CSV comparison loading, blinding, and JSONL persistence."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ import csv
 import json
 import random
 import threading
+from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 
 _WRITE_LOCK = threading.Lock()
@@ -88,6 +89,63 @@ def load_ideas(input_path: str | Path) -> List[Dict[str, Any]]:
     return normalized
 
 
+def load_comparison_neighbors(compare_csv_path: Optional[str | Path]) -> Dict[str, List[Dict[str, str]]]:
+    """Load per-idea neighbor papers from an embedding_novelty neighbors CSV (with `abstract`).
+
+    Supports leading `#` comment lines (as in `idea_neighbors_all.csv`) and groups rows
+    by `idea_id`. Duplicate `arxiv_id` entries for the same `idea_id` (e.g. appearing
+    in both `combination_evidence` and `semantic_nearest`) are merged in order.
+    Returns `{}` if `compare_csv_path` is None or does not exist.
+    """
+    if not compare_csv_path:
+        return {}
+    p = Path(compare_csv_path)
+    if not p.exists() or not p.is_file():
+        return {}
+
+    with p.open("r", encoding="utf-8-sig", newline="") as f:
+        lines = [ln for ln in f if ln.strip() and not ln.lstrip().startswith("#")]
+
+    if not lines:
+        return {}
+
+    grouped: Dict[str, List[Dict[str, str]]] = defaultdict(list)
+    seen_per_idea: Dict[str, Dict[str, int]] = defaultdict(dict)
+
+    for idx, row in enumerate(csv.DictReader(lines), start=1):
+        iid = str(row.get("idea_id") or "").strip()
+        if not iid:
+            continue
+        arxiv_id = str(row.get("arxiv_id") or "").strip()
+        list_name = str(row.get("list") or "").strip()
+        rank = str(row.get("rank") or "").strip()
+        ref_id = arxiv_id or (f"{list_name}_{rank}" if list_name and rank else f"ref_{idx:03d}")
+        title = str(row.get("title") or "").strip()
+        abstract = str(row.get("abstract") or "").strip()
+        score = str(row.get("score") or "").strip()
+
+        if ref_id in seen_per_idea[iid]:
+            existing = grouped[iid][seen_per_idea[iid][ref_id]]
+            if list_name and list_name not in existing["list"]:
+                existing["list"] = f"{existing['list']}, {list_name}" if existing["list"] else list_name
+            if not existing["abstract"] and abstract:
+                existing["abstract"] = abstract
+            continue
+
+        seen_per_idea[iid][ref_id] = len(grouped[iid])
+        grouped[iid].append({
+            "ref_id": ref_id,
+            "arxiv_id": arxiv_id,
+            "title": title,
+            "abstract": abstract,
+            "list": list_name,
+            "rank": rank,
+            "score": score,
+        })
+
+    return dict(grouped)
+
+
 def prepare_ideas_for_run(
     ideas: List[Dict[str, Any]],
     *,
@@ -116,12 +174,16 @@ def append_jsonl_threadsafe(path: str | Path, record: Dict[str, Any]) -> None:
             f.flush()
 
 
-def load_completed_keys(raw_jsonl_path: str | Path, *, retry_errors: bool = False) -> Set[Tuple[str, str, int]]:
-    """Return set of (idea_id, model_key, repeat_idx) already recorded in reviews_raw.jsonl."""
+def load_completed_keys(
+    raw_jsonl_path: str | Path,
+    *,
+    retry_errors: bool = False,
+) -> Set[Tuple[str, str, int, str]]:
+    """Return set of (idea_id, model_key, repeat_idx, compared_to_id) already recorded."""
     p = Path(raw_jsonl_path)
     if not p.exists():
         return set()
-    done: Set[Tuple[str, str, int]] = set()
+    done: Set[Tuple[str, str, int, str]] = set()
     with p.open("r", encoding="utf-8") as f:
         for line in f:
             s = line.strip()
@@ -136,6 +198,7 @@ def load_completed_keys(raw_jsonl_path: str | Path, *, retry_errors: bool = Fals
             iid = str(obj.get("idea_id", ""))
             mkey = str(obj.get("model_key", ""))
             rep = int(obj.get("repeat_idx", 0))
+            cmp_id = str(obj.get("compared_to_id") or "")
             if iid and mkey:
-                done.add((iid, mkey, rep))
+                done.add((iid, mkey, rep, cmp_id))
     return done

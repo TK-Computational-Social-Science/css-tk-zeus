@@ -8,6 +8,7 @@ import zeus
 from zeus.idea_scoring.evidence_based.analyze_idea_reviews import analyze_run
 from zeus.idea_scoring.evidence_based.io_utils import (
     MOCK_LITERATURE_REVIEW,
+    load_comparison_neighbors,
     load_ideas,
     prepare_ideas_for_run,
 )
@@ -32,6 +33,9 @@ from .conftest import ROOT
 
 TK_GLM_CSV = ROOT / "tests" / "idea_test_set" / "affective_polarization" / "tk-glm" / "ideas.csv"
 SCICLOUD_GLM_CSV = ROOT / "tests" / "idea_test_set" / "affective_polarization" / "scicloud-glm" / "ideas.csv"
+NEIGHBORS_ALL_CSV = (
+    ROOT / "python" / "src" / "zeus" / "idea_scoring" / "embedding_novelty" / "reports" / "idea_neighbors_all.csv"
+)
 
 
 def test_load_ideas_csv_ignores_extra_columns():
@@ -213,3 +217,92 @@ def test_cli_run_and_remote_model_api_key(tmp_path, models_path):
     ])
     meta_txt = (tmp_path / "remote_dry" / "run_meta.json").read_text(encoding="utf-8")
     assert "super-secret-value-999" not in meta_txt
+
+
+def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_path):
+    # Verify real idea_neighbors_all.csv parses cleanly (skips # comments, groups by idea_id)
+    real_grouped = load_comparison_neighbors(NEIGHBORS_ALL_CSV)
+    assert "T01" in real_grouped and "T17" in real_grouped
+
+    # Build a synthetic neighbors CSV with # comments, `abstract` column, and duplicate arxiv_id
+    cmp_csv = tmp_path / "idea_neighbors_with_abstracts.csv"
+    cmp_csv.write_text(
+        "# EMBEDDER=gte-base-en-v1.5:cpu:st6.3.0\n"
+        "# comment line\n"
+        "idea_id,list,rank,arxiv_id,title,score,identified_mechanism,mechanism_source,abstract\n"
+        "T01,combination_evidence,1,2110.05596,Paper One,6.15,perspective_taking,canonical_v2.1,Abstract one about perspective taking.\n"
+        "T01,semantic_nearest,1,2403.08372,Paper Two,0.58,perspective_taking,canonical_v2.1,Abstract two about online incivility.\n"
+        "T01,semantic_nearest,2,2110.05596,Paper One,0.52,perspective_taking,canonical_v2.1,Abstract one about perspective taking.\n"
+        "T02,combination_evidence,1,2205.12652,Paper Three,6.00,warmth_spread,canonical_v2.1,Abstract three about group reciprocity.\n",
+        encoding="utf-8",
+    )
+
+    grouped = load_comparison_neighbors(cmp_csv)
+    # T01 deduplicates 2110.05596 -> 2 unique papers; T02 -> 1 unique paper
+    assert len(grouped["T01"]) == 2
+    assert grouped["T01"][0]["ref_id"] == "2110.05596"
+    assert "combination_evidence" in grouped["T01"][0]["list"]
+    assert "semantic_nearest" in grouped["T01"][0]["list"]
+    assert grouped["T01"][0]["abstract"] == "Abstract one about perspective taking."
+    assert len(grouped["T02"]) == 1
+
+    # Missing compare-csv runs cleanly in standalone mode with --limit 2
+    cli_main([
+        "--input", str(TK_GLM_CSV),
+        "--output-dir", str(tmp_path),
+        "--run-id", "missing_cmp",
+        "--models-yaml", models_path,
+        "--model", "mock-a",
+        "--compare-csv", str(tmp_path / "does_not_exist.csv"),
+        "--limit", "2",
+    ])
+    with (tmp_path / "missing_cmp" / "reviews.csv").open("r", encoding="utf-8", newline="") as f:
+        m_rows = list(csv.DictReader(f))
+    assert len(m_rows) == 2
+    assert not (tmp_path / "missing_cmp" / "comparisons.csv").exists()
+
+    # Batch mode (default) + --blind-ids still resolves original T01/T02 neighbors -> 2 calls, 3 comparison rows
+    cli_main([
+        "--input", str(TK_GLM_CSV),
+        "--output-dir", str(tmp_path),
+        "--run-id", "cmp_batch",
+        "--models-yaml", models_path,
+        "--model", "mock-a",
+        "--compare-csv", str(cmp_csv),
+        "--limit", "2",
+        "--blind-ids",
+    ])
+    batch_calls = [
+        json.loads(line)
+        for line in (tmp_path / "cmp_batch" / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(batch_calls) == 2
+    user_prompts = "\n".join(c["messages"][1]["content"] for c in batch_calls)
+    assert "Abstract one about perspective taking." in user_prompts
+    assert "Abstract three about group reciprocity." in user_prompts
+    with (tmp_path / "cmp_batch" / "comparisons.csv").open("r", encoding="utf-8", newline="") as f:
+        cmp_rows = list(csv.DictReader(f))
+    assert len(cmp_rows) == 3
+
+    # One-by-one mode: 1 separate LLM call per neighbor paper (2 + 1 = 3 calls)
+    cli_main([
+        "--input", str(TK_GLM_CSV),
+        "--output-dir", str(tmp_path),
+        "--run-id", "cmp_one_by_one",
+        "--models-yaml", models_path,
+        "--model", "mock-a",
+        "--compare-csv", str(cmp_csv),
+        "--compare-one-by-one",
+        "--limit", "2",
+    ])
+    obo_calls = [
+        json.loads(line)
+        for line in (tmp_path / "cmp_one_by_one" / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(obo_calls) == 3
+    with (tmp_path / "cmp_one_by_one" / "comparisons.csv").open("r", encoding="utf-8", newline="") as f:
+        obo_cmp_rows = list(csv.DictReader(f))
+    assert len(obo_cmp_rows) == 3
+    with (tmp_path / "cmp_one_by_one" / "idea_summary.csv").open("r", encoding="utf-8", newline="") as f:
+        obo_sum = list(csv.DictReader(f))
+    assert len(obo_sum) == 2
