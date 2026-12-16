@@ -109,6 +109,7 @@ flowchart LR
 | `reports/identification_probes.json` | v2.2 identification-probe gate record (currently **FAIL**). |
 | `reports/idea_neighbors.csv` / `.md` | Top-5 closest articles per idea (T01–T10, the canonical v2.1 blind-run set): the **combination-evidence** works (strongest arXiv evidence the identified mechanism × outcome is already combined — the papers the novelty verdict weighs) and the **semantic-nearest** abstracts (raw cosine to the idea's whole text — the reality check). Retrieval only, via `neighbors.py`; no scores computed. |
 | `reports/idea_neighbors_t11_t17.csv` / `.md` · `idea_neighbors_all.csv` | Same retrieval for T11–T17 (added after the blind run): mechanisms identified with the self-tested v2.1 rule post hoc — indicative, **not** validated. The combined CSV covers all 17 ideas with a `mechanism_source` column. |
+| `reports/idea_neighbor_abstracts.csv` / `.md` | Full arXiv abstracts of every neighbour article in `idea_neighbors_all.csv` (170 rows, 81 distinct papers) — pulled offline from the local reference metadata via `fetch_neighbor_abstracts.py` (no network, no model); for reading and the reality check. |
 | `index/anchors.json` (+ `anchors_dir.npy`, `anchors_placebo.npy`) | Frozen instrument state: gated/calibrated directions, per-mechanism `bestmin` / top-mass / nearest works, probe calibration. |
 | `reports/archive/` | v1 baseline + capped v1 run, canonical v2.1 copies, v2.2 gate-fail evidence pack (field diagnostics, probe rerun, reversible code patch). |
 

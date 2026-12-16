@@ -338,6 +338,12 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   report), `t11-t17` (mechanisms by the v2.1 whole-text identification
   rule, self-tested every run against the canonical T01-T10 values;
   post-blind-run, indicative), `all` (17-idea combined CSV).
+- `fetch_neighbor_abstracts.py`: full arXiv abstracts of all neighbours in
+  `reports/idea_neighbors_all.csv` — pulled OFFLINE from the local
+  reference metadata (`index/ref_meta.jsonl`; the reference is the arXiv
+  corpus itself), no network, no model loaded; verifies every id is found
+  exactly once and titles match the neighbours CSV. ->
+  `reports/idea_neighbor_abstracts.{csv,md}`.
 - `probes/`: `novelty_probes.csv` (fixed v2.1 probe input),
   `identification_probes.csv` (fixed v2.2 identification-probe input).
 - `reports/`: `novelty_scores.csv` + `novelty_summary.md` (v2.1 primary,
@@ -348,6 +354,8 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   idea, T01–T10, retrieval only), `idea_neighbors_t11_t17.csv` + `.md`
   (same for T11–T17; mechanisms v2.1-identified post blind run),
   `idea_neighbors_all.csv` (all 17 ideas),
+  `idea_neighbor_abstracts.csv` + `.md` (full arXiv abstracts of all 170
+  neighbours, pulled offline from the reference metadata; no scores),
   `archive/v2.1/` (canonical v2.1 report copies),
   `archive/v2.2-gate-fail/` (v2.2 probe rerun, field diagnostics + script,
   reversible v2.1->v2.2 code patch), `archive/` top level (v1 capped run).
