@@ -75,7 +75,8 @@ def test_a_change_passes_only_when_a_script_can_vouch_for_it(folder):
 page = ("# A page\\n\\n## In short\\nCorrecting beliefs lowers hostility [E1]. It may not last [E2].\\n\\n## What the studies show\\n* **Who:** 2,846 people in the *United States* read a text [E1].\\n"
         "* Two studies agree on this point [E1, E4].\\n* The same words twice here.\\n* The same words twice here.\\n\\n## Sources\\n\\n- [E1] One\\n")
 known, paper = {"E1", "E2", "E3", "E4"}, "In two experiments (N = 12,674) animosity fell by 0.45 points, and .31 a week later."
-def one(find, replace, **k):
+long = page.replace("It may not last [E2].", "It may not last [E2]. " + "Word " * 110 + "end [E1].")
+def one(find, replace, page=page, **k):
     t, made, refused = apply(page, [{"find": find, "replace": replace, "why": "w"}], known, paper, {"E3"}, **k)
     return ("made" if made else refused[0][1]), t
 R = {
@@ -90,19 +91,25 @@ R = {
  "heading": one("## In short\\nCorrecting beliefs lowers hostility [E1].", "## Summary\\nCorrecting beliefs lowers hostility [E1, E3]."),
  "too long": one("It may not last [E2].", "It may not last [E2, E3] " + "word " * 80, room=50),
  "bullet": one("* Two studies agree on this point [E1, E4].", "* Three studies agree on this point [E1, E3, E4]."),
- "open bracket": one("Two studies agree on this point [E1].", "Three studies agree on this point [E1, E3]."),
+ "open bracket": one("It may not last [E2].", "It may not last [E2, E3."),
+ "half": one("Two studies agree on this point [E1].", "Three studies agree on this point [E1, E3]."),
+ "half at the front": one("agree on this point [E1, E4].", "Three studies agree on this point [E1, E3, E4]."),
+ "closed": one("It may not last [E2].", "It may not last [E2, E3].", closed=True),
+ "below": one("Two studies agree on this point [E1, E4].", "Three studies agree on this point [E1, E3, E4]", closed=True),
+ "long summary": one("It may not last [E2].", "It may not last [E2], as another study with few people says [E3].", long),
  "no ref left": one("Correcting beliefs lowers hostility [E1].", "Correcting beliefs lowers hostility."),
  "sources": one("- [E1] One", "- [E1] One, changed [E3]"),
 }
 t, made, _ = apply(page, [{"find": "It may not last [E2].", "replace": "It lasts a week [E2, E3].", "why": ""}], known, paper, {"E3"})
-print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] == page for k, v in R.items() if v[0] != "made"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
-      "kept": R["other signs"][1].count("read a text [E1], and more did later [E3].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
+print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] in (page, long) for k, v in R.items() if v[0] != "made"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
+      "kept": R["other signs"][1].count("\\n* **Who:** 2,846 people in the United States read a text [E1], and more did later [E3].\\n"), "below": R["below"][1].count("\\n* Three studies agree on this point [E1, E3, E4].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
       "numbers": sorted(numbers("[E12] 2,846 and 2846, d = 0.45 (2020) https://x.org/55 [a](b-7.md) 3.1.")), "printed": [printed("0.45", "b = .45"), printed("12", "0.12"), printed("2846", "N = 2,846"), printed("5", "15")]}))
 ''')
-    assert got["why"]["good"] == got["why"]["other signs"] == "made" and got["good"] == 1 and got["kept"] == 1
+    assert got["why"]["good"] == got["why"]["other signs"] == "made" and got["good"] == 1 and got["kept"] == 1 and got["below"] == 1
     assert "exactly once" in got["why"]["not there"] and "exactly once" in got["why"]["twice"] and "exactly once" in got["why"]["sources"]
     assert "E2" in got["why"]["study lost"] and "E99" in got["why"]["unknown study"] and "12764" in got["why"]["wrong number"]
     assert "source" in got["why"]["no source"] and "bracket" in got["why"]["open bracket"] and "source" in got["why"]["no ref left"] and "heading" in got["why"]["heading"] and "50" in got["why"]["too long"]
+    assert "part of a sentence" in got["why"]["half"] and "part of a sentence" in got["why"]["half at the front"] and "closed" in got["why"]["closed"] and "at most 120 words" in got["why"]["long summary"]
     assert got["untouched"] and got["undone"] and got["bullet"] == 1 and got["bullets"]
     assert got["numbers"] == ["0.45", "2020", "2846", "3.1"] and got["printed"] == [True, False, True, False]
 
@@ -128,13 +135,19 @@ def model(system, prompt, tag, max_tokens=0, **k):
                            {"page": "new", "how": "adds", "why": "How long do effects last?"}]), "fake", False
     if tag == "wiki_change":
         if "THE PAGE (talk-to-them)" in prompt: return "[]", "fake", False
-        return json.dumps([{"find": "Correcting what people believe about the other party lowers hostility [E1].", "replace": "Correcting what people believe about the other party lowers hostility [E1, E4], but not for long [E4].", "why": "it does not last"},
+        return json.dumps([{"find": "**In the United States:** a short text lowered hostility [E1].", "replace": "**In the United States:** a short text lowered hostility [E1, E4], but not for long [E4].", "why": "it does not last"},
                            {"find": "Nothing yet.", "replace": "One study finds that the effect lasts 7 weeks [E4].", "why": "how long"}]), "fake", False
     if tag == "wiki_change_again":
         assert "numbers the source does not print: 7" in prompt
         return json.dumps([{"find": "Nothing yet.", "replace": "All studies agree that it never lasts [E4].", "why": "how long"}]), "fake", False
     if tag == "wiki_second_look":
         return json.dumps([{"n": 2, "problem": "One study, not all.", "better": "One study finds that the effect was gone after two weeks [E4]."}]), "fake", False
+    if tag == "wiki_sum":
+        assert ("a short text lowered hostility [E1, E4], but not for long" in prompt or "[E1, E3], but not for long" in prompt) and "gone after two weeks" in prompt      # it reads the page as it stands after the change
+        return "## In short\\nCorrecting beliefs lowers hostility for 8 weeks in most of the studies that have looked at it so far [E1, E4, E77].", "fake", False
+    if tag == "wiki_sum_again":
+        assert "studies that the page does not cite: E77" in prompt
+        return "Correcting what people believe about the other party lowers hostility [E1, E4].\\nTwo weeks later nothing of it is left [E4]. Talking is another way [E1].", "fake", False
     raise AssertionError(tag)
 LS.ask = model
 '''
@@ -152,7 +165,8 @@ print("RESULT", json.dumps({"ref": done[0]["ref"], "pages": [d["page"] for d in 
 ''')
     assert got["ref"] == "E4" and got["again"] == [] and got["rows"] == 1                             # a paper comes in once
     assert got["pages"] == ["correct-beliefs", "talk-to-them"]                                      # a page that does not exist is not changed
-    assert "lowers hostility [E1, E4], but not for long [E4]." in got["page"]
+    assert "lowered hostility [E1, E4], but not for long [E4]." in got["page"]
+    assert "## In short\nCorrecting what people believe about the other party lowers hostility [E1, E4]. Two weeks later nothing of it is left [E4]. Talking is another way [E1].\n\n## What" in got["page"]
     assert "gone after two weeks [E4]" in got["page"] and "never lasts" not in got["page"] and "7 weeks" not in got["page"]      # the second look corrected it
     assert "- [E4] [Four et al. (2025)](sources/E4.md). Does correcting beliefs last? https://doi.org/10.1/four" in got["page"]
     assert "[Talk to them](talk-to-them.md)" in got["page"] and "a page that is not there" in got["talk"] and "[[" not in got["talk"]

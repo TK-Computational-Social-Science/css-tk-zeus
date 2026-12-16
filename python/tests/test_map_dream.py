@@ -15,11 +15,11 @@ def study(n, role, hostility, finding, mech):
 doc["evidence"] += [study(n, "threat", "less" if n % 2 else "none", f"Treatment {n} was tried.", "talk" if n > 7 else "facts") for n in range(4, 12)] + [study(12, "background", "more", "Online news raised hostility.", "news")]
 json.dump(doc, open("map/evidence.json", "w"))
 page = open("map/wiki/talk-to-them.md").read()
-open("map/wiki/talk-to-them.md", "w").write(page.replace("raises warmth by 5 points [E2].", "raises warmth by 5 points [E2]. It works for everybody in every country [E4]. It never fades [E4]. Facts never change warmth [E5]."))
+open("map/wiki/talk-to-them.md", "w").write(page.replace("raises warmth by 5 points [E2].", "raises warmth by 5 points [E2].\\n\\n## What the studies show\\nIn one study a talk raised warmth by 5 points [E2]. It works for everybody in every country [E4]. It never fades [E4]. Facts never change warmth [E5]."))
 open("map/wiki/correct-beliefs.md", "a").write("\\n")
 open("map/wiki/SCHEMA.md", "w").write(wiki.RULES)
 open("map/treatments.jsonl", "w").write("")
-CALLS, SEEN = Counter(), {}
+CALLS, SEEN, TALK = Counter(), {}, __import__("re").compile(r"In one study a talk raised warmth by 5 points \\[[^\\]]*\\]\\.")
 FOUND = {"title": "Letters between voters of two parties", "year": 2025, "doi": "10.9/letters", "venue": "J", "authors": ["Lea Post", "Moe Stamp", "Ida Mail"], "abstract": "We asked 800 people to read letters. " * 20 +
          "Reading a letter from a voter of the other party lowered hostility by 3 points.", "citations": 1, "oa_pdf": None}
 LS.s2_search = lambda q, n=30, y="": [dict(FOUND)]
@@ -33,9 +33,12 @@ def answer(tag, prompt):
             return [{"find": "It works for everybody in every country [E4].", "replace": "It worked in one American sample [E4].", "why": "one country only"}, {"find": "It never fades [E4].", "replace": "Nobody asked whether it fades [E4].", "why": "nobody measured it"}, {"find": "Facts never change warmth [E5].", "replace": "", "why": "about something else", "drop": ["E5"]}]
         return [{"find": "Correcting what people believe about the other party lowers hostility [E1].", "replace": "It helps.", "why": "a study would be lost"}]
     if tag == "wiki_second_look": return []
+    if tag == "wiki_sum":
+        if "THE PAGE (correct-beliefs)" in prompt: return "Correcting what people believe about the other party lowers hostility [E1]. Whether talking to them does more than that is still open [E1, E2]."
+        return "Talking to the other party makes people warmer, as far as anybody can tell from the few studies that have tried it [" + ", ".join(wiki.by_number(refs(prompt.split("Write the section")[0]))) + "]."
     if tag == "dream_round":
         assert ("The two pages measure different things." if CALLS[tag] == 1 and not SEEN.get("second") else "Nobody compared the two [E1] [E2].") in prompt
-        return [{"kind": "contradiction", "pages": ["correct-beliefs", "talk-to-them"], "passages": ["**In the United States:** a short text lowered hostility [E1].", "Talking to the other party raises warmth by 5 points [E2]."], "problem": "Which one works?"},
+        return [{"kind": "contradiction", "pages": ["correct-beliefs", "talk-to-them"], "passages": ["**In the United States:** a short text lowered hostility [E1].", TALK.search(prompt).group(0)], "problem": "Which one works?"},
                 {"kind": "contradiction", "pages": ["correct-beliefs", "talk-to-them"], "passages": ["A sentence that stands nowhere.", "Neither does this one."], "problem": "made up"},
                 {"kind": "page", "title": "How long does it last?", "pages": ["talk-to-them"], "problem": "How long effects last"}, {"kind": "link", "pages": ["talk-to-them", "correct-beliefs"], "problem": "the other remedy"},
                 {"kind": "search", "pages": ["talk-to-them"], "problem": "Do letters help?", "words": "letters between partisans"}]
@@ -46,8 +49,8 @@ def answer(tag, prompt):
     if tag == "dream_file": return [{"ref": "E12", "pages": ["talk-to-them", "no-such-page"], "why": "news"}]
     if tag == "wiki_change":
         new = "E13" if "A NEW PAPER" in prompt else "E12"
-        now = __import__("re").search(r"Talking to the other party raises warmth by 5 points \\[[^\\]]*\\]", prompt).group(0)
-        return [{"find": now, "replace": now[:-1] + f", {new}]", "why": "one more"}]
+        now = TALK.search(prompt).group(0)
+        return [{"find": now, "replace": now[:-2] + f", {new}].", "why": "one more"}]
     if tag == "dream_papers": return []                       # the search finds it only while an idea is checked; the next dream reads it
     if tag in ("wiki_read", "wiki_reread"): return NOTES
     if tag == "wiki_route": return [{"page": "talk-to-them", "how": "adds", "why": "letters"}]
@@ -87,6 +90,7 @@ print("RESULT", json.dumps({"d1": d1, "md": md, "wiki": wiki1, "wiki2": pages(),
     assert [c["verdict"] for c in d["contradictions"]] == ["open"] and "Whether talking does more is open [E1, E2]." in facts      # passages that stand nowhere are no contradiction
     assert "Correct beliefs / Talk to them: Nobody compared the two [E1] [E2]." in got["wiki"]["index"] and "measure different things" not in got["wiki"]["index"]
     assert d["new pages"][0]["page"] == "how-long-does-it-last" and "(how-long-does-it-last.md)" in talk and "E77" not in got["wiki"]["how-long-does-it-last"]
+    assert talk.split("## What the")[0].endswith("as far as anybody can tell from the few studies that have tried it [E2, E4, E12].\n\n") and "still open [E1, E2].\n\n## What" in facts      # "In short" is written again
     assert "[E2, E12]" in talk and d["studies filed"]["filed"] >= 1 and d["taken in"] == []
     assert "(correct-beliefs.md)" in talk.split("## See also")[1] and not got["check"]["dead links"]
     assert "- Say in which country a treatment was tried. (seen 3 times by 20" in got["wiki"]["SCHEMA"] and "Too few faults" not in got["wiki"]["SCHEMA"]

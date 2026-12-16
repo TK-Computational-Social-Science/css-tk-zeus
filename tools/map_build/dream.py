@@ -60,7 +60,7 @@ Return a JSON list: {"find": "<EXACT copy of the sentence or bullet, complete, f
 def check_page(w, n):
     known = "\n".join(map(w.record, by_number(refs(body(w.pages[n])))))
     edits = W.ask_list(w.system, f"THE PAGE ({n})\n{body(w.pages[n])}\n\nWHAT THE MAP KNOWS ABOUT ITS STUDIES\n{known}\n\n{CHECK}", "dream_check", ROOM * 8000)
-    w.pages[n], made, refused = apply(w.pages[n], edits, w.studies, known, may_drop=4)
+    w.pages[n], made, refused = apply(w.pages[n], edits, w.studies, known, room=140, may_drop=4)
     found = "\n".join(map(w.record, by_number(refs(" ".join(m["replace"] for m in made)))))
     made, said = W.second_look(w, n, made, found, known)
     return {"page": n, "made": made, "refused": [why for _, why in refused], "second look": said}
@@ -130,7 +130,7 @@ def carry_out(w, found):
     for o in found:
         o["made"] = []
         for n in o["pages"]:
-            w.pages[n], made, refused = apply(w.pages[n], [c for c in o["changes"] if isinstance(c, dict) and str(c.get("page", "")).removesuffix(".md") == n], w.studies, o["known"])
+            w.pages[n], made, refused = apply(w.pages[n], [c for c in o["changes"] if isinstance(c, dict) and str(c.get("page", "")).removesuffix(".md") == n], w.studies, o["known"], room=90)
             done[n] += made; known[n] += o["known"] + "\n"; o["made"].append({"page": n, "made": made, "refused": [why for _, why in refused]})
         del o["changes"], o["known"]
     said = each(lambda n: W.second_look(w, n, done[n], "\n".join(map(w.record, by_number(refs(" ".join(m["replace"] for m in done[n]))))), known[n])[1], [n for n in done if done[n]])
@@ -376,8 +376,15 @@ def wording(made):
     return "; ".join(m["why"] or "a sentence" for m in made)
 
 
+def below(t):
+    """A page without its "In short"."""
+    a, b = W.short_at(t)
+    return body(t)[:a] + body(t)[b:]
+
+
 def repair(w, last):
     """Steps 1 to 4. Returns what was done."""
+    then = {n: below(t) for n, t in w.pages.items()}
     D = {"checked": each(lambda n: check_page(w, n), [n for n, t in w.pages.items() if (last.get("pages") or {}).get(n) != mark(t)])}
     w.save(); D["pages"] = {n: mark(t) for n, t in w.pages.items()}            # what changes after this is checked by the next dream
     seen = look_round(w, last)
@@ -385,7 +392,9 @@ def repair(w, last):
     D["links"] = [{"pages": o["pages"][:2], "why": o["problem"]} for o in seen["link"] if w.see_also(*o["pages"][:2])]
     D["new pages"] = [x for x in (put_in_place(w, o, text) for o, text in zip(seen["page"][:2], each(lambda o: new_page(w, o), seen["page"][:2]))) if x]
     D["cut in two"] = cut(w, [n for k, n in w.check()["long pages"] if k > LONG and "/" not in n][:3])
+    then.update({n: below(w.pages[n]) for x in D["new pages"] + D["cut in two"] for n in (x["page"], x.get("new")) if n})
     D["studies filed"] = file_studies(w)
+    each(lambda n: W.sum_up(w, n), [n for n, t in w.pages.items() if below(t) != then.get(n)])
     D["puzzles"] = [{"pages": o["pages"], "why": o["why"]} for o in D["contradictions"] if o["verdict"] == "open" and o["why"]]
     w.save("\n".join(f"- {' / '.join(title(w.pages[n]) for n in p['pages'])}: {p['why']}" for p in D["puzzles"]) or "No contradiction is open.")
     D["searches"] = [{k: o.get(k) for k in ("problem", "words")} for o in seen["search"][:4]]
