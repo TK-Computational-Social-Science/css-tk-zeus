@@ -67,11 +67,11 @@ def build_idea_prompts(
     user_template: str,
     idea: Dict[str, Any],
     *,
-    literature_review: Optional[str] = None,
+    theoretical_context: Optional[str] = None,
     comparison_papers: Optional[Sequence[Dict[str, Any]]] = None,
 ) -> Tuple[str, str]:
     """Assemble (system_prompt, user_prompt) for one idea."""
-    lit_text = (literature_review or "").strip() or "None provided."
+    ctx_text = (theoretical_context or "").strip() or "None provided."
     refs = list(comparison_papers or [])
 
     if refs:
@@ -103,7 +103,7 @@ def build_idea_prompts(
 
     user_prompt = (
         user_template.replace("{{COMPARISON_HEADLINE}}", cmp_headline)
-        .replace("{{LITERATURE_REVIEW}}", lit_text)
+        .replace("{{THEORETICAL_CONTEXT}}", ctx_text)
         .replace("{{COMPARISON_SECTION}}", cmp_section)
         .replace("{{COMPARISONS_JSON_FIELD}}", cmp_json_field)
         .replace("{{IDEA_ID}}", str(idea.get("idea_id", "")))

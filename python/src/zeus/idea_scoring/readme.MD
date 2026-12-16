@@ -4,7 +4,7 @@ This directory groups the research-idea evaluation components of the Zeus Protoc
 
 1. **`embedding_novelty/`** — deterministic, LLM-free local CPU embedding scorer and literature-neighbor retriever over ~2.06M arXiv abstracts.
 2. **`ethical_prescreening/`** — standalone, reusable single-LLM ethical prescreening against a plain-text ethical guidelines document (works on ideas, treatments, or arbitrary text).
-3. **`evidence_based/`** — LLM-based structured peer review (`ideas_review` step) scoring each idea's theoretical grounding, methodology, logical consistency, and ethical compliance, with optional literature review (`<literature_review>`) and optional comparative evaluation against retrieved neighbor abstracts (`--compare-csv`).
+3. **`evidence_based/`** — LLM-based structured peer review (`ideas_review` step) scoring each idea's theoretical grounding, methodology, logical consistency, and ethical compliance, with optional theoretical context (`<theoretical_context>`) and optional comparative evaluation against retrieved neighbor abstracts (`--compare-csv`).
 
 ---
 
@@ -91,9 +91,9 @@ See [`embedding_novelty/README.md`](embedding_novelty/README.md) and [`embedding
    - `--limit N` evaluates only the first `N` target ideas (useful for quick smoke tests).
    - `--blind-ids` replaces `idea_id` with `BLIND_001...` and shuffles presentation order deterministically (neighbor-CSV lookup still matches via `original_idea_id`).
 
-2. **Literature Review (optional, off by default):**
-   - `--literature-review "..."` or `--literature-review-file path.txt`: passes custom background text into `<literature_review>`.
-   - `--mock-literature`: injects a built-in 2-paragraph mock literature review for testing (never injected automatically).
+2. **Theoretical Context (optional, off by default):**
+   - `--theoretical-context "..."` or `--theoretical-context-file path.txt`: passes custom study/theoretical background text into `<theoretical_context>`.
+   - `--mock-theoretical-context`: injects a built-in 2-paragraph mock theoretical context for testing (never injected automatically).
 
 3. **Comparative Neighbor Papers CSV (`--compare-csv`, optional):**
    - Expects a CSV in the `idea_neighbors_all.csv` format extended with an `abstract` column.

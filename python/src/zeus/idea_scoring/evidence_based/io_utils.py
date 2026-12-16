@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 _WRITE_LOCK = threading.Lock()
 
-MOCK_LITERATURE_REVIEW = (
+MOCK_THEORETICAL_CONTEXT = (
     "Prior survey-experiment research on intergroup attitudes and affective polarization "
     "shows that brief informational corrections about out-party norms or misperceived "
     "hostility often produce immediate, modest shifts in warmth ratings, whereas "
