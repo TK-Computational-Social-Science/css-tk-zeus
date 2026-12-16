@@ -28,13 +28,14 @@ T01–T10 written to rise in quality from horrible to brilliant (4–7
 targets only, NEVER scoring inputs. After the v2.1 blind run, T11–T17 were
 added to `tk-glm/ideas.csv` (T11–T14 "smoke test" ideas, intended_quality 0;
 T15–T17 "brilliant_test" ideas, intended_quality 10); T01–T10 are unchanged
-and every canonical report refers to them. T11–T17 have NEVER been scored
-with this method — a rerun would score all 17 rows, which is a new
-experiment, not a refresh. A post-hoc v2.1 identification + neighbor
-retrieval HAS been run for them (on request;
-`reports/idea_neighbors_t11_t17.*`, `reports/idea_neighbors_all.csv`) —
-no scores or verdicts, but their identified mechanisms are now known to
-this project, so their value as a fresh blind set is reduced.
+and every canonical report refers to them. T11–T17 were SCORED POST-HOC
+(2026-12-16, on request) with the working v2.1 score — a NEW experiment, not
+a refresh: the canonical reports are untouched and the one blind rerun of
+the validated set stays unspent (`reports/novelty_scores_unscored.*`,
+`reports/novelty_ranking_all_ideas.*`, see Current state). A post-hoc v2.1
+identification + neighbour retrieval had already been run for them
+(`reports/idea_neighbors_t11_t17.*`, `reports/idea_neighbors_all.csv`), so
+their value as a fresh blind set was already reduced.
 
 ## Pipeline
 
@@ -281,6 +282,25 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   intended_quality) = **0.326** vs baseline 0.115 (capped) / -0.018 (no cap)
   -> **PASS**. T10, the ladder's top, is ranked #1 with the correct
   mechanism.
+- **Post-hoc v2.1 scoring of T11–T17 (2026-12-16, on request; NEW
+  experiment — canonical reports untouched, blind-rerun budget unspent)**:
+  a hard self-test first re-derived the canonical T01–T10 with the
+  validated run's exact 20-row query shape and reproduced the report in
+  every column at 6-digit precision; T11–T17 then got one fixed 14-row
+  pass of the same working score (`score_unscored.py`; the pre-patch v2.1
+  code verbatim, NOT the live v2.2 path). Results: T11–T14 (smoke test,
+  intended_quality 0) all novelty 0.0000 — T11/T12 superordinate_identity
+  INCREMENTAL, T13 perspective_taking INCREMENTAL (z_mech 3.41), T14
+  outgroup_threat OFF-MANIFOLD (z_mech 1.96). T15–T17 (brilliant_test,
+  intended_quality 10): T15 partisan_media_cues INCREMENTAL 0.0000
+  (bestmin 8.12 — strongest combination evidence of any idea, top-mass
+  6784), T16 impression_management MILD-BRIDGING 0.1581 (= T09, same
+  mechanism), T17 cross_cutting_exposure BRIDGING 0.5747 (= T05/T06, same
+  mechanism). v2.1 novelty is a property of the identified
+  mechanism×outcome combination, so ideas sharing a mechanism tie exactly
+  (by design). Deliverables: `novelty_scores_unscored.*`,
+  `novelty_ranking_all_ideas.*`, `idea_neighbors_by_novelty.*` (+ abstracts
+  in the same order).
 - **Diagnosis (post-hoc, labeled — never a scoring input)**: the combination
   evidence discriminates as designed — under the test set's own mechanism
   labels the SAME rule gives textbook 0.2105 vs new 0.5686 (clean PASS) and
@@ -342,8 +362,22 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   `reports/idea_neighbors_all.csv` — pulled OFFLINE from the local
   reference metadata (`index/ref_meta.jsonl`; the reference is the arXiv
   corpus itself), no network, no model loaded; verifies every id is found
-  exactly once and titles match the neighbours CSV. ->
+  exactly once and titles match the neighbours CSV. Optional argument =
+  another `idea_neighbors_*.csv` (e.g. `reports/idea_neighbors_by_novelty.csv`
+  -> `reports/idea_neighbor_abstracts_by_novelty.{csv,md}`). Default ->
   `reports/idea_neighbor_abstracts.{csv,md}`.
+- `score_unscored.py`: post-blind-run scoring of the ideas missing from
+  the canonical report (currently T11–T17) with the working v2.1 score —
+  NEW experiment, canonical reports untouched. Hard self-test first:
+  re-derives the canonical T01–T10 with the validated run's exact 20-row
+  query shape and compares EVERY column at 6 digits (abort on mismatch);
+  the new ideas get one fixed 14-row pass of the pre-patch v2.1 code
+  verbatim (NOT the live v2.2 path); z's cross-checked against the
+  committed `idea_neighbors_t11_t17.md` (3 digits). Also writes the
+  all-idea novelty ranking and the neighbours re-presented in ranking
+  order. -> `reports/novelty_scores_unscored.{csv,md}`,
+  `reports/novelty_ranking_all_ideas.{csv,md}`,
+  `reports/idea_neighbors_by_novelty.{csv,md}`.
 - `probes/`: `novelty_probes.csv` (fixed v2.1 probe input),
   `identification_probes.csv` (fixed v2.2 identification-probe input).
 - `reports/`: `novelty_scores.csv` + `novelty_summary.md` (v2.1 primary,
@@ -356,6 +390,13 @@ bridge probe; see `K_note` in novelty.json). Probes live in
   `idea_neighbors_all.csv` (all 17 ideas),
   `idea_neighbor_abstracts.csv` + `.md` (full arXiv abstracts of all 170
   neighbours, pulled offline from the reference metadata; no scores),
+  `novelty_scores_unscored.csv` + `.md` (post-hoc v2.1 scoring of T11–T17;
+  NEW experiment, canonical v2.1 schema, self-tested against the canonical
+  report), `novelty_ranking_all_ideas.csv` + `.md` (all 17 ideas, novelty
+  descending, `score_source` column), `idea_neighbors_by_novelty.csv` +
+  `.md` (per-idea neighbours re-presented in the ranking's order;
+  retrieval unchanged) and `idea_neighbor_abstracts_by_novelty.csv` + `.md`
+  (the abstracts in the same order),
   `archive/v2.1/` (canonical v2.1 report copies),
   `archive/v2.2-gate-fail/` (v2.2 probe rerun, field diagnostics + script,
   reversible v2.1->v2.2 code patch), `archive/` top level (v1 capped run).
