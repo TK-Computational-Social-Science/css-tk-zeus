@@ -14,9 +14,11 @@ CORE_KEY  <- if (file.exists(".core_key")) read_key_file(".core_key") else ""
 if (startsWith(CORE_KEY, "EXAMPLE-")) CORE_KEY <- ""
 core_available <- function() nzchar(CORE_KEY)
 
-# One search request; retries when rate-limited (CORE reports the time to wait).
+# One search request, at most ~2/sec; when rate-limited, waits as long as CORE says
+# (or 5, 10, 20, 40 s), then retries.
 core_search <- function(q, limit = 40, tries = 5) {
   for (i in seq_len(tries)) {
+    Sys.sleep(0.5)
     r <- tryCatch(GET(paste0(CORE_BASE, "/search/works/"), query = list(q = q, limit = limit),
                       add_headers(Authorization = paste("Bearer", CORE_KEY)), timeout(120)),
                   error = function(e) NULL)
@@ -25,8 +27,8 @@ core_search <- function(q, limit = 40, tries = 5) {
     if (s == 200) return(fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE)$results)
     if (s %in% c(429, 500, 502, 503, 504)) {
       until <- suppressWarnings(as.POSIXct(headers(r)[["x-ratelimit-retry-after"]], format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"))
-      wait <- if (length(until) && !is.na(until)) as.numeric(difftime(until, Sys.time(), units = "secs")) + 1 else 2^i * 5
-      Sys.sleep(min(max(wait, 2), 120)); next
+      wait <- if (length(until) && !is.na(until)) as.numeric(difftime(until, Sys.time(), units = "secs")) + 1 else 5 * 2^(i - 1)
+      Sys.sleep(min(max(wait, 2), 60)); next
     }
     msg <- substr(content(r, "text", encoding = "UTF-8"), 1, 200)
     stop(sprintf("CORE HTTP %d: %s", s, gsub(CORE_KEY, "[key]", msg, fixed = TRUE)))

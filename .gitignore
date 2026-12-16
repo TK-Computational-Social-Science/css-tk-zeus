@@ -12,3 +12,5 @@ output/
 .Rproj.user/
 .openalex_key
 .core_key
+.bifrost_key
+.minimax_key

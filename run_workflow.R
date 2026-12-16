@@ -3,6 +3,14 @@
 #   Rscript run_workflow.R          run all steps
 #   Rscript run_workflow.R 2        run step 2 only (needs step 1's output)
 #   Rscript run_workflow.R 1 2      run steps 1 and 2
+#   Rscript run_workflow.R 1 --tier middle
+#
+# Tiers (how much text step 1's part 2 reads; every tier codes every study):
+#   fast    abstracts only (default)
+#   middle  + full texts the databases return directly (CORE, Europe PMC) and
+#             Semantic Scholar full-text passages, read several papers per request
+#   slow    + open-access PDFs downloaded and read paper by paper
+# The tiers share their caches: a slower tier run later reuses what a faster one did.
 #
 # You write only the files in inputs/. Everything else is generated:
 #   inputs/step1_concept.json     concept, definition, survey item (scored options)
@@ -33,6 +41,16 @@ this <- sub("^--file=", "", args_all[grepl("^--file=", args_all)])
 if (length(this)) setwd(dirname(normalizePath(this)))
 
 run <- commandArgs(trailingOnly = TRUE)
+tier <- "fast"
+i <- which(run == "--tier" | startsWith(run, "--tier="))
+if (length(i)) {
+  tier <- if (run[i[1]] == "--tier") run[i[1] + 1] else sub("^--tier=", "", run[i[1]])
+  run <- run[-c(i[1], if (run[i[1]] == "--tier") i[1] + 1)]
+}
+if (!tier %in% c("fast", "middle", "slow"))
+  stop("Unknown tier '", tier, "': use fast, middle or slow", call. = FALSE)
+Sys.setenv(LIT_TIER = tier)
+message("Tier: ", tier)
 if (!length(run)) run <- names(STEPS)
 unknown <- setdiff(run, names(STEPS))
 if (length(unknown)) stop("Unknown step(s): ", paste(unknown, collapse = ", "), call. = FALSE)

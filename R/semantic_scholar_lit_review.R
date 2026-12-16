@@ -29,8 +29,9 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 .s2_last <- new.env(); .s2_last$t <- 0
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
-# One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx.
-s2_request <- function(url, query = list(), body = NULL, tries = 10) {
+# One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx:
+# after the server's Retry-After, or 2, 4, 8, 16, 20 s.
+s2_request <- function(url, query = list(), body = NULL, tries = 6) {
   for (i in seq_len(tries)) {
     wait <- 1.05 - (as.numeric(Sys.time()) - .s2_last$t)
     if (wait > 0) Sys.sleep(wait)
@@ -42,7 +43,7 @@ s2_request <- function(url, query = list(), body = NULL, tries = 10) {
     if (s == 200) return(fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE))
     if (s %in% c(429, 500, 502, 503, 504)) {
       ra <- suppressWarnings(as.numeric(headers(r)[["retry-after"]]))
-      Sys.sleep(if (length(ra) && !is.na(ra)) ra else min(2^i, 30)); next
+      Sys.sleep(if (length(ra) && !is.na(ra)) ra else min(2^i, 20)); next
     }
     if (s == 404) return(NULL)
     stop(sprintf("Semantic Scholar HTTP %d: %s", s, substr(content(r, "text", encoding = "UTF-8"), 1, 200)))

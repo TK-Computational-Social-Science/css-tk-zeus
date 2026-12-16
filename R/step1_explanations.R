@@ -24,8 +24,8 @@
 
 source("R/fulltext.R")
 
-EXPL_VERSION <- 2          # bump when the coding schema or instructions change
-expl_batch   <- 8          # studies per coding request
+EXPL_VERSION <- 4          # bump when the coding schema or instructions change
+expl_batch   <- 5          # studies per coding request (small: each finishes quickly even when the server is busy)
 same_json <- function(a, b) identical(as.character(toJSON(a, auto_unbox = TRUE)),
                                       as.character(toJSON(b, auto_unbox = TRUE)))
 enum <- function(...) list(type = "string", enum = list(...))
@@ -39,27 +39,46 @@ message("\n[E1/6] Searching for studies that explain the concept")
 expl_q <- paste(phrase_q, "+ (determinant* | predictor* | predict* | cause* | driver* | antecedent* |",
                 "explain* | effect* | impact* | influenc* | increas* | reduc* | decreas* | experiment* |",
                 "intervention* | correlat* | associat* | shape* | fuel* | mitigat*)")
-expl_found <- search_bulk(expl_q, max_results = 5000) %>% mutate(found_by = "explanations")
+expl_found <- cached("explanations", search_bulk(expl_q, max_results = 5000) %>% mutate(found_by = "explanations"))
 name_rx <- paste(names_all, collapse = "|")
 expl_cands <- bind_rows(pool, filter(expl_found, !paperId %in% pool$paperId)) %>%
   filter(!is.na(abstract), nchar(abstract) > 200,
          grepl(name_rx, paste(title, abstract), ignore.case = TRUE)) %>%
   distinct(paperId, .keep_all = TRUE) %>%
   select(paperId, title, year, venue, citations, authors, doi, abstract, pdf, found_by)
+# Fast tier: code at most FAST_MAX_CODE studies, the most informative first: reviews and
+# meta-analyses (each summarizes many predictors), then experiments and quasi-experiments
+# (design words in the title or abstract), then the most cited. Studies coded in an
+# earlier run are always included (they cost nothing). Middle and slow code all studies.
+FAST_MAX_CODE <- 350
+n_mention <- nrow(expl_cands)
+if (TIER == "fast" && nrow(expl_cands) > FAST_MAX_CODE) {
+  txt_c <- paste(expl_cands$title, expl_cands$abstract)
+  is_review <- grepl("\\b(review|meta-analy|systematic|overview)", txt_c, ignore.case = TRUE)
+  is_exp <- grepl(paste0("experiment|randomi[sz]|natural experiment|quasi-experiment|discontinuity|",
+                         "difference-in-difference|instrumental variable|intervention|treatment group"), txt_c, ignore.case = TRUE)
+  old_coded <- if (file.exists(file.path(OUT, "explanations_coded.json")))
+    names(read_json(file.path(OUT, "explanations_coded.json"), simplifyVector = FALSE)$coded) else character()
+  prio <- order(-(expl_cands$paperId %in% old_coded), -is_review, -is_exp, -coalesce(expl_cands$citations, 0L))
+  keep_n <- max(FAST_MAX_CODE, sum(expl_cands$paperId %in% old_coded))
+  sel <- head(prio, keep_n)
+  expl_cands <- expl_cands[sel, ]
+  message(sprintf("  fast tier: coding %d of %d (%d reviews, %d experiments, then the most cited)",
+                  nrow(expl_cands), n_mention, sum(is_review[sel]), sum(is_exp[sel] & !is_review[sel])))
+}
 # For testing: EXPL_LIMIT=n codes only the n most cited.
 expl_limit <- suppressWarnings(as.integer(Sys.getenv("EXPL_LIMIT", "0")))
 if (!is.na(expl_limit) && expl_limit > 0) expl_cands <- head(arrange(expl_cands, desc(citations)), expl_limit)
-message(sprintf("  %d studies mention the concept and have an abstract; all are coded", nrow(expl_cands)))
+message(sprintf("  %d studies mention the concept and have an abstract; %d are coded", n_mention, nrow(expl_cands)))
 
 # ---- E2. Coding: the concept's role and every predictor tested (cached per paper)
 message("\n[E2/6] Coding the studies with the language model (", LLM_MODEL, ", ", LLM_PARALLEL, " requests at a time)")
 expl_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(list(
   paperId = list(type = "string"),
-  role_note = str_f("In a few words: what role the concept plays in this study"),
   role = enum("outcome", "mediator", "predictor_only", "descriptive_or_measurement", "not_empirical", "not_about_concept"),
   explanations = list(type = "array", items = obj_schema(list(
-    predictor_as_studied = str_f("What the study tested as the explanation, as it defines or manipulates it"),
-    finding = str_f("One sentence on its effect on or association with the concept; only what the text supports"),
+    predictor_as_studied = str_f("What the study tested as the explanation, as it defines or manipulates it; at most 15 words"),
+    finding = str_f("Its effect on or association with the concept, at most 25 words; only what the text supports"),
     predictor = str_f("A short general label for the explanation, 2-6 words, lowercase, e.g. 'exposure to partisan media'"),
     evidence = list(type = "string", enum = list("causal: randomized", "causal: quasi-experimental",
                     "correlational: longitudinal", "correlational: cross-sectional", "review of other studies", "unclear"),
@@ -72,7 +91,8 @@ expl_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(
                 description = paste("The study's own design. Reviews and meta-analyses: review/meta-analysis. Observational",
                                     "survey data: cross-sectional or panel/longitudinal. natural experiment only when the study",
                                     "exploits an event that assigns exposure as if at random.")),
-  context = str_f("Only the country, population, sample size and period, e.g. 'US adults, n = 1,200, 2020'; empty if not stated"))))))
+  context = str_f("Only the country, population, sample size and period, e.g. 'US adults, n = 1,200, 2020'; empty if not stated"),
+  future_directions = str_array("Directions for future research that the abstract itself states, at most 20 words each; usually empty"))))))
 expl_instructions <- paste0(
   "The concept: ", concept, " (also called: ", paste(setdiff(names_all, concept), collapse = ", "), ").\n",
   "Definition: ", definition, "\n\n",
@@ -84,6 +104,7 @@ expl_instructions <- paste0(
   "effect on or association with the concept the study reports, one entry each. Never list effects OF the ",
   "concept on other things. For other roles, explanations is empty.\n",
   "Write predictor_as_studied and finding first, then choose the labels so that they agree with what you wrote. ",
+  "Be brief: short phrases, no repetition of the abstract. ",
   "evidence is 'causal' only when the design identifies a causal effect (random assignment, or a natural or ",
   "quasi-experiment such as a discontinuity, difference-in-differences or instrument); panel or other ",
   "observational data are 'correlational'. result is the direction for the concept: 'increases' means more ",
@@ -113,26 +134,53 @@ code_expl_batch <- function(chunk) {
   pp <- map(df_rows(res$papers), function(p) { p$explanations <- df_rows(p$explanations); p })
   keep(pp, ~ .x$paperId %in% chunk$paperId)
 }
-# Code in rounds of parallel requests, saving after each round; studies the model
-# leaves out get one more try.
+# Code in parallel requests. Each request writes its result to coding_parts/ as soon
+# as it returns, so a slow request never holds up the others and an interrupted run
+# loses nothing; the parts are merged into explanations_coded.json. Studies the model
+# leaves out get one more try. The fast tier stops starting new requests after
+# FAST_BUDGET_MIN minutes and reports on what was coded by then.
+FAST_BUDGET_MIN <- as.numeric(Sys.getenv("FAST_BUDGET_MIN", "15"))
+parts_dir <- file.path(OUT, "coding_parts")
+dir.create(parts_dir, showWarnings = FALSE)
+merge_parts <- function() {
+  for (f in list.files(parts_dir, "\\.json$", full.names = TRUE)) {
+    x <- tryCatch(read_json(f, simplifyVector = FALSE), error = function(e) NULL)
+    if (!is.null(x) && same_json(x$based_on, expl_basis)) for (p in x$papers) coded[[p$paperId]] <<- p
+    unlink(f)
+  }
+  save_expl()
+}
+merge_parts()          # parts left by an interrupted run
+t_code <- Sys.time()
+deadline <- if (TIER == "fast") t_code + FAST_BUDGET_MIN * 60 else Inf
 for (pass in 1:2) {
   todo <- filter(expl_cands, !paperId %in% names(coded))
-  if (!nrow(todo)) break
+  if (!nrow(todo) || Sys.time() > deadline) break
   message(sprintf("  %s: %d already coded, %d to code", if (pass == 1) "Coding" else "Retrying skipped studies",
                   sum(expl_cands$paperId %in% names(coded)), nrow(todo)))
   chunks <- split(todo, ceiling(seq_len(nrow(todo)) / expl_batch))
-  rounds <- split(chunks, ceiling(seq_along(chunks) / (2 * LLM_PARALLEL)))
-  for (r in rounds) {
-    res <- unlist(llm_map(r, code_expl_batch), recursive = FALSE)
-    for (p in res) coded[[p$paperId]] <- p
-    save_expl()
-    message(sprintf("  coded %d / %d", sum(expl_cands$paperId %in% names(coded)), nrow(expl_cands)))
-  }
+  llm_map(chunks, function(ch) {
+    if (Sys.time() > deadline) return(NULL)
+    res <- code_expl_batch(ch)
+    write_json(list(based_on = expl_basis, papers = res),
+               file.path(parts_dir, paste0(gsub("[^A-Za-z0-9]", "", ch$paperId[1]), ".json")), auto_unbox = TRUE)
+    message(sprintf("  coded %d more (%.1f min)", length(res), as.numeric(Sys.time() - t_code, units = "mins")))
+    TRUE
+  })
+  merge_parts()
+  message(sprintf("  coded %d / %d (%.1f min so far)", sum(expl_cands$paperId %in% names(coded)), nrow(expl_cands),
+                  as.numeric(Sys.time() - t_code, units = "mins")))
 }
 save_expl()
+n_selected <- nrow(expl_cands)
+if (TIER == "fast" && any(!expl_cands$paperId %in% names(coded))) {
+  message(sprintf("  fast tier: time budget reached; reporting on the %d of %d selected studies coded",
+                  sum(expl_cands$paperId %in% names(coded)), n_selected))
+  expl_cands <- filter(expl_cands, paperId %in% names(coded))
+}
 
 papers_coded <- map_dfr(coded[names(coded) %in% expl_cands$paperId], ~ tibble(
-  paperId = .x$paperId, role = .x$role, role_note = .x$role_note, design = .x$design, context = .x$context))
+  paperId = .x$paperId, role = .x$role, design = .x$design, context = .x$context))
 expl_papers <- expl_cands %>% inner_join(papers_coded, by = "paperId") %>%
   filter(role %in% c("outcome", "mediator"))
 findings <- map_dfr(coded[expl_papers$paperId], function(p) map_dfr(p$explanations, ~ tibble(
@@ -154,18 +202,24 @@ if (file.exists(cl_path)) {
   if (same_json(old$based_on, cl_basis)) { cl <- old$generated; message("  Using ", cl_path, " (delete it to regroup)") }
 }
 if (is.null(cl) && length(labels)) {
+  n_cl <- if (length(labels) >= 60) "12-30" else sprintf("%d-%d", max(1, floor(length(labels) / 6)), max(2, ceiling(length(labels) / 2)))
+  # The clusters are defined from the most frequent predictors (a shorter request that
+  # answers faster); every predictor is then assigned to them in small batches below.
+  freq <- sort(table(findings$predictor), decreasing = TRUE)
+  def_labels <- head(names(freq), 200)
   def <- llm_json(
     system = "You are an expert in the social and behavioral sciences organizing a literature review.",
     prompt = paste0(
-      "Studies have tried to explain ", concept, ". Below are the short labels of every predictor they tested ",
-      "(one per line). Group them into 12-30 clusters of related explanations. Each cluster is one kind of ",
+      "Studies have tried to explain ", concept, ". Below are the short labels of the predictors they tested most often ",
+      "(one per line). Group them into ", n_cl, " clusters of related explanations. Each cluster is one kind of ",
       "explanation, named as a variable whose 'more' has a clear meaning (e.g. 'exposure to partisan media', ",
       "'cross-party contact'), so a study's result can be read as more of the cluster raising or lowering ",
       "the concept. Keep clusters narrow enough that their predictors would be expected to work the same way. ",
-      "Give each a one-sentence description.\n\n", paste(labels, collapse = "\n")),
+      "Give each a one-sentence description.\n\n", paste(def_labels, collapse = "\n")),
     schema = obj_schema(list(clusters = list(type = "array", items = obj_schema(list(
       name = str_f("Cluster name, lowercase"), description = str_f("One sentence")))))))
   cl_names <- unique(def$clusters$name)
+  if (!length(cl_names)) stop("The language model returned no predictor clusters; run step 1 again (or use another model).", call. = FALSE)
   assign_batch <- function(lb) llm_json(
     system = "You are an expert in the social and behavioral sciences organizing a literature review.",
     prompt = paste0(
@@ -176,9 +230,22 @@ if (is.null(cl) && length(labels)) {
       "\n\nLabels:\n", paste(lb, collapse = "\n")),
     schema = obj_schema(list(assignments = list(type = "array", items = obj_schema(list(
       label = list(type = "string"), cluster = do.call(enum, as.list(c(cl_names, "other"))),
-      polarity = enum("same", "reversed")))))))$assignments
-  asg <- bind_rows(llm_map(split(labels, ceiling(seq_along(labels) / 120)), assign_batch))
+      polarity = enum("same", "reversed")))))))$assignments %>%
+    # keep only a well-formed answer (models without enforced output can return odd shapes)
+    (function(x) if (is.data.frame(x) && all(c("label", "cluster", "polarity") %in% names(x)))
+       tibble(label = as.character(x$label), cluster = as.character(x$cluster), polarity = as.character(x$polarity)) else NULL)
+  # (an empty frame first, so a batch that failed or came back empty leaves the columns in place)
+  asg <- bind_rows(tibble(label = character(), cluster = character(), polarity = character()),
+                   llm_map(split(labels, ceiling(seq_along(labels) / 40)), assign_batch))
+  # Labels a request left out (or that failed) get one more try.
+  again <- setdiff(labels, asg$label)
+  if (length(again)) {
+    message(sprintf("  %d predictors unassigned; asking again", length(again)))
+    asg <- bind_rows(asg, llm_map(split(again, ceiling(seq_along(again) / 40)), assign_batch))
+  }
   asg <- asg %>% filter(label %in% labels) %>% distinct(label, .keep_all = TRUE)
+  asg <- mutate(asg, cluster = ifelse(cluster %in% cl_names, cluster, "other"),
+                polarity = ifelse(polarity %in% "reversed", "reversed", "same"))
   missing <- setdiff(labels, asg$label)
   if (length(missing)) asg <- bind_rows(asg, tibble(label = missing, cluster = "other", polarity = "same"))
   cl <- list(clusters = def$clusters, assignments = asg)
@@ -186,8 +253,10 @@ if (is.null(cl) && length(labels)) {
                   model = LLM_MODEL, generated_at = format(Sys.time(), "%Y-%m-%d %H:%M"),
                   based_on = cl_basis, generated = cl), cl_path, pretty = TRUE, auto_unbox = TRUE)
 }
-asg <- if (is.null(cl)) tibble(label = character(), cluster = character(), polarity = character()) else as_tibble(cl$assignments)
-cl_desc <- if (is.null(cl)) tibble(name = character(), description = character()) else as_tibble(cl$clusters)
+asg <- if (is.null(cl) || !is.data.frame(cl$assignments)) tibble(label = character(), cluster = character(), polarity = character()) else
+  as_tibble(cl$assignments) %>% select(any_of(c("label", "cluster", "polarity")))
+cl_desc <- if (is.null(cl) || !is.data.frame(cl$clusters) || !"name" %in% names(cl$clusters))
+  tibble(name = character(), description = character()) else as_tibble(cl$clusters)
 
 flip <- c(increases = "decreases", decreases = "increases")
 findings <- findings %>% left_join(asg, by = c(predictor = "label")) %>%
@@ -236,10 +305,14 @@ expl_papers <- expl_papers %>% arrange(desc(citations)) %>% mutate(key = paste0(
 findings <- findings %>% left_join(select(expl_papers, paperId, key, title, year, authors, venue, citations, doi), by = "paperId")
 save_csv(findings, file.path(OUT, "explanation_findings.csv"))
 
-# ---- E5. Future directions suggested by the authors, from full texts
-message("\n[E5/6] Future directions: reading full texts")
-ft <- ft_get(select(expl_papers, paperId, doi, pdf))
-expl_papers <- left_join(expl_papers, ft, by = "paperId")
+# ---- E5. Future directions suggested by the authors. What is read depends on the tier:
+#   fast:   abstracts only (directions an abstract states are captured during coding)
+#   middle: + full texts the databases return directly (CORE, Europe PMC) and Semantic
+#           Scholar full-text passages, read several papers per request
+#   slow:   + open-access PDFs, downloaded and read paper by paper
+message("\n[E5/6] Future directions (", TIER, " tier)")
+abstract_fd <- map_dfr(coded[expl_papers$paperId], ~ tibble(
+  paperId = .x$paperId, text = unlist(.x$future_directions) %||% character()))
 fd_path <- file.path(OUT, "future_directions.json")
 fd_basis <- list(version = EXPL_VERSION)
 fd <- list()
@@ -255,62 +328,86 @@ fd_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(li
   future_directions = str_array("Each direction for future research the authors suggest, one sentence each, in your words; empty if none"),
   limitations = str_array("Each limitation of their own study the authors acknowledge, one sentence each; empty if none"))))))
 fd_prompt <- paste(
-  "Below is text from a study on", concept, ". List only what the AUTHORS themselves suggest as directions",
-  "for future research, and the limitations of their own study they acknowledge. Do not add your own ideas.",
-  "Return one entry per study with its paperId exactly as given.")
-read_full <- function(row) {
+  "Below is text from studies on", concept, ". For each study, list only what its AUTHORS suggest as",
+  "directions for future research, and the limitations of their own study they acknowledge. Do not add",
+  "your own ideas. Return one entry per study with its paperId exactly as given.")
+read_texts <- function(chunk, source_of) {
+  items <- paste(sprintf("paperId: %s\nTitle: %s\n%s", chunk$paperId, chunk$title, chunk$text), collapse = "\n\n=====\n\n")
   res <- llm_json(system = "You extract information from scientific papers accurately and only from the text given.",
-                  prompt = paste0(fd_prompt, "\n\npaperId: ", row$paperId, "\nTitle: ", row$title, "\n\n",
-                                  ft_closing(row$ft_path)),
-                  schema = fd_schema, effort = "low")
-  map(keep(df_rows(res$papers), ~ .x$paperId == row$paperId), ~ c(.x, source = paste("full text:", row$ft_source)))
+                  prompt = paste0(fd_prompt, "\n\n", items), schema = fd_schema, effort = "low")
+  map(keep(df_rows(res$papers), ~ .x$paperId %in% chunk$paperId),
+      ~ c(.x, source = source_of[[.x$paperId]]))
 }
-todo <- filter(expl_papers, !is.na(ft_path), !paperId %in% names(fd))
-message(sprintf("  reading %d full texts (%d done before)", nrow(todo), sum(names(fd) %in% expl_papers$paperId)))
-for (r in split(seq_len(nrow(todo)), ceiling(seq_len(nrow(todo)) / (2 * LLM_PARALLEL)))) {
-  res <- unlist(llm_map(map(r, ~ todo[.x, ]), read_full), recursive = FALSE)
-  for (p in res) fd[[p$paperId]] <- p
-  save_fd()
-  message(sprintf("  read %d / %d", sum(todo$paperId %in% names(fd)), nrow(todo)))
+# Groups of papers whose texts together stay under `max_chars` (at least one paper each).
+group_by_size <- function(n_chars, max_chars) {
+  g <- integer(length(n_chars)); cur <- 1; tot <- 0
+  for (i in seq_along(n_chars)) {
+    if (tot > 0 && tot + n_chars[i] > max_chars) { cur <- cur + 1; tot <- 0 }
+    g[i] <- cur; tot <- tot + n_chars[i]
+  }
+  g
+}
+read_in_rounds <- function(rows, groups) {
+  chunks <- split(rows, groups)
+  src <- setNames(as.list(rows$source), rows$paperId)
+  for (r in split(chunks, ceiling(seq_along(chunks) / (2 * LLM_PARALLEL)))) {
+    res <- unlist(llm_map(r, function(ch) read_texts(ch, src)), recursive = FALSE)
+    for (p in res) fd[[p$paperId]] <<- p
+    save_fd()
+    message(sprintf("  read %d / %d", sum(rows$paperId %in% names(fd)), nrow(rows)))
+  }
 }
 
-# Without a full text: full-text passages from Semantic Scholar's snippet search.
-message("  full-text passages for papers without a full text")
-no_ft <- filter(expl_papers, is.na(ft_path), !paperId %in% names(fd), !startsWith(paperId, "OpenAlex:"))
-snip_q <- c("directions for future research should examine", "limitations of this study and future studies")
-snips <- map_dfr(split(no_ft$paperId, ceiling(seq_along(no_ft$paperId) / 25)), function(ids)
-  map_dfr(snip_q, function(q) {
-    Sys.sleep(3)
-    res <- tryCatch(s2_request(paste0(S2_GRAPH, "/snippet/search"),
-                               list(query = q, paperIds = paste(ids, collapse = ","), limit = 100)),
-                    error = function(e) { message("  skipped a passage search: ", conditionMessage(e)); NULL })
-    if (is.null(res) || !length(res$data)) return(tibble())
-    map_dfr(res$data, ~ tibble(corpusId = as.character(.x$paper$corpusId %||% NA), text = .x$snippet$text %||% NA))
-  }))
-if (nrow(snips)) {
-  cm <- get_papers(paste0("CorpusId:", unique(snips$corpusId)), fields = "corpusId", raw = TRUE)
-  cm <- tibble(paperId = map_chr(cm, ~ .x$paperId %||% NA), corpusId = map_chr(cm, ~ as.character(.x$corpusId %||% NA)))
-  snips <- snips %>% inner_join(cm, by = "corpusId") %>% filter(paperId %in% no_ft$paperId) %>%
-    distinct(paperId, text) %>% group_by(paperId) %>% summarise(text = paste(head(text, 4), collapse = " … "), .groups = "drop")
-  sn_rows <- inner_join(no_ft, snips, by = "paperId")
-  read_snips <- function(chunk) {
-    items <- paste(sprintf("paperId: %s\nTitle: %s\nPassages: %s", chunk$paperId, chunk$title, chunk$text), collapse = "\n\n---\n\n")
-    res <- llm_json(system = "You extract information from scientific papers accurately and only from the text given.",
-                    prompt = paste0(fd_prompt, "\n\n", items), schema = fd_schema, effort = "low")
-    map(keep(df_rows(res$papers), ~ .x$paperId %in% chunk$paperId), ~ c(.x, source = "full-text passages"))
+expl_papers$ft_path <- NA_character_; expl_papers$ft_source <- NA_character_
+if (TIER != "fast") {
+  ft <- ft_get(select(expl_papers, paperId, doi, pdf), pdf = TIER == "slow")
+  expl_papers <- expl_papers %>% select(-ft_path, -ft_source) %>% left_join(ft, by = "paperId")
+  # Full texts not yet read (or read before only from passages).
+  todo <- expl_papers %>% filter(!is.na(ft_path), !map_lgl(paperId, ~ startsWith(fd[[.x]]$source %||% "", "full text")))
+  if (nrow(todo)) {
+    per_paper <- if (TIER == "slow") 14000 else 6000
+    todo$text <- map_chr(todo$ft_path, ft_closing, max_chars = per_paper)
+    todo$source <- paste("full text:", todo$ft_source)
+    message(sprintf("  reading %d full texts (%s)", nrow(todo),
+                    if (TIER == "slow") "one paper per request" else "several papers per request"))
+    read_in_rounds(todo, if (TIER == "slow") seq_len(nrow(todo)) else group_by_size(nchar(todo$text), 40000))
   }
-  res <- unlist(llm_map(split(sn_rows, ceiling(seq_len(nrow(sn_rows)) / 10)), read_snips), recursive = FALSE)
-  for (p in res) fd[[p$paperId]] <- p
-  save_fd()
+  # No full text: full-text passages from Semantic Scholar's snippet search, 25 papers per search.
+  no_ft <- filter(expl_papers, is.na(ft_path), !paperId %in% names(fd), !startsWith(paperId, "OpenAlex:"))
+  message(sprintf("  full-text passages for %d papers without a full text", nrow(no_ft)))
+  snip_q <- c("directions for future research should examine", "limitations of this study and future studies")
+  snips <- map_dfr(split(no_ft$paperId, ceiling(seq_along(no_ft$paperId) / 25)), function(ids)
+    map_dfr(snip_q, function(q) {
+      Sys.sleep(3)
+      res <- tryCatch(s2_request(paste0(S2_GRAPH, "/snippet/search"),
+                                 list(query = q, paperIds = paste(ids, collapse = ","), limit = 100)),
+                      error = function(e) { message("  skipped a passage search: ", conditionMessage(e)); NULL })
+      if (is.null(res) || !length(res$data)) return(tibble())
+      map_dfr(res$data, ~ tibble(corpusId = as.character(.x$paper$corpusId %||% NA), text = .x$snippet$text %||% NA))
+    }))
+  if (nrow(snips)) {
+    cm <- get_papers(paste0("CorpusId:", unique(snips$corpusId)), fields = "corpusId", raw = TRUE)
+    cm <- tibble(paperId = map_chr(cm, ~ .x$paperId %||% NA), corpusId = map_chr(cm, ~ as.character(.x$corpusId %||% NA)))
+    snips <- snips %>% inner_join(cm, by = "corpusId") %>% filter(paperId %in% no_ft$paperId) %>%
+      distinct(paperId, text) %>% group_by(paperId) %>%
+      summarise(text = paste("Passages:", paste(head(text, 4), collapse = " … ")), .groups = "drop")
+    sn_rows <- inner_join(select(no_ft, paperId, title), snips, by = "paperId") %>% mutate(source = "full-text passages")
+    read_in_rounds(sn_rows, group_by_size(nchar(sn_rows$text), 40000))
+  }
 }
-directions <- map_dfr(fd[names(fd) %in% expl_papers$paperId], function(p) bind_rows(
-  tibble(paperId = p$paperId, kind = "future direction", text = unlist(p$future_directions) %||% character(), source = p$source),
-  tibble(paperId = p$paperId, kind = "limitation", text = unlist(p$limitations) %||% character(), source = p$source)))
+# Directions per study: from the best text read; otherwise what the abstract states.
+directions <- bind_rows(
+  map_dfr(fd[names(fd) %in% expl_papers$paperId], function(p) bind_rows(
+    tibble(paperId = p$paperId, kind = "future direction", text = unlist(p$future_directions) %||% character(), source = p$source),
+    tibble(paperId = p$paperId, kind = "limitation", text = unlist(p$limitations) %||% character(), source = p$source))),
+  abstract_fd %>% filter(!paperId %in% names(fd)) %>% mutate(kind = "future direction", source = "abstract"))
 if (!nrow(directions)) directions <- tibble(paperId = character(), kind = character(), text = character(), source = character())
 directions <- left_join(directions, select(expl_papers, paperId, key), by = "paperId")
-fd_sources <- map_chr(expl_papers$paperId, ~ if (is.null(fd[[.x]])) "none" else fd[[.x]]$source)
-message(sprintf("  directions from %d full texts and %d passage sets; %d studies with neither",
-                sum(startsWith(fd_sources, "full text")), sum(fd_sources == "full-text passages"), sum(fd_sources == "none")))
+fd_sources <- map_chr(expl_papers$paperId, ~ if (!is.null(fd[[.x]])) fd[[.x]]$source
+                      else if (.x %in% abstract_fd$paperId) "abstract" else "none")
+message(sprintf("  directions from %d full texts, %d passage sets and %d abstracts; %d studies with none",
+                sum(startsWith(fd_sources, "full text")), sum(fd_sources == "full-text passages"),
+                sum(fd_sources == "abstract"), sum(fd_sources == "none")))
 
 # ---- E6. The language model's discussion and the themes of the future directions
 message("\n[E6/6] Writing the discussion and grouping future directions")
@@ -402,11 +499,17 @@ e_refs <- paste0("[", e_refs$key, "] ", sub("^[0-9]+\\. ", "", cite_md(e_refs)))
 
 report_expl <- c(
   "# Part 2 — What explains the concept?", "",
-  sprintf(paste0("_%d studies that mention the concept were coded from their abstracts by a language model (%s); ",
+  sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
+          c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases",
+            slow = "abstracts + database full texts + open-access PDFs read paper by paper")[[TIER]]), "",
+  sprintf(paste0("_%d of the %d studies that mention the concept were coded from their abstracts by a language model (%s)%s; ",
                  "%d explain it (%d with the concept as a mediator), with %d findings on %d distinct predictors in %d clusters. ",
                  "Only studies where the concept is the outcome or a link in a causal chain are included, not what it predicts. ",
                  "Each result is read as the effect of more of the cluster on the concept (↑ = more %s)._"),
-          nrow(expl_cands), LLM_MODEL, nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings),
+          nrow(expl_cands), n_mention, LLM_MODEL,
+          if (nrow(expl_cands) < n_mention) sprintf(", selected by the fast tier: reviews and meta-analyses, then experiments, then the most cited%s",
+            if (nrow(expl_cands) < n_selected) sprintf("; its %g-minute coding budget covered %d of the %d selected", FAST_BUDGET_MIN, nrow(expl_cands), n_selected) else "") else "",
+          nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings),
           n_distinct(findings$predictor), sum(clusters$cluster != "other"), concept), "",
   "## 10. Clusters of explanations", "",
   "_Verdicts per cluster, from one result per study: **confident** = at least 70% of studies find the same direction and at most 10% the opposite; **mostly null** = at least half find no effect; **mixed** = anything else; fewer than 3 studies = too few. Rules, not the model, set the verdicts; read the findings before relying on them._", "",
@@ -421,10 +524,11 @@ report_expl <- c(
   "## 13. Causal explanations (randomized and quasi-experimental)", "", evidence_tables(TRUE),
   "## 14. Correlational explanations", "", evidence_tables(FALSE),
   "## 15. Future directions suggested by the authors",
-  sprintf(paste0("_From the closing sections of %d open-access full texts and full-text passages of %d more papers, ",
-                 "extracted by a language model; %d explanatory studies had neither. Limitations the authors ",
-                 "acknowledge are in future_directions.json._"),
-          sum(startsWith(fd_sources, "full text")), sum(fd_sources == "full-text passages"), sum(fd_sources == "none")), "",
+  sprintf(paste0("_%s tier. Directions extracted by a language model from %d full texts, full-text passages of %d papers ",
+                 "and %d abstracts; %d explanatory studies had none. Limitations the authors acknowledge are in ",
+                 "future_directions.json._"), tools::toTitleCase(TIER),
+          sum(startsWith(fd_sources, "full text")), sum(fd_sources == "full-text passages"),
+          sum(fd_sources == "abstract"), sum(fd_sources == "none")), "",
   theme_md,
   "## 16. References for Part 2", "", e_refs, "")
 

@@ -24,36 +24,155 @@ CLAUDE_MODEL <- "claude-opus-5-5"
   as.list(setNames(trimws(gsub("[\"']", "", sub("^[^=]*=", "", l))), trimws(sub("=.*", "", l))))
 }
 .ENV <- .read_env()
+# Another OpenAI-compatible endpoint for one run, without editing .env:
+#   LLM_LINK=http://host:port/v1 LLM_KEY_FILE=.other_key LLM_MODEL=model-name Rscript run_workflow.R ...
+if (nzchar(Sys.getenv("LLM_LINK"))) {
+  kf <- Sys.getenv("LLM_KEY_FILE")
+  kl <- if (nzchar(kf) && file.exists(kf)) trimws(readLines(kf, warn = FALSE)) else character()
+  .ENV$link <- Sys.getenv("LLM_LINK")
+  .ENV$key  <- c(kl[nzchar(kl) & !startsWith(kl, "#")], "")[1]
+  .ENV$model <- if (nzchar(Sys.getenv("LLM_MODEL"))) Sys.getenv("LLM_MODEL") else .ENV$model
+}
 USE_OPENAI <- nzchar(.ENV$link %||% "") && nzchar(.ENV$key %||% "")
 if (USE_OPENAI && startsWith(.ENV$key, "EXAMPLE-"))
   stop(".env still holds the example key: replace key= with your own API key.", call. = FALSE)
 LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE_MODEL
 
 # ---- OpenAI-compatible chat completions with a JSON schema
+# One chat-completions request. With stream = TRUE, reads the server-sent events as they
+# arrive and joins the answer's text; returns status, content, finish_reason and, for an
+# error, the response text.
+.post_chat <- function(url, json, stream) {
+  h <- curl::new_handle(url = url)
+  curl::handle_setopt(h, post = TRUE, postfields = as.character(json), connecttimeout = 30,
+                      timeout = as.numeric(Sys.getenv("LLM_TIMEOUT", "1800")),
+                      low_speed_limit = 1, low_speed_time = as.numeric(Sys.getenv("LLM_STALL", "180")))
+  curl::handle_setheaders(h, Authorization = paste("Bearer", .ENV$key), `Content-Type` = "application/json")
+  if (!stream) {
+    res <- curl::curl_fetch_memory(url, handle = h)
+    txt <- rawToChar(res$content); Encoding(txt) <- "UTF-8"
+    if (res$status_code != 200) return(list(status = res$status_code, error_text = txt))
+    ch <- fromJSON(txt, simplifyVector = FALSE)$choices[[1]]
+    return(list(status = 200, content = ch$message$content %||% "", finish_reason = ch$finish_reason))
+  }
+  all <- raw(0); pending <- raw(0); parts <- character(); finish <- NULL
+  handle_line <- function(l) {
+    l <- trimws(l)
+    if (!startsWith(l, "data:")) return()
+    d <- trimws(substring(l, 6))
+    if (d == "[DONE]" || !nzchar(d)) return()
+    j <- tryCatch(fromJSON(d, simplifyVector = FALSE), error = function(e) NULL)
+    if (is.null(j) || !length(j$choices)) return()
+    ch <- j$choices[[1]]
+    if (!is.null(ch$delta$content)) parts <<- c(parts, ch$delta$content)
+    if (!is.null(ch$finish_reason)) finish <<- ch$finish_reason
+  }
+  # curl's multi interface: data arrives in a callback as it streams in (unlike a curl
+  # connection, it does not fail when a busy server is slow to send its first bytes).
+  res <- NULL; failed <- NULL; pool <- curl::new_pool()
+  curl::multi_add(h, pool = pool,
+    data = function(x, ...) {
+      all <<- c(all, x); pending <<- c(pending, x)
+      nl <- which(pending == as.raw(10))
+      if (length(nl)) {
+        chunk <- rawToChar(pending[seq_len(max(nl))]); Encoding(chunk) <- "UTF-8"
+        pending <<- pending[-seq_len(max(nl))]
+        for (l in strsplit(chunk, "\n", fixed = TRUE)[[1]]) handle_line(l)
+      }
+    },
+    done = function(r) res <<- r, fail = function(msg) failed <<- msg)
+  curl::multi_run(pool = pool)
+  if (!is.null(failed)) stop(failed, call. = FALSE)
+  ra <- sub("(?is).*\\nretry-after:\\s*([0-9]+).*", "\\1", rawToChar(res$headers), perl = TRUE)
+  ra <- suppressWarnings(as.numeric(ra))
+  if (length(pending)) { t <- rawToChar(pending); Encoding(t) <- "UTF-8"; handle_line(t) }
+  txt <- rawToChar(all); Encoding(txt) <- "UTF-8"
+  if (res$status_code != 200) return(list(status = res$status_code, error_text = txt, retry_after = ra))
+  # A server that ignored stream = TRUE answers with one ordinary JSON response.
+  if (!length(parts) && startsWith(trimws(txt), "{")) {
+    ch <- fromJSON(txt, simplifyVector = FALSE)$choices[[1]]
+    return(list(status = 200, content = ch$message$content %||% "", finish_reason = ch$finish_reason))
+  }
+  list(status = 200, content = paste(parts, collapse = ""), finish_reason = finish)
+}
+
 .openai_json <- function(prompt, schema, system = NULL) {
   base <- sub("/+$", "", sub("/chat/completions/?$", "", .ENV$link))
   msgs <- c(if (!is.null(system)) list(list(role = "system", content = system)),
             list(list(role = "user", content = prompt)))
-  body <- list(model = LLM_MODEL, messages = msgs, temperature = 0,
-               response_format = list(type = "json_schema",
-                                      json_schema = list(name = "output", strict = TRUE, schema = schema)))
-  for (attempt in 1:3) {
-    r <- POST(paste0(base, "/chat/completions"), add_headers(Authorization = paste("Bearer", .ENV$key)),
-              body = toJSON(body, auto_unbox = TRUE, null = "null"), content_type_json(), timeout(1800))
-    if (status_code(r) %in% c(429, 500, 502, 503, 504)) { Sys.sleep(10 * attempt); next }
-    if (status_code(r) != 200)
-      stop(sprintf("LLM endpoint HTTP %d: %s", status_code(r),
-                   substr(content(r, "text", encoding = "UTF-8"), 1, 300)), call. = FALSE)
-    res <- fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE)
-    ch <- res$choices[[1]]
-    if (identical(ch$finish_reason, "length")) stop("The model's answer was cut off (length limit).", call. = FALSE)
-    txt <- ch$message$content %||% ""
+  # LLM_JSON_MODE=prompt: for models whose server-side schema enforcement is broken
+  # (e.g. Gemma on vLLM returns empty arrays): describe the schema in the prompt instead
+  # and take the JSON object out of the answer.
+  prompt_mode <- identical(Sys.getenv("LLM_JSON_MODE"), "prompt")
+  if (prompt_mode) msgs[[length(msgs)]]$content <- paste0(prompt,
+    "\n\nAnswer with only a JSON object that matches this JSON schema, with every required field, no other text:\n",
+    toJSON(schema, auto_unbox = TRUE))
+  body <- list(model = LLM_MODEL, messages = msgs, temperature = 0)
+  if (!prompt_mode) body$response_format <- list(type = "json_schema",
+                                                 json_schema = list(name = "output", strict = TRUE, schema = schema))
+  # Considerate use of shared model servers, and as few timeouts as possible:
+  # - Streaming (default; LLM_STREAM=0 turns it off): the answer, including the model's
+  #   reasoning, arrives as it is generated, so the connection never sits silent (proxies
+  #   cut silent connections), and when a run is stopped the connection closes and the
+  #   server stops generating (it would otherwise finish every abandoned request).
+  # - A request is given up only when it STALLS: no data for LLM_STALL seconds (default
+  #   180, enough for a request to wait in a busy server's queue). A working request may
+  #   take up to LLM_TIMEOUT seconds in total (default 1800).
+  # - When the server is overloaded (HTTP 429/5xx, or a stall), every request of this run
+  #   pauses (a shared cool-down, see .llm_cooldown()) for the server's Retry-After, or
+  #   10 s, then 20 s, before trying again. At most 2 retries per request.
+  # - An answer that is not valid JSON is the model's fault, not the server's: it is
+  #   asked again at once, once.
+  stream <- Sys.getenv("LLM_STREAM", "1") != "0"
+  if (stream) body$stream <- TRUE
+  json_retry_used <- FALSE
+  attempt <- 0
+  while (attempt < 3) {
+    attempt <- attempt + 1
+    .llm_cooldown()                                   # wait if another request saw an overload
+    r <- tryCatch(.post_chat(paste0(base, "/chat/completions"), toJSON(body, auto_unbox = TRUE, null = "null"), stream),
+                  error = function(e) list(status = NA, error_text = conditionMessage(e)))
+    overloaded <- is.na(r$status) || r$status %in% c(429, 500, 502, 503, 504)
+    if (overloaded) {
+      if (attempt == 3) break
+      wait <- suppressWarnings(as.numeric(r$retry_after %||% NA))
+      if (is.na(wait)) wait <- c(10, 20)[attempt]
+      message(sprintf("  (server busy or request stalled: %s; all requests pause %.0f s, then retry)",
+                      substr(if (is.na(r$status)) r$error_text else paste("HTTP", r$status), 1, 60), wait))
+      .llm_cooldown(wait)
+      next
+    }
+    if (r$status != 200) stop(sprintf("LLM endpoint HTTP %d: %s", r$status, substr(r$error_text, 1, 300)), call. = FALSE)
+    if (identical(r$finish_reason, "length")) stop("The model's answer was cut off (length limit).", call. = FALSE)
+    txt <- r$content
+    if (prompt_mode) txt <- sub("^[^{]*", "", sub("[^}]*$", "", txt))      # drop ```json fences and chatter
     out <- tryCatch(fromJSON(txt, simplifyVector = TRUE), error = function(e) NULL)
     if (!is.null(out)) return(out)
-    message("  (answer was not valid JSON; retrying)")
+    if (json_retry_used) stop("The model's answer was not valid JSON (twice).", call. = FALSE)
+    json_retry_used <- TRUE; attempt <- attempt - 1
+    message("  (answer was not valid JSON; asking again)")
   }
-  stop("The model did not return valid JSON after 3 attempts.", call. = FALSE)
+  stop("The model server did not answer after 3 attempts (busy or unreachable).", call. = FALSE)
 }
+
+# Shared cool-down for all requests of a run (parallel requests run in forked processes,
+# so they share it through a file). With `seconds`, start or extend a pause; without,
+# wait until any pause has passed.
+.LLM_COOLDOWN_FILE <- file.path(tempdir(), "llm_cooldown")
+.llm_cooldown <- function(seconds = NULL) {
+  if (!is.null(seconds)) {
+    until <- as.numeric(Sys.time()) + seconds
+    old <- suppressWarnings(as.numeric(tryCatch(readLines(.LLM_COOLDOWN_FILE, warn = FALSE)[1], error = function(e) NA)))
+    if (is.na(old) || until > old) writeLines(as.character(until), .LLM_COOLDOWN_FILE)
+  }
+  repeat {
+    until <- suppressWarnings(as.numeric(tryCatch(readLines(.LLM_COOLDOWN_FILE, warn = FALSE)[1], error = function(e) NA)))
+    left <- if (is.na(until)) 0 else until - as.numeric(Sys.time())
+    if (left <= 0) break
+    Sys.sleep(min(left, 5))
+  }
+}
+
 
 # ---- Anthropic Messages API (raw HTTP; R has no official Anthropic SDK)
 .claude_auth <- function() {
@@ -132,9 +251,13 @@ obj_schema <- function(props) list(type = "object", properties = props,
 # Several requests at once: f is applied to each item in parallel (forked processes).
 # A failed item returns NULL
 # with a message, so one bad request does not stop the others.
-# How many at a time: LLM_PARALLEL environment variable, else `parallel=` in .env, else 6.
+# How many at a time: LLM_PARALLEL environment variable, else `parallel=` in .env, else 3.
+# Shared research servers serve many users: 3 at a time is considerate and, with the
+# server's total output speed as the real limit, rarely slower in total than more.
+# (On GenAI4Science on 2026-12-16, 24 and then 12 long requests at once all timed out;
+# raise this only for a provider with capacity reserved for you.)
 LLM_PARALLEL <- max(1L, suppressWarnings(as.integer(
-  if (nzchar(Sys.getenv("LLM_PARALLEL"))) Sys.getenv("LLM_PARALLEL") else (.ENV$parallel %||% 6))), na.rm = TRUE)
+  if (nzchar(Sys.getenv("LLM_PARALLEL"))) Sys.getenv("LLM_PARALLEL") else (.ENV$parallel %||% 3))), na.rm = TRUE)
 llm_map <- function(items, f) {
   if (!length(items)) return(list())
   res <- parallel::mclapply(items, function(x) tryCatch(f(x), error = function(e) {

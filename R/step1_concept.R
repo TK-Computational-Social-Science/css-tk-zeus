@@ -16,9 +16,10 @@ source("R/openalex.R")
 source("R/llm.R")
 
 IN  <- "inputs/step1_concept.json"
-OUT <- "output/step1_concept"
+OUT <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "step1_concept")   # LIT_OUTPUT: e.g. a test folder
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 max_core <- 1000     # papers pulled from the main search (most-cited first)
+TIER <- Sys.getenv("LIT_TIER", "fast")   # fast / middle / slow: see run_workflow.R
 
 inp <- read_json(IN, simplifyVector = TRUE)
 clean <- function(x) gsub("\\s+", " ", trimws(x))
@@ -54,35 +55,72 @@ gen <- generate_cached(
 names_all <- unique(tolower(c(concept, gen$synonyms)))
 phrase_q  <- phrase_query(names_all)
 
+# ---- Search cache. The searches below (Semantic Scholar, OpenAlex) are saved in
+#      search_cache/ as CSV files and reused while the concept's names and the inputs
+#      that shape the searches are unchanged. To search again: delete search_cache/,
+#      or run with REFRESH_SEARCHES=1.
+SEARCH_VERSION <- 1
+same_json <- function(a, b) identical(as.character(toJSON(a, auto_unbox = TRUE)),
+                                      as.character(toJSON(b, auto_unbox = TRUE)))
+cache_dir <- file.path(OUT, "search_cache")
+cache_meta <- file.path(cache_dir, "meta.json")
+search_basis <- list(version = SEARCH_VERSION, names = names_all, definition = definition,
+                     question = question, max_core = max_core)
+cache_ok <- Sys.getenv("REFRESH_SEARCHES") != "1" && file.exists(cache_meta) &&
+  same_json(read_json(cache_meta, simplifyVector = TRUE)$based_on, search_basis)
+if (cache_ok) message("\nReusing the searches saved ", read_json(cache_meta)$created,
+                      " in ", cache_dir, " (delete it or set REFRESH_SEARCHES=1 to search again)")
+dir.create(cache_dir, showWarnings = FALSE)
+read_cached <- function(f) {
+  d <- as_tibble(read.csv(f, stringsAsFactors = FALSE, na.strings = "NA"))
+  d %>% mutate(across(any_of(c("year", "citations", "cited_by_n")), as.integer),
+               across(any_of(c("paperId", "title", "venue", "authors", "doi", "abstract", "pdf",
+                               "fields", "url", "src", "found_by", "oa_type", "language")), as.character))
+}
+cached <- function(name, expr) {
+  f <- file.path(cache_dir, paste0(name, ".csv"))
+  if (cache_ok && file.exists(f)) return(read_cached(f))
+  x <- expr
+  write.csv(x, f, row.names = FALSE)
+  x
+}
+
 # ---- 1. Core literature: papers using the concept's name(s), most cited first
 message("\n[1/6] Core search: ", phrase_q)
-core <- search_bulk(phrase_q, max_results = max_core) %>% mutate(src = "core")
+core <- cached("core", search_bulk(phrase_q, max_results = max_core) %>% mutate(src = "core"))
 
 # ---- 2. Measurement literature
 meas_q <- paste(phrase_q, "+ (measur* | scale | survey | item* | index | thermometer | instrument | validat*)")
 message("\n[2/6] Measurement search")
-meas <- search_bulk(meas_q, max_results = 500) %>% mutate(src = "measurement")
+meas <- cached("measurement", search_bulk(meas_q, max_results = 500) %>% mutate(src = "measurement"))
 
 # ---- 3. Relevance searches on the definition (without the concept's name, to find
 #         the same idea under other names) and on the survey question.
 message("\n[3/6] Relevance search on definition and survey question")
 name_words <- unlist(strsplit(names_all, "[[:space:]]+"))
-rel_def  <- search_keywords(keywords(definition, drop = name_words), "definition")
-rel_item <- search_keywords(keywords(question), "item")
+rel_def  <- cached("definition", search_keywords(keywords(definition, drop = name_words), "definition"))
+rel_item <- cached("item", search_keywords(keywords(question), "item"))
 
 pool <- merge_found(core, meas, rel_def, rel_item)
 
 # ---- 4. Foundational works: what the most-cited core papers themselves cite.
 seeds <- core %>% arrange(desc(citations)) %>% head(100)
 message("\n[4/6] Reading reference lists of the ", nrow(seeds), " most-cited core papers")
-foundational <- foundational_works(seeds$paperId, seed_dois = seeds$doi)
-n_reflists <- attr(foundational, "n_lists")
-n_by_src <- attr(foundational, "n_lists_by_source")
+attr_file <- file.path(cache_dir, "foundational_lists.json")
+foundational <- cached("foundational", {
+  f <- foundational_works(seeds$paperId, seed_dois = seeds$doi)
+  write_json(list(n_lists = attr(f, "n_lists"), by_source = as.list(attr(f, "n_lists_by_source"))),
+             attr_file, auto_unbox = TRUE)
+  f
+})
+fl <- read_json(attr_file, simplifyVector = TRUE)
+n_reflists <- fl$n_lists
+n_by_src <- unlist(fl$by_source)
 seeds <- head(seeds, 10)
 
 # ---- 5. Recent work similar to the key papers (recommender)
 message("\n[5/6] Recommendations")
-recent <- recommend(seeds$paperId, limit = 100) %>% mutate(found_by = "recommended")
+recent <- cached("recommended", recommend(seeds$paperId, limit = 100) %>% mutate(found_by = "recommended"))
 
 # ---- OpenAlex search for the concept's names: adds what Semantic Scholar lacks
 #      (mostly books, chapters and non-English work). Works already in the pool,
@@ -90,7 +128,9 @@ recent <- recommend(seeds$paperId, limit = 100) %>% mutate(found_by = "recommend
 #      where one exists (by DOI), and stay OpenAlex records otherwise.
 message("\n[5b/6] OpenAlex search for the concept's names")
 norm_title <- function(x) gsub("[^a-z0-9]", "", tolower(x))
-oa_extra <- oa_try({
+oa_cache <- file.path(cache_dir, "openalex.csv")
+oa_from_cache <- cache_ok && file.exists(oa_cache)
+oa_extra <- if (oa_from_cache) read_cached(oa_cache) else oa_try({
   w <- oa_works(paste0("title_and_abstract.search:", paste0('"', names_all, '"', collapse = "|")),
                 OA_SELECT, max = 400, sort = "cited_by_count:desc")
   d <- oa_to_df(w)
@@ -98,7 +138,7 @@ oa_extra <- oa_try({
                     !norm_title(title) %in% norm_title(pool$title))
   d
 }, tibble())
-if (nrow(oa_extra)) {
+if (nrow(oa_extra) && !oa_from_cache) {
   # Prefer the Semantic Scholar record (it has an abstract more often) when there is one.
   s2all <- if (any(!is.na(oa_extra$doi))) get_papers(paste0("DOI:", na.omit(oa_extra$doi))) else tibble()
   s2all <- if (nrow(s2all)) filter(s2all, !is.na(doi)) %>% mutate(doi_l = tolower(doi))
@@ -112,7 +152,12 @@ if (nrow(oa_extra)) {
     oa_extra %>% filter(is.na(doi) | !tolower(doi) %in% s2m$doi_l)) %>%
     distinct(paperId, .keep_all = TRUE) %>% mutate(found_by = "openalex")
 }
+if (!oa_from_cache) write.csv(oa_extra, oa_cache, row.names = FALSE)
 message(sprintf("  %d works added from OpenAlex", nrow(oa_extra)))
+# All searches done: mark the cache complete (a run that stopped earlier leaves it unmarked).
+if (!cache_ok) write_json(list(note = "Search results behind this step's report; reused while 'based_on' is unchanged.",
+                               created = format(Sys.time(), "%Y-%m-%d %H:%M"), based_on = search_basis),
+                          cache_meta, pretty = TRUE, auto_unbox = TRUE)
 
 pool <- bind_rows(pool,
                   oa_extra,

@@ -96,6 +96,31 @@ model endpoint answers, offers your model, and returns JSON-schema output, and t
 accept their keys (a missing optional key is a note, not a failure).
 (`python3 test_key.py` checks only the Semantic Scholar key.)
 
+### Using the APIs considerately
+
+The workflow uses shared services, and research model servers in particular are shared
+by many users. Its defaults:
+
+- **Language model: 3 requests at a time** (`parallel=` in `.env`, or `LLM_PARALLEL`). Raise it
+  only for a provider with capacity reserved for you. On a shared server, the server's total
+  output speed is the limit: more parallel requests make each one slower, and above some point
+  they all time out.
+- **Streaming**: answers arrive as they are generated, so slow requests are not cut off by proxies,
+  and stopping a run closes its connections so the server stops generating. A request is given up
+  only when no data arrives for 3 minutes (`LLM_STALL`, seconds).
+- **Back off together**: when the server is overloaded (HTTP 429/5xx) or a request stalls, all
+  requests of the run pause for the server's Retry-After, or 10 s, then 20 s; at most 2 retries.
+  An invalid answer is asked again once, at once.
+- Semantic Scholar about 1 request per second; OpenAlex at most 5 per second; CORE at most 2 per
+  second; open-access PDFs 4 downloads at a time. All retry after the server's Retry-After, or after
+  a short, growing pause.
+- Do not stop and restart runs to change settings: everything is cached (searches, codings, full
+  texts), so let a run finish and change settings for the next one.
+- Another endpoint for one run, without editing `.env`:
+  `LLM_LINK=https://host/v1 LLM_KEY_FILE=.other_key LLM_MODEL=name Rscript run_workflow.R 1`.
+  For models whose server ignores or breaks the JSON-schema format (some vLLM Gemma builds,
+  MiniMax), add `LLM_JSON_MODE=prompt`: the schema is then given in the prompt.
+
 ## Inputs
 
 You write only the files in `inputs/`:

@@ -16,8 +16,8 @@
 suppressPackageStartupMessages({ library(pdftools); library(xml2) })
 source("R/core.R")
 
-FT_DIR <- "output/fulltext"
-FT_PARALLEL <- 8          # downloads at once (different hosts, so this is gentle per host)
+FT_DIR <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "fulltext")
+FT_PARALLEL <- 4          # downloads at once (mostly different hosts; 4 keeps it gentle per host)
 FT_UA <- "Mozilla/5.0 (X11; Linux x86_64) academic-literature-review (R)"
 
 ft_file <- function(paperId, ext) file.path(FT_DIR, paste0(gsub("[^A-Za-z0-9._-]", "_", paperId), ext))
@@ -67,9 +67,10 @@ ft_sources <- function(d) {
   src
 }
 
-# Full texts for the papers in d (columns paperId, doi, pdf). Returns a tibble
+# Full texts for the papers in d (columns paperId, doi, pdf). With pdf = FALSE, only
+# what databases return directly (CORE, Europe PMC): no PDF downloads. Returns a tibble
 # paperId, ft_source ("CORE", "Europe PMC", "PDF" or NA) and the cached text file.
-ft_get <- function(d) {
+ft_get <- function(d, pdf = TRUE) {
   dir.create(FT_DIR, recursive = TRUE, showWarnings = FALSE)
   d <- distinct(d, paperId, .keep_all = TRUE)
   # CORE first: it returns the text itself, 10 papers per request. Papers already
@@ -84,18 +85,23 @@ ft_get <- function(d) {
     file.create(ft_file(ask_core$paperId, ".core"))
     message(sprintf("  CORE: full text for %d of %d papers asked", length(core), nrow(ask_core)))
   } else if (nrow(ask_core)) message("  CORE skipped (no key in .core_key)")
-  done <- file.exists(ft_file(d$paperId, ".txt")) | file.exists(ft_file(d$paperId, ".none"))
+  # Europe PMC (and, with pdf = TRUE, PDFs). A .db file marks papers already tried
+  # without PDFs, a .none file papers where PDFs were tried too.
+  done <- file.exists(ft_file(d$paperId, ".txt")) | file.exists(ft_file(d$paperId, ".none")) |
+          (!pdf & file.exists(ft_file(d$paperId, ".db")))
   todo <- d[!done, ]
-  message(sprintf("  downloads: %d papers have a text or were tried before, %d to try", sum(done), nrow(todo)))
+  message(sprintf("  %s: %d papers have a text or were tried before, %d to try",
+                  if (pdf) "Europe PMC and PDF downloads" else "Europe PMC", sum(done), nrow(todo)))
   if (nrow(todo)) {
     src <- ft_sources(todo)
     invisible(parallel::mclapply(seq_len(nrow(todo)), function(i) {
       id <- todo$paperId[i]; s <- src[[i]]; txt <- NULL; how <- NA
       if (length(s$pmcid)) { txt <- ft_europepmc_text(s$pmcid); how <- "Europe PMC" }
       # Repository copies first: publishers refuse scripted downloads more often.
-      urls <- s$pdf[order(grepl("sagepub|tandfonline|wiley\\.com|springer|elsevier|sciencedirect|jstor", s$pdf))]
+      urls <- if (!pdf) character() else
+        s$pdf[order(grepl("sagepub|tandfonline|wiley\\.com|springer|elsevier|sciencedirect|jstor", s$pdf))]
       for (u in head(urls, 5)) { if (!is.null(txt)) break; txt <- ft_pdf_text(u); how <- "PDF" }
-      if (is.null(txt)) file.create(ft_file(id, ".none"))
+      if (is.null(txt)) file.create(ft_file(id, if (pdf) ".none" else ".db"))
       else writeLines(c(paste0("# source: ", how), txt), ft_file(id, ".txt"))
       NULL
     }, mc.cores = FT_PARALLEL, mc.preschedule = FALSE))
