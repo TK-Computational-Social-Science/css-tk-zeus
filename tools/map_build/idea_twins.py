@@ -37,7 +37,7 @@ Return a list: {"n": 1, "differs": "<what the idea would still add, one short se
 
 PAIR = """A first reading, of many papers at once, says that this paper has already given people the treatment of the idea. Look at these two alone.
 Write down what the paper's participants got, what the participants of the idea would get, and what the difference is. Then the verdict:
-"same" = the difference is only wording, format, length, or who and where the people are.
+"same" = the difference is only wording, format, length, or who and where the people are. What only the comparison group got is no treatment of that paper.
 "step" = the difference is one of substance: another message, another messenger, a second ingredient.
 "cause" = the paper gave people something else that rests on the same causal idea, or it measured no feelings towards an opposing or other group.
 An example from another field. The idea: an app that reminds people to save. Text messages that reminded them = "same". Reminders, when the idea adds a prize = "step". Saving made the default = "cause".
@@ -46,7 +46,8 @@ Return a list with one object: {"paper": "<what its participants got>", "idea": 
 
 def look_up(k, title, text, known=()):
     """{"id", "title", "searched": papers found, "judged": papers judged, "hits": [{"verdict": "same" | "step" | "cause", ...}], the same treatment first}.
-    `known`: papers to judge in any case, next to those the search finds, such as the closest studies of the map; their "abstract" is what can be quoted."""
+    `known`: papers to judge in any case, next to those the search finds, such as the closest studies of the map; their "abstract" is what can be quoted, and
+    "groups" says for a study read in full what each group of its participants was given."""
     q, _ = DS.ask_list(SYS, f"""IDEA: {title}. {text}
 Write 6 different short searches (4 to 8 words, no operators) that would find papers that already did this: use the terms researchers use for this cause and this
 treatment; two of them on political opponents or partisan animosity, two on the same treatment for other outgroups or outcomes, two on the cause itself.
@@ -75,8 +76,10 @@ Return a list: {{"search": "<words>"}}""", "twin_q", 9000)
         if o.get("verdict") in VERDICTS and quoted(str(o.get("quote") or ""), r["abstract"]):
             hits.append(dict({k: r.get(k) for k in ("title", "year", "doi", "authors", "venue", "citations", "abstract", "oa_pdf") + ("ref",) * ("ref" in r)}, verdict=o["verdict"], quote=o["quote"], differs=o.get("differs")))
 
+    full = {r["ref"]: f"\nIts groups, from the full text:\n{r['groups']}" for r in known if r.get("groups")}
+
     def again(h):
-        got = DS.ask_list(SYS, f"THE IDEA: {title}. {text}\n\nTHE PAPER: {h['title']} ({h['year']}). {h['abstract'][:3000]}\n\n{PAIR}", "twin_pair", 12000)[0] if h["verdict"] == "same" else []
+        got = DS.ask_list(SYS, f"THE IDEA: {title}. {text}\n\nTHE PAPER: {h['title']} ({h['year']}). {h['abstract'][:3000]}{full.get(h.get('ref'), '')}\n\n{PAIR}", "twin_pair", 12000)[0] if h["verdict"] == "same" else []
         o = next((o for o in got if isinstance(o, dict) and o.get("verdict") in VERDICTS), None)
         return dict(h, verdict=o["verdict"], differs=o.get("differs") or h["differs"]) if o else h
     with cf.ThreadPoolExecutor(3) as ex:
@@ -92,7 +95,7 @@ def main():
         I = [(r["idea_id"], r["title"], f"{r['mechanism']} {r['description']}") for r in csv.DictReader(open(P / "ideas.csv", encoding="utf-8"))]
     else:
         I = [(o.get("id") or f"I{n}", o["title"], o["idea"]) for n, o in enumerate(json.loads((dream / "dream.json").read_text(encoding="utf-8"))["ideas"], 1)]
-    low = DR.tried_to_lower(DR.Wiki(dream.parent.parent)); near = DR.nearest([{"title": t, "idea": d} for _, t, d in I], low) if low else [[]] * len(I)
+    w = DR.Wiki(dream.parent.parent); low = DR.tried_to_lower(w); near = DR.nearest([{"title": t, "idea": d} for _, t, d in I], low, DR.groups(w)) if low else [[]] * len(I)
     with cf.ThreadPoolExecutor(4) as ex:
         R = list(ex.map(lambda i, k: look_up(*i, k), I, near))
     (P / f"TWINS_{which}.json").write_text(json.dumps([{**r, "hits": [{k: v for k, v in h.items() if k != "abstract"} for h in r["hits"]]} for r in R], ensure_ascii=False, indent=1), encoding="utf-8")

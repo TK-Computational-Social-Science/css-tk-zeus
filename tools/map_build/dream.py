@@ -322,10 +322,19 @@ def tried_to_lower(w):
     return [w.studies[r] for r, a in (D.get("aims") or {}).items() if a["aim"] == "lower" and r in w.studies and r not in w.twin]
 
 
-def nearest(ideas, rows):
-    """The studies of the map that come closest to each idea, as papers for look_up(), which judges them one idea at a time. The model gets every study that tried to
-    lower hostility, not those that a search finds: all seven ideas of the first two dreams that had been done were done by studies of the map, and a search among
-    them would have missed two. Asked for a verdict on all ideas at once, it calls each of them done."""
+def groups(w):
+    """What each group of people was given in the studies that were read in full, and what it was compared with: {ref: text}."""
+    f, out = w.map / "treatments.jsonl", defaultdict(list); of = {str(s["doi"]).lower(): w.twin.get(r, r) for r, s in w.studies.items() if s.get("doi")}
+    for t in map(json.loads, filter(str.strip, f.read_text(encoding="utf-8").splitlines() if f.exists() else [])):
+        if str(t.get("doi")).lower() in of:
+            out[of[str(t["doi"]).lower()]].append(f"- {t['name']}: {t['what_participants_did']} (compared with: {t.get('control') or 'not said'})")
+    return {r: "\n".join(dict.fromkeys(v))[:2500] for r, v in out.items()}
+
+
+def nearest(ideas, rows, full=()):
+    """The studies of the map that come closest to each idea, as papers for look_up(), which judges them one idea at a time; full = what groups() knows about them.
+    The model gets every study that tried to lower hostility, not those that a search finds, which missed two of seven in a test. Asked for a verdict on all ideas
+    at once, it calls each of them done."""
     got = W.ask_list(SYS, f"""Each idea is a treatment for an experiment on {DV}. Further down are all {len(rows)} studies of the map that tried to lower it.
 For each idea name the studies whose participants were given something closest to it, the closest first, at most {NEAR}. What people did or read counts, not the topic or the wording.
 Return a list with every idea: {{"n": <number of the idea>, "refs": ["E1", "E9"]}}
@@ -333,7 +342,7 @@ Return a list with every idea: {{"n": <number of the idea>, "refs": ["E1", "E9"]
 IDEAS
 """ + "\n".join(f"{n}. {o['title']}: {o['idea']}" for n, o in enumerate(ideas, 1)) + "\n\nSTUDIES\n" + "\n".join(map(line, rows)), "dream_nearest", ROOM * 12000)
     E, refs = {r["ref"]: r for r in rows}, {o.get("n"): o.get("refs") for o in got if type(o.get("n")) is int}
-    return [[{"title": E[r]["title"], "year": E[r].get("year"), "doi": E[r].get("doi"), "abstract": given(E[r]), "ref": r} for r in dict.fromkeys(map(str, refs.get(n) or [])) if r in E][:NEAR]
+    return [[{"title": E[r]["title"], "year": E[r].get("year"), "doi": E[r].get("doi"), "abstract": given(E[r]), "ref": r, **({"groups": full[r]} if r in full else {})} for r in dict.fromkeys(map(str, refs.get(n) or [])) if r in E][:NEAR]
             for n in range(1, len(ideas) + 1)]
 
 
@@ -366,7 +375,7 @@ IDEAS OF EARLIER DREAMS (do not repeat them, nor come close)
                 new.append(dict(o, refs=r))
             else:
                 dropped += 1
-        close = nearest(new[:n], [r for rs in by.values() for r in rs]) if new else []
+        close = nearest(new[:n], [r for rs in by.values() for r in rs], groups(w)) if new else []
         with cf.ThreadPoolExecutor(4) as ex:
             looked = list(ex.map(lambda o, near: look_up("I", o["title"], o["idea"], near), new[:n], close))
         for o, t in zip(new, looked):

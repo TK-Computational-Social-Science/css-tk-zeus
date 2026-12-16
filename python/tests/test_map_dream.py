@@ -78,6 +78,7 @@ def answer(tag, prompt):
         if "Swap letters" in idea: return [{"n": 1, "verdict": "same", "quote": "words that stand nowhere in that study", "differs": ""}, {"n": 2, "verdict": "same", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "nothing"}]
         return [{"n": 1, "verdict": "cause", "quote": said[1], "differs": "a diary"}, {"n": 2, "verdict": "same", "quote": "Reading a letter from a voter of the other party lowered hostility by 3 points", "differs": "it is a diary"}, {"n": 3, "verdict": "near"}]
     if tag == "twin_pair":                                     # the second look at one pair: the diary is not the letter
+        SEEN.setdefault("pairs", []).append(prompt)
         return {"paper": "a letter", "idea": "a diary", "differs": "people keep it for a week", "verdict": "step"} if "Read a diary" in prompt else [{"differs": "nothing at all", "verdict": "same"}]
     raise AssertionError(tag)
 def model(system, prompt, tag, max_tokens=0, **k):
@@ -173,8 +174,11 @@ def test_a_set_of_ideas_is_compared_with_the_map(folder):  # noqa: F811
     got = run(folder, MODEL + '''
 out = DR.dream("map"); d = json.load(open(out / "dream.json")); d["ideas"] = [{"title": "Swap letters", "idea": "People read a letter."}, {"title": "Facts, once more", "idea": "People read what E5 gave them."}]
 old = __import__("pathlib").Path("map/dreams/2020-01-01-x"); old.mkdir(); json.dump({"ideas": d["ideas"]}, open(old / "dream.json", "w"))
-sys.argv = ["idea_twins.py", str(old), "old"]; idea_twins.main()
-print("RESULT", json.dumps({"md": open("map/ideas/2020-01-01-x/TWINS_old.md").read(), "low": len(DR.tried_to_lower(Wiki("map")))}))
+open("map/treatments.jsonl", "w").write(json.dumps({"doi": "10.1/5", "name": "Facts", "what_participants_did": "They read three facts.", "control": "No text"}) + "\\n")
+sys.argv = ["idea_twins.py", str(old), "old"]; SEEN["pairs"] = []; idea_twins.main()
+print("RESULT", json.dumps({"md": open("map/ideas/2020-01-01-x/TWINS_old.md").read(), "low": len(DR.tried_to_lower(Wiki("map"))), "pairs": SEEN["pairs"]}))
 ''')
+    # the second look sees what each group of a study read in full was given; a study known from its abstract, or a paper of the search, has no such list
+    assert sum("Its groups, from the full text:\n- Facts: They read three facts. (compared with: No text)\n" in p for p in got["pairs"]) == 1 and sum("Its groups" in p for p in got["pairs"]) == 1 and len(got["pairs"]) == 2
     assert f"The ideas against the {got['low']} studies of the map" in got["md"] and "| I2. Facts, once more | 1 | 1 | 0 | 0 |" in got["md"]
     assert "- **Same treatment:** [Study number 5](https://doi.org/10.1/5) (2021), E5 in the map. \"Treatment: facts." in got["md"] and "(2025). \"Reading a letter" in got["md"]
