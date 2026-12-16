@@ -99,12 +99,15 @@ def locate(text, piece):
         return None
     k = flat.index(want); a, b = at[k], at[k + len(want) - 1] + 1
     for c in reversed("".join(piece[:own[0]].split())):           # signs around the words belong to the piece when the text has them too
-        if a and text[a - 1] == c:
-            a -= 1
+        a -= a > 0 and text[a - 1] == c
     for c in "".join(piece[own[-1] + 1:].split()):
-        if b < len(text) and text[b] == c:
-            b += 1
+        b += text[b:b + 1] == c
     return a, b
+
+
+def bare(t):
+    """A passage without the bullet in front of it: the page keeps its own."""
+    return re.sub(r"^[*-]\s+", "", str(t or "").strip())
 
 
 def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0):
@@ -116,7 +119,7 @@ def apply(text, edits, known, source="", must_name=(), room=ROOM, may_drop=0):
     for e in edits if isinstance(edits, list) else []:
         if not isinstance(e, dict):
             continue
-        new, at = str(e.get("replace") or "").strip(), locate(head, str(e.get("find") or ""))
+        new, at = bare(e.get("replace")), locate(head, bare(e.get("find")))
         if not at:
             refused.append((e, "the passage to change does not stand on the page exactly once")); continue
         old = head[at[0]:at[1]]

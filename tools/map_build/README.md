@@ -50,7 +50,7 @@ syntheses, found by the `reviews` stage.
   still writes the old rows for the 420 best-ranked papers.
 - The three kinds of gap side by side: cells with no study; cells with studies and no synthesis;
   gaps a review names, each checked against the studies that came after that review.
-- `zeus.literature` still reads the maps of the first builder.
+- `zeus.map_review` still reads the maps of the first builder.
 
 ## The first builder (the maps of 15 December 2026)
 

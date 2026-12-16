@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from zeus import literature as lit
+from zeus import map_review as lit
 
 from .conftest import ROOT
 
@@ -196,8 +196,8 @@ def test_command_line(capsys):
 def test_no_step_of_the_pipeline_uses_the_component():
     """The literature review and the memory map are separate modules: nothing in the pipeline
     imports, calls or mentions them, and no step prompt is fed from a map."""
-    separate = ("literature", "memory_map", "map_search")
-    word = re.compile("literature|memory_map|memory.map|map_search|find_evidence|which_map", re.I)
+    separate = ("map_review", "memory_map", "map_search")
+    word = re.compile("map_review|memory_map|memory.map|map_search|find_evidence|which_map", re.I)
     for f in sorted((ROOT / "python" / "src" / "zeus").glob("*.py")) + sorted((ROOT / "r" / "R").glob("*.R")):
         if f.stem in separate:
             continue

@@ -19,8 +19,7 @@ by the model.
 On purpose this is not a step: steps.py and pipeline.py do not import it, and it reads and
 writes no file of a run (a test keeps it that way). It reads the maps through zeus/memory_map.py,
 the store that other modules read and write too. From the command line:
-    python -m zeus.literature --study study.yaml --map memory_maps [--model tk-qwen] [--out DIR]
-The R package has the same function with the same arguments and the same answer.
+    python -m zeus.map_review --study study.yaml --map memory_maps [--model tk-qwen] [--out DIR]
 """
 from __future__ import annotations
 
@@ -448,7 +447,7 @@ def literature_review(question=None, memory_map="memory_maps", study=None, idea=
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m zeus.literature",
+    ap = argparse.ArgumentParser(prog="python -m zeus.map_review",
                                  description="A literature review from a memory map (a separate component of Zeus).")
     ap.add_argument("question", nargs="?", help="what the review is about")
     ap.add_argument("--map", default="memory_maps", help="a map folder, or a folder of maps (default: memory_maps)")

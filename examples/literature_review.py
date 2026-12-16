@@ -8,7 +8,7 @@ Writes the reviews to runs/literature_review_example/.
 import sys
 from pathlib import Path
 
-from zeus.literature import list_memory_maps, literature_review
+from zeus.map_review import list_memory_maps, literature_review
 
 HERE = Path(__file__).resolve().parent
 MAPS = HERE.parent / "memory_maps"

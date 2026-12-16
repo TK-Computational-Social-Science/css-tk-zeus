@@ -213,7 +213,7 @@ How the maps were built, and how to build one for a new research area: `tools/ma
 **Literature review** (`literature_review()`): answers with a review written from a memory map.
 
 ```python
-from zeus.literature import literature_review
+from zeus.map_review import literature_review
 
 rev = literature_review(study="examples/affective_polarization/study.yaml")           # the dependent variable
 rev = literature_review(study="examples/affective_polarization/study.yaml", idea=idea)  # one idea
@@ -221,7 +221,7 @@ rev = literature_review("Does contact with the other side reduce partisan animos
 print(rev["text"])
 ```
 ```
-python -m zeus.literature --study examples/affective_polarization/study.yaml --out runs/review
+python -m zeus.map_review --study examples/affective_polarization/study.yaml --out runs/review
 ```
 
 | you give | you get |

@@ -74,7 +74,7 @@ def test_a_change_passes_only_when_a_script_can_vouch_for_it(folder):
     got = run(folder, '''
 page = ("# A page\\n\\n## In short\\nCorrecting beliefs lowers hostility [E1]. It may not last [E2].\\n\\n## What the studies show\\n* **Who:** 2,846 people in the *United States* read a text [E1].\\n"
         "* Two studies agree on this point [E1, E4].\\n* The same words twice here.\\n* The same words twice here.\\n\\n## Sources\\n\\n- [E1] One\\n")
-known, paper = {"E1", "E2", "E3"}, "In two experiments (N = 12,674) animosity fell by 0.45 points, and .31 a week later."
+known, paper = {"E1", "E2", "E3", "E4"}, "In two experiments (N = 12,674) animosity fell by 0.45 points, and .31 a week later."
 def one(find, replace, **k):
     t, made, refused = apply(page, [{"find": find, "replace": replace, "why": "w"}], known, paper, {"E3"}, **k)
     return ("made" if made else refused[0][1]), t
@@ -89,20 +89,21 @@ R = {
  "no source": one("It may not last [E2].", "It may or may not last at all [E2]."),
  "heading": one("## In short\\nCorrecting beliefs lowers hostility [E1].", "## Summary\\nCorrecting beliefs lowers hostility [E1, E3]."),
  "too long": one("It may not last [E2].", "It may not last [E2, E3] " + "word " * 80, room=50),
+ "bullet": one("* Two studies agree on this point [E1, E4].", "* Three studies agree on this point [E1, E3, E4]."),
  "open bracket": one("Two studies agree on this point [E1].", "Three studies agree on this point [E1, E3]."),
  "no ref left": one("Correcting beliefs lowers hostility [E1].", "Correcting beliefs lowers hostility."),
  "sources": one("- [E1] One", "- [E1] One, changed [E3]"),
 }
 t, made, _ = apply(page, [{"find": "It may not last [E2].", "replace": "It lasts a week [E2, E3].", "why": ""}], known, paper, {"E3"})
 print("RESULT", json.dumps({"why": {k: v[0] for k, v in R.items()}, "untouched": all(v[1] == page for k, v in R.items() if v[0] != "made"), "good": R["good"][1].count("[E1], by 0.45 points among 12,674 people [E3]."),
-      "kept": R["other signs"][1].count("read a text [E1], and more did later [E3].\\n"), "undone": take_back(t, made[0]) == page,
+      "kept": R["other signs"][1].count("read a text [E1], and more did later [E3].\\n"), "undone": take_back(t, made[0]) == page, "bullet": R["bullet"][1].count("\\n* Three studies agree"), "bullets": R["bullet"][1].count("* ") == page.count("* "),
       "numbers": sorted(numbers("[E12] 2,846 and 2846, d = 0.45 (2020) https://x.org/55 [a](b-7.md) 3.1.")), "printed": [printed("0.45", "b = .45"), printed("12", "0.12"), printed("2846", "N = 2,846"), printed("5", "15")]}))
 ''')
     assert got["why"]["good"] == got["why"]["other signs"] == "made" and got["good"] == 1 and got["kept"] == 1
     assert "exactly once" in got["why"]["not there"] and "exactly once" in got["why"]["twice"] and "exactly once" in got["why"]["sources"]
     assert "E2" in got["why"]["study lost"] and "E99" in got["why"]["unknown study"] and "12764" in got["why"]["wrong number"]
     assert "source" in got["why"]["no source"] and "bracket" in got["why"]["open bracket"] and "source" in got["why"]["no ref left"] and "heading" in got["why"]["heading"] and "50" in got["why"]["too long"]
-    assert got["untouched"] and got["undone"]
+    assert got["untouched"] and got["undone"] and got["bullet"] == 1 and got["bullets"]
     assert got["numbers"] == ["0.45", "2020", "2846", "3.1"] and got["printed"] == [True, False, True, False]
 
 

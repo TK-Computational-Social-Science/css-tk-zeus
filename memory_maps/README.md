@@ -91,7 +91,7 @@ other fields the module gave.
 ## How a literature review is made from a map
 
 ```python
-from zeus.literature import literature_review
+from zeus.map_review import literature_review
 ```
 
 What you give decides the kind of review:
@@ -150,5 +150,5 @@ whether cited), `cited`, `references`, `coverage`, `covered`, `map`, `model`, `c
 ## Adding a map
 
 Build it with `tools/map_build/build.sh` (see `tools/map_build/README.md`). Put the folder here
-and run `python -m zeus.literature --list`: it reads every map and stops at the first one that
+and run `python -m zeus.map_review --list`: it reads every map and stops at the first one that
 is not usable. Then run the tests.

@@ -223,15 +223,15 @@ def paper(r):
 # ------------------------------------------------------------------ 4 new papers
 def find_papers(w, searches, waiting):
     """First the papers that had an idea of the last dream before it did, then for each open question the papers that answer it best."""
-    out = [p for p in waiting if p.get("abstract") and not w.known(p)][:3]
-    for s in searches[:4]:
+    def best(s):
         rows = [r for r in LS.s2_search(s["words"], 30, "2000-2026") or [] if r.get("abstract") and not w.known(r)]
         if not rows:
-            continue
+            return []
         X = w.vectors([f"{r['title']}. {r['abstract']}" for r in rows]); rows = [rows[i] for i in np.argsort(-(X @ w.vectors([s["problem"]])[0]))[:12]]
         got = W.ask_list(SYS, f"QUESTION: {s['problem']}\n\n" + "\n\n".join(f"[{i}] {r['title']} ({r.get('year')}). {r['abstract'][:1500]}" for i, r in enumerate(rows, 1)) +
                          '\n\nWhich of these papers answer the question, or part of it, with data of their own and on political opponents? At most 2, the best first; an empty list when none does. Return a list: {"n": 1}', "dream_papers", ROOM * 4000)
-        out += [{**rows[o["n"] - 1], "question": s["problem"]} for o in got if type(o.get("n")) is int and 1 <= o["n"] <= len(rows)][:2]
+        return [{**rows[o["n"] - 1], "question": s["problem"]} for o in got if type(o.get("n")) is int and 1 <= o["n"] <= len(rows)][:2]
+    out = [p for p in waiting if p.get("abstract") and not w.known(p)][:3] + [p for ps in each(best, searches[:4]) for p in ps]
     return list({LS.norm(p["title"]): p for p in out}.values())[:PAPERS]
 
 

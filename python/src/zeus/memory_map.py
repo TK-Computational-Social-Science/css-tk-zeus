@@ -16,8 +16,7 @@ Writing (appends one line per record; evidence.json is never rewritten):
     remember(map, "idea", text, source="idea_review", grade=0)   # a note of any kind
 
 No step of the pipeline imports this module (a test keeps it that way). The literature component
-(zeus/literature.py) reads maps through it. The R package has the same functions with the same
-answers. From the command line:  python -m zeus.memory_map [--map DIR] [--find "a question"]
+(zeus/map_review.py) reads maps through it. From the command line:  python -m zeus.memory_map [--map DIR] [--find "a question"]
 """
 from __future__ import annotations
 
