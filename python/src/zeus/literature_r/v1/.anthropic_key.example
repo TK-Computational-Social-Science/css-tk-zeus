@@ -1,0 +1,8 @@
+# Optional alternative to .env: use Anthropic's Claude as the language model.
+# Only used when there is no .env. Copy this file to .anthropic_key and replace
+# the example line below with your own key. Never commit .anthropic_key.
+# Lines starting with # are ignored.
+#
+# Get a key in the Claude Console: https://console.anthropic.com (API usage is billed
+# to the Console account, separately from any claude.ai subscription).
+EXAMPLE-not-a-real-key-replace-with-your-own

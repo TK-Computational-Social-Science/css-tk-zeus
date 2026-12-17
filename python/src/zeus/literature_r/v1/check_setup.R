@@ -1,0 +1,71 @@
+# check_setup.R -- check that the credentials work, without printing any of them.
+#
+#   Rscript check_setup.R
+#
+# Checks:
+#   1. .key  -- the Semantic Scholar API key is accepted
+#   2. .env  -- the language-model endpoint answers, offers the chosen model, and
+#               returns JSON-schema output (or, without .env, a Claude key in .anthropic_key)
+
+suppressPackageStartupMessages({ library(httr); library(jsonlite) })
+args_all <- commandArgs(trailingOnly = FALSE)
+this <- sub("^--file=", "", args_all[grepl("^--file=", args_all)])
+if (length(this)) setwd(dirname(normalizePath(this)))
+ok <- TRUE
+say <- function(pass, msg) { cat(if (pass) "  OK    " else "  FAIL  ", msg, "\n", sep = ""); if (!pass) ok <<- FALSE }
+
+cat("1. Semantic Scholar (.key)\n")
+if (!file.exists(".key")) {
+  say(FALSE, ".key not found: copy .key.example to .key and replace the example line with your Semantic Scholar API key")
+} else {
+  l <- trimws(readLines(".key", warn = FALSE))
+  k <- c(l[nzchar(l) & !startsWith(l, "#")], "")[1]          # first non-comment line
+  if (!nzchar(k) || startsWith(k, "EXAMPLE-")) {
+    say(FALSE, ".key is empty or still holds the example key: replace it with your Semantic Scholar API key")
+  } else {
+    s <- 429
+    for (i in 1:5) {
+      r <- GET("https://api.semanticscholar.org/graph/v1/paper/DOI:10.48550/arXiv.1706.03762",
+               add_headers(`x-api-key` = k), query = list(fields = "title"), timeout(30))
+      s <- status_code(r)
+      if (s != 429) break
+      Sys.sleep(2^i)
+    }
+    say(s == 200, switch(as.character(s), "200" = "key accepted",
+                         "403" = "key rejected (HTTP 403): invalid or revoked",
+                         "429" = "still rate limited after retries; try again in a minute",
+                         sprintf("unexpected HTTP %d", s)))
+  }
+}
+
+cat("2. Language model\n")
+llm_loaded <- if (file.exists(".env") || file.exists(".anthropic_key"))
+  tryCatch({ source("R/llm.R"); TRUE }, error = function(e) { say(FALSE, conditionMessage(e)); FALSE }) else FALSE
+if (file.exists(".env") && llm_loaded) {
+  base <- sub("/+$", "", sub("/chat/completions/?$", "", .ENV$link))
+  say(TRUE, sprintf(".env found; model: %s", LLM_MODEL))
+  r <- GET(paste0(base, "/models"), add_headers(Authorization = paste("Bearer", .ENV$key)), timeout(60))
+  if (status_code(r) == 200) {
+    m <- fromJSON(content(r, "text", encoding = "UTF-8"))
+    ids <- if (!is.null(m$data$id)) m$data$id else character()
+    say(length(ids) == 0 || LLM_MODEL %in% ids,
+        if (length(ids) == 0) "endpoint answers (it did not list its models)"
+        else if (LLM_MODEL %in% ids) sprintf("endpoint answers and offers %s", LLM_MODEL)
+        else sprintf("endpoint answers but does not offer %s; it offers: %s", LLM_MODEL, paste(ids, collapse = ", ")))
+  } else {
+    say(FALSE, sprintf("model list failed (HTTP %d); check link= and key= in .env", status_code(r)))
+  }
+  res <- tryCatch(llm_json("Reply with the word ok.", obj_schema(list(answer = list(type = "string")))),
+                  error = function(e) e)
+  say(!inherits(res, "error"), if (inherits(res, "error")) paste("JSON-schema request failed:", conditionMessage(res))
+                               else "JSON-schema output works")
+} else if (file.exists(".anthropic_key") && llm_loaded) {
+  res <- tryCatch(llm_json("Reply with the word ok.", obj_schema(list(answer = list(type = "string")))),
+                  error = function(e) e)
+  say(!inherits(res, "error"), if (inherits(res, "error")) paste("Claude request failed:", conditionMessage(res))
+                               else sprintf("Claude (%s) answers with JSON-schema output", CLAUDE_MODEL))
+} else if (!file.exists(".env") && !file.exists(".anthropic_key")) {
+  say(FALSE, "no .env (or .anthropic_key): copy .env.example to .env and fill in your key")
+}
+
+cat(if (ok) "\nAll set: run  Rscript run_workflow.R\n" else "\nFix the items marked FAIL, then run this check again.\n")

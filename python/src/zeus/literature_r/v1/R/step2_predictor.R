@@ -1,0 +1,281 @@
+# step2_predictor.R -- STEP 2: literature review on the predictor in the mechanism.
+# Reviews which studies use the predictor, how (designs), and what effects they
+# report -- on ANY outcome. It deliberately does not link the predictor to the
+# step-1 concept; that is step 3.
+#
+# Input:   inputs/step2_mechanism.json        ({"mechanism": "..."})
+#          output/step1_concept/result.json   (from step 1)
+# Output:  output/step2_predictor/
+#            generated.json  predictor, definition and search terms the language model derived
+#                            from the mechanism; editable
+#            result.json     inputs + generated content, read by step 3
+#            report.md, all_papers.csv, key_papers.bib
+# Run from the project folder:  Rscript R/step2_predictor.R   (or via run_workflow.R)
+
+source("R/semantic_scholar_lit_review.R")
+source("R/llm.R")
+
+IN    <- "inputs/step2_mechanism.json"
+STEP1 <- "output/step1_concept/result.json"
+OUT   <- "output/step2_predictor"
+dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
+if (!file.exists(STEP1)) stop("Run step 1 first: ", STEP1, " not found", call. = FALSE)
+
+inp   <- read_json(IN, simplifyVector = TRUE)
+step1 <- read_json(STEP1, simplifyVector = TRUE)
+clean <- function(x) gsub("\\s+", " ", trimws(x))
+mechanism <- clean(inp$mechanism)
+outcome   <- step1$inputs$concept
+
+# ---- Generated: decipher the mechanism into a predictor and search terms
+message("\n[0/5] Deciphering the mechanism into a predictor and search terms")
+gen <- generate_cached(
+  file.path(OUT, "generated.json"),
+  based_on = list(mechanism = mechanism, outcome_names = step1$names_all),
+  system = "You are an expert research librarian and methodologist in the social and behavioral sciences.",
+  prompt = paste0(
+    "A researcher has a mechanistic, intuitive theory. Decipher it into the PREDICTOR it is ",
+    "about, and produce the search terms for a literature review on that predictor, as the ",
+    "mechanism conceptualizes it.\n\n",
+    "Mechanism: ", mechanism, "\n\n",
+    "The theory's outcome is '", outcome, "' (also called: ",
+    paste(setdiff(step1$names_all, outcome), collapse = ", "), "). It is reviewed separately. ",
+    "This review is about the predictor and its effects on ANY outcome, so do not use the ",
+    "outcome's names or words in any search term.\n\n",
+    "Fields:\n",
+    "- predictor: the predictor in 3-7 words.\n",
+    "- predictor_definition: one or two sentences saying what the predictor is, as this mechanism ",
+    "conceptualizes it, with concrete examples of what counts.\n",
+    "- predictor_terms: 10-16 phrases (2-4 words) that published studies use for this predictor ",
+    "or close variants of it, as exact search phrases.\n",
+    "- predictor_markers: 10-16 single concrete words that signal the predictor in an abstract ",
+    "(e.g. specific behaviors); end a word with * to match its forms (hug*).\n",
+    "- mechanism_terms: 10-14 phrases (2-4 words) naming the theoretical pathway(s) in the ",
+    "mechanism as the literature names them (established theories and constructs).\n",
+    "- mechanism_context: 8-12 single words (with * allowed), at least one of which must appear in ",
+    "mechanism papers, keeping the mechanism search in the relevant kind of setting but broad ",
+    "enough to include evidence from neighbouring settings.\n",
+    "- opposite_terms: 5-10 phrases (2-4 words) for the opposite or absence of the predictor ",
+    "(studies of the reverse are evidence about the predictor too).\n",
+    "- domain_words: 8-14 single words (with * allowed), at least one of which must appear in ",
+    "predictor and opposite papers, to exclude other fields that use the same words.\n",
+    "- free_text_fields: 2-5 Semantic Scholar fields of study where this research is published, ",
+    "chosen from: Political Science, Sociology, Psychology, Economics, Business, Education, ",
+    "Medicine, Philosophy, History, Law, Linguistics, Art, Computer Science, Environmental Science.\n",
+    "All terms lowercase. Avoid phrases so generic they match unrelated research."),
+  schema = obj_schema(list(
+    predictor            = list(type = "string"),
+    predictor_definition = list(type = "string"),
+    predictor_terms      = str_array("Exact search phrases for the predictor"),
+    predictor_markers    = str_array("Single words signalling the predictor; * allowed"),
+    mechanism_terms      = str_array("Exact search phrases for the mechanism's pathway"),
+    mechanism_context    = str_array("Context words for mechanism searches; * allowed"),
+    opposite_terms       = str_array("Exact search phrases for the opposite of the predictor"),
+    domain_words         = str_array("Domain words for predictor/opposite searches; * allowed"),
+    free_text_fields     = str_array("Semantic Scholar fields of study"))))
+
+predictor <- gen$predictor; predictor_definition <- gen$predictor_definition
+to_rx <- function(w) paste0("\\b(", paste(gsub("\\*", "\\\\w*", w), collapse = "|"), ")\\b")
+any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
+
+# Words of the step-1 outcome are removed from free-text queries so this review
+# is about the predictor, not about the outcome.
+outcome_words <- unlist(strsplit(tolower(step1$names_all), "[[:space:]]+"))
+
+# ---- 1. Searches
+message("\n[1/5] Predictor: ", phrase_query(gen$predictor_terms))
+direct <- search_bulk(paste(phrase_query(gen$predictor_terms), "+", any_of(gen$domain_words)),
+                      max_results = 1000) %>% mutate(src = "predictor")
+message("\n[2/5] Mechanism")
+mech <- search_bulk(paste(phrase_query(gen$mechanism_terms), "+", any_of(gen$mechanism_context)),
+                    max_results = 1000) %>% mutate(src = "mechanism")
+message("\n[3/5] Opposite of the predictor")
+oppo <- search_bulk(paste(phrase_query(gen$opposite_terms), "+", any_of(gen$domain_words)),
+                    max_results = 1000) %>% mutate(src = "opposite")
+message("\n  Relevance searches on the predictor definition and the mechanism")
+rel_def  <- search_keywords(keywords(predictor_definition, drop = outcome_words), "definition")
+rel_mech <- search_keywords(keywords(mechanism, drop = outcome_words), "mechanism_text")
+
+pool <- merge_found(direct, mech, oppo, rel_def, rel_mech) %>%
+  mutate(abstract = gsub("\\s+", " ", trimws(abstract)))
+# Free-text searches have no domain filter in the API: require a domain word and field here.
+txt <- paste(pool$title, ifelse(is.na(pool$abstract), "", pool$abstract))
+srcs <- strsplit(pool$found_by, "+", fixed = TRUE)
+free_only <- map_lgl(srcs, ~ all(.x %in% c("definition", "mechanism_text")))
+pool <- pool[!free_only | (grepl(to_rx(gen$domain_words), txt, ignore.case = TRUE, perl = TRUE) &
+                            grepl(paste(gen$free_text_fields, collapse = "|"), pool$fields)), ]
+
+# ---- 2. Tags from abstracts: design, findings, null results
+message("\n[4/5] Tagging designs and findings")
+txt <- paste(pool$title, ifelse(is.na(pool$abstract), "", pool$abstract))
+has <- function(p) grepl(p, txt, ignore.case = TRUE, perl = TRUE)
+pool$design <- case_when(
+  has("meta-analy")                                          ~ "meta-analysis",
+  has("systematic review|literature review|\\breview of")   ~ "review",
+  has("experiment|randomi[sz]|vignette|conjoint|manipulat|treatment group|field trial") ~ "experiment",
+  has("panel data|panel study|longitudinal|waves")           ~ "panel",
+  has("content analysis|text analysis|tweets|twitter|speeches|transcripts|floor debate|news coverage|machine learning") ~ "text/content",
+  has("survey|respondents|questionnaire|cross-sectional")    ~ "survey",
+  has("interview|ethnograph|qualitative|case study")         ~ "qualitative",
+  has("theor|framework|conceptual|essay")                    ~ "theory",
+  TRUE ~ "unclear")
+
+# Sentences in the abstract that report results
+finding_sents <- function(a) {
+  if (is.na(a)) return(NA_character_)
+  s <- unlist(strsplit(a, "(?<=[.!?])\\s+(?=[A-Z])", perl = TRUE))
+  hit <- grepl(paste0("\\b(we find|we found|find that|found that|finds that|show that|shows that|showed|",
+                      "reveal|results|suggest|indicate|demonstrate|evidence that|increase|decrease|reduc|",
+                      "improv|lower|higher|no effect|null|did not|does not|fail|boost|undermin|associated with|lead to|leads to)"),
+               s, ignore.case = TRUE)
+  out <- s[hit & !grepl("^(this|the present|in this) (paper|article|study) (examines|explores|investigates)", s, ignore.case = TRUE)]
+  if (!length(out)) return(NA_character_)
+  paste(head(out, 2), collapse = " ")
+}
+pool$findings <- map_chr(pool$abstract, finding_sents)
+pool$null_result <- grepl("no (significant |detectable |discernible )?effect|null (effect|result|finding)|did not (affect|change|reduce|increase|influence)|does not (affect|change|reduce|increase)|fail(s|ed)? to (affect|change|reduce|find)|no evidence",
+                          pool$findings, ignore.case = TRUE)
+
+pool$n_markers <- map_int(txt, ~ length(unique(tolower(
+  regmatches(.x, gregexpr(to_rx(c(gen$predictor_terms, gen$predictor_markers)), .x,
+                          ignore.case = TRUE, perl = TRUE))[[1]]))))
+# Does the title/abstract itself contain a search phrase? (The API sometimes
+# matches on other text, so this is the stricter test.)
+pool$has_predictor_term <- grepl(to_rx(paste0(gen$predictor_terms, "*")), txt, ignore.case = TRUE, perl = TRUE)
+pool$has_opposite_term  <- grepl(to_rx(paste0(gen$opposite_terms, "*")),  txt, ignore.case = TRUE, perl = TRUE)
+pool$strong_domain      <- grepl(to_rx(gen$domain_words), txt, ignore.case = TRUE, perl = TRUE)
+pool$sim_predictor <- round(text_similarity(predictor_definition, txt), 3)
+pool$sim_mechanism <- round(text_similarity(mechanism, txt), 3)
+srcs <- strsplit(pool$found_by, "+", fixed = TRUE)
+pool$group <- map_chr(srcs, function(s)
+  if (any(s %in% c("predictor", "definition", "mechanism_text"))) "predictor"
+  else if ("opposite" %in% s) "opposite" else "mechanism")
+pool$review <- pool$design %in% c("review", "meta-analysis")
+# Relevance to the predictor: word overlap with the definition and mechanism,
+# boosted by the number of distinct predictor terms/markers the paper mentions.
+pool$relevance <- round(pool$sim_predictor + pool$sim_mechanism + 0.05 * pmin(pool$n_markers, 4), 3)
+
+# ---- 3. Foundational works for predictor+opposite and for the mechanism
+message("\n[5/5] Foundational works")
+seeds_pred <- pool %>% filter(group != "mechanism") %>% arrange(desc(citations)) %>% head(100)
+seeds_mech <- pool %>% filter(group == "mechanism") %>% arrange(desc(citations)) %>% head(100)
+found_pred <- foundational_works(seeds_pred$paperId, top = 30)
+found_mech <- foundational_works(seeds_mech$paperId, top = 30)
+
+pool <- pool %>% arrange(desc(relevance)) %>%
+  relocate(title, year, citations, group, found_by, design, null_result, relevance, n_markers,
+           sim_predictor, sim_mechanism, findings, authors, venue, doi, fields)
+save_csv(pool, file.path(OUT, "all_papers.csv"))
+
+# ---- 4. What outcomes do these studies report effects on?
+#         The words right after effect verbs in finding sentences:
+#         "lowers [political trust]", "effect on [vote choice]".
+verbs <- paste0("(?:increas|decreas|reduc|lower|rais|improv|undermin|eroded?|erod|boost|harm|",
+                "damag|heighten|weaken|strengthen|diminish|foster|predict|affect|influenc|shap|",
+                "driv|fuel|exacerbat|mitigat|alleviat|depress|enhanc|amplif|polariz)\\w*")
+filler <- c("the","a","an","their","its","both","levels","level","of","in","on","more","less",
+            "this","these","that","such","subsequent","overall","not","only","also","perceived",
+            "significantly","substantially","strongly","respondents","individuals","people","citizens",
+            "voters","associated","increased","decreased","parties","exposure","polarized","online",
+            "political","whether","how","what","them","those","toward","towards")
+extract_outcomes <- function(s) {
+  if (is.na(s)) return(character())
+  m <- regmatches(s, gregexpr(paste0("(?i)(?:", verbs, "|effects? (?:on|of)|impact on)\\s+((?:[a-z-]+\\s+){0,4}[a-z-]+)"),
+                              s, perl = TRUE))[[1]]
+  out <- map_chr(m, function(x) {
+    w <- strsplit(tolower(x), "\\s+")[[1]][-1]
+    w <- w[w != "on" & w != "of"]
+    while (length(w) && w[1] %in% c(filler, STOP_WORDS)) w <- w[-1]
+    w <- head(w, 2)
+    if (length(w) == 2 && w[2] %in% c(filler, STOP_WORDS, "and", "but", "by", "among", "for", "when", "with", "than"))
+      w <- w[1]
+    if (!length(w) || nchar(w[1]) < 4) NA_character_ else paste(w, collapse = " ")
+  })
+  unique(na.omit(out))
+}
+outc <- pool %>% filter(group != "mechanism", design != "theory") %>%
+  { map(.$findings, extract_outcomes) } %>% unlist() %>% table() %>% sort(decreasing = TRUE)
+outc <- head(outc[outc >= 2], 40)
+outcome_table <- if (length(outc)) c("| outcome | papers |", "|---|---|",
+  sprintf("| %s | %d |", names(outc), as.integer(outc))) else "_Not enough finding sentences._"
+
+# ---- 5. Report
+fnd <- function(d) d$findings
+pred   <- pool %>% filter(group == "predictor")
+oppo_d <- pool %>% filter(group == "opposite")
+mech_d <- pool %>% filter(group == "mechanism")
+exp_d  <- pool %>% filter(group != "mechanism", design == "experiment", !is.na(findings))
+design_tab <- pool %>% count(group, design) %>%
+  tidyr::pivot_wider(names_from = group, values_from = n, values_fill = 0)
+design_md <- c(paste("|", paste(names(design_tab), collapse = " | "), "|"),
+               paste("|", paste(rep("---", ncol(design_tab)), collapse = " | "), "|"),
+               apply(design_tab, 1, function(r) paste("|", paste(r, collapse = " | "), "|")))
+
+sec <- list(
+  closest     = pred %>% filter(!is.na(abstract), has_predictor_term | (n_markers >= 2 & strong_domain)) %>%
+                  arrange(desc(relevance)) %>% head(20),
+  cited       = pred %>% filter(has_predictor_term) %>% arrange(desc(citations)) %>% head(15),
+  experiments = exp_d %>% filter(has_predictor_term | has_opposite_term) %>% arrange(desc(relevance)) %>% head(20),
+  nulls       = pool %>% filter(group != "mechanism", null_result, has_predictor_term | has_opposite_term) %>%
+                  arrange(desc(relevance)) %>% head(10),
+  opposite    = oppo_d %>% filter(!is.na(findings), has_opposite_term) %>% arrange(desc(citations)) %>% head(15),
+  mech_cited  = mech_d %>% arrange(desc(citations)) %>% head(15),
+  mech_review = mech_d %>% filter(review) %>% arrange(desc(citations)) %>% head(10),
+  mech_close  = mech_d %>% filter(!is.na(findings)) %>% arrange(desc(sim_mechanism)) %>% head(10),
+  found_pred  = head(found_pred, 15),
+  found_mech  = head(found_mech, 15))
+
+report <- c(
+  paste("# Step 2 — Literature review (predictor):", predictor), "",
+  sprintf("_Generated %s from Semantic Scholar. %d papers: %d on the predictor, %d on its opposite, %d on the mechanism._",
+          Sys.Date(), nrow(pool), nrow(pred), nrow(oppo_d), nrow(mech_d)), "",
+  "**Mechanism (input):** ", mechanism, "",
+  "_Deciphered by a language model (see generated.json):_", "",
+  "**Predictor:** ", predictor, "", "**As conceptualized here:** ", predictor_definition, "",
+  "**Searched as the predictor:** ", paste(gen$predictor_terms, collapse = "; "), "",
+  "**Searched as the mechanism:** ", paste(gen$mechanism_terms, collapse = "; "), "",
+  "**Searched as the opposite:** ", paste(gen$opposite_terms, collapse = "; "), "",
+  sprintf("_This review is not restricted to effects on %s; linking the two is step 3._", outcome), "",
+  "## 1. Study designs",
+  "_Classified from abstracts by keywords; check before relying on it._", "", design_md, "",
+  "## 2. Studies closest to the predictor as conceptualized",
+  "_Ranked by word overlap with the predictor definition and mechanism, boosted for each predictor term mentioned. Finding sentences are quoted from the abstract._", "",
+  cite_md(sec$closest, paste0("[", sec$closest$design, "] ", fnd(sec$closest))), "",
+  "## 3. Most-cited studies of the predictor", cite_md(sec$cited, paste0("[", sec$cited$design, "]")), "",
+  "## 4. Experimental evidence (predictor and opposite)",
+  "_Experiments give the most direct evidence on effects. Closest to the mechanism first._", "",
+  cite_md(sec$experiments, fnd(sec$experiments)), "",
+  "## 5. What outcomes have been studied",
+  "_Words following effect verbs (\"lowers ...\", \"effect on ...\") in the finding sentences of empirical predictor and opposite studies, counted once per paper: a rough map of what these studies report effects on. Search all_papers.csv for a term to find the papers._", "",
+  outcome_table, "",
+  "## 6. Null or negative findings",
+  "_Studies whose abstracts report no effect. Important for judging the theory._", "",
+  cite_md(sec$nulls, fnd(sec$nulls)), "",
+  "## 7. The opposite of the predictor",
+  cite_md(sec$opposite, paste0("[", sec$opposite$design, "] ", fnd(sec$opposite))), "",
+  "## 8. The mechanism",
+  "### Most-cited", cite_md(sec$mech_cited, paste0("[", sec$mech_cited$design, "]")), "",
+  "### Reviews and meta-analyses", cite_md(sec$mech_review), "",
+  "### Closest to the mechanism as described", cite_md(sec$mech_close, fnd(sec$mech_close)), "",
+  "## 9. Foundational works",
+  sprintf("### Predictor and opposite _(from %d reference lists)_", attr(found_pred, "n_lists")),
+  cite_md(sec$found_pred, if (nrow(sec$found_pred)) sprintf("cited by %d", sec$found_pred$cited_by_n)), "",
+  sprintf("### Mechanism _(from %d reference lists)_", attr(found_mech, "n_lists")),
+  cite_md(sec$found_mech, if (nrow(sec$found_mech)) sprintf("cited by %d", sec$found_mech$cited_by_n)), "",
+  "## 10. Growth of the predictor literature", "", "```", year_bars(c(pred$year, oppo_d$year)), "```", "",
+  "---",
+  "_Caveats: designs, findings and null results are pulled from abstracts by keyword rules, so they",
+  "are leads, not coded results. Similarity is word overlap. Semantic Scholar covers books and",
+  "non-English work poorly, and the searches are capped at the 1000 most-cited papers each._")
+writeLines(report, file.path(OUT, "report.md"))
+
+key_ids <- unique(unlist(map(sec, "paperId")))
+save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
+
+# ---- Result for the next steps
+write_json(list(step = 2, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
+                inputs = inp, step1 = STEP1, generated = gen, n_papers = nrow(pool),
+                files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
+           file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
+
+message(sprintf("\nStep 2 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))
