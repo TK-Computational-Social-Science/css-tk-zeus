@@ -139,7 +139,7 @@ by many users. Its defaults:
 - **Grouping predictors** uses a codebook the model writes for your concept (`R/codebook.R`): families of
   explanation, and within them specific explanations with definitions. Rules reject vague names and names that
   restate the concept. The model then sorts every predictor by definition; a predictor may fit none. If many fit
-  none, the missing explanations are added. A second sorting of a sample shows how clear the definitions are, and
+  none, the missing explanations are added, in up to five rounds. A second sorting of a sample shows how clear the definitions are, and
   unclear explanations are redefined or dropped. If no codebook can be made, predictors are grouped by text
   similarity alone and the next run tries again.
 - **Nothing is lost when a run stops**: searches, codings, the codebook and sortings, full texts and write-ups are each saved
@@ -191,6 +191,8 @@ Rscript run_workflow.R 3        # one step (earlier steps' output must exist)
 ```
 
 ## Outputs
+
+Complete example runs of all three tiers are in [`examples/`](examples/README.md) (password-protected, for colleagues).
 
 Each step writes to `output/stepN_*/` (git-ignored; regenerate by running the workflow):
 
