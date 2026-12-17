@@ -106,6 +106,9 @@ search_bulk <- function(query, year = NULL, fields = NULL, min_citations = NULL,
   head(papers_to_df(out), max_results)
 }
 
+# How many papers a bulk query matches (one request, nothing downloaded but ids).
+search_count <- function(query) as.integer(s2_request(paste0(S2_GRAPH, "/paper/search/bulk"), list(query = query, fields = "paperId"))$total %||% 0)
+
 # Relevance-ranked search (max 1000 results). Better for "what's closest to X?"
 search_relevant <- function(query, year = NULL, max_results = 100) {
   out <- list()

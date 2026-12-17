@@ -34,9 +34,12 @@ outcome   <- step1$inputs$concept
 
 # ---- Generated: decipher the mechanism into a predictor and search terms
 message("\n[0/5] Deciphering the mechanism into a predictor and search terms")
+gen_path  <- file.path(OUT, "generated.json")
+gen_basis <- list(mechanism = mechanism, outcome_names = step1$names_all)
+gen_kept  <- file.exists(gen_path) && same_json(read_json(gen_path, simplifyVector = TRUE)$based_on, gen_basis)
 gen <- generate_cached(
-  file.path(OUT, "generated.json"),
-  based_on = list(mechanism = mechanism, outcome_names = step1$names_all),
+  gen_path,
+  based_on = gen_basis,
   system = "You are an expert research librarian and methodologist in the social and behavioral sciences.",
   prompt = paste0(
     "A researcher has a mechanistic, intuitive theory. Decipher it into the PREDICTOR it is ",
@@ -79,9 +82,41 @@ gen <- generate_cached(
     domain_words         = str_array("Domain words for predictor/opposite searches; * allowed"),
     free_text_fields     = str_array("Semantic Scholar fields of study"))))
 
+any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
+# Exact phrases the literature hardly uses find nothing (2026-12-17: 0 to 261 papers, depending on
+# the model's wording). When newly generated predictor terms match few papers, the model sees how
+# many each one matches and gives more usual ones, at most twice. Edited terms are kept as they are.
+MIN_PAPERS <- 100
+if (!gen_kept) gen <- tryCatch({
+  papers <- function(terms) search_count(paste(phrase_query(terms), "+", any_of(gen$domain_words)))
+  for (try in 1:2) {
+    total <- papers(gen$predictor_terms)
+    if (total >= MIN_PAPERS) break
+    n <- map_int(gen$predictor_terms, papers)
+    message(sprintf("  the predictor's terms match only %d papers; asking for more usual ones", total))
+    more <- llm_json(
+      system = "You are an expert research librarian in the social and behavioral sciences.",
+      prompt = paste0("A literature review on this predictor needs search phrases.\n\nPredictor: ", gen$predictor, "\nDefinition: ", gen$predictor_definition,
+        "\n\nThese exact phrases were tried; together they match only ", total, " papers:\n", paste(sprintf("- %s (%d papers)", gen$predictor_terms, n), collapse = "\n"),
+        "\n\nGive 10-16 other phrases that published studies actually use in titles and abstracts for this predictor, for what it consists of, or for its ",
+        "close variants: established names of constructs and behaviors, 2 words where possible, 3 at most, lowercase. They must still be about this kind of ",
+        "predictor. Do not use the words of this outcome, which is reviewed separately: ", outcome, "."),
+      schema = obj_schema(list(predictor_terms = str_array("Exact search phrases studies use for the predictor"))), effort = "medium")$predictor_terms
+    more <- setdiff(unique(tolower(trimws(unlist(more)))), c("", gen$predictor_terms))
+    more <- more[!has_name(more, step1$names_all)]
+    more <- more[map_int(more, papers) > 0]
+    if (!length(more)) break
+    gen$predictor_terms <- c(gen$predictor_terms[n > 0], more)
+    saved <- read_json(gen_path, simplifyVector = TRUE)
+    saved$generated$predictor_terms <- gen$predictor_terms
+    write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
+    message("  terms now: ", paste(gen$predictor_terms, collapse = "; "))
+  }
+  gen
+}, error = function(e) { message("  the predictor's terms could not be checked (", conditionMessage(e), ")"); gen })
+
 predictor <- gen$predictor; predictor_definition <- gen$predictor_definition
 to_rx <- function(w) paste0("\\b(", paste(gsub("\\*", "\\\\w*", w), collapse = "|"), ")\\b")
-any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
 
 # Words of the step-1 outcome are removed from free-text queries so this review
 # is about the predictor, not about the outcome.

@@ -55,6 +55,9 @@ Rscript check_setup.R                     # checks every API key without printin
   studies; step 3 reads them from step 1 (`all_papers.csv`, `search_cache/explanations.csv`,
   `explanations_coded.json`), reuses step 1's coding and only asks the model to compare (`compared_papers.json`).
   Don't add concept searches or re-coding to steps 2-3; `tests/test_steps23.R` fails if they reappear.
+- **Search terms are checked against counts**, only when newly generated (kept or hand-edited `generated.json` is left
+  alone): step 1 puts shorter forms of the names that many papers use to the model again (`shorter_names()`), step 2
+  asks for more usual predictor terms when its exact phrases match under 100 papers (`MIN_PAPERS`).
 - **Everything is cached and resumable.** Searches of steps 1 and 2: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.
@@ -68,7 +71,7 @@ Rscript check_setup.R                     # checks every API key without printin
 - **Model answers are untrusted shapes.** Arrays of objects can arrive as data frames (use `df_rows`),
   fields can be missing or malformed. Validate, re-ask once, then fall back; never let one bad answer
   stop a run.
-- **Predictors are sorted with a codebook, not by similarity** (`R/codebook.R`): tight similarity groups ->
+- **Predictors are sorted with a codebook, not by similarity** (`R/codebook.R`): tight similarity groups (even-sized when over 150) ->
   model-written codebook -> rule checks -> sorting by definition ("none" allowed) -> `add_missing()` -> second
   blind sorting -> redefine or dissolve. It must work for any concept: never put topic words in its prompts
   or rules, and check changes on at least two unrelated concepts. `cluster_texts()` in `R/clustering.R` is only

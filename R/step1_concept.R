@@ -48,9 +48,12 @@ survey_item <- sprintf("%s (%s)", question,
 
 # ---- Generated: other names the literature uses for the concept
 message("\n[0/6] Generating search names")
+gen_path  <- file.path(OUT, "generated.json")
+gen_basis <- inp[setdiff(names(inp), "desired_direction")]    # direction doesn't change the synonyms
+gen_kept  <- file.exists(gen_path) && same_json(read_json(gen_path, simplifyVector = TRUE)$based_on, gen_basis)
 gen <- generate_cached(
-  file.path(OUT, "generated.json"),
-  based_on = inp[setdiff(names(inp), "desired_direction")],   # direction doesn't change the synonyms
+  gen_path,
+  based_on = gen_basis,
   system = "You are an expert research librarian in the social and behavioral sciences.",
   prompt = paste0(
     "A researcher is reviewing the literature on a concept. Give the other names that ",
@@ -62,6 +65,33 @@ gen <- generate_cached(
     "each; lowercase; do not repeat the concept's own name."),
   schema = obj_schema(list(
     synonyms = str_array("Other names for the same concept, as exact search phrases"))))
+
+# The model sometimes leaves out the field's usual, shorter name, and the search then misses most of
+# the literature (2026-12-17: "affective polarization" for "affective political polarization", 890
+# of 937 papers missed). So shorter forms of the names that many papers use are put to the model
+# once more. Only for newly generated names: existing ones, also edited by hand, are kept.
+if (!gen_kept) gen <- tryCatch({
+  short <- shorter_names(c(concept, gen$synonyms))
+  n <- map_int(short, ~ search_count(phrase_query(.x)))
+  common <- head(order(-n), 12); common <- common[n[common] >= 50]
+  if (length(common)) {
+    yes <- llm_json(
+      system = "You are an expert research librarian in the social and behavioral sciences.",
+      prompt = paste0("Concept: ", concept, "\nDefinition: ", definition, "\n\nWhich of the terms below does published research use as a name ",
+        "for this same concept? Leave out terms that are broader, narrower or about something else, however common they are.\n\n",
+        paste(sprintf("- %s (%d papers)", short[common], n[common]), collapse = "\n")),
+      schema = obj_schema(list(same_concept = str_array("The terms that name this same concept, exactly as listed; may be empty"))), effort = "medium")$same_concept
+    add <- intersect(tolower(trimws(unlist(yes))), short[common])
+    if (length(add)) {
+      gen$synonyms <- c(gen$synonyms, add)
+      saved <- read_json(gen_path, simplifyVector = TRUE)
+      saved$generated$synonyms <- gen$synonyms; saved$added_shorter_names <- I(add)
+      write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
+      message("  added shorter names the field uses: ", paste(add, collapse = "; "))
+    }
+  }
+  gen
+}, error = function(e) { message("  shorter names could not be checked (", conditionMessage(e), ")"); gen })
 
 names_all <- unique(tolower(c(concept, gen$synonyms)))
 # Semantic Scholar matches phrases literally, so search British spellings too

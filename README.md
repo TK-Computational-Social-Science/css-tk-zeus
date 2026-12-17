@@ -247,6 +247,11 @@ reports no result, no causal evidence from observational designs. Codings that f
 once, then corrected or dropped. The checks cannot tell whether a finding is attached to the right
 predictor: verify key claims against the papers. The report names the model behind the codings.
 
+**Search terms.** When the model first writes the search terms, they are checked against Semantic Scholar's counts:
+shorter forms of the concept's names that many papers use are offered to the model again, and step 2 asks for more
+usual terms when its phrases match few papers. Look at the names in step 1's report anyway: a missing usual name
+means a missing literature. You can add names or terms in `generated.json`.
+
 **A new concept** in `inputs/step1_concept.json` moves the previous concept's step 1 results to
 `output/archive/`. Steps 2 and 3 are not archived.
 

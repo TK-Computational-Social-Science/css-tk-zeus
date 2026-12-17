@@ -24,10 +24,12 @@ NO_FIT <- "ungrouped"
 BOOK_EFFORT <- "always_high"
 
 # Average linkage, cut at the distance within which half of the items have their nearest
-# neighbour; looser only if that leaves more groups than fit in one request.
+# neighbour. If that leaves more groups than fit in one request, Ward's method makes that many
+# groups of similar size instead: cut looser, average linkage put 300 of 923 predictors in one group,
+# of which the model then saw 4 (2026-12-17). `show`: how many predictors of a group it sees.
 tight_groups <- function(texts, max_groups = 150) {
   n <- length(texts)
-  if (n < 3) return(list(group = seq_len(n), method = "none"))
+  if (n < 3) return(list(group = seq_len(n), method = "none", show = 4))
   m <- embed_texts(texts)
   method <- if (is.null(m)) "text similarity (TF-IDF)" else paste("embeddings:", LLM_EMBED$model)
   if (is.null(m)) m <- tfidf_vectors(texts)
@@ -36,8 +38,9 @@ tight_groups <- function(texts, max_groups = 150) {
   nn <- d; diag(nn) <- Inf
   hc <- hclust(as.dist(d), method = "average")
   g <- cutree(hc, h = median(apply(nn, 1, min)))
-  if (max(g) > max_groups) g <- cutree(hc, k = max_groups)
-  list(group = as.integer(g), method = method)
+  capped <- max(g) > max_groups
+  if (capped) g <- cutree(hclust(dist(m / nrm), method = "ward.D2"), k = max_groups)
+  list(group = as.integer(g), method = method, show = if (capped) 8 else 4)
 }
 
 RULES <- function(concept) paste0(
@@ -109,12 +112,12 @@ ask_once <- function(ask, parts, prompt, schema, system, effort = "medium") {
 }
 
 MAX_FAMILIES <- 14
-make_codebook <- function(items, group, concept, definition, concept_names, ask, parts) {
+make_codebook <- function(items, group, concept, definition, concept_names, ask, parts, show = 4) {
   target <- max(6, min(45, round(nrow(items) / 8)))
   size <- sort(table(group), decreasing = TRUE)
   lines <- vapply(names(size), function(g) {
     x <- items[group == as.integer(g), ]
-    sprintf("- %s%s", paste(head(x$text, 4), collapse = " | "), if (nrow(x) > 4) sprintf(" (+%d more)", nrow(x) - 4) else "") }, "")
+    sprintf("- %s%s", paste(head(x$text, show), collapse = " | "), if (nrow(x) > show) sprintf(" (+%d more)", nrow(x) - show) else "") }, "")
   base <- paste0("Studies have tried to explain ", concept, ".\nDefinition: ", definition, "\n\nBelow is every kind of predictor they tested, ",
     "one group of near-identical predictors per line (label: what was studied). Write the codebook for sorting them: ",
     "families of explanation, and within each family the specific explanations.\n\n", RULES(concept),
@@ -226,7 +229,7 @@ drop_single <- function(items, s, cb, ask, parts, map_f) {
 build_clusters <- function(items, concept, definition, concept_names, ask, parts = NULL, map_f = lapply, min_agree = 0.6) {
   grp <- tight_groups(items$text)
   message(sprintf("  %d predictors in %d tight groups by %s; writing the codebook", nrow(items), n_distinct(grp$group), grp$method))
-  cb <- make_codebook(items, grp$group, concept, definition, concept_names, ask, parts)
+  cb <- make_codebook(items, grp$group, concept, definition, concept_names, ask, parts, grp$show)
   message(sprintf("  codebook: %d explanations in %d families; sorting the predictors", nrow(cb), n_distinct(cb$family)))
   s <- sort_predictors(items, cb, ask, parts, map_f)
   am <- add_missing(items, s, cb, concept, concept_names, ask, parts, map_f)

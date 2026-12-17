@@ -47,12 +47,13 @@ write_json(list(step = 1, created = "toy", inputs = list(concept = "affective po
 before <- tools::md5sum(list.files(d1, recursive = TRUE, full.names = TRUE))
 
 # ---- Stand-ins that record requests
-searches <- character(); prompts <- character(); ft_calls <- list()
+searches <- character(); prompts <- character(); ft_calls <- list(); counts <- character(); n_usual <- 500L
 install_stubs <- function() {
   g <- globalenv()
   g$search_bulk <- function(query, ...) {
     searches <<- c(searches, query)
     filter(lit, paperId %in% if (grepl("social distance", query)) "A1" else if (grepl("extended contact", query)) "M1" else c("C1", "P1", "A1")) }
+  g$search_count <- function(query) { counts <<- c(counts, query); if (grepl("elite comity", query)) 200L else if (grepl("cross-party friendship", query)) n_usual else 0L }
   g$search_relevant <- function(query, ...) { searches <<- c(searches, query); filter(lit, paperId == "P1") }
   g$search_snippets <- function(query, ...) tibble(corpusId = c("1", "2"), title = "", section = "", snippet = "A passage.", score = 1, query = query)
   g$get_papers <- function(ids, fields = NULL, raw = FALSE) if (raw)
@@ -72,9 +73,10 @@ install_stubs <- function() {
   g$llm_json <- function(prompt, schema, ...) {
     prompts <<- c(prompts, prompt)
     p <- names(schema$properties)
-    if ("predictor_terms" %in% p) return(list(predictor = "elite civility", predictor_definition = "Visible civility between leaders of opposing parties.",
+    if ("predictor_definition" %in% p) return(list(predictor = "elite civility", predictor_definition = "Visible civility between leaders of opposing parties.",
       predictor_terms = c("elite civility", "cross-party friendship"), predictor_markers = c("civilit*", "embrac*"), mechanism_terms = c("extended contact", "vicarious contact"),
       mechanism_context = c("group*", "part*"), opposite_terms = "elite incivility", domain_words = c("voter*", "part*"), free_text_fields = "Political Science"))
+    if (identical(p, "predictor_terms")) return(list(predictor_terms = c("Elite Comity", "cross-party friendship", "affective polarization cues")))
     if ("adjacent_outcome_terms" %in% p) return(list(adjacent_outcome_terms = c("social distance", "political trust"), snippet_queries = c("q1", "q2")))
     r <- real(prompt, schema)
     if (!is.null(r$papers$finding_no)) r$papers$finding_no <- 1L
@@ -102,6 +104,14 @@ check(sum(grepl("^## [0-9]+\\. ", rep2)) == 10, "report has its 10 sections")
 check(!any(grepl("Social media and affective", rep2)), "step 1's classics are not listed again")
 run("R/step2_predictor.R")
 check(!length(searches) && !length(prompts) && identical(rep2, readLines(file.path(tmp, "step2_predictor", "report.md"))), "a rerun repeats no search and gives the same report")
+
+n_usual <- 5L; few <- file.path(tempfile("toyfew_")); dir.create(few); file.copy(d1, few, recursive = TRUE)
+run("R/step2_predictor.R", out = few)
+gen2 <- read_json(file.path(few, "step2_predictor", "generated.json"), simplifyVector = TRUE)$generated
+check(any(grepl("match only 5 papers", prompts)) && identical(gen2$predictor_terms, c("cross-party friendship", "elite comity")), "terms that match few papers are put to the model again")
+check(!any(grepl("affective", gen2$predictor_terms)), "new terms never name the concept")
+counts <- character(); run("R/step2_predictor.R", out = few); check(!length(prompts) && !length(counts), "kept terms are not checked again")
+n_usual <- 500L
 
 cat("Step 3\n")
 run("R/step3_link.R")

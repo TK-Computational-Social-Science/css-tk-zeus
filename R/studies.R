@@ -1,6 +1,7 @@
 # studies.R -- choosing and checking studies (used by step 1, part 2; no network, no model).
 #
 #   name_regex()        pattern for the concept's names, with spelling and hyphen variants
+#   shorter_names()     the names with one word left out (the field's usual name is often shorter)
 #   dedupe_studies()    one record per study (preprints, corrections, repeated records)
 #   study_type()        review / experiment / other, from the title and abstract
 #   pick_by_shares()    a fixed share of each type, the most cited first
@@ -17,6 +18,14 @@ name_regex <- function(names) {
   paste(x, collapse = "|")
 }
 has_name <- function(text, names) grepl(paste0("(*UCP)(?:", name_regex(names), ")"), enc2utf8(text), ignore.case = TRUE, perl = TRUE)
+
+# Shorter forms of the names: each name of 3 or more words with one word left out, unless it is
+# already among them ("affective political polarization" -> "affective polarization", ...).
+shorter_names <- function(names) {
+  w <- strsplit(tolower(trimws(names)), "\\s+")
+  out <- unlist(lapply(w[lengths(w) >= 3], function(x) vapply(seq_along(x), function(i) paste(x[-i], collapse = " "), "")))
+  setdiff(unique(as.character(out)), tolower(names))
+}
 
 CORRECTION_RX <- "^\\s*(author |publisher )?(correction|corrigendum|erratum)( to)?\\s*:?\\s*"
 PREPRINT_RX   <- "osf\\.io|/rs\\.3\\.rs|arxiv|ssrn|10\\.31234|10\\.31235|10\\.31219|10\\.33774|preprint"

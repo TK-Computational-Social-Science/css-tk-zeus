@@ -37,6 +37,8 @@ check(identical(as.character(m$papers$paperId), c("P1", "P2")), "mock answers ec
 source("R/studies.R")
 check(all(has_name(c("Affective Polarisation in Europe", "outparty animosity", "out\u2013party animosity"), c("affective polarization", "out-party animosity"))) &&
       !has_name("polarization of light", "affective polarization"), "names match British spelling and hyphen variants")
+check(identical(shorter_names(c("affective political polarization", "party animosity")), c("political polarization", "affective polarization", "affective political")),
+      "shorter forms of a long name are found")
 ab <- paste("participants either reduced their exposure to online political articles during several weeks or greatly increased",
             "consumption while surveys measured knowledge attitudes wellbeing partisan feelings across three different countries")
 d <- tibble(paperId = c("a", "b", "c", "d"), title = c("Null effects of news exposure", "Correction: Null effects of news exposure",
@@ -65,6 +67,10 @@ check(all(pr(c("drivers of employee burnout", "attempts to reduce stress", "othe
 check(all(pr(c("weekly working hours", "supervisor support", "perceived job insecurity", "sleep quality")) == ""), "rules accept real causes")
 it <- tibble(label = c("long hours", "overtime", "lack of rest", "boss support", "manager backing", "shoe size", "noise a", "noise b", "noise c"))
 it$text <- paste0(it$label, ": x")
+set.seed(1); wd <- paste0("w", 1:60)
+many <- vapply(1:400, function(i) paste(sample(wd, 3), collapse = " "), "")
+tg <- tight_groups(gsub("([0-9])", "x\\1", chartr("0123456789", "abcdefghij", many)), max_groups = 50)
+check(max(tg$group) == 50 && max(table(tg$group)) < 60 && tg$show == 8, "too many predictors for one request make even groups, not one big one")
 place <- c(C1 = "hours|overtime|rest", C2 = "boss|manager", C3 = "noise"); n_ask <- 0
 fake <- function(prompt, schema, system, effort) {
   n_ask <<- n_ask + 1

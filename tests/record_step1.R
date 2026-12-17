@@ -43,6 +43,7 @@ code_study <- function(id, again) {
 answer <- function(prompt, schema) {
   ids <- regmatches(prompt, gregexpr("(?<=paperId: )\\S+", prompt, perl = TRUE))[[1]]
   p <- names(schema$properties); pp <- names(schema$properties$papers$items$properties)
+  if ("same_concept" %in% p) return(list(same_concept = list("affective polarization")))
   if ("synonyms" %in% p) return(list(synonyms = list("affective polarization", "partisan animosity")))
   if ("explanations" %in% pp) {
     skip <- ids[num(ids) %% 23 == 0 & !num(ids) %in% seen]; seen <<- c(seen, num(skip))       # left out once
@@ -77,6 +78,7 @@ install <- function() {
   }
   g$search_bulk <- function(query, ..., max_results = 1000) { note("SEARCH ", query, " max ", max_results)
     if (grepl("determinant", query)) lit else if (grepl("thermometer", query)) lit[1:30, ] else lit[1:120, ] }
+  g$search_count <- function(query) { note("COUNT ", query); if (grepl("affective polarization", query)) 1500L else 0L }
   g$search_relevant <- function(query, ...) { note("RELEVANT ", query); lit[100:130, ] }
   g$recommend <- function(ids, ...) { note("RECOMMEND ", paste(ids, collapse = " ")); lit[200:220, ] }
   g$foundational_works <- function(ids, ...) { note("FOUNDATIONAL ", paste(ids, collapse = " "))
