@@ -65,6 +65,8 @@ def test_python_example_runs_with_novelty_screening(tmp_path):
     assert "20 screened, 20 passed, 0 duplicates skipped" in result.stdout
     assert "ideas kept after" in result.stdout
     assert (run / "initial_ideas.json").is_file()
+    initial = pd.read_csv(run / "ideas.csv").query("round == 0")
+    assert len(initial) == 20 and not initial["description"].str.contains("Design:").any()
     assert (run / "analysis.csv").is_file()
 
 

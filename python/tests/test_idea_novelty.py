@@ -12,7 +12,8 @@ from .test_idea_prompts import PROMPTS, calls
 
 
 def candidates(*mechanisms):
-    return json.dumps({"candidates": [dict(candidate_id=i, title=text, mechanism=text, intuition="Because")
+    return json.dumps({"candidates": [dict(candidate_id=i, title=text, mechanism=text, intuition="Because",
+                                           typicality_prob=0.05)
                                       for i, text in enumerate(mechanisms, 1)]})
 
 

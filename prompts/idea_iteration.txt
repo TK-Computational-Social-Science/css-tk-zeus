@@ -19,7 +19,7 @@ And here are the ideas that the review panel rejected, with the reviewers' main 
 
 Come up with the next creative idea that is completely independent from the previous ones and that you can feasibly investigate. It must be novel, exciting and impactful, not boring and not common in the specialized literature. Learn from the reviewers' criticism. You will not have access to any additional resources or datasets: the idea must work with a short text stimulus alone. It must be ethical (no deception about facts, no harm to respondents). Do not reference the listed ideas.
 
-Briefly discuss your intuition and motivation, the high-level plan, the necessary design choices and the ideal outcome.
+Write description with three nonempty sections in this order: Intuition:, Plan:, and Ideal outcome:. Leave stimulus design to the treatment stage.
 
 Reply with only this JSON and no other text:
 {"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease"}

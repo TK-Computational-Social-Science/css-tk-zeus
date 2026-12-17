@@ -23,6 +23,17 @@ test_that("JSON is found in model text", {
   expect_equal(extract_json('{bad} then {"ok": true}'), list(ok = TRUE))
 })
 
+test_that("initial ideas require a tail score and exclude stimulus design", {
+  idea <- list(title = "A quiet classroom", mechanism = "Fewer interruptions build support",
+               description = "Intuition: Fewer interruptions help. Plan: Explain the benefit. Ideal outcome: More support.",
+               predicted_direction = "increase", typicality_prob = 0.01)
+  expect_true(zeus:::valid_initial_idea(idea))
+  expect_false(zeus:::valid_initial_idea(modifyList(idea, list(typicality_prob = 0.15))))
+  expect_false(zeus:::valid_initial_idea(modifyList(idea, list(typicality_prob = "0.05"))))
+  idea$description <- sub("Ideal outcome:", "Design: Use a teacher's voice. Ideal outcome:", idea$description)
+  expect_false(zeus:::valid_initial_idea(idea))
+})
+
 test_that("statistics match t.test", {
   set.seed(1); a <- sample(1:4, 80, TRUE); b <- sample(1:4, 60, TRUE)
   w <- zeus:::welch_test(a, b); ref <- t.test(a, b)

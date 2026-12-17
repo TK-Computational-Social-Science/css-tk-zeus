@@ -166,8 +166,9 @@ def _named_idea_replies(run, names, jobs, values, *, known=None, notes=None, att
                            f"\nMechanisms already kept: {json.dumps(known, ensure_ascii=False)}"
                            f"\nFeedback from earlier attempts: {json.dumps(notes, ensure_ascii=False)}")
             proposals = results.get("propose_mechanisms")
-            if known is not None and proposals:
-                hint = dict(hint, candidate_ids=[c["candidate_id"] for c in proposals["candidates"]])
+            if proposals:
+                hint = dict(hint, candidate_typicalities={c["candidate_id"]: c["typicality_prob"]
+                                                          for c in proposals["candidates"]})
             requests.append(dict(job, stage=f"ideas:{name}", hint=hint,
                                  messages=[{"role": "system", "content": fill(system, **context)},
                                            {"role": "user", "content": prompt}]))
@@ -190,7 +191,8 @@ def _named_idea_replies(run, names, jobs, values, *, known=None, notes=None, att
                 for item in candidates:
                     k = item.get("candidate_id") if isinstance(item, dict) else None
                     if (type(k) is int and 1 <= k <= target and k not in valid
-                            and _text_fields(item, "title", "mechanism", "intuition")):
+                            and _text_fields(item, "title", "mechanism", "intuition")
+                            and _valid_typicality(item.get("typicality_prob"))):
                         valid[k] = item
                 if len(valid) != target or len(valid) != len(candidates):
                     warnings.warn(f"kept {len(valid)}/{target} mechanism proposals for {where}")
@@ -220,7 +222,26 @@ def _text_fields(obj, *fields):
     return all(isinstance(obj.get(field), str) and obj[field].strip() for field in fields)
 
 
-def _generated_idea_rows(replies, n, batches, staged, counts=None):
+def _valid_typicality(value):
+    return type(value) in (int, float) and 0.01 <= value < 0.15
+
+
+def _valid_idea_description(text):
+    parts = re.split(r"\b(Intuition:|Plan:|Ideal outcome:|Design\s*:)", text.strip(), flags=re.I)
+    return (not parts[0] and parts[1::2] == ["Intuition:", "Plan:", "Ideal outcome:"]
+            and all(part.strip() for part in parts[2::2]))
+
+
+def _valid_idea(obj):
+    return (
+        isinstance(obj, dict)
+        and _text_fields(obj, "title", "mechanism", "description", "predicted_direction")
+        and obj["predicted_direction"].strip().lower() in {"increase", "decrease"}
+        and _valid_idea_description(obj["description"])
+    )
+
+
+def _generated_idea_rows(replies, n, batches, counts=None):
     for job, rec, obj, proposals in replies:
         model, b, call_id = job["model"], job["replicate"] % batches, rec["call_id"]
         target = job["hint"]["n"]
@@ -234,23 +255,23 @@ def _generated_idea_rows(replies, n, batches, staged, counts=None):
             if not isinstance(it, dict):
                 continue
             k = it.get("candidate_id") if proposals else i
-            if staged:
-                if type(k) is not int or not 1 <= k <= target or k in kept or (proposals and k not in by_id):
+            score = it.get("typicality_prob")
+            if type(k) is not int or not 1 <= k <= target or k in kept or not _valid_typicality(score):
+                continue
+            if proposals:
+                candidate = by_id.get(k)
+                if candidate is None or score != candidate["typicality_prob"]:
                     continue
-                if proposals:
-                    it = dict(it, title=by_id[k]["title"], mechanism=by_id[k]["mechanism"])
-                if (not _text_fields(it, "title", "mechanism", "description", "predicted_direction")
-                        or it["predicted_direction"].strip().lower() not in {"increase", "decrease"}
-                        or not re.fullmatch(r"Intuition:\s*\S.*?Plan:\s*\S.*?Design:\s*\S.*?Ideal outcome:\s*\S.*",
-                                            it["description"].strip(), re.S)):
-                    continue
+                it = dict(it, title=candidate["title"], mechanism=candidate["mechanism"])
+            if not _valid_idea(it):
+                continue
             kept.add(k)
             if counts is not None:
                 counts[model, b] += 1
                 k = counts[model, b]
             yield _idea_row(it, f"{model}_r0_{b * n + k}", 0, model, call_id)
         expected = len(by_id) if counts is not None else target
-        if staged and (len(kept) != expected or len(kept) != len(ideas)):
+        if len(kept) != expected or len(kept) != len(ideas):
             warnings.warn(f"kept {len(kept)}/{expected} ideas from {model} (batch {b}); see calls.jsonl {call_id}")
 
 
@@ -334,11 +355,11 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
             legacy = [dict(job, stage="ideas", messages=_messages(run, "idea_generation", **values)) for job in jobs]
             replies = ((job, rec, extract_json(rec["output"]) if rec["status"] == "ok" else None, None)
                        for job, rec in zip(jobs, chat_many(run, legacy)))
-        rows.extend(_generated_idea_rows(replies, n, batches, staged, counts))
-    if staged and groups and not rows:
+        rows.extend(_generated_idea_rows(replies, n, batches, counts))
+    if groups and not rows:
         if idea_novelty_attempts:
             raise RuntimeError(f"no complete ideas after {used} novelty attempt(s); see calls.jsonl")
-        raise RuntimeError("no complete ideas from the prompt sequence; see calls.jsonl")
+        raise RuntimeError("no complete ideas from idea generation; see calls.jsonl")
     new = pd.DataFrame(rows)
     if len(new):
         old = run.read("ideas.csv")
@@ -488,7 +509,7 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
                                    messages=messages)],
                         raise_if_all_failed=False)[0]
         obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
-        if not isinstance(obj, dict):
+        if not _valid_idea(obj):
             warnings.warn(f"attempt {attempt}: the new idea could not be read ({rec['call_id']})")
             continue
         if check_novelty:

@@ -274,7 +274,20 @@ mock_answer <- function(stage, key, hint) {
                              predicted_direction = "increase")
     j <- function(x) as.character(jsonlite::toJSON(x, auto_unbox = TRUE))
     switch(stage,
-      ideas = j(list(ideas = lapply(seq_len(hint$n %||% 10), idea))),
+      ideas = {
+        n <- hint$n %||% 10
+        audit <- list(unexplored_gaps_and_speculation = paste("Possible mock gap", 1:3),
+                      initial_titles_and_typicality = as.list(paste("Mock idea", seq_len(n), "(0.05)")),
+                      overlap_and_cliche_revisions = list())
+        ideas <- lapply(seq_len(n), function(i) {
+          candidate <- idea(i)
+          candidate$typicality_prob <- 0.05
+          candidate$description <- paste(c("Intuition:", "Plan:", "Ideal outcome:"),
+                                         replicate(3, txt(8, 15)), collapse = " ")
+          candidate
+        })
+        j(list(ideation_audit = audit, ideas = ideas))
+      },
       idea_iteration = j(idea(1)),
       treatment_ethics = j(list(ethics_concern = FALSE)),
       treatment_pairwise_review = j(list(winner_mechanism = "TIE", winner_purity = "TIE",

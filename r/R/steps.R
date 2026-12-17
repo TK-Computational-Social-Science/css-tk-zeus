@@ -56,6 +56,22 @@ ok_json <- function(rec) {
 
 # --- 1. ideas ---------------------------------------------------------------------------------
 
+valid_initial_idea <- function(idea) {
+  if (!is.list(idea)) return(FALSE)
+  for (field in c("title", "mechanism", "description", "predicted_direction")) {
+    value <- idea[[field]]
+    if (!is.character(value) || length(value) != 1L || !nzchar(trimws(value))) return(FALSE)
+  }
+  score <- idea$typicality_prob
+  if (!is.numeric(score) || length(score) != 1L || !isTRUE(score >= 0.01 && score < 0.15)) return(FALSE)
+  if (!tolower(trimws(idea$predicted_direction)) %in% c("increase", "decrease")) return(FALSE)
+  text <- trimws(idea$description)
+  headings <- gregexpr("\\b(Intuition:|Plan:|Ideal outcome:|Design\\s*:)", text, ignore.case = TRUE, perl = TRUE)
+  parts <- regmatches(text, headings, invert = TRUE)[[1]]
+  identical(regmatches(text, headings)[[1]], c("Intuition:", "Plan:", "Ideal outcome:")) &&
+    !nzchar(parts[1]) && all(nzchar(trimws(parts[-1])))
+}
+
 #' Each model proposes n ideas (per batch). Writes ideas.csv.
 generate_ideas <- function(run, models, n = 10, batches = 1, temperature = NULL) {
   base <- base_values(run)
@@ -74,9 +90,16 @@ generate_ideas <- function(run, models, n = 10, batches = 1, temperature = NULL)
       warning(sprintf("ideas from %s (batch %d) could not be read; see calls.jsonl %s",
                       grid$model[i], grid$b[i], recs[[i]]$call_id)); next
     }
-    for (k in seq_along(ideas)) if (is.list(ideas[[k]]))
+    kept <- 0L
+    for (k in seq_len(min(n, length(ideas)))) if (valid_initial_idea(ideas[[k]])) {
       rows[[length(rows) + 1]] <- idea_row(ideas[[k]], sprintf("%s_r0_%d", grid$model[i], grid$b[i] * n + k),
                                            0L, grid$model[i], recs[[i]]$call_id)
+      kept <- kept + 1L
+    }
+    if (kept != n || kept != length(ideas)) {
+      warning(sprintf("kept %d/%d ideas from %s (batch %d); see calls.jsonl %s",
+                      kept, n, grid$model[i], grid$b[i], recs[[i]]$call_id))
+    }
   }
   new <- do.call(rbind, rows) %||% data.frame()
   if (nrow(new)) add_rows(run, "ideas.csv", new, "idea_id")

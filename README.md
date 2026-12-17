@@ -5,7 +5,7 @@ target and a survey question. From there Zeus runs the whole chain:
 
 | step | what happens | R / Python function | writes |
 |---|---|---|---|
-| 0 | research input and survey question | `start_run("study.yaml")` | `study.yaml` |
+| 0 | research input and survey question: a topic name or a study file | `start_run("affective_polarization")` | `study.yaml`, `literature_review.md` |
 | 1 | idea generation with several models | `generate_ideas()` | `ideas.csv` |
 | 2 | repeated peer review of the ideas, ranking | `review_ideas()` | `idea_reviews.csv`, `idea_ranking.csv` |
 | 2b | new ideas, learning from the accepted and rejected ones (with reviewer criticism) | `iterate_ideas()` | adds to the three files above |
@@ -60,7 +60,9 @@ python examples/run_python.py
 ```
 
 Both use the models `mock-a`, `mock-b` and `mock-c`, which return well-formed random answers. The
-"effects" in a mock run are noise, and the example population is synthetic (see below).
+Python example audits mechanisms, then expands the surviving ideas without designing the stimulus.
+It uses novelty screening and retries only if ideas are missing.
+The "effects" in a mock run are noise, and the example population is synthetic (see below).
 
 ## Run with the TK's own models (Bifrost)
 
@@ -70,6 +72,19 @@ On the TK network or VPN, with a Bifrost virtual key (ask the Bifrost administra
 cp .env.example .env        # then fill in BIFROST_VIRTUAL_KEY=...; BIFROST_BASE_URL is preset
 python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> must end with READY
 ```
+
+**Launch a configured Python run.** In [`configs/phoneless_schools.yaml`](configs/phoneless_schools.yaml),
+set `population` to your own data file. This config starts with a small run; adjust the
+models, `idea_prompts` order, `idea_novelty_attempts`, sample size, and `max_calls` there. From the repo root:
+
+```bash
+python tools/run_zeus.py configs/phoneless_schools.yaml
+```
+
+Paths in the YAML are relative to that YAML file (absolute paths also work). The starter config
+reads templates directly from `prompts/`. Each launch starts a new folder under `runs/` and saves
+`run_config.yaml` there before sending model calls. Keep keys in `.env`, not in the YAML.
+Use `examples/run_python.py` without flags for the offline demo.
 
 `models.yaml` has short names for the TK models: `tk-mistral` (fast, many requests at once: good
 for reviews and respondents), `tk-qwen` (Qwen 3.6 27B, for generation), `tk-gemma` (Gemma 4 26B).
@@ -144,6 +159,29 @@ persona:                          # how a sampled person is described (optional)
   questions: {age: What is your age in years?, party: ...}
 ```
 
+### Topics
+
+A run can start from one of three topics by name, instead of a path:
+
+| topic | DV | goal | study file |
+|---|---|---|---|
+| `phoneless_schools` | Support for phoneless schools | increase | `examples/phoneless_schools/study.yaml` |
+| `affective_polarization` | Affective polarization (dislike and distrust of the supporters of the least-liked party) | decrease | `examples/affective_polarization/study.yaml` |
+| `prejudice_immigrants` | Prejudice towards immigrants | decrease | `examples/prejudice_immigrants/study.yaml` |
+
+```r
+run <- start_run("affective_polarization")    # or a path: start_run("my/study.yaml")
+```
+
+Any other name stops with the list of topics. The topic study files are written out in full
+(every key, defaults included, no comments), the form `start_run()` saves in a run folder. After
+editing one, run `python tools/sync_prompts.py`: it copies `examples/<topic>/` into both packages.
+
+**Literature summary.** The idea-generation prompt has a `{{literature_review}}` block. It is
+filled from `literature_review.md` in the run folder, which `start_run()` copies from
+`start_run(..., literature = "file.md")` or, by default, from the `literature_review.md` next to
+the study file. Without one the prompt says that no summary is available, and a warning is shown.
+
 `analysis.csv` has `diff` (arm minus control, in answer codes) and `effect_toward_goal`, which
 is `diff` signed by `reverse_coded` and `goal`: positive means the arm moved the DV toward the goal.
 
@@ -169,7 +207,48 @@ both, draw once and continue the run in the other language.
 
 The prompts are in `prompts/*.txt`, shared by both languages (copies in the packages). Edit them
 there and run `python tools/sync_prompts.py`, or use your own folder:
-`start_run(..., prompts_dir = "my_prompts")`. They are the prompts of the Zeus R scripts
+`start_run(..., prompts_dir = "my_prompts")`.
+
+**Multi-prompt idea generation (Python, opt-in).** To brainstorm and audit unusual mechanisms,
+then expand the surviving ideas without designing their stimuli:
+
+```python
+zeus.generate_ideas(run, models=["mock-a"], n=4,
+                    idea_prompts=["propose_mechanisms", "design_experiments"])
+```
+
+`zeus.run_zeus(..., idea_prompts=[...])` accepts the same list. To add or reorder steps,
+edit the list and the templates' references to prior replies; see the
+[template contract](docs/idea_generation_contract_input.md#multi-prompt-generation-python).
+Use a new run to try a different sequence, and pass the same list and templates when resuming.
+Without `idea_prompts`, Python and R use `idea_generation.txt` to do both parts in one call.
+The audit and model-estimated typicality scores are in `calls.jsonl`, not `ideas.csv`.
+
+**Novelty retries (Python).** With `propose_mechanisms` before the final prompt, set
+`idea_novelty_attempts: 3` in the run YAML (or `idea_novelty_attempts=3` in `generate_ideas()`
+or `run_zeus()`) for one initial pass and up to two retries. Zeus checks mechanisms across
+models and batches before design, skips exact repeats and clear paraphrases, and asks each
+batch only for the ideas still missing. Borderline cases go through to peer review. If the
+model check is unavailable or unusable, only exact repeats are skipped.
+The terminal shows how many proposals passed, how many duplicates were skipped, and whether
+the model check was skipped. Existing ideas are not deleted from `ideas.csv`. See `calls.jsonl`
+for the model's novelty decisions when available. The starter YAML enables this; `0` disables it.
+Completed initial selections are saved in `initial_ideas.json` and reused on resume with the
+same settings, even if a previously unavailable novelty model has recovered. This preserves
+`ideas.csv` IDs and existing reviews. Use a new run to change the selection settings.
+`iterate_attempts` still controls the separate post-review loop, whose additions are screened
+when novelty retries are enabled.
+
+Before a larger real run, try the six hand-labeled novelty cases from the repo root:
+
+```bash
+python tools/check_idea_novelty.py tk-qwen
+```
+
+This sends **one live model call**. It reports missed paraphrases and related ideas that were
+wrongly skipped. It is a small sanity check, not a general measure of model quality.
+
+The original prompts are from the Zeus R scripts
 (Littvay & Tamaki, 2024-2025), with fixes:
 
 - The goal and DV come from the study file. The 2025 script hard-coded "decrease affective

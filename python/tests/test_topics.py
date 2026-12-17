@@ -44,7 +44,7 @@ def test_literature_summary_goes_into_the_idea_prompt(tmp_path, models_path):
     prompt = _idea_prompt(run)
     assert "Contact with outgroup members" in prompt
     assert 'decrease "Affective polarization"' in prompt
-    assert "Come up with 3 creative" in prompt
+    assert "draft 3 bare titles" in prompt
     assert "{{" not in prompt
 
 

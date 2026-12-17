@@ -3,12 +3,17 @@ You are an experimental social scientist looking for non-obvious causes of human
 === USER ===
 {{study_block}}
 
-The goal is to {{goal}} "{{dv_name}}" using a short text stimulus of about {{words}} words. The control group reads nothing.
+The goal is to {{goal}} "{{dv_name}}" with a short text stimulus of about {{words}} words. The control group reads nothing.
 
-Summary of existing literature:
+Background summary for "{{dv_name}}": over-studied or mainstream causal links, and promising under-explored directions.
 {{literature_review}}
 
-Propose {{n}} distinct causal mechanisms that a short text could trigger. For each, explain what the text would change in the respondent and why that change might move the outcome toward the goal. Use the literature as a starting point: look for blind spots or fresh psychological, sociological, or behavioural channels rather than restating familiar ideas. Aim for original, impactful mechanisms that need no extra resources, deception about facts, or harm to respondents. Use plain language. Do not design the stimulus yet.
+Stage 1 — Ideation audit:
+1. In "unexplored_gaps_and_speculation", speculate on 3–4 overlooked everyday social dynamics, situational triggers, or psychological trade-offs. Use the literature as a launchpad, not a boundary; describe speculative gaps as possibilities, not established absences.
+2. Propose {{n}} bare titles and one-sentence causal mechanisms in "initial_titles_and_typicality", with an estimated baseline typicality probability from 0.01 to 1.00 for each. Draw on the speculative gaps. At least half the ideas must introduce a mechanism not mentioned in the summary, rather than recasting mainstream findings or making incremental variations on cited work.
+3. In "overlap_and_cliche_revisions", flag obvious clichés (typicality above 0.15) and clear overlaps. Record what you replace and why. Replace clear repeats and any candidate at or above 0.15 with a bolder, distinct and realistic mechanism. Keep related ideas that test different explanations. Every final estimate must be at least 0.01 and strictly below 0.15. These numbers are your estimates of how obvious a proposal is, not measured probabilities.
 
-Use a unique integer candidate_id from 1 to {{n}} for each proposal. Reply with only this JSON structure:
-{"candidates": [{"candidate_id": 1, "title": "...", "mechanism": "...", "intuition": "..."}]}
+Return the {{n}} audited candidates with unique integer candidate IDs from 1 to {{n}} and a brief intuition for each. Use plain language. Each mechanism must work with a short text alone, without extra resources, deception about facts, or harm to respondents. Do not write full descriptions or design the stimulus.
+
+Reply with only this JSON structure:
+{"ideation_audit": {"unexplored_gaps_and_speculation": ["..."], "initial_titles_and_typicality": ["..."], "overlap_and_cliche_revisions": ["..."]}, "candidates": [{"candidate_id": 1, "title": "...", "mechanism": "...", "intuition": "...", "typicality_prob": 0.05}]}

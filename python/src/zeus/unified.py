@@ -23,7 +23,7 @@ from .r_treatments import R_DIR, R_FILES, run_r_treatments
 from .report_writing import generate_report
 from .run import start_run
 from .steps import (
-    _base, _idea_row, _messages, _novel_mechanisms, generate_ideas, generate_treatments, idea_text,
+    _base, _idea_row, _messages, _novel_mechanisms, _valid_idea, generate_ideas, generate_treatments, idea_text,
     review_treatments, run_literature_review_dependent_variable, select_design,
 )
 
@@ -179,17 +179,13 @@ def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
         rejected_ideas="\n\n".join(other) or "No rejected or pending ideas", **_base(run),
     )
     user["content"] += "\n\nConcept literature:\n" + run.path(LITERATURE_FILE).read_text(encoding="utf-8")
-    user["content"] += "\n\nUse the labels Intuition:, Plan:, Design:, and Ideal outcome: in description."
     known = [row["mechanism"] for row in ideas.values()]
     for attempt in range(max(novelty_attempts, 1)):
         replicate = rnd if not novelty_attempts else (rnd - 1) * novelty_attempts + attempt
         result = chat(run, generator, [system, user], "unified_iteration", replicate=replicate,
                       hint={"goal": run.study["goal"], "words": run.study["treatment_words"]})
         response = extract_json(result["output"])
-        if not isinstance(response, dict) or not all(
-            isinstance(response.get(field), str) and response[field].strip()
-            for field in ("title", "mechanism", "description", "predicted_direction")
-        ) or response["predicted_direction"].strip().lower() not in ("increase", "decrease"):
+        if not _valid_idea(response):
             raise ValueError(f"iteration {rnd} did not return a complete idea; see call {result['call_id']}")
         if not novelty_attempts:
             break

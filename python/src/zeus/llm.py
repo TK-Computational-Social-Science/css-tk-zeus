@@ -406,7 +406,7 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
     if stage == "unified_iteration":
         return json.dumps(dict(idea(1), predicted_direction=hint["goal"], description=
                                "Intuition: Address the feedback. Plan: Test the alternative. "
-                               "Design: Show a different message. Ideal outcome: Change the outcome."))
+                               "Ideal outcome: Change the outcome."))
     if stage in ("evidence_review", "ideas_review"):
         scores = {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 4}
         return json.dumps(dict(scores, strengths="The mechanism is testable.",
@@ -419,22 +419,29 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
                            "introduction_text": "This fictional study motivates a survey experiment.",
                            "theory_text": "We will test the proposed mechanism.",
                            "methods_text": "We will compare the intervention and control arms."})
-    if stage == "ideas":
-        return json.dumps({"ideas": [idea(i + 1) for i in range(hint.get("n", 10))]})
-    if stage == "ideas:propose_mechanisms":
-        return json.dumps({"candidates": [dict(candidate_id=i, title=f"Mock idea {key[:4]}-{i}",
-                                               mechanism=_text(rng, 8, 15), intuition=_text(rng, 8, 15))
-                                          for i in range(1, hint.get("n", 10) + 1)]})
+    def expanded(i, score):
+        return dict(idea(i), typicality_prob=score,
+                    description=" ".join(f"{label}: {_text(rng, 8, 15)}"
+                                         for label in ("Intuition", "Plan", "Ideal outcome")))
+
+    n = hint.get("n", 10)
+    if stage in ("ideas", "ideas:propose_mechanisms"):
+        audit = {"unexplored_gaps_and_speculation": ["Possible mock gap 1", "Possible mock gap 2", "Possible mock gap 3"],
+                 "initial_titles_and_typicality": [f"Mock idea {i}: mock mechanism (0.05)" for i in range(1, n + 1)],
+                 "overlap_and_cliche_revisions": []}
+        if stage == "ideas":
+            return json.dumps({"ideation_audit": audit, "ideas": [expanded(i, 0.05) for i in range(1, n + 1)]})
+        return json.dumps({"ideation_audit": audit,
+                           "candidates": [dict(candidate_id=i, title=f"Mock idea {key[:4]}-{i}",
+                                               mechanism=_text(rng, 8, 15), intuition=_text(rng, 8, 15),
+                                               typicality_prob=0.05) for i in range(1, n + 1)]})
     if stage == "idea_novelty":
         return json.dumps({"duplicates": []})
     if stage.startswith("ideas:"):
-        candidate_ids = hint.get("candidate_ids", range(1, hint.get("n", 10) + 1))
-        return json.dumps({"ideas": [dict(idea(i), candidate_id=i,
-                                         description=" ".join(f"{label}: {_text(rng, 8, 15)}"
-                                                              for label in ("Intuition", "Plan", "Design", "Ideal outcome")))
-                                     for i in candidate_ids]})
+        scores = hint.get("candidate_typicalities", {i: 0.05 for i in range(1, n + 1)})
+        return json.dumps({"ideas": [dict(expanded(i, score), candidate_id=i) for i, score in scores.items()]})
     if stage == "idea_iteration":
-        return json.dumps(idea(1))
+        return json.dumps(expanded(1, 0.05))
     if stage == "treatment_ethics":
         return json.dumps({"ethics_concern": False})
     if stage == "treatment_pairwise_review":
