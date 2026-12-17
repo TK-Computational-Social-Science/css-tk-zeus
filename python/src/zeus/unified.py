@@ -20,10 +20,13 @@ from .llm import BudgetExceeded, chat, resolve_model
 from .parsing import extract_json
 from .progress import log, timestamp
 from .report_writing import generate_report
+from .plots import plot_results
+from .population import load_population, sample_personas
 from .run import start_run
+from .stats import analyze
 from .steps import (
     _base, _idea_row, _messages, _novel_mechanisms, generate_ideas, generate_treatments, idea_text,
-    review_treatments, run_literature_review_dependent_variable, select_design,
+    check_room, review_treatments, run_literature_review_dependent_variable, select_design, simulate_responses,
 )
 
 # The branch commits whose code this runner calls, as merged on balint-integration (steps 1.1-1.5
@@ -38,7 +41,12 @@ SOURCES = {
     "balint/dienes-predictions": "ce476eaccd5166551588d1ba688d470a4880d8cf",
     "ricsi/contract-examples": "ba444964851c1e9525d023d2065697e57e5f0882",
 }
-STAGES = ("setup", "concept", "ideas", "review", "treatments", "reports")
+STAGES = ("setup", "concept", "ideas", "review", "treatments", "reports",
+          "sample", "room", "responses", "analysis")
+# The silicon experiment (S9-S12, step 1.9), after the registered report is written: it runs only when
+# the settings name a population file.
+EXPERIMENT = STAGES[STAGES.index("reports") + 1:]
+EXPERIMENT_DEFAULTS = {"n_personas": 600, "room_pilot": 50, "respondent_design": "within", "seed": 1}
 DEFAULTS = {
     "mode": "mock", "n_ideas": 2, "batches": 1, "review_replicates": 1, "min_valid_reviews": 1,
     "iteration_rounds": 1, "eligible_target": 0, "top_k": 2, "n_per_idea": 2, "placebo": True,
@@ -47,7 +55,8 @@ DEFAULTS = {
     "idea_prompts": ["propose_mechanisms", "design_experiments"],
     "idea_novelty_attempts": 0, "structured_outputs": False,
 }
-PATHS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model", "literature_source")
+PATHS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model", "literature_source",
+         "population")
 MODEL_LISTS = ("generators", "reviewers", "pairwise_judges")
 
 
@@ -62,7 +71,7 @@ def read_settings(path):
 def _settings(data, base):
     allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend",
                "literature_source_url", "literature_source_revision", "treatment_backend",
-               "literature_tier"}
+               "literature_tier", "respondents", *EXPERIMENT_DEFAULTS}
     unknown = data.keys() - allowed
     if unknown:
         raise ValueError(f"unknown run settings: {', '.join(map(str, unknown))}")
@@ -114,6 +123,23 @@ def _settings(data, base):
         raise ValueError("idea_prompts must be null or a list of unique prompt names")
     if config["idea_novelty_attempts"] and "propose_mechanisms" not in (prompts or [])[:-1]:
         raise ValueError("idea novelty requires 'propose_mechanisms' before the final prompt")
+    experiment = {"respondents", *EXPERIMENT_DEFAULTS} & config.keys()
+    if config.get("population") is None and experiment:
+        raise ValueError(f"{', '.join(sorted(experiment))} need population (the file the silicon sample is drawn from)")
+    if config.get("population") is not None:
+        for key, default in EXPERIMENT_DEFAULTS.items():
+            config.setdefault(key, default)
+        if mode == "mock":
+            config.setdefault("respondents", ["mock-a"])
+        values = config.get("respondents")
+        if not isinstance(values, list) or not values or not all(isinstance(v, str) and v for v in values) \
+                or len(set(values)) != len(values):
+            raise ValueError("respondents must contain one or more different model names")
+        for key in ("n_personas", "room_pilot", "seed"):
+            if type(config[key]) is not int or config[key] < (0 if key == "seed" else 1):
+                raise ValueError(f"{key} must be an integer >= {0 if key == 'seed' else 1}")
+        if config["respondent_design"] not in ("within", "between"):
+            raise ValueError("respondent_design must be within or between")
     for key in PATHS:
         if key in config:
             config[key] = str((base / Path(config[key]).expanduser()).resolve())
@@ -157,6 +183,8 @@ def _source_fingerprint(config, study, models):
     endpoints = [providers, os.getenv("ZEUS_LITERATURE_BASE_URL"), os.getenv("ZEUS_LITERATURE_MODEL")]
     source = config.get("literature_source")
     provided_hash = hashlib.sha256(Path(source).read_bytes()).hexdigest() if source else None
+    population = config.get("population")
+    population_hash = hashlib.sha256(Path(population).read_bytes()).hexdigest() if population else None
     indices = config.get("novelty_index")
     instrument = {}
     if indices:
@@ -165,7 +193,8 @@ def _source_fingerprint(config, study, models):
             for name in ("zeus_novelty.json", "anchors.json", "anchors_dir.npy", "anchors_placebo.npy")
             if (path := Path(indices) / name).is_file()
         }
-    return digest([SOURCES, study, settings, models, prompt_source, code, endpoints, instrument, provided_hash])
+    return digest([SOURCES, study, settings, models, prompt_source, code, endpoints, instrument, provided_hash,
+                   population_hash])
 
 
 def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
@@ -254,21 +283,25 @@ def _reports(run, config, selected, evidence, concept, manifest, save, show_file
         show_files()
 
 
-def run_unified(study=None, *, through="reports", **settings):
-    """Run or replay the unified pipeline. A fixed run_id enables resume."""
+def run_unified(study=None, *, through=None, **settings):
+    """Run or replay the unified pipeline. A fixed run_id enables resume. `through` defaults to the
+    last stage: "analysis" when the settings name a population, else "reports"."""
     if study is not None:
         settings["study"] = study
     return _execute(_settings(settings, Path.cwd()), through)
 
 
-def _execute(config, through):
+def _execute(config, through=None):
+    through = through or ("analysis" if config.get("population") else "reports")
     if through not in STAGES:
         raise ValueError(f"unknown stage: {through}")
+    if through in EXPERIMENT and not config.get("population"):
+        raise ValueError(f"stage {through} needs population (the file the silicon sample is drawn from)")
     study = _validate_study(config["study"])
     load_dotenv(config["env_file"])
     models = load_models(config.get("models"))
     selected_models = {*config["generators"], *config["reviewers"],
-                       *config["pairwise_judges"], config["report_model"]}
+                       *config["pairwise_judges"], config["report_model"], *config.get("respondents", [])}
     for name in selected_models:
         _, provider = resolve_model(models, name)
         if bool(provider.get("mock")) != (config["mode"] == "mock"):
@@ -449,7 +482,46 @@ def _locked_run(config, study, models, directory, through):
         active = "reports"
         log("[reports] Starting report writing")
         _reports(run, config, selected, evidence, concept, manifest, save, show_files)
-        checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial")
+        if checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial"):
+            manifest.pop("last_error", None)
+            save()
+            return run
+        if not designs:
+            for stage in EXPERIMENT[:EXPERIMENT.index(through) + 1]:
+                checkpoint(stage, "no_design")
+            return run
+
+        active = "sample"
+        if run.read("personas").empty:
+            log("[sample] Drawing the silicon sample")
+            sample_personas(run, load_population(config["population"]), n=config["n_personas"], seed=config["seed"])
+        validate_handoffs(run, active)
+        if checkpoint(active):
+            return run
+
+        active = "room"
+        log("[room] Room to move: control answers of the first personas")
+        room = check_room(run, config["respondents"], n=config["room_pilot"], design=config["respondent_design"])
+        manifest["room_flags"] = {flag: int(room["flags"].fillna("").str.contains(flag).sum())
+                                  for flag in ("floor", "exceeds_room")}
+        validate_handoffs(run, active)
+        if checkpoint(active):
+            return run
+
+        active = "responses"
+        log("[responses] Silicon respondents answer in every arm")
+        simulate_responses(run, config["respondents"], design=config["respondent_design"], seed=config["seed"])
+        responses = run.read("responses")
+        validate_handoffs(run, active)
+        if checkpoint(active, "complete" if (responses["status"] == "ok").all() else "partial"):
+            return run
+
+        active = "analysis"
+        log("[analysis] Arms against control: t-tests, Holm, Bayes factors")
+        analyze(run)
+        plot_results(run)
+        validate_handoffs(run, active)
+        checkpoint(active)
         manifest.pop("last_error", None)
         save()
         return run
@@ -466,17 +538,20 @@ def _locked_run(config, study, models, directory, through):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
-    parser.add_argument("--through", choices=STAGES, default="reports")
+    parser.add_argument("--through", choices=STAGES, default=None,
+                        help="the last stage to run (default: analysis with a population, else reports)")
     args = parser.parse_args()
     try:
-        run = _execute(read_settings(args.config), args.through)
+        config = read_settings(args.config)
+        through = args.through or ("analysis" if config.get("population") else "reports")
+        run = _execute(config, through)
         manifest = json.loads(run.path("manifest.json").read_text())
     except (OSError, KeyError, TypeError, ValueError, RuntimeError, yaml.YAMLError) as exc:
         parser.exit(1, timestamp(f"Zeus: {exc}") + "\n")
     log(f"Run directory: {run.dir}")
-    status = manifest["stages"].get(args.through)
-    log(f"{args.through}: {status or 'pending'}")
-    return 0 if status in {"complete", "no_eligible_ideas"} else 2
+    status = manifest["stages"].get(through)
+    log(f"{through}: {status or 'pending'}")
+    return 0 if status in {"complete", "no_eligible_ideas", "no_design"} else 2
 
 
 if __name__ == "__main__":

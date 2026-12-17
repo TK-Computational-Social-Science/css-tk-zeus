@@ -5,3 +5,9 @@ run_id: unified-mock-michelle
 n_ideas: 2
 iteration_rounds: 1
 top_k: 2
+# The silicon experiment after the registered reports (step 1.9): sample, room check, responses, analysis.
+# Without population the run ends with the reports.
+population: population_synthetic_us.csv
+n_personas: 30
+room_pilot: 10
+max_calls: 600

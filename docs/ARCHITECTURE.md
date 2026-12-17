@@ -1,6 +1,6 @@
 # Zeus in diagrams
 
-How the code on `balint-integration` works today (17 December 2026, after step 1.8 of the
+How the code on `balint-integration` works today (17 December 2026, after step 1.9 of the
 [roadmap](integration/08_ROADMAP.md)): what the system is made of, what the pipeline does step by
 step, how the "AI scientist" runs one study, what was integrated from which branch, and what is
 still missing. The target design (platform, gateway, evidence store) is in
@@ -81,8 +81,8 @@ flowchart TB
 ## 2. The pipeline, step by step
 
 Each box names the function that does the step and the file it writes into the run folder. The
-two drivers overlap from S2 to S7; only `run_zeus()` runs the experiment (S9-S12), and only
-`zeus-run` writes the literature per idea and the registered report.
+two drivers overlap from S2 to S7 and both run the experiment (S9-S12; `zeus-run` since step 1.9, when
+given a population); only `zeus-run` writes the literature per idea and the registered report.
 
 ```mermaid
 flowchart TB
@@ -138,9 +138,9 @@ before the room check (S9), which asks the first of them, and S11 reuses those c
 
 The research cycle as the code runs it, with the models in their roles. Generator models propose,
 a panel of other models criticises, silicon respondents answer the survey, and statistics decide.
-No single command runs all of it yet: `zeus-run` goes as far as the registered report, `run_zeus()`
-runs the experiment and the analysis (with the rubric review, without the per-idea literature and
-the report). Bringing S9-S12 into `zeus-run` is the next step after 1.8.
+`zeus-run` runs all of it in one command since step 1.9: with a population file it goes on from the
+registered report to the sample, the room check, the respondents and the analysis. `run_zeus()` still
+runs the shorter chain (with the rubric review, without the per-idea literature and the report).
 
 ```mermaid
 sequenceDiagram
@@ -372,6 +372,7 @@ gitGraph
   commit id: "Python 3.10 fix"
   commit id: "1.7 scorer code" type: HIGHLIGHT
   commit id: "1.8 literature workflow pinned"
+  commit id: "1.9 experiment in zeus-run"
 ```
 
 The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions` and
@@ -388,6 +389,7 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 1.6 | `Gena_memory_maps` | memory maps, literature review from a map, map builder | code only, data fetched |
 | 1.7 | `Gena_branch` | idea grader (opt-in in `run_zeus`), citation predictor, the scorer service | code only, file by file |
 | 1.8 | `levente/lit-review-v2` | the literature workflow v2 for `zeus-run`'s `r` backend, with tiers | pinned commit, fetched; adapter |
+| 1.9 | (this branch) | sample, room check, responses and analysis as `zeus-run` stages | new code |
 
 ## 9. What the code can do today, and what comes next
 
@@ -422,7 +424,7 @@ flowchart TB
   subgraph NEXT["Next on the roadmap"]
     B1["Gena_branch: map evidence in the idea prompt<br/>(1.7 scorers: done)"]
     B2["Levente's workflow v2: call log and budget,<br/>Bifrost header (1.8 pin: done)"]
-    B3["S9-S12 inside zeus-run:<br/>one command, study to analysis"]
+    B3["zeus-run on the TK machines:<br/>a live study to analysis (1.9 wiring: done)"]
     B4["platform: model gateway, trace store,<br/>jobs, UI"]
     B5["S13 results paper, S14 paper review"]
     B6["selection policy across the reviewers"]

@@ -69,6 +69,27 @@ TABLES = {
     "design": (schema(
         strings="arm_id role idea_id text", integers="revision", required="arm_id role text",
     ), ("arm_id",)),
+    # The silicon experiment (S9-S12, step 1.9): room check, responses, analysis. personas is not here:
+    # its columns are those of the population file (see DYNAMIC_TABLES).
+    "room_check": (schema(
+        strings="model arm_id role idea_id flags", integers="n_pilot n_per_arm",
+        numbers="mean_control sd_control room_to_move expected_se predicted_effect max_effect",
+        required="model arm_id role n_pilot n_per_arm",
+    ), ("model", "arm_id")),
+    "responses": (schema(
+        strings="persona_id arm_id role model design status raw call_id", integers="code",
+        required="persona_id arm_id role model design status",
+    ), ("persona_id", "arm_id", "model")),
+    "arm_summary": (schema(
+        strings="model arm_id role", integers="n n_failed", numbers="mean sd se ci_low ci_high",
+        required="model arm_id role n n_failed",
+    ), ("model", "arm_id")),
+    "analysis": (schema(
+        strings="model arm_id role test bf_conclusion", integers="n_arm n_control",
+        numbers="mean_arm mean_control diff effect_toward_goal ci_low ci_high se t df p p_holm cohens_d "
+        "room_to_move h1_scale bf log10_bf rr_low rr_high idea_max_effect bf_idea review_score",
+        booleans="significant", required="model arm_id role test n_arm n_control",
+    ), ("model", "arm_id")),
     "citations": (schema(
         strings="paper_id local_key bib_key doi status", required="paper_id status",
     ), ("paper_id",)),
@@ -77,6 +98,11 @@ TABLES = {
         integers="revision papers coded", required="evidence_id scope status directory fingerprint papers",
     ), ("evidence_id",)),
 }
+
+
+# Tables whose columns come from the data: personas has persona_id and the population's columns. Stored
+# as Parquet with the types pandas gives them; only persona_id is checked (text, unique, not empty).
+DYNAMIC_TABLES = {"personas": "persona_id"}
 
 
 def digest(data):
@@ -119,7 +145,7 @@ class UnifiedRun(Run):
 
     def path(self, name):
         logical = Path(name)
-        if logical.suffix == ".csv" and logical.stem in TABLES:
+        if logical.suffix == ".csv" and (logical.stem in TABLES or logical.stem in DYNAMIC_TABLES):
             return self.table_path(name)
         return super().path(name)
 
@@ -128,6 +154,8 @@ class UnifiedRun(Run):
 
     def read(self, name):
         path = self.table_path(name)
+        if path.stem in DYNAMIC_TABLES:
+            return pq.read_table(path).to_pandas() if path.exists() else pd.DataFrame()
         spec, _ = TABLES[path.stem]
         if not path.exists():
             return spec.empty_table().to_pandas()
@@ -139,6 +167,15 @@ class UnifiedRun(Run):
     def write(self, name, df):
         path = self.table_path(name)
         name = path.stem
+        if name in DYNAMIC_TABLES:
+            key = DYNAMIC_TABLES[name]
+            df = df.copy()
+            df[key] = df[key].astype(str)
+            if df[key].isna().any() or df[key].str.strip().eq("").any() or df[key].duplicated().any():
+                raise ValueError(f"{path.name}: {key} must be unique and not empty")
+            table = pa.Table.from_pandas(df, preserve_index=False).replace_schema_metadata()
+            write_atomic(path, lambda p: pq.write_table(table, p, compression="zstd"))
+            return df
         spec, key = TABLES[name]
         df = df.copy()
         if name == "ideas" and len(df):
@@ -225,3 +262,26 @@ def validate_handoffs(run, stage):
     _reference(design[design["idea_id"].notna()], arms, ranks.query("ethics_flags == 0"), arms)
     if len(design) and len(design[design["role"] == "control"]) != 1:
         raise ValueError("a design requires one control arm")
+    if stage in ("treatments", "reports"):
+        return
+
+    # The silicon experiment (step 1.9)
+    personas = run.read("personas")
+    if personas.empty:
+        raise ValueError("no personas: the sample stage has not run")
+    if stage == "sample":
+        return
+    if (design["arm_id"] == "control").sum() != 1:
+        raise ValueError("the experiment needs the control arm of design")
+    _reference(run.read("room_check"), arms, design, arms)
+    if stage == "room":
+        return
+    responses = run.read("responses")
+    _reference(responses, ["persona_id"], personas, ["persona_id"])
+    _reference(responses, arms, design, arms)
+    _reference(responses, ["call_id"], call_ids, ["call_id"])
+    if stage == "responses":
+        return
+    for name in ("arm_summary", "analysis"):
+        _reference(run.read(name), arms, design, arms)
+        _reference(run.read(name), ["model"], responses, ["model"])

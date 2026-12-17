@@ -8,7 +8,9 @@ import pytest
 
 from zeus import llm
 from zeus.literature import WORKFLOW_ENV, Literature, _literature_provider_env
-from zeus.unified import STAGES, run_unified
+from zeus.unified import EXPERIMENT, STAGES, run_unified
+
+PIPELINE = STAGES[:STAGES.index("reports") + 1]   # without a population the run ends with the reports
 
 
 def manifest(run):
@@ -22,7 +24,7 @@ def test_progress_reports_stages_and_output_paths(tmp_path, capsys):
     lines = output.splitlines()
     assert re.fullmatch(r"\[\d{2}:\d{2}:\d{2}\] Run directory: " + re.escape(str(run.dir)), lines[0])
     assert all(re.match(r"^\[\d{2}:\d{2}:\d{2}\] ", line) for line in lines)
-    for stage in STAGES:
+    for stage in PIPELINE:
         assert f"[{stage}]" in output
     assert "[model]" in output
     assert str(run.path("ideas.parquet")) in output
@@ -76,7 +78,7 @@ def test_complete_mock_run_and_resume(tmp_path):
 
     run = run_unified(**settings)
     result = manifest(run)
-    assert result["stages"] == {stage: "complete" for stage in STAGES}
+    assert result["stages"] == {stage: "complete" for stage in PIPELINE}
     assert result["review_round"] == 1
     assert result["iteration_stop"] == "round_cap"
     assert "michelle" in result["source_revisions"]
@@ -298,3 +300,44 @@ def test_r_literature_handoff(tmp_path, monkeypatch, empty, capsys):
     assert len(requests) == len(answers) == (4 if empty else 5)
     assert {row["request_id"] for row in requests} == {row["request_id"] for row in answers}
     assert not list(run.dir.rglob("*.csv"))
+
+
+def test_the_silicon_experiment_runs_after_the_reports(tmp_path, population_path):
+    """Step 1.9: with a population, zeus-run goes on from the registered report to the sample, the room
+    check, the respondents and the analysis, each a stage with its checkpoint and its handoff checks."""
+    settings = dict(root=tmp_path, run_id="experiment", n_ideas=1, iteration_rounds=0, top_k=1, n_per_idea=2,
+                    pair_bootstrap=0, max_calls=400, population=str(population_path), n_personas=12, room_pilot=5)
+    sampled = run_unified(through="sample", **settings)
+    assert manifest(sampled)["stages"] == {**{s: "complete" for s in PIPELINE}, "sample": "complete"}
+    personas = sampled.read("personas")
+    assert len(personas) == 12 and personas["persona_id"].is_unique and personas.shape[1] > 2
+
+    run = run_unified(**settings)                                            # resumes; through = analysis
+    result = manifest(run)
+    assert result["stages"] == {stage: "complete" for stage in STAGES}
+    assert set(result["room_flags"]) == {"floor", "exceeds_room"}
+    design, responses = run.read("design"), run.read("responses")
+    assert set(responses["arm_id"]) == set(design["arm_id"]) and len(responses) == 12 * len(design)
+    assert set(responses["status"]) == {"ok"} and responses["code"].between(1, len(run.study["response_options"])).all()
+    room = run.read("room_check")
+    assert set(room["arm_id"]) == set(design["arm_id"]) - {"control"} and (room["n_pilot"] == 5).all()
+    analysis = run.read("analysis")
+    assert set(analysis["arm_id"]) == set(design["arm_id"]) - {"control"}
+    assert {"bf", "bf_conclusion", "p_holm", "effect_toward_goal"} <= set(analysis.columns)
+    assert len(run.read("arm_summary")) == len(design)
+    assert list(run.dir.glob("plots/*.png"))
+    assert not list(run.dir.rglob("*.csv"))                                  # typed Parquet only
+
+    calls = manifest(run)["model_calls"]
+    again = run_unified(**settings)                                          # replay: nothing new is sent
+    assert manifest(again)["model_calls"] == calls
+    assert again.read("analysis").equals(analysis)
+
+
+def test_the_experiment_needs_a_population(tmp_path, population_path):
+    with pytest.raises(ValueError, match="need population"):
+        run_unified(root=tmp_path, run_id="a", respondents=["mock-a"])
+    with pytest.raises(ValueError, match="needs population"):
+        run_unified(root=tmp_path, run_id="b", through="analysis")
+    with pytest.raises(ValueError, match="respondent_design"):
+        run_unified(root=tmp_path, run_id="c", population=str(population_path), respondent_design="mixed")

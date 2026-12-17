@@ -47,7 +47,8 @@ stages and typed Parquet tables between them; it calls the merged modules, not c
 [The unified runner](#the-unified-runner-zeus-run-python)). Gena's memory maps are in as code: the
 map store, the literature review written from a map, the search over it and the tools that build a
 map; the maps themselves are data and are fetched (see [Memory maps](#memory-maps-and-the-literature-review-from-a-map-python)).
-Levente's literature workflow v2 is pinned at
+`zeus-run` now goes on from the registered reports to
+the silicon experiment and its analysis when given a population. Levente's literature workflow v2 is pinned at
 a commit and run by `zeus-run`'s `r` backend, with its tiers (see [The unified runner](#the-unified-runner-zeus-run-python)).
 Gena's two trained scorers are in as clients (from `Gena_branch`): the idea grader (bad / ok / great),
 which `run_zeus(..., idea_grader="tk-idea-grader")` can let count in the order of the ideas, and the
@@ -59,9 +60,9 @@ citation predictor for a finished paper, with the service that serves both (see
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 168 of 168, including the
+- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 170 of 170, including the
   test in which Python continues an R run through the treatment review, complete `zeus-run` mock
-  runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader), and 6 of the literature workflow's adapter (6 more skip: 3 need a checkout of Ricsi's v1 literature
+  runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader), 6 of the literature workflow's adapter and 2 of the experiment stages in `zeus-run` (6 more skip: 3 need a checkout of Ricsi's v1 literature
   workflow, 1 needs R and the workflow's R packages, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
   including one in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
@@ -553,9 +554,11 @@ from bad ones:
 
 ## The unified runner (`zeus-run`, Python)
 
-Ricsi's `zeus.unified` runs a study from setup to registered-report drafts in one command, from a
-YAML file, and resumes a run where it stopped. Its stages are setup, concept (the literature on the
-outcome), ideas, review, treatments and reports, and they call the modules above: the two-step idea
+Ricsi's `zeus.unified` runs a study from setup to registered-report drafts, and with a population
+file on through the silicon experiment to the analysis, in one command, from a YAML file, and resumes
+a run where it stopped. Its stages are setup, concept (the literature on the outcome), ideas, review,
+treatments and reports, then sample, room, responses and analysis (step 1.9; only when the settings
+name `population`), and they call the modules above: the two-step idea
 generation, a literature review per idea, Attila's evidence-based review, Yujin's pairwise
 Bradley-Terry ranking, the embedding novelty score (when a v2.1 instrument is configured),
 Michelle's treatment review and Max's report writer. Between stages it writes typed Parquet tables
@@ -566,7 +569,7 @@ needs a new `run_id`) and the commits of the merged branches.
 
 ```bash
 zeus-run examples/zeus_mock.yaml --through ideas   # mock models, offline; stops after the ideas
-zeus-run examples/zeus_mock.yaml                   # continues the same run to the reports
+zeus-run examples/zeus_mock.yaml                   # continues the same run to the analysis
 python tools/render_zeus_run.py runs/unified-mock-michelle   # writes results.html into the run
 ```
 
@@ -592,6 +595,15 @@ the run only. The workflow's model calls are not logged in `calls.jsonl` and do 
 `workflow_files/` and records the workflow's commit and tier. With
 `structured_outputs: true` the treatment, ethics, pairwise and report calls send a JSON schema, and
 `calls.jsonl` records whether each answer matched it (`json_valid`).
+
+**The experiment stages.** After the registered reports (written before any data), a run with
+`population: <file>` in its YAML draws `n_personas` people (default 600; `personas.parquet` keeps the
+file's columns), checks the room to move on the control answers of the first `room_pilot` personas
+(default 50; the counts of `floor` and `exceeds_room` flags go into `manifest.json`), lets the
+`respondents` models answer in every arm (`respondent_design: within`, or `between`) and analyses
+each arm against the control (t-tests, Holm, Bayes factors; `analysis.parquet`, `arm_summary.parquet`,
+`plots/`). The calls of the room check are reused by the responses. Without `population` nothing
+changes: the run ends with the reports.
 
 The contracts of the steps are in [`contracts/`](contracts/README.md): what each stage reads and
 writes, and `check_contract.py`, which checks a run folder against a contract.
