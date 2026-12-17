@@ -208,12 +208,16 @@ It writes the pages, `wiki/sources/E880.md` (what the paper found and what it ch
 answers from what they bring. A script checks refs and numbers, the second look compares each sentence with the
 records, and the answer becomes a page under `wiki/answers/` that other pages link to. The next question can find it, and the next dream checks it like any page.
 
-**A dream** (`dream.py`) goes over everything stored: (1) each page that changed since the last dream beside the records of its studies; (2) all pages
-side by side: contradictions are settled from the records or kept as open puzzles, missing pages and links are made, a page over 1,200 words becomes two;
-(3) studies that no page cites are filed, but never again on a page that a dream took them off; (4) papers that answer open questions are searched and taken in, at most five; (5) the treatments: what each was
-meant to do, its kind, where results of one kind disagree; (6) ideas, each compared
-with what exists before it is written down (below); (7) a fault that came up three times becomes a rule in `SCHEMA.md`. The kinds of treatment, the open puzzles, and the papers that had an idea first are handed to the next
-dream, and no idea comes twice. `DREAM.md` is the page to read, `dream.json` holds everything, with each changed sentence before and after. Ideas are guesses, never evidence.
+**A dream** (`dream.py`) has the three phases of sleep that OpenClaw uses for its memory. Only the last one changes the wiki, and no idea or guess counts as evidence.
+
+| phase | what happens | how it decides |
+|---|---|---|
+| light | counts how often each study has been drawn on since the map exists (questions, reviews, notes on ideas, comparisons with a mechanism; dreams do not count); finds studies that are stored twice | counting; pairs close in meaning (embeddings), then the model says whether they are one study |
+| REM | sorts new treatments and looks for disagreements; reads sentences from different pages that are close in meaning side by side; looks for patterns that hold across several questions; has ideas, each compared with what exists (below) | embeddings propose the pairs of sentences, the model says which cannot both be right. A pattern is on trial (`dreams/patterns.json`) |
+| deep | checks each page that changed since the last dream beside the records; settles contradictions or keeps them as puzzles; makes missing pages and links, cuts a page over 1,200 words in two; takes patterns in; files studies that no page cites, the most used first; reads at most five new papers; turns a fault that came up three times into a rule of `SCHEMA.md` | every change passes the guards of a new paper. A pattern needs two dreams, five studies on three pages, at most half as many against it, and a second reading of every record; one that three dreams in a row do not see is forgotten |
+
+The kinds of treatment, the open puzzles, the patterns, and the papers that had an idea first are handed to the next dream, and no idea comes twice. `DREAM.md` is the page
+to read, `dream.json` holds everything, with each changed sentence before and after.
 
 **Has somebody done this idea?** (`idea_twins.py`, called by the dream) The model gets every study of the map that tried to lower hostility and names the four closest to
 each idea. Then each idea has a judge of its own, who reads these four and the 14 nearest papers of a search on Semantic Scholar, says what the idea would still add to
@@ -223,6 +227,27 @@ studies that stood in the map: a model that has all studies before it does not n
 
 **How far it can be trusted.** A check does not end at zero: ten pages that the second dream had just corrected got 32 more changes when they were checked again at once
 (69 in the dream). Most of them say who was studied, or take back a word like "drives" for a survey; a few were real mistakes, and one of the 32 changes was itself wrong.
+
+## The map in the files of the literature-review workflow
+
+`explain.py` writes the map in the format of the workflow on `levente/lit-review-v2`, so that what reads that workflow can read the map. Its questions to the model, the
+rules of its codebook and of its verdicts are used as they are; the search is replaced by the map.
+
+```
+MAP_TEXT_MODEL=<a fast model> python3 explain.py <map> code      # each study: its role, each predictor, the evidence, the result
+python3 explain.py <map> write                                   # codebook, verdicts, effect sizes, future directions, discussion, files
+python3 explain.py <map> link "Seeing leaders of both sides treat each other warmly ..." --name elite-warmth     # step 3 for one mechanism
+```
+
+| file in `<map>/workflow/` | for whom | what the map adds |
+|---|---|---|
+| `literature_review.md` | the idea step, which reads a file of this name from the run folder | over-studied links, what was tested only by surveys or only a few times, what authors ask for and nobody did, how large effects are. Made by the script from the counts |
+| `step1_concept/result.json`, `all_papers.csv`, `explanations_coded.json`, `explanation_findings.csv`, `explanation_clusters.csv`, `predictor_clusters.json`, `future_directions.json`, `directions_themes.json`, `explanations_synthesis.json`, `key_papers.bib`, `report.md` | step 3 of the workflow, and whoever reads step 1 | keys that stay (E12, R07); the quote; a flag when the map had read a study the other way round, and such a study is not counted |
+| `step1_concept/explanation_effects.csv`, and the columns `lowered_by_*` of the clusters | treatment making, power calculations | effect sizes under the explanation that the treatment changes |
+| `step3_link/<name>/` (`result.json`, `coded_studies.csv`, `candidates.csv`, `key_papers.bib`, `report.md`) | the review of one idea | effect sizes beside each study |
+
+`gaps.json` gets for each gap its number, year, theme, and `worked_on`: later studies of the map that did what it asks for. Abstracts are not written to the files; with
+`--abstracts` they are, for use on your own machine.
 
 Other scripts: `dream_ideas.py` gives a dream to the prompts of Zeus's idea step and `idea_twins.py` looks in the map and on Semantic Scholar for studies that
 already did an idea; both write to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether

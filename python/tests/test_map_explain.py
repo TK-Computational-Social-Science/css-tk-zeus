@@ -1,0 +1,76 @@
+"""The map in the files of the literature-review workflow (tools/map_build/explain.py) with a made-up model: what is checked, counted and written. No network."""
+import shutil
+
+from .conftest import ROOT
+from .test_map_wiki import folder, run  # noqa: F401
+
+DRIVER = '''
+import csv, re
+from collections import Counter
+LS.OUT = LS.OUT; LS.CACHE.mkdir(parents=True, exist_ok=True); LS.embed = embed
+doc = json.load(open("map/evidence.json"))
+doc["evidence"] += [dict(doc["evidence"][0], ref=f"E{n}", doi=f"10.1/{n}", title=f"Beliefs, study {n}", year=2010 + n, citations=n) for n in range(4, 8)]
+for e in doc["evidence"]:
+    if e["ref"] in ("E2", "E7"): e["hostility"] = "unsure"
+json.dump(doc, open("map/evidence.json", "w"))
+open("map/treatments.jsonl", "w").write(json.dumps({"doi": "10.1/1", "name": "Facts", "outcome": "partisan animosity", "what_participants_did": "read the facts"}) + "\\n")
+head = "level,card,what,estimate,metric,metric_family,number,interval,k_or_n,direction,work,cite,quote\\n"
+open("map/benchmarks.csv", "w").write(head + "one treatment,,Facts on partisan animosity,-4.2 pp,pp,percentage points,-4.2,,900,reduces outcome,10.1/1,One (2021),q\\none treatment,,Facts on voting,3 pp,pp,percentage points,3,,900,reduces outcome,10.1/1,One (2021),q\\n\\"pooled, from a synthesis\\",,all,1,pp,percentage points,1,,,,R01,x,q\\n")
+open("map/reviews.csv", "w").write("key,year,read\\nR01,2015,pdf at hand\\n")
+json.dump({"named_by_syntheses": [{"gap": "Nobody tested whether correcting beliefs lasts.", "quote": "q", "review": "R01"}, {"gap": "More countries are needed.", "quote": "q", "review": "R01"}]}, open("map/gaps.json", "w"))
+import explain as X
+class Answer:
+    status_code = 200
+    def json(self): return [{"paperId": f"s2-{n}", "title": "t", "abstract": ("An abstract that stays private. " * 9) if n == 1 else None, "authors": [{"name": "Ann One"}, {"name": "Bo Two"}], "citationCount": n} for n in range(1, 8)]
+X.requests.post = lambda *a, **k: Answer()
+CALLS = Counter()
+def coding(r, result="decreases", evidence="causal: randomized", predictor="corrected beliefs"):
+    return {"paperId": r, "role": "outcome", "design": "survey experiment", "context": "US", "future_directions": [], "explanations": [{"predictor": predictor, "predictor_as_studied": "facts about the other party", "finding": "less hostility", "evidence": evidence, "result": result}]}
+def model(system, prompt, tag, room=0, **k):
+    CALLS[tag] += 1
+    if tag == "explain_names": a = {"synonyms": ["partisan hostility"]}
+    elif tag == "explain_code":
+        if "earlier coding" in prompt: assert "other reader" in prompt or "does not name" in prompt; a = [coding(r) for r in re.findall(r"paperId: (E\\\\d+)", prompt)]
+        else: a = [coding(r, **({"result": "increases"} if r == "E1" else {"predictor": "intervention"} if r == "E4" else {"result": "null"} if r == "E3" else {"predictor": "lack of contact", "result": "increases"} if r in ("E2", "E7") else {})) for r in re.findall(r"paperId: (E\\\\d+)", prompt)]
+    elif tag.startswith("explain_book"): a = [{"family": "beliefs", "name": "accurate beliefs about opponents", "definition": "How right people are about the other side."}, {"family": "contact", "name": "contact with opponents", "definition": "How much people meet the other side."},
+                                              {"family": "x", "name": "other factors", "definition": "Everything that is left over."}, {"family": "x", "name": "partisan animosity of friends", "definition": "The hostility of other people."}]
+    elif tag.startswith("explain_sort"):
+        book = dict(re.findall(r"(?m)^(C\\\\d+) = ([a-z ]+)", prompt)); code = lambda w: next(c for c, n in book.items() if w in n)
+        a = [{"no": int(n), "code": code("contact") if "contact" in t else code("accurate"), "reversed": "lack of" in t} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. (.+)$", prompt.split("Predictors:")[1])]
+    elif tag == "explain_themes": a = [{"theme": "Duration", "summary": "Do effects last?", "lines": ["G1", "G2", "G99"]}]
+    elif tag == "explain_later": a = [{"gap": "G1", "by": ["E7", "E99"], "how": "part", "why": "lasted a week"}, {"gap": "G2", "by": [], "how": "none", "why": ""}]
+    elif tag == "explain_discussion": return "### Overview\\\\nCorrect beliefs lower hostility [E1, E98]. Nothing else [E97].", "m", False
+    elif tag == "explain_predictor": a = {"predictor": "correct beliefs", "predictor_definition": "knowing the facts", "predictor_terms": ["facts"], "opposite_terms": ["misperception"], "mechanism_terms": ["threat"]}
+    elif tag == "explain_link": a = [{"paperId": r, "finding_no": 1, "note": "close", "predictor_match": "same" if r != "E5" else "none", "outcome_match": "same", "relevance": "not_relevant" if r == "E7" else "direct"} for r in re.findall(r"paperId: (E\\\\d+)", prompt)]
+    else: a = []
+    return json.dumps(a), "m", False
+LS.ask = model
+r = X.Review("map"); r.code(); r.write(); r.link("Facts lower threat", "facts")
+r2 = X.Review("map"); before = dict(CALLS); r2.code()
+rows = lambda f: list(csv.DictReader(open("map/workflow/" + f)))
+text = lambda f: open("map/workflow/" + f).read()
+print("RESULT", json.dumps({"coded": json.loads(text("step1_concept/explanations_coded.json"))["coded"], "F": rows("step1_concept/explanation_findings.csv"), "C": rows("step1_concept/explanation_clusters.csv"), "E": rows("step1_concept/explanation_effects.csv"), "P": rows("step1_concept/all_papers.csv"),
+    "result": json.loads(text("step1_concept/result.json")), "themes": json.loads(text("step1_concept/directions_themes.json")), "gaps": json.load(open("map/gaps.json")), "review": text("literature_review.md"), "bib": text("step1_concept/key_papers.bib"), "talk": json.loads(text("step1_concept/explanations_synthesis.json")),
+    "link": rows("step3_link/facts/coded_studies.csv"), "three": json.loads(text("step3_link/facts/result.json")), "again": CALLS["explain_code"] - before["explain_code"], "all": "".join(p.read_text() for p in __import__("pathlib").Path("map/workflow").rglob("*") if p.is_file())}))
+'''.replace("\\\\\\\\", "\\\\")
+
+
+def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
+    shutil.copy(ROOT / "tools" / "map_build" / "explain.py", folder)
+    (folder / "study.yaml").write_text("dv_name: partisan animosity\nconcept_definition: dislike of the other party\nsurvey_question: How warm?\nresponse_options: [Cold, Warm]\n")
+    d = run(folder, DRIVER.replace("\\\\", "\\"))
+    # a study read the other way round than the map, and a label that names nothing, are asked again
+    assert d["coded"]["E1"]["asked again"] and d["coded"]["E1"]["explanations"][0]["result"] == "decreases" and d["coded"]["E4"]["explanations"][0]["predictor"] == "corrected beliefs" and d["again"] == 0
+    c = {x["cluster"]: x for x in d["C"]}; assert set(c) == {"accurate beliefs about opponents", "contact with opponents"}      # a catch-all and a name of the concept itself are no explanation
+    a = c["accurate beliefs about opponents"]; assert (a["studies"], a["dec"], a["nul"], a["verdict_causal"]) == ("5", "4", "1", "confident: decreases")
+    assert (c["contact with opponents"]["dec"], c["contact with opponents"]["verdict"]) == ("2", "too few studies")          # lack of contact raises it = contact lowers it
+    assert a["lowered_by_pp_median"] == "4.2" and a["lowered_by_pp_n"] == "1" and [e["on_concept"] for e in d["E"]] == ["TRUE", "FALSE"]      # an effect on voting is no effect on hostility
+    assert d["result"]["step"] == 1 and d["result"]["files"]["papers"] == "all_papers.csv" and d["result"]["names_all"] == ["partisan animosity", "partisan hostility"] and d["result"]["desired_direction"] == "decrease"
+    assert {"paperId", "key", "predictor", "cluster", "polarity", "cluster_result", "causal", "evidence", "result"} <= set(d["F"][0]) and d["P"][0]["paperId"] == "s2-1" and d["P"][0]["authors"] == "Ann One; Bo Two"
+    assert "stays private" not in d["all"]                                                                            # abstracts are not published
+    g = d["gaps"]["named_by_syntheses"]; assert [x["theme"] for x in g] == ["Duration", "Duration"] and g[0]["worked_on"] == {"by": ["E7"], "how": "part", "why": "lasted a week"} and g[1]["worked_on"] is None
+    assert "E98" not in d["talk"]["generated"]["discussion_markdown"] and "Nothing else." in d["talk"]["generated"]["discussion_markdown"]
+    assert "## Over-studied or mainstream causal links" in d["review"] and "4.2 pp (median of 1)" in d["review"] and "1 of 2 requests with no later study" in d["review"] and "\n## References\n" in d["review"]
+    assert "@article{E1," in d["bib"] and "author = {Ann One and Bo Two}" in d["bib"]
+    used = {x["step1_key"]: x for x in d["link"]}; assert "E7" not in used and used["E1"]["effect_sizes"].startswith("Facts: -4.2 pp") and used["E5"]["relevance_used"] == "adjacent_predictor" and used["E5"]["flags"]
+    assert d["three"]["n_relevant"] == len(used) == 6 and d["link"][0]["key"] == "S1"

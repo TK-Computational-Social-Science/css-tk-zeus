@@ -54,6 +54,9 @@ def answer(tag, prompt):
         new = "E13" if "A NEW PAPER" in prompt else "E12"
         now = TALK.search(prompt).group(0)
         return [{"find": now, "replace": now[:-2] + f", {new}].", "why": "one more"}]
+    if tag == "dream_clashes": return []
+    if tag == "dream_patterns": return [{"same_as": "P1" if "P1: " in prompt else None, "pattern": "Short treatments work whatever they say.", "for": ["E5", "E7", "E9", "E11", "E4", "E99"], "against": ["E6"]}]
+    if tag == "dream_trial": return {"for": ["E5", "E7", "E9", "E11", "E4"], "against": ["E6"], "nothing": [], "text": "Short treatments lowered hostility whatever they said [E5, E7, E9, E11, E4]; one did not [E6]."}
     if tag == "dream_papers": return []                       # the search finds it only while an idea is checked; the next dream reads it
     if tag in ("wiki_read", "wiki_reread"): return NOTES
     if tag == "wiki_route": return [{"page": "talk-to-them", "how": "adds", "why": "letters"}]
@@ -94,7 +97,7 @@ def test_a_dream_repairs_the_wiki_and_the_next_one_starts_from_it(folder):  # no
 first = DR.dream("map"); one = dict(CALLS); d1 = json.load(open(first / "dream.json")); md = open(first / "DREAM.md").read()
 pages = lambda: {p: open(f"map/wiki/{p}.md").read() for p in ("talk-to-them", "correct-beliefs", "how-long-does-it-last", "index", "log", "SCHEMA")}
 wiki1 = pages()
-shutil.move(str(first), "map/dreams/2026-01-01-0900-fake"); CALLS.clear(); SEEN["second"] = True
+shutil.move(str(first), "map/dreams/2026-01-01-0900-fake"); f = "map/dreams/patterns.json"; t = open(f).read(); open(f, "w").write(t.replace(first.name, "2026-01-01-0900-fake")); CALLS.clear(); SEEN["second"] = True
 second = DR.dream("map"); d2 = json.load(open(second / "dream.json"))
 rooms = []; LS.ask = lambda s, p, tag, room, **k: rooms.append(room) or (None, None, True)
 silent = DR.check_page(Wiki("map"), "talk-to-them")
@@ -134,6 +137,9 @@ print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": roo
     # the paper that had an idea before the first dream is read by the second; a page is checked again only when something changed it after the first check
     assert d["to_read"][0]["title"].startswith("Letters") and "the next dream reads it" in got["md"] and got["d2"]["taken in"][0]["ref"] == "E13" and "[E2, E12, E13]" in got["wiki2"]["talk-to-them"]
     assert got["d2"]["to_read"] == [] and d["pages"] != got["d2"]["pages"] and got["d2"]["contradictions"][0]["verdict"] == "open" and "abstract" not in json.dumps(d["done_before"])
+    # a pattern is on trial in the first dream; the second sees it again, and it goes into the wiki only when the gate lets it through
+    p, q = d["patterns"][0], got["d2"]["patterns"][0]; assert p["id"] == q["id"] == "P1" and len(q["seen"]) == 2 and "E99" not in p["for"] and p["lacks"][0] == "seen in one dream only"
+    assert "## Patterns on trial" in got["md"] and "on trial" in got["md"].split("## The three phases")[1] and "whatever they say" not in got["wiki"]["talk-to-them"] and "seen in one dream only" not in q.get("lacks", [])
     assert len(got["added"].splitlines()) == 1                                                      # the paper came in once
     assert got["silent"]["no answer"] and got["silent"]["made"] == [] and got["rooms"][1] == got["rooms"][0] * 3 // 2      # no answer is not a clean page
     assert got["unlooked"][0][0]["replace"] == "b [E1]." and got["unlooked"][1][0].startswith("no second look") and not any("no answer" in o["rule"] for o in got["d2"]["rules"])

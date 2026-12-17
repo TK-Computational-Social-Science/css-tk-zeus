@@ -3,19 +3,27 @@
 
     python3 dream.py <map> [--after <dream folder>]       # writes <map>/dreams/<date>-<time>-<model>/DREAM.md and dream.json
 
-The repairs follow the "lint" of Andrej Karpathy's LLM wiki (see wiki.py). Every dream starts from the one before it (the newest, or the
-one named by --after): it reads the rules, the log and that dream first, checks only pages that changed since, keeps the kinds of
-treatment, and has no idea twice. In order:
+A dream has the three phases of sleep that OpenClaw gives its memory (docs/concepts/dreaming.md there): light, REM, deep. Only the last one changes the wiki.
+Every dream starts from the one before it (the newest, or the one named by --after), checks only pages that changed since, keeps the kinds of treatment, and has no
+idea twice.
 
-    1 pages        each page beside the records of its studies: sentences that say more than the records are corrected
-    2 wiki         all pages side by side: contradictions are settled from the records or kept as puzzles; missing links and pages are made; a page
-                   that has grown too long becomes two
-    3 studies      studies that no page cites go to the pages they change, but never back to a page that a dream took them off
-    4 new papers   papers that had an idea of the last dream first, and papers on questions the wiki leaves open, are read and taken in (at most 5)
-    5 treatments   what each was meant to do, its kind, and where the results of one kind disagree
+  light   what happened since the last dream, sorted and counted; nothing is judged
+    1 used         how often each study has been drawn on: by questions, reviews, notes on ideas, and comparisons with a mechanism
+    2 twice        studies that are stored twice (a preprint and its article), found by closeness in meaning
+  REM     looking across everything; guesses, kept apart from the wiki
+    3 treatments   what each was meant to do, its kind, and where the results of one kind disagree
+    4 clashes      sentences on different pages that are close in meaning are laid side by side: can both be right?
+    5 patterns     what holds across several questions. A pattern is on trial (dreams/patterns.json) until it has passed the gate of the deep phase
     6 ideas        findings of different kinds are joined; every idea is compared with the studies of the map that tried to lower hostility, then looked up
                    on Semantic Scholar, before it is written down
-    7 rules        a fault that came up at least three times becomes a rule of the wiki (SCHEMA.md)
+  deep    the wiki is put right, following the "lint" of Andrej Karpathy's LLM wiki (see wiki.py)
+    7 pages        each page beside the records of its studies: sentences that say more than the records are corrected
+    8 wiki         contradictions are settled from the records or kept as puzzles; missing links and pages are made; a page that has grown too long becomes two
+    9 patterns     one that came up in two dreams, rests on enough studies and stands up to a second reading of their records goes into the wiki;
+                   one that does not come back in three dreams is forgotten
+   10 studies      studies that no page cites go to the pages they change, the most used first, but never back to a page that a dream took them off
+   11 new papers   papers that had an idea of the last dream first, and papers on questions the wiki leaves open, are read and taken in (at most 5)
+   12 rules        a fault that came up at least three times becomes a rule of the wiki (SCHEMA.md)
 
 The ideas are thinking, NOT evidence: every thought names the records (E12) it comes from, and a script drops a thought whose records do not exist.
 What the dream changes in the wiki passes the same guards as a new paper (wiki.apply). All counts are made by the script, not by the model.
@@ -39,6 +47,7 @@ ROOM = 1 if "gemma" in LS.TEXT_MODEL.lower() else 3          # models that think
 NAME = "codex" if LS.TEXT_MODEL.startswith("codex/") else re.sub(r"[^a-z0-9.]+", "-", LS.TEXT_MODEL.split("/")[-1].lower())
 AIMS = ("lower", "raise", "neither")
 PAPERS, UNCITED, LONG, IDEAS, NEAR = 5, 40, 1200, 8, 4       # new papers, uncited studies, words of a page that is cut in two, ideas of one dream, studies beside an idea
+TWIN, PAIRS, FORGET, PATTERNS = .9, 100, 3, "what-holds-across-the-questions"    # closeness of records that may be one study, pairs of sentences read, dreams after which a pattern is forgotten, its page
 
 mark = lambda t: hashlib.sha1(body(t).encode()).hexdigest()[:12]                                 # noqa: E731
 WANTED = re.compile(r"a page is wanted: (.+)")
@@ -46,7 +55,124 @@ batches = lambda rows, n: [rows[i:i + n] for i in range(0, len(rows), n)]       
 named_refs = lambda o: re.findall(r"\bE\d+\b", json.dumps(o))                                     # noqa: E731
 
 
-# ------------------------------------------------------------------ 1 each page beside its records
+# ------------------------------------------------------------------ light: what happened since the last dream
+def used(w):
+    """How often each study has been drawn on: {ref: the questions, reviews, notes and comparisons that name it}. Dreams do not count: a dream that cites itself would
+    confirm itself."""
+    out = defaultdict(set)
+    for f in [*w.map.glob("wiki/answers/*.md"), *w.map.glob("idea_notes/*.md"), *w.map.glob("reviews/**/*.md"), *w.map.glob("workflow/step3_link/*/coded_studies.csv")]:
+        if f.suffix == ".csv":
+            rs = {r["step1_key"] for r in csv.DictReader(open(f, encoding="utf-8"))}
+        else:
+            t = f.read_text(encoding="utf-8"); rs = refs(body(t)) | {r for r, s in w.studies.items() if s.get("doi") and f"doi.org/{s['doi']})" in t}
+        for r in rs & set(w.studies):
+            out[r].add(str(f.relative_to(w.map)))
+    f = w.map / "notes.jsonl"
+    for n in map(json.loads, filter(str.strip, f.read_text(encoding="utf-8").splitlines() if f.exists() else [])):
+        for r in set(map(str, n.get("refs") or [])) & set(w.studies):
+            out[r].add(f"note {n.get('id')}")
+    return {r: sorted(v) for r, v in out.items()}
+
+
+def stored_twice(w, last):
+    """Pairs of records that are one study. The search proposes pairs, the model decides; nothing is written here."""
+    rs = [r for r in w.studies if r not in w.twin]; X = w.vectors([f"{w.studies[r]['title']}. {w.studies[r]['finding']}" for r in rs]); S = np.triu(X @ X.T, 1)
+    seen = {tuple(p) for p in last.get("looked at twice") or []}
+    near = [(rs[i], rs[j]) for i, j in zip(*np.where(S > TWIN))]; near = sorted((p for p in near if p not in seen), key=lambda p: -S[rs.index(p[0]), rs.index(p[1])])[:30]
+    got = W.ask_list(SYS, "Is each pair ONE study that is stored twice (a preprint and its article, or the same article again), or two studies? The same topic, the same authors or the same finding is not enough: the people studied and what was done must be the same.\n"
+                     'Return a JSON list with every pair: {"n": 1, "same": true|false, "why": "<at most 12 words>"}\n\n' + "\n\n".join(f"PAIR {n}\n{w.record(a)}\n{w.record(b)}" for n, (a, b) in enumerate(near, 1)), "dream_twice", ROOM * 5000) if near else []
+    return [{"refs": list(near[o["n"] - 1]), "why": o.get("why")} for o in got if type(o.get("n")) is int and 0 < o["n"] <= len(near) and o.get("same") is True], sorted(seen | set(near))
+
+
+# ------------------------------------------------------------------ REM: clashes and patterns
+def clashes(w):
+    """Sentences on different pages that are closest in meaning, read two by two. Reading the whole wiki at once (look_round) finds the loud contradictions; this finds
+    the ones that stand far apart."""
+    S = [(n, s) for n, s in w.statements() if refs(s)]; X = w.vectors([W.bare(s) for _, s in S]); C = np.triu(X @ X.T, 1); own, other = [], []
+    for k in np.argsort(-C, axis=None)[:40 * PAIRS]:                       # half of the pairs tell of the same study twice, half of different studies
+        i, j = divmod(int(k), len(S)); side = own if refs(S[i][1]) & refs(S[j][1]) else other
+        if C[i, j] > 0 and S[i][0] != S[j][0] and S[i][1] != S[j][1] and len(side) < PAIRS // 2:
+            side.append((S[i], S[j]))
+    pairs = own + other
+    got = each(lambda b: [(b, o) for o in W.ask_list(SYS, "Two sentences of one wiki, from different pages, in each pair. Name the pairs that cannot both be right as they stand: a reader of one would believe the opposite of the other, or one gives a study another result, size or country than the other. "
+               'Not: one says less than the other, or they speak of different people, treatments or outcomes. Most pairs are fine.\nReturn a JSON list: {"n": 1, "problem": "<what a reader would believe wrongly>"}. An empty list when all are fine.\n\n' +
+               "\n\n".join(f"PAIR {n}\n({a[0]}) {a[1]}\n({c[0]}) {c[1]}" for n, (a, c) in enumerate(b, 1)), "dream_clashes", ROOM * 6000)], batches(pairs, 25))
+    return [{"kind": "contradiction", "pages": [a[0], c[0]], "passages": [a[1], c[1]], "problem": str(o.get("problem"))} for g in got for b, o in g if type(o.get("n")) is int and 0 < o["n"] <= len(b) for a, c in [b[o["n"] - 1]]], len(pairs)
+
+
+def patterns(w, old, K, by, name):
+    """What holds across several questions of the wiki. A pattern seen before is counted again, not stored again."""
+    got = W.ask_list(SYS, f"""Outcome: {DV}. Further down are the pages of a wiki in short, the kinds of treatment with their results, and the patterns that earlier dreams thought they saw.
+Look ACROSS the pages. Which regularities hold over several questions and are said on no single page? For example a condition under which quite different treatments work or fail, a kind of measure that always moves more than another, a group in which results turn round.
+A pattern is a claim that a new study could refute; not a summary, not a gap, not advice. Give every study that bears on it, also those that speak against it.
+First say for each pattern of the earlier dreams whether you see it again in these records, then add new ones, at most 6.
+Return a JSON list: {{"same_as": "<P1, or null when it is new>", "pattern": "<one sentence, at most 35 words>", "for": ["E1"], "against": ["E2"]}}. Leave out an earlier pattern that you do not see.
+
+EARLIER PATTERNS
+{chr(10).join(f"{p['id']}: {p['pattern']}" for p in old) or 'none'}
+
+THE PAGES
+""" + "\n\n".join(f"{n}: {w.in_short(n)}" for n in w.pages) + "\n\nTHE TREATMENTS\n" + "\n".join(f"{K[i - 1]['kind']}:\n" + "\n".join(f"  [{r['ref']}] {r['mechanism'][:110]} | {r.get('hostility')} | {r['data'][:60]} | {r['measures'][:70]}" for r in rs[-25:]) for i, rs in by.items() if i), "dream_patterns", ROOM * 14000)
+    P = {p["id"]: dict(p) for p in old}; top = max([int(i[1:]) for i in P] or [0])
+    for o in got:
+        fit = lambda k: [r for r in dict.fromkeys(map(str, o.get(k) or [])) if r in w.studies]                                        # noqa: E731
+        yes, no = fit("for"), fit("against"); p = P.get(str(o.get("same_as")))
+        if p:
+            p.update({"for": list(dict.fromkeys(p["for"] + yes)), "against": list(dict.fromkeys(p["against"] + no)), "seen": list(dict.fromkeys(p["seen"] + [name]))})
+        elif o.get("pattern") and len(yes) >= 3:
+            top += 1; P[f"P{top}"] = {"id": f"P{top}", "pattern": " ".join(str(o["pattern"]).split()), "for": yes, "against": no, "seen": [name]}
+    return list(P.values())
+
+
+# ------------------------------------------------------------------ deep: patterns that have passed their trial
+def gate(w, p, uses):
+    """What a pattern still lacks before it may go into the wiki; empty when it has passed. The counts are the script's."""
+    pages = {n for n, t in w.pages.items() if refs(body(t)) & set(p["for"])}; lacks = []
+    if len(p["seen"]) < 2:
+        lacks.append("seen in one dream only")
+    if len(p["for"]) < 5:
+        lacks.append(f"{len(p['for'])} studies, 5 are needed")
+    if len(pages) < 3:
+        lacks.append(f"on {len(pages)} pages, 3 are needed")
+    if len(p["against"]) * 2 > len(p["for"]):
+        lacks.append(f"{len(p['against'])} studies against {len(p['for'])}")
+    p["score"] = round(.35 * min(len(p["for"]) / 12, 1) + .25 * min(len(p["seen"]) / 3, 1) + .2 * min(len(pages) / 6, 1) + .2 * min(sum(bool(uses.get(r)) for r in p["for"]) / 4, 1), 2)
+    return lacks
+
+
+def promote(w, P, uses, name):
+    """Patterns that pass the gate are read once more against the records of their studies. What stands goes on one page of the wiki, with the studies against it."""
+    said = []
+    for p in sorted((p for p in P if not p.get("page") and not p.get("refuted")), key=lambda p: -len(p["for"])):
+        p["lacks"] = gate(w, p, uses)
+        if p["lacks"]:
+            continue
+        rs = by_number(set(p["for"] + p["against"])); known = "\n".join(map(w.record, rs))
+        o, _ = DS.ask_obj(w.system, f"""A PATTERN THAT TWO DREAMS SAW: {p['pattern']}
+
+THE RECORDS OF ITS STUDIES
+{known}
+
+Read every record and decide whether it shows the pattern by itself, speaks against it, or says nothing about it. Be strict: a study that only shares the topic says nothing. Then write the pattern as the records carry it, weaker when they carry less.
+Return one JSON object: {{"for": ["E1"], "against": ["E2"], "nothing": ["E3"], "text": "<one or two sentences: the pattern with its limits, every ref in brackets like [E1, E4], then what speaks against it>"}}""", "dream_trial", ROOM * 8000)
+        if not o:
+            continue
+        yes, no = [r for r in o.get("for") or [] if r in rs], [r for r in o.get("against") or [] if r in rs]; text = " ".join(str(o.get("text") or "").split())
+        p["trial"] = {"for": len(yes), "against": len(no), "nothing": len(rs) - len(yes) - len(no), "dream": name}; p.update({"for": yes, "against": no})
+        if len(yes) < 5 or len(no) * 2 > len(yes) or refs(text) - set(rs) or len(refs(text)) < 5 or W.numbers(text) - W.numbers(known):
+            p["refuted"] = f"{len(yes)} studies show it by themselves, {len(no)} speak against it"
+            continue
+        p.update({"page": PATTERNS, "text": text}); said.append(p)
+    if said:
+        new = PATTERNS not in w.pages; old = body(w.pages[PATTERNS]) if not new else "# What holds across the questions?\n\n## In short\n\n\n## What the studies show\n"
+        w.pages[PATTERNS] = re.sub(r"(?m)^(## What the studies show\n+)", lambda m: m[1] + "\n".join(f"- {p['text']}" for p in said) + "\n", old, count=1)
+        if new:
+            near = next((n for n in w.pages if n != PATTERNS and refs(body(w.pages[n])) & set(said[0]["for"])), None); near_list(w, PATTERNS, near); w.see_also(near, PATTERNS)
+        W.sum_up(w, PATTERNS)
+    return said
+
+
+# ------------------------------------------------------------------ deep: each page beside its records
 CHECK = """Check every sentence of the page against the studies it cites. Change only sentences that
 - say something the study does not show, or cite a study that is about something else;
 - say more than it shows: a cause where there is only a relation, everybody where it was one country, one party or some people, a lasting effect where it faded;
@@ -67,7 +193,7 @@ def check_page(w, n):
     return {"page": n, "made": made, "refused": [why for _, why in refused], "second look": said, **({"no answer": True} if edits is None else {})}
 
 
-# ------------------------------------------------------------------ 2 all pages side by side
+# ------------------------------------------------------------------ deep: all pages side by side
 def look_round(w, last):
     """What does not fit together, what is missing, and what a search could find out: one answer about the whole wiki."""
     c = w.check(); index = (w.dir / "index.md").read_text(encoding="utf-8") if (w.dir / "index.md").exists() else ""
@@ -202,12 +328,12 @@ def cut(w, names):
     return out
 
 
-# ------------------------------------------------------------------ 3 studies that no page cites
-def file_studies(w, off):
+# ------------------------------------------------------------------ deep: studies that no page cites
+def file_studies(w, off, uses=()):
     """Studies that no page cites are put on the page where a reader would miss them; off = {ref: pages}, what a dream has taken off a page stays off that page."""
     f = w.map / "treatments.jsonl"; full = {json.loads(x)["doi"] for x in f.read_text(encoding="utf-8").splitlines() if x} if f.exists() else set()
     rest = [r for r in w.check()["studies no page cites"] if w.studies[r].get("relevance", 3) > 1]
-    rest = sorted(rest, key=lambda r: (w.studies[r].get("doi") not in full, -(w.studies[r].get("citations") or 0)))[:UNCITED]
+    rest = sorted(rest, key=lambda r: (-len(dict(uses).get(r, ())), w.studies[r].get("doi") not in full, -(w.studies[r].get("citations") or 0)))[:UNCITED]
 
     def place(b):
         return W.ask_list(w.system, f"THE PAGES OF THE WIKI\n{w.overview()}\n\nSTUDIES THAT NO PAGE CITES\n" + "\n".join(map(w.record, b)) + "\n\nOn which page would a reader miss something without this study? At most 2 pages; an empty list when it is "
@@ -230,7 +356,7 @@ def paper(r):
             "findings": [{"finding": r["finding"], "quote": r.get("quote") or "", "main": True}], "body": " ".join(str(r.get(k) or "") for k in ("title", "finding", "quote", "data", "mechanism", "measures"))}
 
 
-# ------------------------------------------------------------------ 4 new papers
+# ------------------------------------------------------------------ deep: new papers
 def find_papers(w, searches, waiting):
     """First the papers that had an idea of the last dream before it did, then for each open question the papers that answer it best."""
     def best(s):
@@ -245,7 +371,7 @@ def find_papers(w, searches, waiting):
     return list({LS.norm(p["title"]): p for p in out}.values())[:PAPERS]
 
 
-# ------------------------------------------------------------------ 5 the treatments
+# ------------------------------------------------------------------ REM: the treatments
 def given(r):
     return f"Treatment: {r['mechanism']}. Finding: {r['finding']} Hostility: {r.get('hostility') or r['direction']}."
 
@@ -304,7 +430,7 @@ Return {{"sums_up": "<one or two sentences on what the records show together, wi
     return rnd, A, K, where, by, dict(each(clash, range(1, len(K) + 1)))
 
 
-# ------------------------------------------------------------------ 6 ideas
+# ------------------------------------------------------------------ REM: ideas
 def had_before(m):
     """The ideas of all dreams so far and of the ideas made from them: (title, what people would read)."""
     out = []
@@ -386,7 +512,7 @@ IDEAS OF EARLIER DREAMS (do not repeat them, nor come close)
     return good, done, dropped
 
 
-# ------------------------------------------------------------------ 7 rules
+# ------------------------------------------------------------------ deep: rules
 def learn(w, faults):
     """A fault that came up at least three times becomes a rule; the script counts."""
     rules = w.rules; learned = re.findall(r"(?m)^- .*\(seen \d+ times", rules)
@@ -426,16 +552,19 @@ def below(t):
     return body(t)[:a] + body(t)[b:]
 
 
-def repair(w, last):
-    """Steps 1 to 4. Returns what was done. A map without a wiki has nothing to repair: the first dream only sorts the treatments, and `wiki.py build` starts from it."""
+def repair(w, last, rem=None):
+    """The deep phase without the rules: rem = what light and REM sleep found. Returns what was done. A map without a wiki has nothing to repair: the first dream only sorts the treatments, and `wiki.py build` starts from it."""
     if not w.pages:
-        return {"studies filed": {"looked at": 0, "pages": [], "filed": 0}, "pages": {}, "taken off": {}, **{k: [] for k in ("checked", "contradictions", "second look", "links", "new pages", "cut in two", "puzzles", "searches", "taken in", "wanted")}}
-    then = {n: below(t) for n, t in w.pages.items()}
+        return {"studies filed": {"looked at": 0, "pages": [], "filed": 0}, "pages": {}, "taken off": {}, **{k: [] for k in ("checked", "contradictions", "second look", "links", "new pages", "cut in two", "puzzles", "searches", "promoted", "merged", "taken in", "wanted")}}
+    rem = {"used": {}, "twice": [], "clashes": [], "patterns": [], "name": "", **(rem or {})}; then = {n: below(t) for n, t in w.pages.items()}
     D = {"checked": each(lambda n: check_page(w, n), [n for n, t in w.pages.items() if (last.get("pages") or {}).get(n) != mark(t)])}
     silent = {c["page"] for c in D["checked"] if c.get("no answer")}
     w.save(); D["pages"] = {n: mark(t) for n, t in w.pages.items() if n not in silent}      # the next dream checks what changes after this, and what got no answer
     seen = look_round(w, last)
-    D["contradictions"], D["second look"] = carry_out(w, each(lambda o: settle(w, o), seen["contradiction"][:12]))
+    spots = seen["contradiction"][:12]; told = {frozenset(o["passages"]) for o in spots}                       # a sentence that has been corrected since is no clash any more
+    spots += [o for o in rem["clashes"] if frozenset(o["passages"]) not in told and all(W.locate(body(w.pages[n]), p) for n, p in zip(o["pages"], o["passages"]))][:12]
+    D["contradictions"], D["second look"] = carry_out(w, each(lambda o: settle(w, o), spots))
+    D["merged"] = merge(w, rem["twice"]); D["promoted"] = [p["id"] for p in promote(w, rem["patterns"], rem["used"], rem["name"])]
     D["links"] = [{"pages": o["pages"][:2], "why": o["problem"]} for o in seen["link"] if w.see_also(*o["pages"][:2])]
     D["new pages"] = [x for x in (put_in_place(w, o, text) for o, text in zip(seen["page"][:2], each(lambda o: new_page(w, o), seen["page"][:2]))) if x]
     D["cut in two"] = cut(w, [n for k, n in w.check()["long pages"] if k > LONG and "/" not in n][:3])
@@ -443,7 +572,7 @@ def repair(w, last):
     D["taken off"] = {r: list(ns) for r, ns in (last.get("taken off") or {}).items()}
     for r, n in taken_off(D):
         D["taken off"][r] = sorted({n, *D["taken off"].get(r, [])})
-    D["studies filed"] = file_studies(w, D["taken off"])
+    D["studies filed"] = file_studies(w, D["taken off"], rem["used"])
     each(lambda n: W.sum_up(w, n), [n for n, t in w.pages.items() if below(t) != then.get(n) or len(t[slice(*W.short_at(t))].split()) > W.SHORT])
     D["puzzles"] = [{"pages": o["pages"], "why": o["why"]} for o in D["contradictions"] if o["verdict"] == "open" and o["why"]]
     w.save("\n".join(f"- {' / '.join(title(w.pages[n]) for n in p['pages'])}: {p['why']}" for p in D["puzzles"]) or "No contradiction is open.")
@@ -458,6 +587,23 @@ def repair(w, last):
             if w.see_also(near, n):
                 D["links"].append({"pages": [near, n], "why": "no page linked to it"})
     return D
+
+
+def merge(w, twice):
+    """Two records of one study: the less cited one is marked as the same study as the other (evidence.json or added.jsonl), so that it counts once. Nothing is deleted."""
+    done = []
+    for o in twice:
+        a, b = sorted(o["refs"], key=lambda r: (bool(re.search(r"osf|ssrn|arxiv|preprint|10\.31", f"{w.studies[r].get('doi')} {w.studies[r].get('venue')}", re.I)), -(w.studies[r].get("citations") or 0)))
+        if a in w.twin or b in w.twin:
+            continue
+        for f in (w.map / "evidence.json", w.map / "added.jsonl"):
+            t = f.read_text(encoding="utf-8") if f.exists() else ""; doc = json.loads(t) if f.suffix == ".json" else None
+            rows = doc["evidence"] if doc else [json.loads(x) for x in t.splitlines() if x.strip()]; hit = [r for r in rows if r["ref"] == b]
+            if hit:
+                hit[0]["same_study_as"] = a
+                f.write_text(json.dumps(doc, ensure_ascii=False, indent=1) if doc else "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+                w.twin[b] = a; done.append({"kept": a, "same": b, "why": o["why"]})
+    return done
 
 
 def taken_off(D):
@@ -545,7 +691,15 @@ def report(w, D, last, when):
     L += [f"- **{f['filed']} of {f['looked at']} studies that no page cited** were filed on {many(sum(bool(p['made']) for p in f['pages']), 'page')}."] if f["looked at"] else []
     L += [f"- **Taken in**, [{g['short']}](../../wiki/sources/{g['ref']}.md), {g['title']}: changed {', '.join(page_link(w, n) for n in g['pages']) or 'no page'}" for g in D["taken in"]]
     L += [f"- **Linked**: {many(len(D['links']), 'link')} between pages added."] if D["links"] else []
+    L += [f"- **One study, stored twice**: {link(o['same'])} is {link(o['kept'])}; it counts once from now on." for o in D["merged"]]
+    L += [f"- **A pattern has passed its trial** and stands on {page_link(w, PATTERNS)}: {named(p['text'])}" for p in D["patterns"] if p["id"] in D["promoted"]]
     L += [f"- **A new rule** ([the rules](../../wiki/SCHEMA.md)), after {o['seen']} faults of the same sort: {o['rule']}" for o in D["rules"]]
+    trial = [p for p in D["patterns"] if not p.get("page") and not p.get("refuted")]
+    L += [f"\n## Patterns on trial\n\nGuesses that hold across several questions. One goes into the wiki when two dreams saw it, five studies on three pages show it, and a second reading of their records agrees.\n"] if trial or D["forgotten"] else []
+    L += [f"- **{p['id']}.** {named(p['pattern'])} For: {', '.join(map(link, p['for'][:8]))}{' and ' + str(len(p['for']) - 8) + ' more' if len(p['for']) > 8 else ''}.{' Against: ' + ', '.join(map(link, p['against'][:5])) + '.' if p['against'] else ''} *Still lacks: {'; '.join(p.get('lacks') or ['an answer of the model'])}.*" for p in trial]
+    L += [f"- Given up after a second reading: {p['pattern']} ({p['refuted']})" for p in D["patterns"] if p.get("refuted") and p.get("trial", {}).get("dream") == D["name"]] + [f"- Forgotten, not seen in {FORGET} dreams: {t}" for t in D["forgotten"]]
+    L.append(f"\n## The three phases\n\n- **Light**: {len(D['used'])} studies have been drawn on by questions, reviews and notes; {many(len(D['twice']), 'study')} stored twice.\n- **REM**: {D['pairs read']} pairs of sentences from different pages read side by side, {len(D['clashes'])} did not fit together; {len(D['ideas'])} ideas; {len(trial)} patterns on trial."
+             f"\n- **Deep**: {sum(len(c['made']) for c in D['checked'])} sentences corrected, {sum(o['verdict'] == 'settled' for o in D['contradictions'])} contradictions settled, {len(D['promoted'])} patterns taken into the wiki.")
     return "\n".join(L) + "\n"
 
 
@@ -560,10 +714,19 @@ def dream(where, after=None):
     start = w.map / "dreams" / after if after else before[-1] if before else None
     last = json.loads((start / "dream.json").read_text(encoding="utf-8")) if start else {}
     W.map_search.build_index(w.map)                                    # new pages look for their studies in it
-    D = {"model": LS.TEXT_MODEL, "when": f"{when:%Y-%m-%d %H:%M}", "after": start.name if start else None, **repair(w, last)}
-    D["rules"] = learn(w, faults(w, D))
-    D["rnd"], D["aims"], D["kinds"], D["kind_of"], D["by"], D["disagreements"] = sort_treatments(w, last)
-    D["ideas"], D["done_before"], D["dropped"] = have_ideas(w, D["kinds"], D["kind_of"], D["by"], D["puzzles"])
+    name, f = f"{when:%Y-%m-%d-%H%M}-{NAME}", w.map / "dreams" / "patterns.json"; P = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    D = {"model": LS.TEXT_MODEL, "when": f"{when:%Y-%m-%d %H:%M}", "after": start.name if start else None, "name": name}
+    U = used(w); D["used"] = {r: len(v) for r, v in U.items()}                                                        # light
+    D["twice"], D["looked at twice"] = stored_twice(w, last); print("light:", len(U), "studies used,", len(D["twice"]), "stored twice", flush=True)
+    D["rnd"], D["aims"], D["kinds"], D["kind_of"], D["by"], D["disagreements"] = sort_treatments(w, last)              # REM
+    D["clashes"], D["pairs read"] = clashes(w) if w.pages else ([], 0)
+    P = patterns(w, [p for p in P if not p.get("refuted")], D["kinds"], D["by"], name) + [p for p in P if p.get("refuted")] if w.pages else P
+    D["ideas"], D["done_before"], D["dropped"] = have_ideas(w, D["kinds"], D["kind_of"], D["by"], (last.get("puzzles") or []) + [{"why": o["problem"]} for o in D["clashes"]])
+    print("REM:", len(D["clashes"]), "clashes in", D["pairs read"], "pairs,", len(P), "patterns on trial,", len(D["ideas"]), "ideas", flush=True)
+    D.update(repair(w, last, {"used": U, "twice": D["twice"], "clashes": D["clashes"], "patterns": P, "name": name}))     # deep
+    D["rules"] = learn(w, faults(w, D)); late = {d.name for d in before[-FORGET + 1:]} | {name}
+    D["forgotten"] = [p["pattern"] for p in P if not p.get("page") and not p.get("refuted") and len(before) >= FORGET and not late & set(p["seen"])]
+    D["patterns"] = [p for p in P if p["pattern"] not in D["forgotten"]]
     for n, o in enumerate(D["ideas"], 1):
         o["id"] = f"I{n}"
     D["to_read"] = [dict(p) for p in {h["title"]: h for o in D["done_before"] for h in o["done"]["hits"][:1]}.values() if not w.known(p)]
@@ -575,7 +738,7 @@ def dream(where, after=None):
     D["unread"] = sorted({v["key"]: v for v in unread}.values(), key=lambda v: (-(v.get("on_topic") or 0), -(v.get("citations") or 0)))
     if w.pages:
         w.save(re.search(r"(?ms)^## Where pages pull against each other\n+(.*?)(?=^## |\Z)", (w.dir / "index.md").read_text(encoding="utf-8")).group(1))
-    out = w.map / "dreams" / f"{when:%Y-%m-%d-%H%M}-{NAME}"; out.mkdir(parents=True, exist_ok=True)
+    out = w.map / "dreams" / name; out.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(D["patterns"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (out / "DREAM.md").write_text(report(w, D, last, when), encoding="utf-8")
     (out / "dream.json").write_text(one_a_line({k: v for k, v in D.items() if k not in ("rnd", "by", "unread")}), encoding="utf-8")
     fixed = sum(len(c["made"]) for c in D["checked"])

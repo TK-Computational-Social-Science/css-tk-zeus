@@ -204,6 +204,9 @@ A failed answer is never guessed: it gets `status = failed` and is left out of t
 Two modules that stand apart from the steps: no step imports or calls them, they touch no file
 of a run, and a test keeps it so. Call them when you want them. Both are Python only.
 
+(The idea grader, the citation predictor and the test set of ideas are on `Gena_branch`. With both branches, `run_zeus(..., memory_map="memory_maps")` shows the generator of
+ideas the papers closest to the study, through `zeus.idea_evidence`; 3 ideas made that way are in `examples/ideas_from_memory_map/`.)
+
 **Memory map** (`zeus.memory_map`, Python): a store of checked literature, one
 folder per research area in `memory_maps/`, with one checked row per published paper. Any module
 can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,

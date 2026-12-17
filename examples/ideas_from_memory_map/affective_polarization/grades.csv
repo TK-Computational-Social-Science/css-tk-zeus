@@ -1,0 +1,4 @@
+idea_id,title,status_full,label_full,expected_grade_full,p_bad_full,p_ok_full,p_great_full,status_run,label_run,expected_grade_run,p_bad_run,p_ok_run,p_great_run,closest_papers_of_the_map,scorer
+M01,Your Own Side Is Warmer Than You Think,ok,great,1.5304,0.083,0.3036,0.6134,ok,great,1.3819,0.124,0.3701,0.5059,E38 E101 E29,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base)
+M02,Yesterday's Fellow Voters,ok,great,1.3804,0.1185,0.3826,0.4989,ok,ok,1.2252,0.1747,0.4256,0.3998,E250 E176 E36,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base)
+M03,Who Cut the Queue?,ok,ok,0.9127,0.3001,0.4871,0.2128,ok,bad,0.6005,0.5014,0.3967,0.1019,E360 E268 E38,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base)
