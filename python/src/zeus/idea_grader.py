@@ -24,13 +24,21 @@ from pathlib import Path
 
 import pandas as pd
 
-from .memory_map import _txt, find_evidence, recall, remember as remember_note, which_map
 from .served_scorer import score_texts
 
 CLASSES = ["bad", "ok", "great"]
 COLUMNS = ["idea_id", "title", "status", "grade", "label", "expected_grade", "p_bad", "p_ok", "p_great",
            "complete", "closest", "earlier", "scorer", "error", "call_id"]
 _PARTS = (("Intuition", ("intuition",)), ("Mechanism", ("mechanism",)), ("Design", ("design", "description")))
+
+
+def _txt(x) -> str:
+    """Any field of a row or a study as text; nothing and NaN are empty."""
+    if x is None or (isinstance(x, float) and x != x):
+        return ""
+    if isinstance(x, (list, tuple)):
+        return " ".join(_txt(v) for v in x)
+    return str(x)
 
 
 def idea_text(idea) -> tuple[str, bool]:
@@ -89,7 +97,8 @@ def grade_ideas(ideas, model: str = "tk-idea-grader", study=None, memory_map=Non
                      "title": _txt(d.get("title")).strip() or text.split("\n")[0][:80], "text": text,
                      "complete": complete, "closest": "", "earlier": ""})
     where = None
-    if memory_map is not None:
+    if memory_map is not None:                   # zeus.memory_map comes from the branch Gena_memory_maps
+        from .memory_map import find_evidence, recall, remember as remember_note, which_map
         where = which_map(memory_map, study=study, idea="\n".join(r["text"] for r in rows))["path"]
         for r in rows:                           # before anything is remembered: what was there already
             r["closest"] = " ".join(find_evidence(where, study=study, idea=r["text"], max_rows=max_rows)["ref"])

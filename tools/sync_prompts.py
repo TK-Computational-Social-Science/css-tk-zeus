@@ -18,8 +18,7 @@ def main() -> int:
     files.append((ROOT / "models.yaml", Path("models.yaml")))
     bad = []
     for t in TARGETS:
-        mine = [(s, r) for s, r in files if not (t.parent.name == "r" and s.name.startswith("literature_"))]
-        for src, rel in mine:                    # the literature review is Python only: its prompts are not copied to R
+        for src, rel in files:
             dst = t / rel
             if check:
                 if not dst.exists() or not filecmp.cmp(src, dst, shallow=False):
@@ -28,7 +27,7 @@ def main() -> int:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dst)
         if check and (t / "prompts").exists():
-            extra = {p.name for p in (t / "prompts").glob("*.txt")} - {s.name for s, _ in mine}
+            extra = {p.name for p in (t / "prompts").glob("*.txt")} - {s.name for s, _ in files}
             bad += [str((t / "prompts" / e).relative_to(ROOT)) for e in extra]
     if bad:
         print("out of sync (run python tools/sync_prompts.py):\n  " + "\n  ".join(bad))

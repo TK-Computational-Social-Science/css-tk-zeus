@@ -11,7 +11,6 @@ import pytest
 from zeus import citation_predictor as cp
 from zeus import idea_grader as ig
 from zeus import served_scorer as ss
-from zeus.memory_map import load_memory_map, recall
 
 from .conftest import ROOT
 
@@ -64,12 +63,6 @@ def service(monkeypatch):
     yield seen
     server.shutdown()
     server.server_close()
-
-
-@pytest.fixture
-def a_map(tmp_path):
-    shutil.copytree(EXCERPT, tmp_path / "maps" / "map_excerpt")
-    return tmp_path / "maps" / "map_excerpt"
 
 
 def test_an_idea_is_put_in_the_format_the_grader_was_trained_on():
@@ -141,7 +134,11 @@ def test_the_service_asks_for_its_key_when_it_has_one(monkeypatch, tmp_path):
         server.server_close()
 
 
-def test_graded_ideas_are_remembered_in_the_map_and_found_again(a_map):
+def test_graded_ideas_are_remembered_in_the_map_and_found_again(tmp_path):
+    memory_map = pytest.importorskip("zeus.memory_map", reason="the memory map is on the branch Gena_memory_maps")
+    load_memory_map, recall = memory_map.load_memory_map, memory_map.recall
+    a_map = tmp_path / "maps" / "map_excerpt"
+    shutil.copytree(EXCERPT, a_map)
     refs = {e["ref"] for e in load_memory_map(a_map)["evidence"]}
     first = ig.grade_ideas(IDEAS, model="mock", memory_map=a_map.parent, study=STUDY, remember=True)
     assert list(first["earlier"]) == ["", ""]                               # nothing was remembered before

@@ -1,4 +1,0 @@
-idea_id,title,status,grade,label,expected_grade,p_bad,p_ok,p_great,complete,closest,earlier,scorer,error,call_id
-M01,Your Own Side Is Warmer Than You Think,ok,2,great,1.5304,0.083,0.3036,0.6134,True,E38 E101 E29,,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),,50f33e35251f5895
-M02,Yesterday's Fellow Voters,ok,2,great,1.3804,0.1185,0.3826,0.4989,True,E250 E176 E36,,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),,e5e327305548e727
-M03,Who Cut the Queue?,ok,1,ok,0.9127,0.3001,0.4871,0.2128,True,E360 E268 E38,,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),,b8553957a5972705

@@ -1,7 +1,6 @@
 """All steps in one call."""
 from __future__ import annotations
 
-from .idea_evidence import evidence_for_run, link_idea_evidence
 from .idea_grader import grade_run_ideas, rank_with_grades
 from .population import sample_personas
 from .plots import plot_results
@@ -25,13 +24,16 @@ def run_zeus(study, population, generators: list[str], reviewers: list[str], res
     reviewers, and among the accepted ideas the order is shared between the reviewers and the grader
     (grade_weight is the grader's share; 0 leaves the reviewers' order).
 
-    memory_map: a memory map or a folder of maps ("memory_maps"). When given, the generator of ideas (steps 1
+    memory_map: (needs zeus.memory_map and zeus.idea_evidence, branch Gena_memory_maps) a memory map or a folder of maps ("memory_maps"). When given, the generator of ideas (steps 1
     and 2b) is shown the evidence_rows papers of the map closest to the study and names the papers an idea
     rests on; the papers shown are in idea_evidence_shown.csv and the papers named in idea_evidence.csv."""
     run = (open_run(run_dir, models, prompts_dir, max_calls, workers) if run_dir else
            start_run(study, root, models=models, prompts_dir=prompts_dir, max_calls=max_calls, workers=workers))
     print(f"run folder: {run.dir}")
-    evidence = evidence_for_run(run, memory_map, evidence_rows) if memory_map is not None else None
+    evidence = None
+    if memory_map is not None:
+        from .idea_evidence import evidence_for_run, link_idea_evidence
+        evidence = evidence_for_run(run, memory_map, evidence_rows)
     generate_ideas(run, generators, n=n_ideas, evidence=evidence)
     if idea_grader:
         grade_run_ideas(run, idea_grader)

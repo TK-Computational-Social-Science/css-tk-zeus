@@ -183,36 +183,8 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 - The control and treatment prompts are identical except for the stimulus block. In the 2025
   script only the control offered "not sure". A test checks this.
 
-**The memory map in idea generation** (`zeus.idea_evidence`). Without it the generator of ideas
-sees only the study file. With `run_zeus(..., memory_map="memory_maps")` it also reads what earlier
-studies found:
-
-- The 30 papers of the map closest to the study (`evidence_rows`) are put into the idea prompt of
-  steps 1 and 2b, one line per paper: its number, authors and year, the design, the finding, the
-  size of the effect and what it left open. The generator is told to build on what worked, not to
-  repeat what was tested or failed, to aim at what was left open, and to name the papers an idea
-  rests on by their number, like `[E36]`.
-- `idea_evidence_shown.csv` in the run folder has the papers that were shown, with their full
-  references and links. `idea_evidence.csv` has one row per paper named by an idea; a number that
-  was not shown is kept with `known = False`, so a made-up reference is seen.
-- No other step sees the papers, and no prompt file changes: without `memory_map` the idea prompt
-  is the same text as before. If no map covers the study, the run warns and goes on without.
-
-```python
-run = zeus.run_zeus("examples/affective_polarization/study.yaml", "examples/population_synthetic_us.csv",
-                    generators=["tk-glm"], reviewers=["tk-gemma", "tk-qwen"], respondents=["tk-mistral"],
-                    memory_map="memory_maps", idea_grader="tk-idea-grader")
-# or one step at a time:
-from zeus.idea_evidence import evidence_for_run, link_idea_evidence
-evidence = evidence_for_run(run, "memory_maps")            # writes idea_evidence_shown.csv
-zeus.generate_ideas(run, ["tk-glm"], n=10, evidence=evidence)
-link_idea_evidence(run)                                    # writes idea_evidence.csv
-```
-
-First live check (15 December 2026, GLM 5.3, affective polarization, six ideas each way, graded by
-the idea grader): with the map, four of six ideas were graded great and the mean expected grade was
-1.28; without it, one of six and 1.11. All six ideas written with the map named papers (15
-mentions of 11 papers, none made up). Six ideas each way is a first look, not a measurement.
+**The memory map in idea generation** is kept on the branch `Gena_memory_maps`. With it, `run_zeus(..., memory_map="memory_maps")` shows the
+generator of ideas the papers closest to the study; without it the idea prompt is the same text as before.
 
 ## Files of a run
 
@@ -234,48 +206,13 @@ mentions of 11 papers, none made up). Six ideas each way is a first look, not a 
 A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
 (`n_failed` in `arm_summary.csv`).
 
-## Memory map, literature review and our own scorers (separate modules)
+## Our own scorers (separate modules)
 
-Four modules that stand apart from the steps: no step imports or calls them, and each can be used
-on its own. The literature review touches no file of a run. The two scorers can also be pointed
-at a run folder. `run_zeus()` has two options that use these modules, both off unless you ask:
-`idea_grader=` (the idea grader grades the ideas between the steps) and `memory_map=` (the
-generator of ideas is shown the papers of the memory map closest to the study). See below.
+Two modules that stand apart from the steps: no step calls them by itself, and each can be used on its own or pointed
+at a run folder. `run_zeus(..., idea_grader=)` has the ideas graded between the steps; it is off unless you ask.
 
-**Memory map** (`zeus.memory_map`, Python): a store of checked literature, one
-folder per research area in `memory_maps/`, with one checked row per published paper. Any module
-can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,
-`remember` for notes such as an idea and its grade or a result). See `memory_maps/README.md`.
-How the maps were built, and how to build one for a new research area: `tools/map_build/README.md`.
-
-**Literature review** (`literature_review()`): answers with a review written from a memory map.
-
-```python
-from zeus.literature import literature_review
-
-rev = literature_review(study="examples/affective_polarization/study.yaml")           # the dependent variable
-rev = literature_review(study="examples/affective_polarization/study.yaml", idea=idea)  # one idea
-rev = literature_review("Does contact with the other side reduce partisan animosity?")  # a question
-print(rev["text"])
-```
-```
-python -m zeus.literature --study examples/affective_polarization/study.yaml --out runs/review
-```
-
-| you give | you get |
-|---|---|
-| a study | the full review of its dependent variable: the treatments tested on it, then one part per claim of the map |
-| a study and an idea | the short review of that idea: its predictor (concepts, definitions), how it moves the dependent variable, the experiments so far |
-| a question | the entries closest to the question, as a short review |
-
-Without a model the answer is the evidence digest: the papers' own findings, grouped, each with
-its id. With `model = "tk-gemma"` (any name from `models.yaml`) the model writes the prose from
-the chosen rows only. Every id and number it uses is checked against the map, and the reference
-list always comes from the map. If the map does not cover the topic, the answer says so and no
-review is written.
-
-Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
-`python examples/literature_review.py`.
+The memory map and the literature review written from it are on a branch of their own, `Gena_memory_maps`. The
+`memory_map=` options of `run_zeus()` and `grade_ideas()` work when both branches are there.
 
 **Idea grader** (`zeus.idea_grader`, Python): our own idea model grades ideas bad / ok / great.
 
@@ -380,13 +317,11 @@ numbers offline: `python examples/scorers.py`.
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study files, synthetic population, run_r.R, run_python.py, literature_review.py, memory_map.py, scorers.py
-memory_maps/        literature maps: read and written by the memory map module (no step reads them)
+examples/           study files, synthetic population, run_r.R, run_python.py, scorers.py, idea_test_set/ (20 ideas of known quality)
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, scorer_service.py, map_readme.py, make_idea_test_set.py,
-                    scorer_backends/ (the two served models: how they are loaded, started and checked),
-                    map_build/ (the scripts that build a memory map, and the topic file of each of the three maps)
+tools/              sync_prompts.py, make_synthetic_population.py, scorer_service.py, make_idea_test_set.py,
+                    scorer_backends/ (the two served models: how they are loaded, started and checked)
 deprecated/         v0.1 contracts + validator, for later integration
 ```
 

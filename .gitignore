@@ -12,6 +12,3 @@ __pycache__/
 *.Rcheck/
 build/
 dist/
-
-# work folders of tools/map_build/build.sh (caches, downloaded papers)
-map_builds/
