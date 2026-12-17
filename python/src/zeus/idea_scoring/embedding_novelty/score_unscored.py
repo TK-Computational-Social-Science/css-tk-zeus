@@ -383,10 +383,28 @@ def main() -> int:
     sem_top = {n["idea_id"]: n["score"]
                for n in neigh
                if n["list"] == "semantic_nearest" and n["rank"] == "1"}
+    # PRELIMINARY RUN (2026-12-17, Yujin): two problems surfaced when the
+    # pairwise-BT stage read this file.
+    # (1) It carried intended_quality, the test set's answer key. This file is
+    #     the deliverable other tracks read, so the key could leak into a
+    #     score by accident (the BT code had to drop it explicitly). It is no
+    #     longer written here; the validation reports (novelty_scores*.csv,
+    #     novelty_summary.md) keep it.
+    # (2) novelty is computed per identified mechanism, not per idea: every
+    #     idea with the same mechanism gets the same novelty (T05/T06/T17 =
+    #     0.575, T09/T16 = 0.158, 9 of 17 ideas = 0.000), so within a mechanism
+    #     the score cannot rank ideas. ideas_sharing_mechanism makes such ties
+    #     visible to readers. The mechanism was also wrong for several ideas
+    #     (e.g. T08, a meta-perception correction, -> perspective_taking;
+    #     T09/T16 -> impression_management), which then pulls off-topic
+    #     combination_evidence papers; see README "Known issues".
+    mech_count: dict[str, int] = {}
+    for r in ranked:
+        mech_count[r["mechanism"]] = mech_count.get(r["mechanism"], 0) + 1
     rank_cols = ["rank", "idea_id", "title", "novelty", "verdict",
-                 "mechanism", "z_mech", "z_mech_margin", "z_outcome",
-                 "bestmin", "semantic_nearest_top", "top_mass_mech",
-                 "intended_quality", "score_source"]
+                 "mechanism", "ideas_sharing_mechanism", "z_mech",
+                 "z_mech_margin", "z_outcome", "bestmin",
+                 "semantic_nearest_top", "top_mass_mech", "score_source"]
     _w_csv(OUT_RANK_CSV,
            "method=novelty ranking of all ideas (T01-T10 canonical v2.1 "
            "values; T11-T17 scored post-hoc with the same working v2.1 "
@@ -395,9 +413,10 @@ def main() -> int:
            "semantic cosine; see score_unscored.py)",
            rank_cols,
            [[i, r["idea_id"], r["title"], si.fmt(r["novelty_f"]),
-             r["verdict"], r["mechanism"], r["z_mech"], r["z_mech_margin"],
+             r["verdict"], r["mechanism"], mech_count[r["mechanism"]],
+             r["z_mech"], r["z_mech_margin"],
              r["z_outcome"], r["bestmin"], sem_top.get(r["idea_id"], ""),
-             r["top_mass_mech"], r["intended_quality"], r["score_source"]]
+             r["top_mass_mech"], r["score_source"]]
             for i, r in enumerate(ranked, 1)], plain=True)
     print(f"[score] wrote {OUT_RANK_CSV}")
 
@@ -409,14 +428,19 @@ def main() -> int:
                 f"{'/'.join(new_ids) if new_ids else ''}: scored post-hoc "
                 "with the same working v2.1 score (NEW experiment; see "
                 "`novelty_scores_unscored.md`). Ties broken by idea_id.\n\n")
-        f.write("| # | idea | novelty | verdict | mechanism | z_mech | "
-                "bestmin | top-mass | intended_quality | score source |\n")
+        f.write("Novelty is computed per identified mechanism: ideas with the "
+                "same mechanism get the same novelty (column 'same mech.'). "
+                "intended_quality (the answer key) is not in this file; see "
+                "`novelty_scores*.md` for the validation.\n\n")
+        f.write("| # | idea | novelty | verdict | mechanism | same mech. | "
+                "z_mech | bestmin | top-mass | score source |\n")
         f.write("|---|---|---|---|---|---|---|---|---|---|\n")
         for i, r in enumerate(ranked, 1):
             f.write(f"| {i} | {r['idea_id']} | {si.fmt(r['novelty_f'])} | "
                     f"{r['verdict']} | `{r['mechanism']}` | "
+                    f"{mech_count[r['mechanism']]} | "
                     f"{r['z_mech']} | {r['bestmin']} | "
-                    f"{r['top_mass_mech']} | {r['intended_quality']} | "
+                    f"{r['top_mass_mech']} | "
                     f"{r['score_source']} |\n")
         f.write("\n")
     print(f"[score] wrote {OUT_RANK_MD}")

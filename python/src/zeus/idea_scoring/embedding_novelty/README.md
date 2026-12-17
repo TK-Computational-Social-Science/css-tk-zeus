@@ -13,6 +13,50 @@ no timestamps in outputs. Every report carries an
 `EMBEDDER=gte-base-en-v1.5:cpu:st<version>` tag, and double-runs are
 byte-identical.
 
+## Known issues (found in the preliminary two-stage run, 2026-12-17)
+
+Found when the pairwise-BT stage (`../pairwise_bt/`) used these reports as
+literature context for the 17 test ideas. Not fixed in the method: a fix
+needs the embedding model and the arXiv index, which only the original
+machine has. Written down so readers do not over-read the scores.
+
+1. **Novelty is per mechanism, not per idea.** `novelty` depends only on the
+   identified mechanism `m*`, so all ideas with the same `m*` tie
+   (T05/T06/T17 = 0.575, T09/T16 = 0.158; 9 of 17 ideas = 0.000). Spearman
+   with the test set's intended quality was .35 over the 12 ideas that passed
+   the BT screen and .02 over the 9 good ones (intended quality 5-10). `novelty_ranking_all_ideas.csv` now has an
+   `ideas_sharing_mechanism` column that shows the ties.
+2. **The identified mechanism is often not the idea's own mechanism**, e.g.
+
+   | idea | its own mechanism (ideas.csv) | identified `m*` |
+   |---|---|---|
+   | T03 | impression management (lower social cost of a warm answer) | metaperception_correction |
+   | T06 | shared national category (recategorization) | cross_cutting_exposure |
+   | T07 | overlapping personal networks (extended contact) | superordinate_identity |
+   | T08 | correcting false beliefs about the outparty's feelings (meta-perception) | perspective_taking |
+   | T09 | perceived interdependence | impression_management |
+   | T16 | bipartisan prosocial behaviour in everyday crises | impression_management |
+   | T11, T12 | nonsense / subliminal (smoke tests) | superordinate_identity |
+
+   The `combination_evidence` neighbours are retrieved through `m*`, so a
+   wrong `m*` gives off-topic papers (T09 and T16 get "Statistical Physics of
+   Opinion Formation"). The `semantic_nearest` neighbours (cosine to the
+   idea's own text) were about affective polarization in every case checked
+   (T05, T08, T09, T10, T16, T17); the BT stage now uses only that list by
+   default.
+3. **arXiv covers little of the relevant social-psychology literature**
+   (PNAS, JPSP, APSR, ... are mostly absent), so "no close paper found" is
+   weak evidence of novelty.
+4. **The answer key was in a deliverable.** `novelty_ranking_all_ideas.csv`
+   carried `intended_quality`; it is removed from that file (the validation
+   reports keep it).
+
+Suggested next steps (for the owner): identify the mechanism or retrieve
+neighbours from the idea's own text instead of the card match; widen the
+corpus (OpenAlex or Semantic Scholar abstracts); score novelty per idea
+(e.g. from the idea's own nearest-neighbour similarity) so ideas can differ
+within one mechanism.
+
 ## Required inputs (NOT in this repo)
 
 The repo carries the code, config, cards, probes, the **frozen anchor
