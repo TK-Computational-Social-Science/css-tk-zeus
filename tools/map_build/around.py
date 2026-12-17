@@ -4,6 +4,8 @@ literature-review workflow, with the coding of its step 1: every effect a study 
 so that a fall in turnout is never counted as a fall in hostility.
 
     python3 around.py <map> "negative campaigning"        # search, code, sort the outcomes, write; can be stopped and started again
+    python3 around.py <map> "perspective taking" --within "outgroup*,intergroup,partisan*" --design "experiment*,randomized"
+                          # for a name that other fields use too: a paper has to have one of the words of each list
 
 writes <map>/around/<topic>/: topic.json (definition and search terms, by the model; edit them), coded.json, effects.csv (one row per study and effect), outcomes.csv (counts and
 verdicts per outcome), report.md. Abstracts stay in <map>/private/.
@@ -18,16 +20,18 @@ import lit_search as LS
 import wiki as W
 
 ROLES = ("tests effects", "explains the topic", "describes or measures", "not empirical", "not about the topic")
+CODING = 2             # raise it when the question of coding() changes: the studies are then coded again
+CAUSE = ("the topic", "its absence or opposite", "one kind of it against another", "something else")
 NEAR = ("the concept itself", "close to it", "another outcome")
 one, batches = X.one, X.batches
 flat = lambda t: re.sub(r"\W", "", str(t or "").lower())                                        # noqa: E731
 
 
-def topic(where, name):
+def topic(where, name, within=(), design=()):
     """Definition and search terms, taken from what the literature itself writes: the papers that use the topic's name are looked up first, and a term stays only when one of them uses it."""
     f = where / "topic.json"
     if not f.exists():
-        first = search({"terms": [name.lower()], "domain_words": []}, 200); first.sort(key=lambda r: -r["citations"]); told = [r for r in first if len(r["abstract"]) > 200][:45]
+        first = search({"terms": [name.lower()], "domain_words": list(within), "design_words": list(design)}, 200); first.sort(key=lambda r: -r["citations"]); told = [r for r in first if len(r["abstract"]) > 200][:45]
         if len(told) < 5:
             raise SystemExit(f"only {len(told)} papers with an abstract use the name '{name}': try the name that the literature uses")
         o, model = DS.ask_obj("You are an expert research librarian and methodologist in the social and behavioral sciences. Use ONLY the papers given. Output only valid JSON." + LS.THINK_ONE, f"""A literature review asks what the following does to ANY outcome: {name}.
@@ -42,7 +46,7 @@ All terms lowercase. No phrase so generic that it matches unrelated research, an
         terms = [x for x in dict.fromkeys(one(x).lower() for x in (o or {}).get("terms") or []) if plain(x) in plain(seen)]
         if not terms:
             raise SystemExit("no search terms: the model gave no usable answer")
-        X.write_json(f, {"topic": name, "model": model, "read_first": len(told), "definition": one(o["definition"]), "terms": list(dict.fromkeys([name.lower(), *terms])), "domain_words": o.get("domain_words") or [],
+        X.write_json(f, {"topic": name, "model": model, "read_first": len(told), "definition": one(o["definition"]), "terms": list(dict.fromkeys([name.lower(), *terms])), "domain_words": list(within) or [w for w in o.get("domain_words") or [] if not any(one(w).lower().rstrip("*")[:6] in x for x in terms)], "design_words": list(design),
                          "terms_no_paper_uses": [x for x in o["terms"] if one(x).lower() not in terms]})
     return X.read_json(f)
 
@@ -54,7 +58,7 @@ def words(index):
 
 def search(t, most):
     """Semantic Scholar by exact phrase, most cited first, and OpenAlex by title and abstract. One record per work; an abstract from whichever has it."""
-    q = "(" + " | ".join(f'"{x}"' for x in t["terms"]) + ")" + (" + (" + " | ".join(t["domain_words"]) + ")" if t["domain_words"] else ""); head = {"X-API-KEY": os.environ["S2_API_KEY"]} if os.environ.get("S2_API_KEY") else {}
+    q = "(" + " | ".join(f'"{x}"' for x in t["terms"]) + ")" + "".join(" + (" + " | ".join(g) + ")" for g in (t["domain_words"], t.get("design_words")) if g); head = {"X-API-KEY": os.environ["S2_API_KEY"]} if os.environ.get("S2_API_KEY") else {}
     d = LS.cget("https://api.semanticscholar.org/graph/v1/paper/search/bulk", {"query": q, "fields": "paperId,title,abstract,year,venue,authors,citationCount,externalIds", "sort": "citationCount:desc"}, head, "s2") or {}
     rows, at = [], {}
 
@@ -84,7 +88,8 @@ def search(t, most):
             r = at.get((p.get("doi") or "").lower().replace("https://doi.org/", "")); text = one(words(p.get("abstract_inverted_index")))
             if r and len(text) > len(r["abstract"]):
                 r["abstract"] = text
-    return rows
+    rx = [re.compile(r"\b(?:" + "|".join(re.escape(w.lower()).replace(r"\*", r"\w*") for w in g) + r")\b") for g in (t["domain_words"], t.get("design_words")) if g]      # OpenAlex was asked for the phrases only
+    return [r for r in rows if r["found_by"] != "OpenAlex" or len(r["abstract"]) <= 200 or all(x.search(f"{r['title']} {r['abstract']}".lower()) for x in rx)]
 
 
 def coding(t, part, extra=""):
@@ -96,18 +101,19 @@ For each study set role: "tests effects" if it reports the effect or association
 For "tests effects" list in effects EVERY outcome whose relation to the topic the study reports, one entry each. For other roles, effects is empty.
 Write outcome_as_measured and finding first, then choose the labels so that they agree with what you wrote. Be brief.
 evidence is 'causal' only when the design identifies a causal effect (random assignment, or a natural or quasi-experiment); panel or other observational data are 'correlational'; 'review of other studies' when the finding summarizes earlier research.
-result is what MORE of the topic does to the OUTCOME as you named it: 'increases', 'decreases', 'null' only if the text reports no effect or association; 'not reported' when a test is mentioned without its result. Only outcomes of the topic, never its causes.
+result is what MORE of the topic does to the OUTCOME as you named it: 'increases', 'decreases', 'null' only if the text reports no effect or association; 'not reported' when a test is mentioned without its result. Only outcomes of the topic, never its causes: what makes the topic more frequent or stronger is not an effect.
+cause_is says what was compared: "the topic" = it is there or more of it, against none or less; "its absence or opposite"; "one kind of it against another" = both groups got it, in two forms, or with another sponsor, source or answer; "something else" = the cause is not the topic.
 near says how the outcome relates to {DS.DV}. Definition: {DS.DEFINITION} "the concept itself" = the outcome is this concept or a measure of it; "close to it" = another feeling, belief or conduct towards political opponents or another social group, or another form of polarization; else "another outcome".
 
 Return a JSON list, one object per study, with its paperId exactly as given:
-{{"paperId": "...", "role": "...", "effects": [{{"cause_as_studied": "<what was varied or measured, at most 15 words>", "outcome_as_measured": "<at most 15 words>", "finding": "<at most 25 words; only what the text supports>", "outcome": "<a short general label, 1 to 5 words, lowercase>", "evidence": "<{' | '.join(X.EVIDENCE)}>", "result": "<{' | '.join(X.RESULTS)}>", "near": "<{' | '.join(NEAR)}>"}}], "design": "<{' | '.join(X.DESIGNS)}>", "context": "<only country, population, sample size and period; empty if not stated>", "future_directions": ["<what the abstract itself asks of future research; usually none>"]}}
+{{"paperId": "...", "role": "...", "effects": [{{"cause_as_studied": "<what was varied or measured, at most 15 words>", "outcome_as_measured": "<at most 15 words>", "cause_is": "<{' | '.join(CAUSE)}>", "finding": "<at most 25 words; only what the text supports>", "outcome": "<a short general label, 1 to 5 words, lowercase>", "evidence": "<{' | '.join(X.EVIDENCE)}>", "result": "<{' | '.join(X.RESULTS)}>", "near": "<{' | '.join(NEAR)}>"}}], "design": "<{' | '.join(X.DESIGNS)}>", "context": "<only country, population, sample size and period; empty if not stated>", "future_directions": ["<what the abstract itself asks of future research; usually none>"]}}
 
 {items}{extra}""", "around_code", X.ROOM * 1500 * len(part) + 3000)
     keys, out = {r["key"] for r in part}, {}
     for o in got:
         if isinstance(o, dict) and o.get("paperId") in keys and o.get("role") in ROLES:
-            fx = [{k: one(e.get(k)) for k in ("cause_as_studied", "outcome_as_measured", "finding", "outcome", "evidence", "result", "near")} for e in o.get("effects") or [] if isinstance(e, dict)]
-            good = [e for e in fx if len(e["outcome"]) > 2 and e["evidence"] in X.EVIDENCE and e["result"] in X.RESULTS and e["near"] in NEAR and not (e["evidence"].startswith("causal") and o.get("design") in ("cross-sectional observational", "qualitative", "text/content analysis"))]
+            fx = [{k: one(e.get(k)) for k in ("cause_as_studied", "cause_is", "outcome_as_measured", "finding", "outcome", "evidence", "result", "near")} for e in o.get("effects") or [] if isinstance(e, dict)]
+            good = [e for e in fx if len(e["outcome"]) > 2 and e["evidence"] in X.EVIDENCE and e["result"] in X.RESULTS and e["near"] in NEAR and e["cause_is"] in CAUSE[:3] and not (e["evidence"].startswith("causal") and o.get("design") in ("cross-sectional observational", "qualitative", "text/content analysis"))]
             out[o["paperId"]] = {"role": o["role"], "design": o["design"] if o.get("design") in X.DESIGNS else "unclear", "context": one(o.get("context")), "effects": good if o["role"] == "tests effects" else [], "left_out": len(fx) - len(good),
                                  "future_directions": [one(x) for x in o.get("future_directions") or [] if one(x)], "model": LS.TEXT_MODEL}
     return out
@@ -120,10 +126,10 @@ def outcomes(t, where, labels):
         return old["place"], old["kinds"]
     seen = "\n".join(f"- {x} ({n})" for x, n in labels.most_common(260))
     K = [k for k in W.ask_list(X.BOOKER, f"""Studies have tested what {t['topic']} does to many outcomes. Below are the outcomes as the studies name them, with the number of effects.
-Write the list of outcomes for sorting them: 10 to 25, each ONE thing that can be higher or lower, so that 'increases' has one meaning. Keep opposites under one name. Keep apart what differs in kind: votes for the side that does it, votes for its target, turnout, trust, feelings. No catch-alls.
+Write the list of outcomes for sorting them: 10 to 25, each ONE thing that can be higher or lower, so that 'increases' has one meaning. Keep opposites under one name. Keep apart what differs in kind: votes for the side that does it, votes for its target, turnout, trust, feelings. No catch-alls. If labels name {t['topic']} itself or how much of it there is, put them under one entry named exactly "the topic itself".
 Return a JSON list: {{"name": "<plain lowercase words, at most 6>", "definition": "<one sentence: what belongs here and what does not>"}}
 
-{seen}""", "around_outcomes", 12000) if isinstance(k, dict) and one(k.get("name")) and not X.CATCH_ALL.search(one(k["name"]))]
+{seen}""", "around_outcomes", 12000) if isinstance(k, dict) and one(k.get("name")) and not X.CATCH_ALL.search(one(k["name"])) and not re.match(r"(other|various|miscellaneous|general)\b", one(k["name"]), re.I)]
     book, place = {f"C{n}": k for n, k in enumerate(K, 1)}, {}
 
     def put(part):
@@ -139,12 +145,12 @@ Return a JSON list: {{"name": "<plain lowercase words, at most 6>", "definition"
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("topic"); ap.add_argument("--most", type=int, default=1000); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("topic"); ap.add_argument("--most", type=int, default=1000); ap.add_argument("--within", default=""); ap.add_argument("--design", default=""); a = ap.parse_args()
     where = Path(a.map) / "around" / re.sub(r"[^a-z0-9]+", "-", a.topic.lower()).strip("-"); where.mkdir(parents=True, exist_ok=True); private = Path(a.map) / "private"; private.mkdir(exist_ok=True)
-    t = topic(where, a.topic); print(t, flush=True)
+    t = topic(where, a.topic, *([w.strip() for w in x.split(",") if w.strip()] for x in (a.within, a.design))); print(t, flush=True)
     known = {(e.get("doi") or "").lower(): e["ref"] for e in X.read_json(Path(a.map) / "evidence.json")["evidence"] if e.get("doi")}
     rows = search(t, a.most); rows.sort(key=lambda r: -r["citations"])
-    f = where / "coded.json"; old = X.read_json(f, {}); same = old.get("based_on") == t; coded = old.get("coded", {}) if same else {}
+    f = where / "coded.json"; old = X.read_json(f, {}); basis = {**t, "concept": DS.DV, "coding": CODING}; same = old.get("based_on") == basis; coded = old.get("coded", {}) if same else {}
     for r in rows:
         r["key"] = r["paperId"]; r["in_map"] = known.get(r["doi"], "") if r["doi"] else ""
     readable = [r for r in rows if len(r["abstract"]) > 200]
@@ -154,19 +160,20 @@ def main():
         for part in batches(batches([r for r in readable if r["key"] not in coded], size), 24):
             for got in W.each(lambda b: coding(t, b), part):
                 coded.update(got)
-            X.write_json(f, {"based_on": t, "coded": coded}); print(len(coded), "of", len(readable), "coded", flush=True)
+            X.write_json(f, {"based_on": basis, "coded": coded}); print(len(coded), "of", len(readable), "coded", flush=True)
     F = [{"key": r["key"], "ref_in_map": r["in_map"], **e, "causal": e["evidence"].startswith("causal"), "design": coded[r["key"]]["design"], "context": coded[r["key"]]["context"], **{k: r[k] for k in ("title", "year", "authors", "venue", "citations", "doi")}}
          for r in readable if r["key"] in coded for e in coded[r["key"]]["effects"]]
     place, kinds = outcomes(t, where, Counter(e["outcome"].lower() for e in F)); flip = {"increases": "decreases", "decreases": "increases"}
     for e in F:
-        k, rev = place.get(e["outcome"].lower(), ["", False]); e["kind"] = k or X.NO_FIT; e["kind_result"] = flip.get(e["result"], e["result"]) if rev else e["result"]
+        k, rev = place.get(e["outcome"].lower(), ["", False]); e["kind"] = k or X.NO_FIT; e["kind_result"] = flip.get(e["result"], e["result"]) if rev != (e["cause_is"] == CAUSE[1]) else e["result"]; e["counted"] = e["cause_is"] in CAUSE[:2]
+    F = [e for e in F if e["kind"] != "the topic itself"]                                            # a cause of the topic that was taken for an effect
     X.write_csv(where / "effects.csv", F); rowsum = []
-    for k in dict.fromkeys(e["kind"] for e in F):
+    for k in dict.fromkeys(e["kind"] for e in F if e["counted"]):
         row = {"outcome": k}
         for pre, keep in (("", lambda e: True), ("c_", lambda e: e["causal"])):
             per = defaultdict(set)
             for e in F:
-                if e["kind"] == k and e["kind_result"] != "not reported" and e["evidence"] != "review of other studies" and keep(e):
+                if e["kind"] == k and e["counted"] and e["kind_result"] != "not reported" and e["evidence"] != "review of other studies" and keep(e):
                     per[e["key"]].add(e["kind_result"])
             n = Counter(next(iter(v)) if len(v) == 1 else "mixed/conditional" for v in per.values())
             row.update({pre + "studies": len(per), pre + "inc": n["increases"], pre + "dec": n["decreases"], pre + "nul": n["null"], pre + "mix": n["mixed/conditional"]})
@@ -176,7 +183,7 @@ def main():
     cite = lambda e: f"{(e['authors'].split('; ')[0] or 'Unknown').split()[-1] if e['authors'] else 'Unknown'}{' et al.' if e['authors'].count(';') > 1 else ''} ({e['year']})"      # noqa: E731
     cell = lambda x: one(x).replace("|", "/")                                                     # noqa: E731
     L = [f"# {t['topic'].capitalize()}: what it does, to any outcome\n", f"_Made {time.strftime('%Y-%m-%d')}. {len(rows)} papers found in Semantic Scholar and OpenAlex, {len(readable)} with an abstract; {len({e['key'] for e in F})} test effects. Coded from abstracts by a language model ({LS.TEXT_MODEL.split('/')[-1]}); verdicts by fixed rules._\n",
-         f"**What counts:** {t['definition']}\n", f"**Searched:** {'; '.join(t['terms'])}\n", "## Outcomes\n", "_↑ = more of it goes with more of the outcome. Confident = at least 70% of the studies agree and at most 10% find the opposite._\n", "| Outcome | Studies | All evidence | Verdict | Causal evidence | Verdict (causal) | Relation to the concept |", "|---|---|---|---|---|---|---|"]
+         f"**What counts:** {t['definition']}\n", f"**Searched:** {'; '.join(t['terms'])}\n", "## Outcomes\n", "_↑ = more of it goes with more of the outcome. Confident = at least 70% of the studies agree and at most 10% find the opposite. Studies that only compare one kind of it with another are in effects.csv but not counted here._\n", "| Outcome | Studies | All evidence | Verdict | Causal evidence | Verdict (causal) | Relation to the concept |", "|---|---|---|---|---|---|---|"]
     L += [f"| {r['outcome']} | {r['studies']} | {X.arrows(r)} | {r['verdict']} | {X.arrows(r, 'c_')} | {r['c_verdict']} | {r['near']} |" for r in rowsum]
     for head, keep in ((f"Effects on {DS.CONCEPT} itself", NEAR[0]), ("Effects on outcomes close to it", NEAR[1])):
         part = sorted((e for e in F if e["near"] == keep), key=lambda e: (not e["causal"], -e["citations"]))
