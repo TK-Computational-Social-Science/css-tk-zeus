@@ -55,7 +55,7 @@ Pull requests: #1 (14 Dec, Bifrost models) merged; #2 `Gena_memory_maps` open; #
 
 **Merged into `main` (16:36-17:10):** #4 literature review on affective polarization (Levente's report as
 `literature_review_affective_polarization.md`, plus `run_literature_review_dependent_variable()`),
-#5 report writing (`report_writing.py`, `prompts/report_writing.txt`, LaTeX template, `REPORT_WRITING.md`),
+#5 report writing (`report_writing.py`, `report_writing.txt` in the Python package only, LaTeX template, `REPORT_WRITING.md`),
 #3 Michelle's treatment review in R (ethics filter first, then pairwise comparison by two criteria:
 faithful activation of the proposed mechanism, exclusion of unintended confounding mechanisms).
 

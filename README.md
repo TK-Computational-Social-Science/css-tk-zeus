@@ -6,29 +6,49 @@ target and a survey question. From there Zeus runs the whole chain:
 | step | what happens | R / Python function | writes |
 |---|---|---|---|
 | 0 | research input and survey question | `start_run("study.yaml")` | `study.yaml` |
+| 0b | literature review on the dependent variable (Python; see [The literature review](#the-literature-review)) | `run_literature_review_dependent_variable()` | `literature_review_dependent_variable.md` |
 | 1 | idea generation with several models | `generate_ideas()` | `ideas.csv` |
 | 2 | repeated peer review of the ideas, ranking | `review_ideas()` | `idea_reviews.csv`, `idea_ranking.csv` |
 | 2b | new ideas, learning from the accepted and rejected ones (with reviewer criticism) | `iterate_ideas()` | adds to the three files above |
 | 3 | treatment texts for the best ideas, plus a placebo and a true control | `generate_treatments()` | `treatments.csv` |
-| 4 | peer review of the treatments, ranking | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
+| 4 | review of the treatments, ranking. R: an ethics check, then pairwise comparisons of the texts of one idea. Python: still a score per text | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
 | 4b | selection: best and worst treatment per idea, placebo, control | `select_design()` | `design.csv` |
 | 5 | silicon sample, e.g. 600 people from a census-based population file | `load_population()`, `sample_personas()` | `personas.csv` |
 | 5b | silicon respondents answer in the control and treatment groups | `simulate_responses()` | `responses.csv` |
 | 6 | basic statistics: each arm vs control, t-test, Holm, CI, Cohen's d | `analyze()` | `analysis.csv`, `arm_summary.csv` |
 | 6b | figures | `plot_results()` | `plots/*.png` |
+| 7 | a registered report per idea, written before any data (Python only; see [Registered reports](#registered-reports-python)) | `generate_reports()` | `reports/<idea_id>.tex` |
 | all | every model call, with the exact prompt and answer | (automatic) | `calls.jsonl` |
 
-`run_zeus()` runs all steps in one call.
+`run_zeus()` runs steps 0 to 6b in one call; steps 0b and 7 are run on their own.
 
 **One run = one folder.** Each step reads the CSV files of the previous steps and writes its own.
 The files are the same in R and Python, so you can start in Python and continue in R (or the
 other way round), open any file in Excel, or edit one by hand (for example `design.csv`, to
 choose the arms yourself) and continue.
 
-Status: v0.2, 2026-12-12. Both languages run end to end with offline mock models, and each one
-continues the other's runs without a single new model call and with identical statistics. Not
-yet run with real models in this version. The formal contracts and validator of v0.1 are in
-[`deprecated/`](deprecated/DEPRECATED.md), kept for later integration.
+## Status (17 December 2026)
+
+v0.2 (12 December) ran end to end in both languages with offline mock models, and each language
+continued the other's runs without a single new model call and with identical statistics. Since
+then `main` has merged the TK models through Bifrost and one model call per silicon respondent
+(#1), a literature review on the dependent variable (#4), report writing (#5) and Michelle's
+treatment prompts and treatment review (#3). So today:
+
+- **The two languages differ at step 4.** R's `review_treatments()` checks ethics first and then
+  compares the texts of one idea in pairs; Python's still scores each text. The two write
+  different `treatment_reviews.csv` files and can pick different designs from the same texts.
+  Steps 0b and 7 exist in Python only.
+- **The prompt copies are out of sync.** Michelle's prompts are in `prompts/` only; the packages
+  still ship older copies, so the default R treatment review stops with "prompt needs
+  {{treatment}}" (read from the code). See [Prompts](#prompts).
+- **Tests** (Python, on `main`, without R): `test_prompts_in_sync` fails, 22 pass, 2 are skipped.
+  The R tests were not run.
+
+The plan for fixing this and for putting the team's other branches together is in
+[`docs/integration/`](docs/integration/README.md) (see [Integration plan](#integration-plan)). The
+formal contracts and validator of v0.1 are in [`deprecated/`](deprecated/DEPRECATED.md), kept for
+later integration.
 
 ## Install
 
@@ -45,9 +65,9 @@ Python (3.10 or newer):
 pip install "git+https://github.com/TK-Computational-Social-Science/css-tk-zeus.git#subdirectory=python"
 ```
 
-From a clone: `R CMD INSTALL r` and `pip install -e python`. The repository is private: the
-`install_github` / `git+https` lines need a GitHub login with access (in R a `GITHUB_PAT`); a clone
-over SSH plus the "from a clone" commands is usually simpler.
+From a clone: `R CMD INSTALL r` and `pip install -e python`. The repository is public, so the
+lines above need no GitHub login. Step 0b reads its file from the repository folder, so it needs
+the clone and `pip install -e python`.
 
 ## Try it offline (fake answers, no keys)
 
@@ -121,10 +141,12 @@ Python is the same with `import zeus` and `zeus.` in front of each function
 that is already in `calls.jsonl` is reused for free, also from the other language. Only failed
 or new calls are sent.
 
-**Cost.** With the defaults: 20 ideas x 2 reviewers x 5 = 200 review calls; 9 treatments x 2 x 5
-= 90; and 600 personas x 8 arms = 4,800 respondent calls (`design = "within"`, every persona
-answers in every arm, as in the 2025 script). `design = "between"` assigns each persona to one
-arm: 600 calls.
+**Cost.** With the defaults: 20 ideas x 2 reviewers x 5 = 200 review calls. Treatment review in
+Python: 9 treatments x 2 reviewers x 5 = 90. In R: 9 ethics checks x 2 reviewers = 18, plus 6
+ordered pairs per idea x 3 ideas x 2 reviewers x 2 replicates (R's default) = 72, so 90; with
+`replicates = 5`, as in the example above, 18 + 180 = 198. Then 600 personas x 8 arms = 4,800
+respondent calls (`design = "within"`, every persona answers in every arm, as in the 2025 script;
+each persona gets its own call). `design = "between"` assigns each persona to one arm: 600 calls.
 
 ## The study file
 
@@ -147,6 +169,35 @@ persona:                          # how a sampled person is described (optional)
 `analysis.csv` has `diff` (arm minus control, in answer codes) and `effect_toward_goal`, which
 is `diff` signed by `reverse_coded` and `goal`: positive means the arm moved the DV toward the goal.
 
+## The literature review
+
+`literature_review_affective_polarization.md` (Levente's review, PR #4) is the review on the
+dependent variable of the example study. In Python,
+`zeus.steps.run_literature_review_dependent_variable(run)` copies it into the run folder as
+`literature_review_dependent_variable.md`; it always copies this one file, whatever the study.
+Report writing (step 7) puts it into its prompt. R reads a `literature_review*.md` file from the
+run folder, or a `literature_review:` field in the study file, but no shared prompt uses it yet.
+
+## Registered reports (Python)
+
+Step 7 writes a registered report per idea: the plan of the study, written before any data are
+collected, so it has no results. A model writes the title, introduction, theory (one hypothesis)
+and methods from the idea, its arms in `design.csv` and the literature review; a LaTeX template
+turns them into `reports/<idea_id>.tex`.
+
+```python
+import zeus
+from zeus.steps import run_literature_review_dependent_variable
+
+run = zeus.open_run("runs/<folder>")
+run_literature_review_dependent_variable(run)
+zeus.generate_reports(run, model="tk-qwen")     # ideas=["<idea_id>"] for some ideas only
+```
+
+Running it again overwrites the reports. Not done yet ([`REPORT_WRITING.md`](REPORT_WRITING.md)):
+compiling to PDF, a reference list, leaving rejected ideas out, the R version, and a place in
+`run_zeus()`.
+
 ## The population (silicon sample)
 
 The data source is not fixed. `load_population()` takes any table, one row per person:
@@ -168,9 +219,22 @@ both, draw once and continue the run in the other language.
 ## Prompts
 
 The prompts are in `prompts/*.txt`, shared by both languages (copies in the packages). Edit them
-there and run `python tools/sync_prompts.py`, or use your own folder:
-`start_run(..., prompts_dir = "my_prompts")`. They are the prompts of the Zeus R scripts
-(Littvay & Tamaki, 2024-2025), with fixes:
+there and copy them into the packages with `python tools/sync_prompts.py`, or use your own folder:
+`start_run(..., prompts_dir = "my_prompts")`.
+
+**Do not run `sync_prompts.py` yet.** Michelle's `treatment_generation.txt`,
+`placebo_generation.txt` and `treatment_review.txt` (PR #3, the newest treatment prompts) are in
+`prompts/` only, and both packages still ship the older copies. Her `treatment_review.txt` is
+pairwise (`{{treatment_a}}`, `{{treatment_b}}`): R's new review needs it, but Python's review still
+uses the old `{{treatment}}` prompt and would break if the new one were copied over it.
+`report_writing.txt` exists only in the Python package. The planned fix keeps Michelle's files as
+they are: the old prompt becomes `treatment_review_rubric.txt` for Python, `report_writing.txt`
+moves to `prompts/`, and then everything is synced
+([`docs/integration/08_ROADMAP.md`](docs/integration/08_ROADMAP.md), P0.3). Until then, R's
+treatment review should run with `start_run(..., prompts_dir = "prompts")` from the repository
+folder (read from the code, not yet run).
+
+They are the prompts of the Zeus R scripts (Littvay & Tamaki, 2024-2025), with fixes:
 
 - The goal and DV come from the study file. The 2025 script hard-coded "decrease affective
   polarization" in the idea-iteration prompt.
@@ -188,13 +252,16 @@ there and run `python tools/sync_prompts.py`, or use your own folder:
 | `idea_reviews.csv` | review | `idea_id`, `reviewer`, `replicate`, scores, `overall`, `confidence`, `score` (= overall x confidence), `ethics_concern`, `decision`, `weaknesses` |
 | `idea_ranking.csv` | idea | `n_reviews`, `n_accept`, `mean_score`, `ethics_flags`, `rank`, `status` (accepted = majority accept, no ethics flag) |
 | `treatments.csv` | text | `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words` |
-| `treatment_reviews.csv`, `treatment_ranking.csv` | review / text | as for ideas |
+| `treatment_reviews.csv` | R: comparison of two texts; Python: review | R: `idea_id`, `arm_a`, `arm_b`, `reviewer`, `replicate`, `winner_mechanism`, `winner_purity`, `winner` (A / B / TIE), `reason`. Python: as for ideas |
+| `treatment_ranking.csv` | text | R: `n_matches`, `wins`, `mean_score` (share of comparisons won), `ethics_flags`, `rank`, `status` (only the winner of each idea is accepted). Python: as for ideas |
 | `design.csv` | arm in the experiment | `arm_id`, `role` (best / worst / placebo / control), `text` |
 | `personas.csv` | sampled person | `persona_id` + the population columns |
 | `responses.csv` | answer | `persona_id`, `arm_id`, `role`, `model`, `design`, `code`, `status` (ok / failed), `raw` |
 | `arm_summary.csv` | model x arm | `n`, `n_failed`, `mean`, `sd`, `ci_low`, `ci_high` |
 | `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `review_score` |
 | `calls.jsonl` | model call | `call_id` (cited by the CSVs), stage, model, messages, output, status, error, tokens |
+| `literature_review_dependent_variable.md` | run | the literature review used by step 7 (Python) |
+| `reports/<idea_id>.tex` | idea | the registered report (Python) |
 
 A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
 (`n_failed` in `arm_summary.csv`).
@@ -206,10 +273,26 @@ prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
 examples/           study file, synthetic population, run_r.R, run_python.py
 r/                  R package (R/, tests/testthat/)
-python/             Python package (src/zeus/, tests/)
+python/             Python package (src/zeus/, tests/; src/zeus/templates/: the report template)
 tools/              sync_prompts.py, make_synthetic_population.py
+docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration
+REPORT_WRITING.md   how step 7 works and what it still lacks
+literature_review_affective_polarization.md   the literature review that step 0b copies
 ```
 
 Tests: `Rscript -e 'testthat::test_local("r")'` and `cd python && pytest`. The Python tests also
-run R on the same run folder when R and the R package are installed.
+run R on the same run folder when R and the R package are installed. `test_prompts_in_sync` fails
+until the prompt copies are synced (see [Prompts](#prompts)).
+
+## Integration plan
+
+The team's work is spread over about fifteen branches (literature review, idea review, memory maps,
+the unified `zeus-run` pipeline and more) and two other repositories (`citation-scorer`,
+`agu_idea_review_pipeline`). The documents in [`docs/integration/`](docs/integration/README.md) say
+what is on each branch, how the pipeline really runs (stages S0-S14), why the literature review
+takes hours, and how to put the pieces together without breaking anyone's work: an integration
+branch in front of `main`, a sandbox that is never merged, a shared model gateway and caches, the
+"Zeus Lab" platform for following runs and their model calls, and where it all can run on the TK's
+own machines. Start with [the summary](docs/integration/00_SUMMARY.md). The documents change no
+code; they are proposed from the branch `balint-integration`.

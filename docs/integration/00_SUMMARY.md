@@ -212,5 +212,5 @@ Faramir, Orc, Elrond) are still to be measured.
 | 09 | [mkdocs update](09_MKDOCS_UPDATE.md) | whoever maintains the documentation |
 
 Every claim carries its source (branch and commit, file and line). Estimates are marked as estimates. These
-documents change nobody's code: this folder lives on `claude/focused-tesla-g5fmcf` and can be proposed to the
+documents change nobody's code: this folder lives on `balint-integration` and can be proposed to the
 owners by PR.

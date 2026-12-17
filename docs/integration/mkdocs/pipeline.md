@@ -14,7 +14,7 @@ writes what, and what is still missing.
       before the data (S8).
     - `css-tk-zeus` is **public** since 16 December: no keys, no internal addresses in it.
     - The full reference, the integration plan and the platform design are in `css-tk-zeus`,
-      [`docs/integration/`](https://github.com/TK-Computational-Social-Science/css-tk-zeus/tree/claude/focused-tesla-g5fmcf/docs/integration).
+      [`docs/integration/`](https://github.com/TK-Computational-Social-Science/css-tk-zeus/tree/balint-integration/docs/integration).
 
 ## The pipeline
 
