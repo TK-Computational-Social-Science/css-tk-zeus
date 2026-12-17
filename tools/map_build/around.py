@@ -56,8 +56,9 @@ def words(index):
     return " ".join(w for _, w in sorted((n, w) for w, ns in (index or {}).items() for n in ns))
 
 
-def search(t, most):
-    """Semantic Scholar by exact phrase, most cited first, and OpenAlex by title and abstract. One record per work; an abstract from whichever has it."""
+def search(t, most, also=()):
+    """Semantic Scholar by exact phrase, most cited first, and OpenAlex by title and abstract. One record per work; an abstract from whichever has it. also = DOIs of papers that a
+    look through full texts found: they name the topic, but perhaps not in the abstract."""
     q = "(" + " | ".join(f'"{x}"' for x in t["terms"]) + ")" + "".join(" + (" + " | ".join(g) + ")" for g in (t["domain_words"], t.get("design_words")) if g); head = {"X-API-KEY": os.environ["S2_API_KEY"]} if os.environ.get("S2_API_KEY") else {}
     d = LS.cget("https://api.semanticscholar.org/graph/v1/paper/search/bulk", {"query": q, "fields": "paperId,title,abstract,year,venue,authors,citationCount,externalIds", "sort": "citationCount:desc"}, head, "s2") or {}
     rows, at = [], {}
@@ -73,13 +74,18 @@ def search(t, most):
     for p in (d.get("data") or [])[:most]:
         add({"paperId": p["paperId"], "doi": (p.get("externalIds") or {}).get("DOI"), "title": one(p.get("title")), "year": p.get("year"), "venue": p.get("venue") or "", "citations": p.get("citationCount") or 0,
              "authors": "; ".join(a.get("name", "") for a in p.get("authors") or []), "abstract": one(p.get("abstract"))}, "Semantic Scholar")
+    fields = "id,doi,title,publication_year,cited_by_count,authorships,primary_location,abstract_inverted_index"
+
+    def take(got, source):
+        for p in got:
+            add({"paperId": "OpenAlex:" + p["id"].split("/")[-1], "doi": p.get("doi"), "title": one(p.get("title")), "year": p.get("publication_year"), "venue": ((p.get("primary_location") or {}).get("source") or {}).get("display_name") or "",
+                 "citations": p.get("cited_by_count") or 0, "authors": "; ".join(a["author"]["display_name"] or "" for a in (p.get("authorships") or [])[:12]), "abstract": one(words(p.get("abstract_inverted_index")))}, source)
+    for b in batches([d for d in also if "," not in d and "|" not in d], 50):
+        take((LS.cget(LS.OAW, {"filter": "doi:" + "|".join(b), "select": fields, "per-page": 50}, None, "openalex") or {}).get("results") or [], "full texts")
     cursor, n = "*", 0
     while cursor and n < most:
-        o = LS.cget(LS.OAW, {"filter": "title_and_abstract.search:" + "|".join(f'"{x}"' for x in t["terms"]), "select": "id,doi,title,publication_year,cited_by_count,authorships,primary_location,abstract_inverted_index", "per-page": 200, "cursor": cursor, "sort": "cited_by_count:desc"}, None, "openalex") or {}
-        for p in o.get("results") or []:
-            n += 1
-            add({"paperId": "OpenAlex:" + p["id"].split("/")[-1], "doi": p.get("doi"), "title": one(p.get("title")), "year": p.get("publication_year"), "venue": ((p.get("primary_location") or {}).get("source") or {}).get("display_name") or "",
-                 "citations": p.get("cited_by_count") or 0, "authors": "; ".join(a["author"]["display_name"] or "" for a in (p.get("authorships") or [])[:12]), "abstract": one(words(p.get("abstract_inverted_index")))}, "OpenAlex")
+        o = LS.cget(LS.OAW, {"filter": "title_and_abstract.search:" + "|".join(f'"{x}"' for x in t["terms"]), "select": fields, "per-page": 200, "cursor": cursor, "sort": "cited_by_count:desc"}, None, "openalex") or {}
+        take(o.get("results") or [], "OpenAlex"); n += len(o.get("results") or [])
         cursor = (o.get("meta") or {}).get("next_cursor") if o.get("results") else None
     need = [r for r in rows if len(r["abstract"]) <= 200 and r["doi"] and "," not in r["doi"] and "|" not in r["doi"]]
     for b in batches(need, 50):
@@ -149,7 +155,7 @@ def main():
     where = Path(a.map) / "around" / re.sub(r"[^a-z0-9]+", "-", a.topic.lower()).strip("-"); where.mkdir(parents=True, exist_ok=True); private = Path(a.map) / "private"; private.mkdir(exist_ok=True)
     t = topic(where, a.topic, *([w.strip() for w in x.split(",") if w.strip()] for x in (a.within, a.design))); print(t, flush=True)
     known = {(e.get("doi") or "").lower(): e["ref"] for e in X.read_json(Path(a.map) / "evidence.json")["evidence"] if e.get("doi")}
-    rows = search(t, a.most); rows.sort(key=lambda r: -r["citations"])
+    seen = X.read_json(private / "found_in_texts.json", []); rows = search(t, a.most, [p["doi"] for p in seen if a.topic in p["topics"]]); rows.sort(key=lambda r: -r["citations"])
     f = where / "coded.json"; old = X.read_json(f, {}); basis = {**t, "concept": DS.DV, "coding": CODING}; same = old.get("based_on") == basis; coded = old.get("coded", {}) if same else {}
     for r in rows:
         r["key"] = r["paperId"]; r["in_map"] = known.get(r["doi"], "") if r["doi"] else ""
