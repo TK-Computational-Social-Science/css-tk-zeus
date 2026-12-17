@@ -7,7 +7,7 @@
 #      code them from their abstracts: the concept's role, and each predictor tested, with
 #      its evidence type (causal / correlational) and result. Codings that fail the checks
 #      in R/studies.R are asked again once. The slow tier codes again from the full text.
-#   2. Groups the predictors into clusters of related explanations (language model).
+#   2. Sorts the predictors into explanations with a codebook (language model; R/codebook.R).
 #   3. Judges the evidence per cluster from the coded results: confident, mixed or
 #      mostly null (rules below, not the model).
 #   4. Reads the closing sections of the open-access full texts (and full-text
@@ -264,95 +264,58 @@ if (!nrow(findings)) findings <- tibble(paperId = character(), predictor = chara
 message(sprintf("  %d studies explain the concept (%d as mediator); %d findings on %d distinct predictors",
                 nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings), n_distinct(findings$predictor)))
 
-# ---- E3. Clusters of related predictors. The predictors are grouped by text similarity
-#      (embeddings if configured, else TF-IDF; R/clustering.R), which takes seconds. Then
-#      each cluster is named by the language model in one small request, which also marks
-#      predictors that point the opposite way ('lack of contact' in 'cross-party contact').
-#      Each name is saved as soon as it arrives (cluster_parts/), so a rerun continues; if
-#      a request fails, the cluster gets a plain name from its most frequent predictor.
-message("\n[E3/6] Grouping the predictors into clusters")
-CLUSTER_VERSION <- 2
-labels <- sort(unique(findings$predictor))
+# ---- E3. Explanations: the predictors sorted with a codebook the model writes for this
+#      concept (R/codebook.R): families, and within them specific explanations with definitions.
+#      A predictor may fit none ("ungrouped"); a second sorting checks that definitions are clear.
+#      Below, a 'cluster' is one specific explanation. Every answer is saved in cluster_parts/,
+#      so a rerun continues. If no codebook can be made, the predictors are grouped by similarity
+#      alone and named by their most frequent predictor, and the next run tries again.
+message("\n[E3/6] Sorting the predictors into explanations")
+source("R/codebook.R")
+labels <- findings %>% group_by(label = predictor) %>% summarise(as_studied = first(predictor_as_studied), studies = list(unique(paperId)), .groups = "drop") %>%
+  mutate(text = paste0(label, ": ", substr(coalesce(as_studied, ""), 1, 120)))
 cl_path <- file.path(OUT, "predictor_clusters.json")
-cl_basis <- list(version = EXPL_VERSION, cluster_version = CLUSTER_VERSION, concept = concept, labels = labels)
+cl_basis <- list(version = EXPL_VERSION, codebook_version = CODEBOOK_VERSION, concept = concept, definition = definition, labels = labels$text)
 cl <- NULL
 if (file.exists(cl_path)) {
   old <- read_json(cl_path, simplifyVector = TRUE)
-  if (same_json(old$based_on, cl_basis) && !isTRUE(old$names_missing > 0)) { cl <- old$generated; message("  Using ", cl_path, " (delete it to regroup)") }
+  if (same_json(old$based_on, cl_basis) && isTRUE(old$complete)) { cl <- old$generated; message("  Using ", cl_path, " (delete it to regroup)") }
 }
-if (is.null(cl) && length(labels)) {
-  grp <- cluster_texts(labels)
-  freq <- table(findings$predictor)
-  members <- split(labels, grp$cluster)
-  message(sprintf("  %d predictors in %d groups by %s; naming them", length(labels), length(members), grp$method))
+if (is.null(cl) && nrow(labels)) {
   parts <- file.path(OUT, "cluster_parts"); dir.create(parts, showWarnings = FALSE)
-  part_file <- function(lb) {
-    tf <- tempfile(); writeLines(c(concept, sort(lb)), tf)
-    file.path(parts, paste0(unname(tools::md5sum(tf)), ".json"))
+  complete <- TRUE
+  cl <- tryCatch(build_clusters(labels, concept, definition, names_all, llm_json, parts, llm_map), error = function(e) {
+    message("  no codebook (", conditionMessage(e), "); grouping by similarity only"); NULL })
+  if (is.null(cl)) {
+    complete <- FALSE
+    grp <- cluster_texts(labels$text); freq <- table(findings$predictor)
+    nm <- vapply(split(labels$label, grp$cluster), function(lb) names(sort(freq[lb], decreasing = TRUE))[1], "")
+    cl <- list(method = paste(grp$method, "only (the codebook could not be made)"), quality = NULL,
+               clusters = tibble(family = "similar predictors, not reviewed", name = unname(nm), description = "Grouped by similarity only"),
+               assignments = tibble(label = labels$label, cluster = unname(nm[as.character(grp$cluster)]), polarity = "same"))
+  } else {
+    complete <- cl$quality$unanswered == 0
+    message(sprintf("  %d explanations in %d families; %d of %d predictors fit none; second sorting agreed for %.0f%%, finally %.0f%%", cl$quality$explanations,
+                    cl$quality$families, cl$quality$ungrouped, nrow(labels), 100 * cl$quality$first_agreement, 100 * cl$quality$agreement))
   }
-  name_cluster <- function(lb) {
-    f <- part_file(lb)
-    if (file.exists(f)) return(read_json(f, simplifyVector = TRUE))
-    lb_sorted <- lb[order(-as.integer(freq[lb]))]
-    res <- llm_json(
-      system = "You are an expert in the social and behavioral sciences organizing a literature review.",
-      prompt = paste0(
-        "Studies have tried to explain ", concept, ". The predictors below were grouped together because ",
-        "their labels are similar (most frequent first). Name the group as one kind of explanation, phrased as a ",
-        "variable whose 'more' has a clear meaning (e.g. 'exposure to partisan media', 'cross-party contact'), in ",
-        "plain lowercase words (no underscores), at most 6 words. Name what the predictors share; never a catch-all ",
-        "such as 'drivers of ", concept, "' or 'other factors'. Give a one-sentence description. List the ",
-        "predictors (copied exactly) for which MORE means LESS of the named variable (e.g. 'lack of contact' ",
-        "under 'cross-party contact'); usually none.\n\nPredictors:\n", paste(lb_sorted, collapse = "\n")),
-      schema = obj_schema(list(name = str_f("Group name, plain lowercase words"), description = str_f("One sentence"),
-                               reversed = str_array("Predictors, copied exactly, for which more means less of the group"))),
-      effort = "low")
-    out <- list(name = gsub("_", " ", tolower(trimws(as.character(res$name)[1]))),
-                description = as.character(res$description)[1],
-                reversed = intersect(as.character(unlist(res$reversed)), lb))
-    if (!nzchar(out$name %||% "")) stop("empty name")
-    if (grepl("^(drivers?|causes?|predictors?|determinants?|explanations?|factors?|other|various|mixed|misc)\\b", out$name))
-      out$name <- paste0("mixed group: ", lb_sorted[1])      # says so, and keeps unrelated groups from merging
-    write_json(out, f, auto_unbox = TRUE)
-    out
-  }
-  named <- llm_map(unname(members), name_cluster)
-  names_missing <- sum(map_lgl(named, is.null))          # > 0: the next run asks for these names again
-  # Fallback for any group whose naming failed: its most frequent predictor, and predictors
-  # starting with words like 'lack of' or 'less' marked as reversed.
-  for (i in seq_along(members)) if (is.null(named[[i]])) {
-    lb <- members[[i]]
-    named[[i]] <- list(name = names(sort(freq[lb], decreasing = TRUE))[1],
-                       description = paste("Predictors such as:", paste(head(lb, 4), collapse = "; ")),
-                       reversed = lb[grepl("^(lack|absence|less|lower|low|reduced|decreas|fewer|no) ", lb)])
-    message("  group ", i, " named by its most frequent predictor (naming request failed)")
-  }
-  # Groups given the same name are one cluster.
-  nm <- vapply(named, function(x) x$name, "")
-  asg <- bind_rows(lapply(seq_along(members), function(i) tibble(
-    label = members[[i]], cluster = nm[i],
-    polarity = ifelse(members[[i]] %in% unlist(named[[i]]$reversed), "reversed", "same"))))
-  cl <- list(method = grp$method,
-             clusters = tibble(name = nm, description = vapply(named, function(x) x$description %||% "", "")) %>%
-               distinct(name, .keep_all = TRUE),
-             assignments = asg)
-  write_json(list(note = paste("Predictors grouped by", grp$method, "and each group named by a language model.",
-                               "You may edit 'generated' (names, descriptions, each predictor's cluster and polarity); it is reused until 'based_on' changes."),
-                  names_missing = names_missing, models = llm_models_used(), generated_at = format(Sys.time(), "%Y-%m-%d %H:%M"),
+  write_json(list(note = paste("The codebook (clusters) and each predictor's place in it (assignments), by a language model. You may edit 'generated'",
+                               "(names, descriptions, each predictor's cluster and polarity); it is reused until 'based_on' changes."),
+                  complete = complete, models = llm_models_used(), generated_at = format(Sys.time(), "%Y-%m-%d %H:%M"),
                   based_on = cl_basis, generated = cl), cl_path, pretty = TRUE, auto_unbox = TRUE)
 }
 asg <- if (is.null(cl) || !is.data.frame(cl$assignments)) tibble(label = character(), cluster = character(), polarity = character()) else
   as_tibble(cl$assignments) %>% select(any_of(c("label", "cluster", "polarity")))
 cl_desc <- if (is.null(cl) || !is.data.frame(cl$clusters) || !"name" %in% names(cl$clusters))
-  tibble(name = character(), description = character()) else as_tibble(cl$clusters)
+  tibble(family = character(), name = character(), description = character()) else
+  as_tibble(cl$clusters) %>% select(any_of(c("family", "name", "description", "agreement"))) %>% distinct(name, .keep_all = TRUE)
 
 flip <- c(increases = "decreases", decreases = "increases")
 findings <- findings %>% left_join(asg, by = c(predictor = "label")) %>%
-  mutate(cluster = coalesce(cluster, "other"),
+  mutate(cluster = coalesce(cluster, NO_FIT),
          # Results read as the effect of MORE of the cluster on the concept.
          cluster_result = ifelse(polarity %in% "reversed" & result %in% names(flip), flip[result], result),
          # For tables: the result as reported, and how it counts when the predictor is reversed.
-         result_shown = ifelse(result == cluster_result, result, sprintf("%s (opposite of the cluster, so counted as: %s)", result, cluster_result)),
+         result_shown = ifelse(result == cluster_result, result, sprintf("%s (opposite of the explanation, so counted as: %s)", result, cluster_result)),
          causal = startsWith(evidence, "causal"))
 
 
@@ -384,10 +347,16 @@ cl_causal <- tally(per_study(filter(counted, causal))) %>% rename_with(~ paste0(
 cl_corr <- tally(per_study(filter(counted, !causal))) %>% rename_with(~ paste0("r_", .x), -cluster)
 clusters <- cl_all %>% left_join(cl_causal, by = "cluster") %>% left_join(cl_corr, by = "cluster") %>%
   mutate(across(where(is.numeric), ~ coalesce(.x, 0L)),
-         verdict = verdict(inc, dec, nul, mix),
-         verdict_causal = verdict(c_inc, c_dec, c_nul, c_mix)) %>%
+         # Ungrouped predictors have nothing in common, so they get no verdict.
+         verdict = ifelse(cluster == NO_FIT, "no verdict", verdict(inc, dec, nul, mix)),
+         verdict_causal = ifelse(cluster == NO_FIT, "no verdict", verdict(c_inc, c_dec, c_nul, c_mix))) %>%
   left_join(rename(cl_desc, cluster = name), by = "cluster") %>%
-  arrange(cluster == "other", desc(studies))
+  mutate(family = coalesce(family, NO_FIT)) %>%
+  group_by(family) %>% mutate(family_size = sum(studies)) %>% ungroup() %>%
+  arrange(cluster == NO_FIT, desc(family_size), family, desc(studies)) %>% select(-family_size)
+# Distinct studies per family (a study can test several explanations in one family).
+family_n <- counted %>% left_join(select(clusters, cluster, family), by = "cluster") %>%
+  group_by(family) %>% summarise(studies = n_distinct(paperId), .groups = "drop")
 save_csv(clusters, file.path(OUT, "explanation_clusters.csv"))
 
 # Keys for the explanatory studies: E1, E2, ... by citations.
@@ -503,8 +472,8 @@ message(sprintf("  directions from %d full texts, %d passage sets and %d abstrac
 message("\n[E6/6] Writing the discussion and grouping future directions")
 cite_short <- function(d) sprintf("%s (%s)", sub(";.*", " et al.", d$authors), ifelse(is.na(d$year), "n.d.", d$year))
 cluster_lines <- paste(sprintf(
-  "CLUSTER: %s (%s). %d studies. All: %d increase, %d decrease, %d null, %d mixed -> %s. Causal only: %d increase, %d decrease, %d null, %d mixed -> %s.",
-  clusters$cluster, coalesce(clusters$description, ""), clusters$studies, clusters$inc, clusters$dec, clusters$nul,
+  "EXPLANATION: %s [family: %s] (%s). %d studies. All: %d increase, %d decrease, %d null, %d mixed -> %s. Causal only: %d increase, %d decrease, %d null, %d mixed -> %s.",
+  clusters$cluster, clusters$family, coalesce(clusters$description, ""), clusters$studies, clusters$inc, clusters$dec, clusters$nul,
   clusters$mix, clusters$verdict, clusters$c_inc, clusters$c_dec, clusters$c_nul, clusters$c_mix, clusters$verdict_causal),
   collapse = "\n")
 # Up to 12 findings per cluster for the model: causal ones first, then the most cited.
@@ -521,7 +490,7 @@ syn_e <- tryCatch(generate_cached(
   effort = "high",
   prompt = paste0(
     "What explains ", concept, "? Definition: ", definition, "\n\n",
-    "Clusters of explanations with the coded evidence (verdicts are computed by rule: confident = at least 70% ",
+    "Explanations, by family, with the coded evidence ('ungrouped' predictors have nothing in common: do not treat them as one explanation) (verdicts are computed by rule: confident = at least 70% ",
     "of studies find the same direction and at most 10% the opposite; mostly null = at least half find no effect):\n",
     cluster_lines, "\n\nExample findings (keys in brackets):\n", example_lines, "\n\n",
     "Write a discussion in Markdown, citing studies only by their keys, e.g. [E12]. Use only what is listed; ",
@@ -558,15 +527,23 @@ themes <- if (nchar(fd_lines)) tryCatch(generate_cached(
 # ---- Report sections and result, used by step1_concept.R
 arrow <- function(i, d, n, m) sprintf("%d ↑ · %d ↓ · %d null · %d mixed", i, d, n, m)
 cl_table <- if (nrow(clusters)) c(
-  "| Cluster | Studies | Causal evidence | Verdict (causal) | Correlational evidence | Verdict (all) |",
+  "| Explanation | Studies | Causal evidence | Verdict (causal) | Correlational evidence | Verdict (all) |",
   "|---|---|---|---|---|---|",
-  sprintf("| **%s** | %d | %s | %s | %s | %s |", clusters$cluster, clusters$studies,
-          arrow(clusters$c_inc, clusters$c_dec, clusters$c_nul, clusters$c_mix), clusters$verdict_causal,
-          arrow(clusters$r_inc, clusters$r_dec, clusters$r_nul, clusters$r_mix), clusters$verdict)) else "_No explanatory studies found._"
+  unlist(map(unique(clusters$family), function(fam) {
+    d <- filter(clusters, family == fam)
+    c(sprintf("| **%s** | **%d** | | | | |", toupper(fam), family_n$studies[match(fam, family_n$family)]),
+      if (fam != NO_FIT) sprintf("| %s | %d | %s | %s | %s | %s |", d$cluster, d$studies,
+        arrow(d$c_inc, d$c_dec, d$c_nul, d$c_mix), d$verdict_causal, arrow(d$r_inc, d$r_dec, d$r_nul, d$r_mix), d$verdict))
+  }))) else "_No explanatory studies found._"
+codebook_md <- if (nrow(cl_desc)) unlist(map(setdiff(unique(clusters$family), NO_FIT), function(fam) {
+  d <- filter(cl_desc, family == fam, name %in% clusters$cluster)
+  c(sprintf("- **%s**", fam), sprintf("  - _%s:_ %s", d$name, d$description)) })) else "_None._"
+ungrouped <- asg$label[asg$cluster == NO_FIT]
+q <- cl$quality
 highlight <- function(rx) {
-  d <- filter(clusters, grepl(rx, verdict), cluster != "other")
+  d <- filter(clusters, grepl(rx, verdict), cluster != NO_FIT)
   if (!nrow(d)) return("_None._")
-  sprintf("- **%s** (%s): %d studies; %s%s.", d$cluster, d$verdict, d$studies,
+  sprintf("- **%s** _(%s)_ (%s): %d studies; %s%s.", d$cluster, d$family, d$verdict, d$studies,
           arrow(d$inc, d$dec, d$nul, d$mix),
           ifelse(d$c_inc + d$c_dec + d$c_nul + d$c_mix > 0,
                  sprintf("; causal: %s", arrow(d$c_inc, d$c_dec, d$c_nul, d$c_mix)), "; no causal evidence"))
@@ -601,11 +578,11 @@ report_expl <- c(
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases",
             slow = "abstracts + database full texts + open-access PDFs read paper by paper")[[TIER]]), "",
   sprintf(paste0("_%d of the %d studies that name the concept were coded by a language model from their abstracts%s; ",
-                 "%d explain it (%d with the concept as a mediator), with %d findings on %d distinct predictors in %d clusters. ",
+                 "%d explain it (%d with the concept as a mediator), with %d findings on %d distinct predictors, sorted into %d explanations. ",
                  "Only studies where the concept is the outcome or a link in a causal chain are included, not what it predicts._"),
           nrow(expl_cands), n_mention, if (n_ft_coded) sprintf(" (%d of them from the full text)", n_ft_coded) else "",
           nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings),
-          n_distinct(findings$predictor), sum(clusters$cluster != "other")), "",
+          n_distinct(findings$predictor), sum(clusters$cluster != NO_FIT)), "",
   sprintf(paste0("_Selection: %s%s. %s%d repeated records (preprints, corrections) were merged; %d studies without an abstract ",
                  "could not be coded._"), shares_txt,
           if (nrow(expl_cands) < n_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", n_selected, nrow(expl_cands)) else "",
@@ -613,12 +590,16 @@ report_expl <- c(
           n_records - n_mention, n_no_abstract), "",
   sprintf("_Coded by: %s. %d codings failed the consistency checks and were redone or corrected._", models_coding,
           sum(map_lgl(coded[expl_cands$paperId], ~ length(.x$problems) > 0))), "",
-  "## 10. Clusters of explanations", "",
-  sprintf("_Predictors grouped by %s and each group named by a language model; see predictor_clusters.json (editable)._",
-          cl$method %||% "a language model"), "",
-  "_Verdicts per cluster, from one result per study: **confident** = at least 70% of studies find the same direction and at most 10% the opposite; **mostly null** = at least half find no effect; **mixed** = anything else; fewer than 3 studies = too few. Rules, not the model, set the verdicts; read the findings before relying on them._", "",
-  sprintf("_↑ = more of the cluster goes with more %s; ↓ = with less._", concept), "",
+  "## 10. Explanations", "",
+  paste0(sprintf("_Predictors sorted by %s: families in capitals, specific explanations below them. See predictor_clusters.json (editable)._", cl$method %||% "a language model"),
+         if (!is.null(q)) sprintf(" _%d of %d predictors fit no explanation and are left out of the verdicts. A second sorting of a sample, from the definitions alone, agreed for %.0f%%%s._",
+                                  q$ungrouped, q$predictors, 100 * q$first_agreement,
+                                  if (q$redefined > 0) sprintf("; %d unclear explanations were then redefined or dissolved, after which it agreed for %.0f%%", q$redefined, 100 * q$agreement) else "") else ""), "",
+  "_Verdicts per explanation, from one result per study: **confident** = at least 70% of studies find the same direction and at most 10% the opposite; **mostly null** = at least half find no effect; **mixed** = anything else; fewer than 3 studies = too few. Rules, not the model, set the verdicts; read the findings before relying on them._", "",
+  sprintf("_↑ = more of the explanation goes with more %s; ↓ = with less._", concept), "",
   cl_table, "",
+  "### Codebook", "", codebook_md, "",
+  if (length(ungrouped)) c("### Predictors that fit no explanation", "", paste0(paste(ungrouped, collapse = "; "), "."), ""),
   "## 11. Confident, mixed and mostly null explanations", "",
   "### Confident", highlight("^confident"), "",
   "### Mixed", highlight("^mixed"), "",
@@ -640,6 +621,6 @@ report_expl <- c(
 expl_result <- list(
   n_coded = nrow(expl_cands), n_explanatory = nrow(expl_papers),
   n_findings = nrow(findings), n_full_texts = sum(startsWith(fd_sources, "full text")),
-  clusters = select(clusters, cluster, description, studies, verdict, verdict_causal),
+  clusters = select(clusters, family, cluster, description, studies, verdict, verdict_causal),
   files = list(findings = "explanation_findings.csv", clusters = "explanation_clusters.csv",
                coded = "explanations_coded.json", future_directions = "future_directions.json"))

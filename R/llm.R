@@ -61,6 +61,13 @@ if (file.exists("llm_endpoints.json")) {
         LLM_ENDPOINTS[[length(LLM_ENDPOINTS) + 1]] <- list(link = e$link, key = k, model = e$model,
                                                            json_mode = e$json_mode %||% "schema")
     }
+  # "order": model names, first to last, to use another order than .env first. Models not
+  # named come after; ignored when LLM_LINK picks an endpoint for one run.
+  if (length(.cfg$order) && length(LLM_ENDPOINTS) > 1 && !nzchar(Sys.getenv("LLM_LINK"))) {
+    pos <- match(vapply(LLM_ENDPOINTS, function(x) x$model, ""), unlist(.cfg$order))
+    LLM_ENDPOINTS <- LLM_ENDPOINTS[order(pos, na.last = TRUE)]
+    LLM_MODEL <- LLM_ENDPOINTS[[1]]$model
+  }
   if (!is.null(.cfg$embeddings)) {
     k <- .read_keyfile(.cfg$embeddings$key_file)
     if (nzchar(k)) LLM_EMBED <- list(link = .cfg$embeddings$link, key = k, model = .cfg$embeddings$model)
@@ -90,7 +97,7 @@ if (!exists(".rate_gate")) {
   .rate_gate(paste0("llm_", gsub("[^A-Za-z0-9]", "", sub("^https?://([^/]+).*", "\\1", url))))   # at most 2 per second per server
   h <- curl::new_handle(url = url)
   curl::handle_setopt(h, post = TRUE, postfields = as.character(json), connecttimeout = 30,
-                      timeout = as.numeric(Sys.getenv("LLM_TIMEOUT", "1800")),
+                      timeout = as.numeric(Sys.getenv("LLM_TIMEOUT", "900")),
                       low_speed_limit = 1, low_speed_time = as.numeric(Sys.getenv("LLM_STALL", "180")))
   curl::handle_setheaders(h, Authorization = paste("Bearer", key), `Content-Type` = "application/json")
   if (!stream) {
@@ -141,7 +148,7 @@ if (!exists(".rate_gate")) {
   list(status = 200, content = paste(parts, collapse = ""), finish_reason = finish)
 }
 
-.openai_json_ep <- function(ep, prompt, schema, system = NULL, tries = 3) {
+.openai_json_ep <- function(ep, prompt, schema, system = NULL, tries = 3, effort = NULL) {
   base <- sub("/+$", "", sub("/chat/completions/?$", "", ep$link))
   msgs <- c(if (!is.null(system)) list(list(role = "system", content = system)),
             list(list(role = "user", content = prompt)))
@@ -155,6 +162,14 @@ if (!exists(".rate_gate")) {
   body <- list(model = ep$model, messages = msgs, temperature = 0)
   if (!prompt_mode) body$response_format <- list(type = "json_schema",
                                                  json_schema = list(name = "output", strict = TRUE, schema = schema))
+  # How long the model thinks. Without this, reasoning models think at full length about
+  # simple sorting too (2026-12-17: over 9 minutes instead of 39 s for 60 predictors).
+  # A server that refuses the setting is asked again without it.
+  # So every request uses LLM_EFFORT (default low; medium or high think longer). The `effort`
+  # each caller asks for applies only with LLM_EFFORT=auto, except "always_high" (the codebook).
+  lv <- Sys.getenv("LLM_EFFORT", "low")
+  always <- startsWith(effort %||% "", "always_")
+  body$reasoning_effort <- if (always) sub("^always_", "", effort) else if (lv == "auto") effort else lv
   # Considerate use of shared model servers, and as few timeouts as possible:
   # - Streaming (default; LLM_STREAM=0 turns it off): the answer, including the model's
   #   reasoning, arrives as it is generated, so the connection never sits silent (proxies
@@ -162,7 +177,8 @@ if (!exists(".rate_gate")) {
   #   server stops generating (it would otherwise finish every abandoned request).
   # - A request is given up only when it STALLS: no data for LLM_STALL seconds (default
   #   180, enough for a request to wait in a busy server's queue). A working request may
-  #   take up to LLM_TIMEOUT seconds in total (default 1800).
+  #   take up to LLM_TIMEOUT seconds in total (default 900); one that needs longer is not
+  #   repeated on the same model but goes to the next one.
   # - When the server is overloaded (HTTP 429/5xx, or a stall), every request of this run
   #   pauses (a shared cool-down, see .llm_cooldown()) for the server's Retry-After, or
   #   10 s, then 20 s, before trying again. At most 2 retries per request.
@@ -177,6 +193,8 @@ if (!exists(".rate_gate")) {
     .llm_cooldown(server = base)                      # wait if another request saw this server overloaded
     r <- tryCatch(.post_chat(paste0(base, "/chat/completions"), toJSON(body, auto_unbox = TRUE, null = "null"), stream, ep$key),
                   error = function(e) list(status = NA, error_text = conditionMessage(e)))
+    if (is.na(r$status) && grepl("Operation timed out after", r$error_text, fixed = TRUE))
+      stop("too slow: no complete answer within the time limit", call. = FALSE)
     overloaded <- is.na(r$status) || r$status %in% c(429, 500, 502, 503, 504)
     if (overloaded) {
       if (attempt == tries) break
@@ -185,6 +203,11 @@ if (!exists(".rate_gate")) {
       message(sprintf("  (server busy or request stalled: %s; all requests pause %.0f s, then retry)",
                       substr(if (is.na(r$status)) r$error_text else paste("HTTP", r$status), 1, 60), wait))
       .llm_cooldown(wait, server = base)
+      next
+    }
+    if (r$status %in% c(400, 422) && !is.null(body$reasoning_effort) && grepl("reasoning|effort|thinking", r$error_text, ignore.case = TRUE)) {
+      message(sprintf("  (%s does not accept the effort setting; asking without it)", ep$model))
+      body$reasoning_effort <- NULL; attempt <- attempt - 1
       next
     }
     if (r$status != 200) stop(sprintf("LLM endpoint HTTP %d: %s", r$status, substr(r$error_text, 1, 300)), call. = FALSE)
@@ -202,10 +225,10 @@ if (!exists(".rate_gate")) {
 
 # All configured endpoints in turn, the ones that passed the health check first. With
 # fallbacks, each endpoint gets 2 attempts before the next one is tried.
-.openai_json <- function(prompt, schema, system = NULL) {
+.openai_json <- function(prompt, schema, system = NULL, effort = NULL) {
   eps <- .llm_order()
   for (i in seq_along(eps)) {
-    out <- tryCatch(.openai_json_ep(eps[[i]], prompt, schema, system, tries = if (length(eps) > 1) 2 else 3),
+    out <- tryCatch(.openai_json_ep(eps[[i]], prompt, schema, system, tries = if (length(eps) > 1) 2 else 3, effort = effort),
                     error = function(e) {
                       if (i < length(eps)) message(sprintf("  (%s failed: %s; trying %s)", eps[[i]]$model,
                                                            substr(conditionMessage(e), 1, 70), eps[[i + 1]]$model))
@@ -292,7 +315,7 @@ llm_models_used <- function() {
 .claude_json <- function(prompt, schema, system = NULL, effort = "high") {
   body <- list(
     model = CLAUDE_MODEL, max_tokens = 16000,
-    output_config = list(effort = effort, format = list(type = "json_schema", schema = schema)),
+    output_config = list(effort = sub("^always_", "", effort), format = list(type = "json_schema", schema = schema)),
     fallbacks = "default",
     messages = list(list(role = "user", content = prompt)))
   if (!is.null(system)) body$system <- system
@@ -313,7 +336,7 @@ llm_models_used <- function() {
 # answered (with fallbacks, not always the first one) as attribute "model".
 llm_json <- function(prompt, schema, system = NULL, effort = "high") {
   if (identical(Sys.getenv("LLM_MOCK"), "1")) return(structure(.mock_json(prompt, schema), model = "mock"))
-  if (USE_OPENAI) .openai_json(prompt, schema, system) else .claude_json(prompt, schema, system, effort)
+  if (USE_OPENAI) .openai_json(prompt, schema, system, effort) else .claude_json(prompt, schema, system, effort)
 }
 
 # Return cached generated content if it was made from the same `based_on`,

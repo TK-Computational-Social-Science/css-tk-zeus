@@ -260,7 +260,7 @@ foundational_works <- function(seed_ids, top = 100, seed_dois = NULL) {
   message(sprintf("  %d of %d reference lists available (%d from OpenAlex, %d from Semantic Scholar)",
                   n, length(seed_ids), length(oa_rl), length(rl)))
   th <- max(2, ceiling(n / 10))     # cited by at least 10% of the lists
-  counts <- tibble(paperId = unlist(rl)) %>% count(paperId, name = "n")
+  counts <- tibble(paperId = as.character(unlist(rl))) %>% count(paperId, name = "n")
   extra <- tibble()
   if (length(oa_rl)) {
     oa_counts <- tibble(oa_id = unlist(oa_rl)) %>% count(oa_id, name = "n") %>%
@@ -326,12 +326,13 @@ save_bibtex <- function(df, file) {
   if (identical(Sys.getenv("OFFLINE"), "1")) { writeLines("% offline test run: no BibTeX", file); return(invisible(file)) }
   ids <- unique(na.omit(df$paperId))
   ids <- ids[!startsWith(ids, "OpenAlex:")]       # BibTeX comes from Semantic Scholar
-  bibs <- unlist(map(split(ids, ceiling(seq_along(ids) / 500)), function(chunk) {
+  # A BibTeX file is an extra: if the service is down or busy, the run goes on without it.
+  bibs <- tryCatch(unlist(map(split(ids, ceiling(seq_along(ids) / 500)), function(chunk) {
     res <- s2_request(paste0(S2_GRAPH, "/paper/batch"), list(fields = "citationStyles"),
                       body = list(ids = as.list(chunk)))
     map_chr(compact(res), ~ .x$citationStyles$bibtex %||% NA_character_)
-  }))
-  writeLines(na.omit(bibs), file)
+  })), error = function(e) { message("  ", basename(file), " could not be updated (Semantic Scholar is busy or down); a rerun tries again"); NULL })
+  if (!is.null(bibs) || !length(ids)) writeLines(as.character(na.omit(bibs)), file)
   invisible(file)
 }
 

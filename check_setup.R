@@ -46,6 +46,9 @@ llm_loaded <- if (file.exists(".env") || file.exists(".anthropic_key"))
   tryCatch({ source("R/llm.R"); TRUE }, error = function(e) { say(FALSE, conditionMessage(e)); FALSE }) else FALSE
 if (file.exists(".env") && llm_loaded) {
   base <- sub("/+$", "", sub("/chat/completions/?$", "", .ENV$link))
+  if (LLM_ENDPOINTS[[1]]$link != .ENV$link)
+    say(TRUE, sprintf("requests go to %s first (\"order\" in llm_endpoints.json)", LLM_MODEL))
+  LLM_MODEL <- .ENV$model %||% DEFAULT_OPENAI_MODEL      # below, the .env endpoint is checked
   say(TRUE, sprintf(".env found; model: %s", LLM_MODEL))
   r <- GET(paste0(base, "/models"), add_headers(Authorization = paste("Bearer", .ENV$key)), timeout(60))
   if (status_code(r) == 200) {

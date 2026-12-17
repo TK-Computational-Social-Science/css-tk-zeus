@@ -32,9 +32,10 @@ dedupe_studies <- function(d, min_overlap = 0.6, keep_ids = character()) {
   words <- lapply(strsplit(tolower(gsub("[^A-Za-z ]", " ", coalesce(d$abstract, ""))), " +"),
                   function(w) unique(w[nchar(w) > 4]))
   vocab <- unique(unlist(words))
-  m <- matrix(0, n, max(1, length(vocab)))
-  for (i in seq_len(n)) m[i, match(words[[i]], vocab)] <- 1
-  size <- rowSums(m); inter <- tcrossprod(m)
+  # Sparse: thousands of abstracts with tens of thousands of distinct words.
+  m <- Matrix::sparseMatrix(i = rep(seq_len(n), lengths(words)), j = match(unlist(words), vocab), x = 1,
+                            dims = c(n, max(1, length(vocab))))
+  size <- Matrix::rowSums(m); inter <- as.matrix(Matrix::tcrossprod(m))
   overlap <- inter / pmax(1, outer(size, size, "+") - inter)
   same <- (overlap >= min_overlap & outer(pmin(size, 1e9), size, pmin) >= 15) |
           (outer(title, title, "==") & nchar(title) > 10)

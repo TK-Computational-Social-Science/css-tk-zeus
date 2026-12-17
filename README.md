@@ -13,10 +13,10 @@ inputs, codes candidate studies in step 3, and writes step 3's discussion.
 ## Setup
 
 Requirements: R with the packages `httr`, `jsonlite`, `dplyr`, `purrr`, `tibble`, `tidyr`, `pdftools`,
-`xml2` (Linux or macOS: model requests run in parallel with forked processes).
+`xml2`, `Matrix` (Linux or macOS: model requests run in parallel with forked processes).
 
 ```r
-install.packages(c("httr", "jsonlite", "dplyr", "purrr", "tibble", "tidyr", "pdftools", "xml2"))
+install.packages(c("httr", "jsonlite", "dplyr", "purrr", "tibble", "tidyr", "pdftools", "xml2", "Matrix"))
 ```
 
 ### API keys
@@ -107,7 +107,13 @@ by many users. Its defaults:
   they all time out.
 - **Streaming**: answers arrive as they are generated, so slow requests are not cut off by proxies,
   and stopping a run closes its connections so the server stops generating. A request is given up
-  only when no data arrives for 3 minutes (`LLM_STALL`, seconds).
+  when no data arrives for 3 minutes (`LLM_STALL`, seconds), or when it takes longer than 15 minutes in
+  total (`LLM_TIMEOUT`); one that is too slow goes to the next endpoint instead of being repeated.
+- **Little model reasoning**: every request asks for low reasoning effort (`LLM_EFFORT`: `low`, `medium`,
+  `high`, or `auto` to let each task choose). Without it, reasoning models spent over 9 minutes on a sorting
+  task that takes 39 seconds. Some models ignore the setting and stay slow. The one exception is writing
+  the codebook (1-4 requests per concept), which always gets high effort: with less, almost half of 495
+  predictors fitted no explanation.
 - **Back off together**: when the server is overloaded (HTTP 429/5xx) or a request stalls, all
   requests of the run pause for the server's Retry-After, or 10 s, then 20 s; at most 2 retries.
   An invalid answer is asked again once, at once.
@@ -128,11 +134,15 @@ by many users. Its defaults:
   and list other OpenAI-compatible endpoints, each with the file holding its key. At the start of step 1's
   Part 2 every endpoint gets one tiny test request; those that answer are used first. A request that fails twice
   on one endpoint moves to the next, so a run finishes on whichever works. The report names the models that
-  answered. The same file can name an embedding endpoint for grouping predictors.
-- **Grouping predictors** is done by text similarity in seconds: embeddings if configured, otherwise a local
-  TF-IDF. Then one small model request names each group and marks predictors that point the other way. If
-  a naming request fails, the group is named after its most frequent predictor, and the next run asks again.
-- **Nothing is lost when a run stops**: searches, codings, group names, full texts and write-ups are each saved
+  answered. To use another order than the `.env` model first, list the model names under `"order"`.
+  The same file can name an embedding endpoint for grouping predictors.
+- **Grouping predictors** uses a codebook the model writes for your concept (`R/codebook.R`): families of
+  explanation, and within them specific explanations with definitions. Rules reject vague names and names that
+  restate the concept. The model then sorts every predictor by definition; a predictor may fit none. If many fit
+  none, the missing explanations are added. A second sorting of a sample shows how clear the definitions are, and
+  unclear explanations are redefined or dropped. If no codebook can be made, predictors are grouped by text
+  similarity alone and the next run tries again.
+- **Nothing is lost when a run stops**: searches, codings, the codebook and sortings, full texts and write-ups are each saved
   as soon as they are made, and a rerun continues from there. If the discussion or the themes cannot be written,
   the report says so and the rest is kept; a rerun retries them.
 - **Offline test**: `Rscript tests/test_offline.R` checks the code in seconds without any server or model
@@ -198,8 +208,8 @@ Step 1 has two parts. Part 1 (report sections 1-9) reviews the concept: most-cit
 works, reviews, definitions, measurement, synonyms, works found only in OpenAlex. Part 2 (sections
 10-16) asks what explains the concept. The language model codes studies that name the concept (how many depends on the tier)
 for the predictors it tests, where the concept is the outcome or a link in a causal chain (not what
-it predicts), as causal or correlational evidence with a direction. The predictors are grouped into
-clusters, and each cluster's evidence is judged by rule as confident, mixed or mostly null. The
+it predicts), as causal or correlational evidence with a direction. The predictors are sorted
+into explanations, and each explanation's evidence is judged by rule as confident, mixed or mostly null. The
 model also reads the closing sections of the open-access full texts (CORE, open-access PDFs, Europe
 PMC; full-text passages otherwise) for the future research the authors suggest. Part 2's files in
 `output/step1_concept/`:
@@ -208,8 +218,8 @@ PMC; full-text passages otherwise) for the future research the authors suggest. 
 |---|---|
 | `explanations_coded.json` | The model's coding of each study, with the model that made it (cached per study) |
 | `explanations_coded_fulltext.json` | Slow tier: the coding made from the full text |
-| `predictor_clusters.json` | The clusters and each predictor's cluster and polarity (editable) |
-| `explanation_findings.csv`, `explanation_clusters.csv` | One row per study x predictor; one row per cluster with counts and verdicts |
+| `predictor_clusters.json` | The codebook (families, explanations, definitions, agreement) and where each predictor was sorted (editable) |
+| `explanation_findings.csv`, `explanation_clusters.csv` | One row per study x predictor; one row per explanation with counts and verdicts |
 | `future_directions.json` | Future directions and limitations per study, with their source |
 | `explanations_synthesis.json`, `directions_themes.json` | The model's discussion and the themes of the future directions |
 
@@ -253,7 +263,8 @@ checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 | `R/step1_explanations.R` | Step 1, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
 | `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
 | `R/studies.R` | Choosing studies (duplicates, types, shares) and checking the model's codings |
-| `R/clustering.R` | Groups short labels by text similarity (embeddings or TF-IDF) |
+| `R/codebook.R` | Sorts predictors into explanations with a codebook the model writes and rules check |
+| `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
 | `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |

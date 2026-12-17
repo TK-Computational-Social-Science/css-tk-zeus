@@ -25,7 +25,7 @@ Rscript check_setup.R                     # checks every API key without printin
 - Small real test without touching `output/`: `LIT_OUTPUT=<scratch dir> EXPL_LIMIT=10 Rscript run_workflow.R 1 --tier middle`
   (copy `generated.json` and `search_cache/` into `<scratch dir>/step1_concept/` first to skip the searches).
 - Useful env vars: `LLM_MOCK=1` (mock model answers), `OFFLINE=1` (no network), `LLM_PARALLEL`,
-  `LLM_STALL`, `LLM_TIMEOUT`, `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
+  `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, `BOOK_EFFORT`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
   `LLM_JSON_MODE=prompt` (for servers that break JSON-schema output: MiniMax, vLLM Gemma),
   `LLM_FALLBACKS=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`. (`FAST_MAX_CODE`, 350, is a constant in `R/step1_explanations.R`.)
 
@@ -38,7 +38,7 @@ Rscript check_setup.R                     # checks every API key without printin
   edits survive).
 - **Step 1 is two parts.** `R/step1_concept.R` is Part 1 (report sections 1-9) and `source()`s
   `R/step1_explanations.R` (local = TRUE) for Part 2 (sections 10-16), stages E1-E6: search, code
-  studies, cluster predictors, rule-based verdicts, future directions by tier, synthesis. Part 2 shares
+  studies, sort predictors into explanations, rule-based verdicts, future directions by tier, synthesis. Part 2 shares
   Part 1's environment variables (`OUT`, `TIER`, pool, names).
 - **Tiers** differ only in Part 2. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
   experiments, 3/7 other), so never read the design mix as a fact about the field. Fast codes at most 350
@@ -46,9 +46,9 @@ Rscript check_setup.R                     # checks every API key without printin
   S2 snippets) several per request; slow codes all, adds PDFs, and recodes explanatory studies
   from full text (`explanations_coded_fulltext.json`, replaces the abstract coding). Caches are shared across tiers.
 - **Everything is cached and resumable.** Step 1 searches: `search_cache/` + `meta.json`; codings:
-  one file per request in `coding_parts/`, merged into `explanations_coded.json`; cluster names:
-  `cluster_parts/<md5>.json`; full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.
-  Bump the relevant version constant (`EXPL_VERSION`, `CLUSTER_VERSION`, `CODING_VERSION`,
+  one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
+  `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.
+  Bump the relevant version constant (`EXPL_VERSION`, `CODEBOOK_VERSION`, `CODING_VERSION`,
   `search_version`) when a prompt or schema change should invalidate cached results.
 - **`R/llm.R` is the only model client.** `llm_json(prompt, schema)` returns parsed JSON; `llm_map()`
   runs requests in forked processes (`mclapply`), so cross-process state (rate gate, cool-down,
@@ -58,8 +58,11 @@ Rscript check_setup.R                     # checks every API key without printin
 - **Model answers are untrusted shapes.** Arrays of objects can arrive as data frames (use `df_rows`),
   fields can be missing or malformed. Validate, re-ask once, then fall back; never let one bad answer
   stop a run.
-- **Predictor clustering is by similarity, not by the model** (`R/clustering.R`: embeddings from the
-  endpoint in `llm_endpoints.json`, else local TF-IDF; hclust ward.D2). The model only names each group.
+- **Predictors are sorted with a codebook, not by similarity** (`R/codebook.R`): tight similarity groups ->
+  model-written codebook -> rule checks -> sorting by definition ("none" allowed) -> `add_missing()` -> second
+  blind sorting -> redefine or dissolve. It must work for any concept: never put topic words in its prompts
+  or rules, and check changes on at least two unrelated concepts. `cluster_texts()` in `R/clustering.R` is only
+  the fallback when no codebook can be made. In the code a "cluster" is one explanation.
 - **`R/studies.R` is pure logic** (no network, no model): name matching with British spellings, merging of
   duplicate records, study types, shares, coding checks. Test changes in `tests/test_offline.R`.
 - Other clients: `R/semantic_scholar_lit_review.R` (S2 + shared helpers such as `.rate_gate`,

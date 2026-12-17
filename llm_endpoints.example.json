@@ -1,5 +1,6 @@
 {
-  "note": "Optional. Copy to llm_endpoints.json. Fallback model endpoints are tried in order after the primary one in .env when a request fails there; 'embeddings' is used to cluster predictors (without it, a local text-similarity measure is used). Name key files (one key per file, git-ignored), never keys. json_mode: 'schema' (enforced JSON schema, default) or 'prompt' (schema given in the prompt, for servers that ignore or break schema enforcement).",
+  "note": "Optional. Copy to llm_endpoints.json. Fallback model endpoints are tried in order after the primary one in .env when a request fails there; 'embeddings' is used to compare predictors (without it, a local text-similarity measure is used). Name key files (one key per file, git-ignored), never keys. json_mode: 'schema' (enforced JSON schema, default) or 'prompt' (schema given in the prompt, for servers that ignore or break schema enforcement). 'order' (optional): model names from first to last, to use another order than the .env model first.",
+  "order": ["glm-5.3", "provider-model-name"],
   "fallbacks": [
     { "link": "https://api.example-provider.com/v1", "key_file": ".provider_key", "model": "provider-model-name", "json_mode": "prompt" }
   ],

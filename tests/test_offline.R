@@ -57,6 +57,50 @@ check(length(coding_problems(pc, al)) == 2, "checks catch an empty label and a '
 cc <- clean_coding(pc, al)
 check(length(cc$explanations) == 2 && cc$explanations[[2]]$result == "not reported" && !length(coding_problems(cc, al)), "what still fails is taken out or corrected")
 
+# The codebook, with a stand-in model, on a topic unrelated to the example
+source("R/codebook.R")
+pr <- function(n) codebook_problems(tibble(family = "f", name = n, definition = "A definition that is long enough.", excludes = ""), "employee burnout")
+check(all(pr(c("drivers of employee burnout", "attempts to reduce stress", "other factors", "work conditions")) != ""), "rules reject restated, method and catch-all names")
+check(all(pr(c("weekly working hours", "supervisor support", "perceived job insecurity", "sleep quality")) == ""), "rules accept real causes")
+it <- tibble(label = c("long hours", "overtime", "lack of rest", "boss support", "manager backing", "shoe size", "noise a", "noise b", "noise c"))
+it$text <- paste0(it$label, ": x")
+place <- c(C1 = "hours|overtime|rest", C2 = "boss|manager", C3 = "noise"); n_ask <- 0
+fake <- function(prompt, schema, system, effort) {
+  n_ask <<- n_ask + 1
+  e <- function(n, d) data.frame(definition = d, excludes = "", name = n)
+  fam <- function(...) list(families = tibble(family = c("workload", "support", "place"), explanations = list(...)))
+  if (grepl("Unclear explanations", prompt)) return(list(families = data.frame()))                      # no better definition: dissolve
+  if (!is.null(schema$properties$families)) return(if (grepl("first version", prompt))
+    fam(e("working hours", "Time spent at work each week"), e("supervisor support", "Help given by the direct manager"), e("office noise", "Sound level where people work")) else
+    fam(e("drivers of employee burnout", "Anything that matters for it"), e("supervisor support", "Help given by the direct manager"), e("office noise", "Sound level where people work")))
+  l <- regmatches(prompt, gregexpr("(?m)^[0-9]+\\. .*$", prompt, perl = TRUE))[[1]]
+  code <- vapply(l, function(x) c(names(place)[vapply(place, grepl, TRUE, x)], "none")[1], "")
+  if (grepl("noise a", prompt) && !grepl("[support]", prompt, fixed = TRUE)) code[grepl("noise", l)] <- "C2"   # the second sorting disagrees on noise
+  list(sorted = data.frame(no = as.integer(sub("\\..*", "", l)), code = unname(code), reversed = grepl("lack of", l)))
+}
+pd <- tempfile(); dir.create(pd)
+b <- suppressMessages(build_clusters(it, "employee burnout", "Exhaustion from work.", "employee burnout", fake, pd))
+where <- setNames(b$assignments$cluster, b$assignments$label)
+check(identical(b$clusters$name, c("working hours", "supervisor support")) && where[["overtime"]] == "working hours", "a codebook that breaks the rules is corrected")
+check(where[["shoe size"]] == NO_FIT && b$assignments$polarity[3] == "reversed", "a predictor may fit nothing; 'lack of' is reversed")
+check(where[["noise a"]] == NO_FIT && b$quality$dissolved == 1, "an explanation two sortings disagree on is dissolved")
+n1 <- n_ask; invisible(suppressMessages(build_clusters(it, "employee burnout", "Exhaustion from work.", "employee burnout", fake, pd)))
+check(n_ask == n1, "a rerun asks the model nothing again")
+lo <- tibble(label = c("women", "female staff", "female sex", "night work", "odd a", "odd b")); lo$text <- paste0(lo$label, ": x")
+cb0 <- tibble(code = "C1", family = "workload", name = "night work", definition = "Work done during the night", excludes = "")
+add_fake <- function(prompt, schema, system, effort) {
+  if (!is.null(schema$properties$families)) return(list(families = tibble(family = c("people", "rest"), explanations = list(
+    data.frame(definition = "Being a woman rather than a man", excludes = "", name = "female sex"), data.frame(definition = "Anything that is left over", excludes = "", name = "other factors")))))
+  l <- regmatches(prompt, gregexpr("(?m)^[0-9]+\\. .*$", prompt, perl = TRUE))[[1]]
+  list(sorted = data.frame(no = as.integer(sub("\\..*", "", l)), code = ifelse(grepl("wom|fem", l), "A1", "none"), reversed = FALSE))
+}
+am <- suppressMessages(add_missing(lo, tibble(no = 1:6, code = c("", "", "", "C1", "", ""), reversed = FALSE, missing = FALSE), cb0, "employee burnout", "employee burnout", add_fake, NULL, lapply))
+check(am$added == 1 && identical(am$s$code, c("A1", "A1", "A1", "C1", "", "")) && identical(am$cb$name, c("night work", "female sex")), "an explanation the codebook missed is added, a catch-all is not")
+
+ds <- suppressMessages(drop_single(mutate(lo, studies = list("p1", "p2", "p3", "p4", "p5", "p5")), tibble(no = 1:6, code = c("A1", "A1", "A1", "C1", "C2", "C2"), reversed = FALSE, missing = FALSE),
+  bind_rows(am$cb, tibble(code = "C2", family = "f", name = "odd", definition = "Odd things at work", excludes = "")), add_fake, NULL, lapply))
+check(identical(ds$cb$name, "female sex") && ds$dropped == 2 && identical(ds$s$code, c("A1", "A1", "A1", "", "", "")), "an explanation resting on one study is dropped")
+
 # The search cache, with the functions as step 1 defines them
 L <- readLines("R/step1_concept.R"); eval(parse(text = L[grep("^read_cached <- ", L):(grep("^# ---- 1. Core literature", L) - 1)]))
 cache_dir <- tempfile(); dir.create(cache_dir); n_calls <- 0
