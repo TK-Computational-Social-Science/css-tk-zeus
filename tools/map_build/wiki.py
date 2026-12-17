@@ -681,9 +681,9 @@ def take_in(w, papers, why="take in", found=False, together=1):
     done = defaultdict(list)
 
     def fill(n):
-        out = []
-        for i in range(0, len(queue[n]), together):
-            part = queue[n][i:i + together]
+        out = []; size = together if together == 1 else min(15, max(together, -(-len(queue[n]) // 8)))      # a page that many papers touch takes more at once: its changes wait for each other
+        for i in range(0, len(queue[n]), size):
+            part = queue[n][i:i + size]
             if len(part) == 1:
                 out.append((part[0][0]["ref"], change(w, n, *part[0])))
                 continue
