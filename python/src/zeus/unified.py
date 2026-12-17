@@ -13,7 +13,11 @@ import pandas as pd
 import yaml
 
 from .artifacts import TABLES, UnifiedRun, digest, validate_handoffs, write_json, write_text
-from .config import LITERATURE_FILE, PACKAGE_DIR, TOPICS, load_dotenv, load_models, load_study, resolve_study
+from .config import (
+    DEFAULT_LITERATURE_REVISION, DEFAULT_LITERATURE_SOURCE, DEFAULT_LITERATURE_STUDY,
+    DEFAULT_LITERATURE_URL, LITERATURE_FILE, PACKAGE_DIR, TOPICS, find_literature, load_dotenv,
+    load_models, load_study, resolve_study,
+)
 from .idea_scoring.unified_review import Novelty, evidence_reviews, idea_key, pairwise_reviews, prescreen_ideas
 from .literature import Literature, _line_count
 from .llm import BudgetExceeded, chat, resolve_model
@@ -73,11 +77,12 @@ def _settings(data, base):
     config.setdefault("study", "affective_polarization")
     config.setdefault("root", "runs")
     config.setdefault("env_file", Path.cwd() / ".env")
-    config.setdefault("literature_backend", "fixture" if mode == "mock" else "r")
+    if not config.get("literature_source"):
+        config.pop("literature_source", None)
+    default_literature = "provided" if mode == "live" or config.get("literature_source") else "fixture"
+    config.setdefault("literature_backend", default_literature)
     if config["literature_backend"] not in ({"fixture", "r-mock", "r-v2-mock", "provided"} if mode == "mock" else {"r", "r-v2", "provided"}):
         raise ValueError("invalid literature backend for run mode")
-    if config["literature_backend"] == "provided" and not config.get("literature_source"):
-        raise ValueError("provided literature requires literature_source")
     config.setdefault("treatment_backend", "python")
     if config["treatment_backend"] not in {"python", "r"}:
         raise ValueError("treatment_backend must be python or r")
@@ -117,8 +122,9 @@ def _settings(data, base):
         if key in config:
             config[key] = str((base / Path(config[key]).expanduser()).resolve())
     study = config["study"]
-    if isinstance(study, str) and study not in TOPICS:
-        config["study"] = str((base / Path(study).expanduser()).resolve())
+    if isinstance(study, (str, Path)):
+        name = str(study)
+        config["study"] = name if name in TOPICS else str((base / Path(study).expanduser()).resolve())
     return config
 
 
@@ -157,7 +163,7 @@ def _source_fingerprint(config, study, models):
     endpoints = [providers, os.getenv("ZEUS_LITERATURE_BASE_URL"), os.getenv("ZEUS_LITERATURE_MODEL")]
     if config["literature_backend"] == "r-v2":
         endpoints.extend(bool(os.getenv(name)) for name in ("OPENALEX_API_KEY", "CORE_API_KEY"))
-    source = config.get("literature_source")
+    source = config.get("literature_source") if config["literature_backend"] == "provided" else None
     provided_hash = hashlib.sha256(Path(source).read_bytes()).hexdigest() if source else None
     indices = config.get("novelty_index")
     instrument = {}
@@ -272,6 +278,19 @@ def _execute(config, through):
     if through not in STAGES:
         raise ValueError(f"unknown stage: {through}")
     study = _validate_study(config["study"])
+    if config["literature_backend"] == "provided" and not config.get("literature_source"):
+        local_source = find_literature(config["study"])
+        if local_source is not None:
+            config["literature_source"] = str(local_source)
+        elif study["study_id"] == DEFAULT_LITERATURE_STUDY:
+            config["literature_source"] = str(DEFAULT_LITERATURE_SOURCE)
+            config.setdefault("literature_source_url", DEFAULT_LITERATURE_URL)
+            config.setdefault("literature_source_revision", DEFAULT_LITERATURE_REVISION)
+        else:
+            raise ValueError(
+                f"No literature Markdown is available for {study['study_id']!r}. "
+                "Set literature_source or explicitly select a search backend."
+            )
     load_dotenv(config["env_file"])
     models = load_models(config.get("models"))
     selected_models = {*config["generators"], *config["reviewers"],

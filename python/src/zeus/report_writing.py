@@ -12,7 +12,7 @@ from bibtexparser.middlewares import MonthAbbreviationMiddleware
 from jinja2 import StrictUndefined, Template
 
 from .artifacts import write_atomic, write_text
-from .config import PACKAGE_DIR
+from .config import DV_LIT_REVIEW_FILE, PACKAGE_DIR
 from .llm import chat
 from .parsing import extract_json
 from .run import Run
@@ -20,7 +20,6 @@ from .steps import idea_text
 
 PROMPT_FILE = "prompts/report_writing.txt"
 REPORT_TEMPLATE = "templates/report.tex.template"
-DV_LIT_REVIEW_FILE = "literature_review_dependent_variable.md"
 
 # Fields the model must return; they are the `data.*` names used in the LaTeX template.
 FIELDS = ["research_idea_title", "introduction_text", "theory_text", "methods_text"]

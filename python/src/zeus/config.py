@@ -16,6 +16,14 @@ PACKAGE_DIR = Path(str(resources.files("zeus")))
 # study.yaml and, optionally, a literature_review.md for the idea-generation prompt.
 TOPICS = ("phoneless_schools", "affective_polarization", "prejudice_immigrants")
 LITERATURE_FILE = "literature_review.md"
+DV_LIT_REVIEW_FILE = "literature_review_dependent_variable.md"
+DEFAULT_LITERATURE_STUDY = "affective_polarization"
+DEFAULT_LITERATURE_SOURCE = PACKAGE_DIR / "studies" / DEFAULT_LITERATURE_STUDY / DV_LIT_REVIEW_FILE
+DEFAULT_LITERATURE_REVISION = "f40f237219be5effa3f676fbb2e74936f4194a5b"
+DEFAULT_LITERATURE_URL = (
+    "https://github.com/TK-Computational-Social-Science/css-tk-zeus/"
+    f"blob/{DEFAULT_LITERATURE_REVISION}/literature_review_affective_polarization.md"
+)
 NO_LITERATURE = "(No literature summary is available for this study.)"
 
 

@@ -28,7 +28,9 @@ python/.venv/bin/python -m pytest python/tests -q
 
 Use a new run ID for a different configuration. To exercise R literature offline, set `literature_backend` to `r-mock` or `r-v2-mock` in a fresh mock profile. Both use fixture responses.
 
-The live example uses the corrected, provided background literature report. `./tools/run_zeus_live --through setup` resolves the study and model roles with zero model calls. Starting beyond setup uses the configured models and their credentials. Use the root `.env` for `BIFROST_BASE_URL` and `BIFROST_VIRTUAL_KEY` with the TK roles.
+Live runs default to provided literature. The concept checkpoint copies the existing Markdown to `literature_review_dependent_variable.md` in the run folder. Use `literature_source` or place `literature_review.md` next to the study YAML to supply a review. For affective polarization, Zeus falls back to the bundled corrected review. For other studies, supply a review or explicitly choose a search backend.
+
+`./tools/run_zeus_live --through setup` resolves the study and model roles with zero model calls. `--through concept` also copies and publishes the provided literature. Later model stages use the configured credentials. Use the root `.env` for `BIFROST_BASE_URL` and `BIFROST_VIRTUAL_KEY` with the TK roles.
 
 For live searches, select `r` or `r-v2` and provide `SEMANTIC_SCHOLAR_API_KEY`, `ZEUS_LITERATURE_BASE_URL`, `ZEUS_LITERATURE_API_KEY`, and `ZEUS_LITERATURE_MODEL`. Use a model endpoint that accepts structured JSON. The opt-in v2 backend uses the fast tier and can use `OPENALEX_API_KEY` for supplementary searches. Set `max_calls`, `max_search_requests`, and `max_code` in the profile. The manifest records incomplete and budget-stopped stages.
 

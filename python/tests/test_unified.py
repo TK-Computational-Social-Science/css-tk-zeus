@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from zeus import llm
-from zeus.config import PACKAGE_DIR
+from zeus.config import DEFAULT_LITERATURE_REVISION, DV_LIT_REVIEW_FILE, PACKAGE_DIR
 from zeus.literature import Literature, _literature_provider_env
 from zeus.report_writing import _read_bibliographies
 from zeus.unified import STAGES, run_unified
@@ -31,6 +31,41 @@ def test_progress_reports_stages_and_output_paths(tmp_path, capsys):
     assert str(run.path("manifest.json")) in output
     assert all(str(run.path(report["tex"])) in output for report in manifest(run)["reports"].values())
     assert "step3_link/report.md" in output
+
+
+@pytest.mark.parametrize("local_review", [False, True])
+def test_live_copies_existing_literature_by_default(tmp_path, monkeypatch, local_review):
+    monkeypatch.setattr(Literature, "_run_r", lambda *args: pytest.fail("unexpected literature request"))
+    root = PACKAGE_DIR.parents[2]
+    source = root / "literature_review_affective_polarization.md"
+    study = "affective_polarization"
+    if local_review:
+        study = tmp_path / "study.yaml"
+        study.write_bytes((root / "examples" / "phoneless_schools" / "study.yaml").read_bytes())
+        source = tmp_path / "literature_review.md"
+        source.write_text("# Review\nProvided background for this study.\n", encoding="utf-8")
+
+    run = run_unified(study, mode="live", generators=["tk-qwen"], reviewers=["tk-gemma"],
+                      pairwise_judges=["tk-gemma"], root=tmp_path / "runs", through="concept")
+    assert run.path(DV_LIT_REVIEW_FILE).read_bytes() == source.read_bytes()
+    settings = json.loads(run.path("run_settings.json").read_text())
+    assert settings["literature_backend"] == "provided"
+    assert manifest(run)["model_calls"] == 0
+    assert not run.path("literature_search_requests.jsonl").exists()
+    evidence = run.read("evidence").iloc[0]
+    provenance = json.loads((run.dir / evidence["directory"] / "manifest.json").read_text())
+    assert provenance["source_revision"] == (None if local_review else DEFAULT_LITERATURE_REVISION)
+
+
+def test_live_search_requires_explicit_opt_in_for_study_without_review(tmp_path):
+    settings = dict(mode="live", generators=["tk-qwen"], reviewers=["tk-gemma"],
+                    pairwise_judges=["tk-gemma"], root=tmp_path, through="setup")
+    with pytest.raises(ValueError, match="No literature Markdown.*phoneless_schools"):
+        run_unified("phoneless_schools", **settings)
+    run = run_unified("phoneless_schools", literature_backend="r-v2", **settings)
+    assert json.loads(run.path("run_settings.json").read_text())["literature_backend"] == "r-v2"
+    assert not run.path(DV_LIT_REVIEW_FILE).exists()
+    assert manifest(run)["model_calls"] == 0
 
 
 def test_provided_background_avoids_search_and_preserves_coverage(tmp_path, monkeypatch):

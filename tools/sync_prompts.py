@@ -24,9 +24,12 @@ def main() -> int:
             src = ROOT / "examples" / topic / name
             if src.exists():
                 files.append((src, Path("studies") / topic / name))
+    bundled_review = (ROOT / "literature_review_affective_polarization.md",
+                      Path("studies/affective_polarization/literature_review_dependent_variable.md"))
     bad = []
     for t in TARGETS:
-        for src, rel in files:
+        target_files = [*files, bundled_review] if t == TARGETS[0] else files
+        for src, rel in target_files:
             dst = t / rel
             if check:
                 if not dst.exists() or not filecmp.cmp(src, dst, shallow=False):

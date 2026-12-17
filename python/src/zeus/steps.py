@@ -15,7 +15,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from .config import LITERATURE_FILE, NO_LITERATURE, fill, read_prompt, study_block
+from .config import (
+    DEFAULT_LITERATURE_SOURCE, DV_LIT_REVIEW_FILE, LITERATURE_FILE, NO_LITERATURE, fill, read_prompt,
+    study_block,
+)
 from .llm import AllCallsFailed, chat_many, model_config
 from .parsing import as_bool, extract_json, num, parse_answer
 from .population import render_persona
@@ -71,11 +74,9 @@ def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> di
 
 
 def run_literature_review_dependent_variable(run, source: str | Path | None = None) -> Path:
-    """Copy the supplied literature review into the run directory."""
-    if source is None:
-        source = Path(__file__).resolve().parents[3] / "literature_review_affective_polarization.md"
-    destination = run.path("literature_review_dependent_variable.md")
-    shutil.copyfile(source, destination)
+    """Copy the supplied or bundled literature review into the run directory."""
+    destination = run.path(DV_LIT_REVIEW_FILE)
+    shutil.copyfile(DEFAULT_LITERATURE_SOURCE if source is None else source, destination)
     return destination
 
 
