@@ -59,6 +59,10 @@ test_that("the full pipeline runs offline and resumes for free", {
   }))
   expect_true(all(file.exists(files)))
   expect_true(any(read_table(run, "ideas.csv")$round > 0))
+  tr <- read_table(run, "treatment_reviews.csv")             # pairwise review with treatment_review.txt
+  expect_true(all(tr$winner %in% c("A", "B", "TIE")))
+  rk <- read_table(run, "treatment_ranking.csv")
+  expect_true(all(tapply(rk$status == "accepted", rk$idea_id, sum) == 1))   # one winner per idea
   expect_equal(nrow(read_table(run, "responses.csv")), 40 * nrow(d))
   expect_equal(nrow(an), nrow(d) - 1)
   expect_true(all(an$effect_toward_goal == -an$diff))   # reverse coded, goal increase

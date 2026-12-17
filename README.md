@@ -33,19 +33,21 @@ v0.2 (12 December) ran end to end in both languages with offline mock models, an
 continued the other's runs without a single new model call and with identical statistics. Since
 then `main` has merged the TK models through Bifrost and one model call per silicon respondent
 (#1), a literature review on the dependent variable (#4), report writing (#5) and Michelle's
-treatment prompts and treatment review (#3). So today:
+treatment prompts and treatment review (#3). On this branch (`balint-integration`) Michelle's prompts
+are also copied into both packages. So today:
 
 - **The two languages differ at step 4.** R's `review_treatments()` checks ethics first and then
   compares the texts of one idea in pairs; Python's still scores each text. The two write
   different `treatment_reviews.csv` files and can pick different designs from the same texts.
   Steps 0b and 7 exist in Python only.
-- **The prompt copies are out of sync.** Michelle's prompts are in `prompts/` only; the packages
-  still ship older copies, so the default R treatment review stops with "prompt needs
-  {{treatment}}" (read from the code). See [Prompts](#prompts).
-- **Tests** (Python, on `main`, without R): `test_prompts_in_sync` fails, 22 pass, 2 are skipped.
-  The R tests were not run.
+- **Michelle's prompts are in effect in both languages.** Python's treatment review keeps the
+  earlier rubric in its own file, `treatment_review_rubric.txt`. See [Prompts](#prompts).
+- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 25 of 25, including the
+  test in which Python continues an R run; R 30 of 30. Both examples run end to end. On `main`
+  itself, before this branch, `test_prompts_in_sync` fails and R's treatment review stops with
+  "prompt needs {{treatment}}".
 
-The plan for fixing this and for putting the team's other branches together is in
+The plan for putting the team's other branches together is in
 [`docs/integration/`](docs/integration/README.md) (see [Integration plan](#integration-plan)). The
 formal contracts and validator of v0.1 are in [`deprecated/`](deprecated/DEPRECATED.md), kept for
 later integration.
@@ -222,17 +224,16 @@ The prompts are in `prompts/*.txt`, shared by both languages (copies in the pack
 there and copy them into the packages with `python tools/sync_prompts.py`, or use your own folder:
 `start_run(..., prompts_dir = "my_prompts")`.
 
-**Do not run `sync_prompts.py` yet.** Michelle's `treatment_generation.txt`,
-`placebo_generation.txt` and `treatment_review.txt` (PR #3, the newest treatment prompts) are in
-`prompts/` only, and both packages still ship the older copies. Her `treatment_review.txt` is
-pairwise (`{{treatment_a}}`, `{{treatment_b}}`): R's new review needs it, but Python's review still
-uses the old `{{treatment}}` prompt and would break if the new one were copied over it.
-`report_writing.txt` exists only in the Python package. The planned fix keeps Michelle's files as
-they are: the old prompt becomes `treatment_review_rubric.txt` for Python, `report_writing.txt`
-moves to `prompts/`, and then everything is synced
-([`docs/integration/08_ROADMAP.md`](docs/integration/08_ROADMAP.md), P0.3). Until then, R's
-treatment review should run with `start_run(..., prompts_dir = "prompts")` from the repository
-folder (read from the code, not yet run).
+The treatment prompts are Michelle's (PR #3): `treatment_generation.txt`,
+`placebo_generation.txt` and `treatment_review.txt`, used by both languages, except one:
+
+- `treatment_review.txt` is pairwise (`{{treatment_a}}`, `{{treatment_b}}`): which of two texts of
+  one idea activates the proposed mechanism more faithfully, and which avoids other mechanisms
+  better. R's `review_treatments()` uses it.
+- `treatment_review_rubric.txt` is the earlier rubric (`{{treatment}}`, a score per text). Python's
+  `review_treatments()` uses it until the team decides how Python should review treatments: port
+  the pairwise review, or call R. A folder given as `prompts_dir` needs both files.
+- `report_writing.txt` (step 7) is a Jinja template, read by Python from its package.
 
 They are the prompts of the Zeus R scripts (Littvay & Tamaki, 2024-2025), with fixes:
 
@@ -282,8 +283,8 @@ literature_review_affective_polarization.md   the literature review that step 0b
 ```
 
 Tests: `Rscript -e 'testthat::test_local("r")'` and `cd python && pytest`. The Python tests also
-run R on the same run folder when R and the R package are installed. `test_prompts_in_sync` fails
-until the prompt copies are synced (see [Prompts](#prompts)).
+run R on the same run folder when R and the R package are installed. `test_prompts_in_sync` checks
+that the package copies equal `prompts/`.
 
 ## Integration plan
 
@@ -295,4 +296,5 @@ takes hours, and how to put the pieces together without breaking anyone's work: 
 branch in front of `main`, a sandbox that is never merged, a shared model gateway and caches, the
 "Zeus Lab" platform for following runs and their model calls, and where it all can run on the TK's
 own machines. Start with [the summary](docs/integration/00_SUMMARY.md). The documents change no
-code; they are proposed from the branch `balint-integration`.
+code; they are proposed from the branch `balint-integration`, which also carries the first fix of
+the plan (P0.3: Michelle's prompts in both packages) as a commit of its own.

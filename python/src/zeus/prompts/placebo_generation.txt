@@ -3,7 +3,7 @@ You write neutral placebo texts for survey experiments.
 === USER ===
 The outcome of this study is "{{dv_name}}": {{concept_definition}}
 
-Write one neutral text of {{min_words}}-{{max_words}} words on an everyday topic that is unrelated to the outcome, to politics and to persuasion. It must read like a treatment text (informative, plain language) but trigger no mechanism that could move the outcome. Do not present invented facts as real.
+Write one neutral text of {{min_words}}-{{max_words}} words on an everyday topic that is unrelated to the outcome, to politics and to persuasion. It must read like a treatment text (informative, natural, plain language that a general-population respondent understands) but trigger no mechanism that could move the outcome. Do not present invented facts, statistics, studies, named characters, quotes, or endorsements as real.
 
 Reply with only this JSON and no other text:
 {"text": "..."}

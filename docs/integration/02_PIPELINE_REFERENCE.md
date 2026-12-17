@@ -252,7 +252,7 @@ list) next to the human-readable version.
 1. **S9-S12 are not in the unified pipeline.** The survey experiment itself has to be wired after S7.
 2. **S13 results paper** does not exist.
 3. **One evidence store** instead of three literature codes ([04](04_TARGET_ARCHITECTURE.md), section 3.4).
-4. **Python S6** behind R; prompts out of sync on `main`.
+4. **Python S6** behind R; prompts out of sync on `main` (fixed on `balint-integration`, [08](08_ROADMAP.md) P0.3).
 5. **Real population file** for S10 and a validation of silicon answers.
 6. **Selection policy** across seven idea reviewers: who decides, with which weights, how ties are broken
    (open question of Ricsi's `integration_handoffs` contract).

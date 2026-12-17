@@ -39,4 +39,5 @@ to give the team a platform for experimenting, and what that costs in effort and
   assumption behind them.
 - No secrets and no internal addresses: **this repository is public**. Machines are named, not addressed.
 - Nothing here changes code on anyone's branch. This folder is documentation on
-  `balint-integration`, proposed to the owners by pull request.
+  `balint-integration`, proposed to the owners by pull request. The branch also carries the first fix
+  of the plan, P0.3 (Michelle's prompts in both packages), as a commit of its own.

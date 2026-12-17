@@ -4,7 +4,8 @@
 
 1. `main` is v0.2 of Zeus plus three PRs merged today: literature review (#4), report writing (#5) and the
    treatment-review change (#3). **The Python test suite on `main` fails** (`test_prompts_in_sync`), and Michelle's new
-   prompts are not in the packages yet, so Michelle's R treatment review cannot run with the default prompts (section 5).
+   prompts are not in the packages yet, so Michelle's R treatment review cannot run with the default prompts (section 5;
+   fixed on `balint-integration`).
 2. Ten more branches hold most of the work: about 600 changed files and 280,000 added lines (most of it data). Eight of them fork from `main` at
    `1415b08` and are 15-28 commits behind it. Levente's two literature branches have **no common history** with
    `main` (orphan branches: a separate R project).
@@ -145,6 +146,24 @@ packages still ship the versions from before PR #3. PR #5 put `report_writing.tx
 So syncing is what makes Michelle's prompts take effect, and the only thing to protect is the Python rubric
 review: it gets its own prompt file (`treatment_review_rubric.txt`) and Michelle's files stay as they are
 ([08](08_ROADMAP.md), P0.3).
+
+**Fixed on `balint-integration` (17 December), run with Python 3.13 and R 4.3, offline.** Before the fix, on
+unchanged code with R installed, Python had 2 failures in 25 (`test_prompts_in_sync`, and the test in which
+Python continues an R run, because R stopped), and R had 1: `test-zeus.R:53`, "prompt needs {{treatment}} but it
+was not given", exactly as read from the code. The fix:
+
+- `prompts/treatment_review_rubric.txt` holds the earlier rubric, byte for byte the copy Python shipped
+  (`1415b08`); only Python's `review_treatments()` reads it. Re-running Python's treatment review on a run folder
+  made before the fix makes no new model call and writes an identical `treatment_reviews.csv`.
+- `report_writing.txt` moved to `prompts/`; `sync_prompts.py` copied everything. Michelle's three files: no diff
+  against `main`; both packages now carry exactly her versions, and the treatment calls of a new run contain her
+  text.
+- The offline mock of R also answers in the pairwise format (`winner_mechanism`, `winner_purity`, `winner`), and
+  the R test checks that every comparison is readable and each idea has one winner. Before, every mock comparison
+  was unreadable, so the review "passed" without comparing anything.
+
+After the fix: Python 25 of 25, R 30 of 30; `examples/run_python.py` and `examples/run_r.R` run end to end (R:
+180 pairwise comparisons, one winner per idea).
 
 **Where the newest prompts are.** Treatments: Michelle's, on `main` and `michelle` (`prompts/` only).
 Ideas: Alexander's last commit on `idea-generation` (`6085a43`, 15:07: `idea_generation`, `propose_mechanisms`,

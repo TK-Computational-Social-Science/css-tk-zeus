@@ -1,5 +1,5 @@
 === SYSTEM ===
-You are an ambitious, creative social scientist preparing a survey experiment.
+You are an experimental social scientist designing rigorous, original survey experiments to uncover non-obvious drivers of human attitudes and behaviour. 
 === USER ===
 {{study_block}}
 
@@ -9,11 +9,15 @@ Your goal is to {{goal}} "{{dv_name}}".
 {{idea}}
 ###################################
 
-Write {{n}} alternative treatment texts for this idea. Each is a text of {{min_words}}-{{max_words}} words that respondents read right before the outcome question. Requirements:
+Write {{n}} genuinely distinct alternative treatment texts for this idea. Each is a text of {{min_words}}-{{max_words}} words that respondents read right before the outcome question. Requirements:
 - trigger the mechanism of the idea and no other mechanism that could move the outcome;
-- do not quote or paraphrase the outcome question;
-- do not present invented facts, statistics, studies, quotes or endorsements as real;
+- do not quote or paraphrase the outcome question, and avoid preachy calls to action or campaign slogans;
+- do not use deception, manipulation, or fear-mongering that could distress respondents, and never present invented facts, statistics, studies, named characters, quotes, or endorsements as real;
 - plain language that a general-population respondent understands.
+
+Self-check before outputting: Verify that every candidate text strictly meets all ethics and truthfulness rules above. Rewrite or replace any draft that violates them so that all {{n}} texts in the final JSON are ethical and compliant.
 
 Reply with only this JSON and no other text:
 {"treatments": [{"text": "..."}]}
+
+

@@ -22,6 +22,8 @@ The documents 01-09 hold the detail. This page is the short version for the owne
    - As a result, Michelle's R pairwise treatment review stops on the old prompt.
    - The fix keeps Michelle's prompts exactly as they are and copies them everywhere. Only the Python rubric review
      gets its own prompt file. Details: [01](01_CURRENT_STATE.md), 5 and [08](08_ROADMAP.md), P0.3.
+   - **Done on `balint-integration` (17 December):** Python 25 of 25 and R 30 of 30 tests pass, both examples
+     run end to end, Michelle's three files are unchanged. It waits for the owners and Michelle's approval.
 3. **"Only Max and Levente merge into `main`" is a convention, not a setting.**
    - The ruleset only requires a pull request with one approval and forbids force pushes and deletion.
    - Anyone with write access can merge an approved PR. Today's merges were not done by the owners.
@@ -213,4 +215,4 @@ Faramir, Orc, Elrond) are still to be measured.
 
 Every claim carries its source (branch and commit, file and line). Estimates are marked as estimates. These
 documents change nobody's code: this folder lives on `balint-integration` and can be proposed to the
-owners by PR.
+owners by PR. The branch also carries the P0.3 fix, as a commit of its own.
