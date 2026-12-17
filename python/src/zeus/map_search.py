@@ -5,7 +5,8 @@
     search("memory_maps/polarization_affect", "does talking to opponents help?", n=8, kinds=["study", "page"])
 
 Kinds: study (a coded finding), treatment (one condition of an experiment, with its wording), conclusion and gap (of the
-reviews), page (a part of a wiki page), idea (I1, I2, ... of a dream: thinking, not evidence). The index is two files in
+reviews), page (a part of a wiki page), idea (I1, I2, ... of a dream: thinking, not evidence), around (a study of a neighbouring topic, such as negative
+campaigning, with each outcome it measured and how near that is to the concept of the map; tools/map_build/around.py). The index is two files in
 <map>/index/. When <map>/private/abstracts.json exists ({doi: abstract}; search_service.py --fill writes it), the abstracts are
 searched too, by meaning and by words. They are publishers' texts: <map>/private/ is not in git. Needs BIFROST_BASE_URL and BIFROST_VIRTUAL_KEY. From the command line:
     python -m zeus.map_search memory_maps/polarization_affect "a question" [--kind study] [-n 8] | --build
@@ -14,6 +15,7 @@ No step of Zeus calls this module.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 import os
@@ -27,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 MODEL = "vllm/google/embeddinggemma-2"
-KINDS = ("study", "treatment", "conclusion", "gap", "page", "idea")
+KINDS = ("study", "treatment", "conclusion", "gap", "page", "idea", "around")
 LOOKED = set()          # the maps whose index was compared with the map in this run
 
 
@@ -81,6 +83,15 @@ def entries(memory_map) -> list[dict]:
     for p in sorted((d / "dreams").glob("*/dream.json")):
         for i, o in enumerate(json.loads(p.read_text(encoding="utf-8")).get("ideas") or [], 1):
             add("idea", f"{p.parent.name} {o.get('id') or f'I{i}'}", f"{o.get('title')}. {o.get('idea')} {o.get('why')}")
+    for p in sorted((d / "around").glob("*/effects.csv")):
+        per = {}
+        with p.open(encoding="utf-8", newline="") as f:
+            for e in csv.DictReader(f):
+                per.setdefault(e["key"], []).append(e)
+        for key, es in per.items():
+            e, who = es[0], [a.split()[-1] for a in es[0]["authors"].split("; ") if a.strip()]
+            says = " ".join(f"{x['cause_as_studied']} -> {x['outcome_as_measured']} ({x['near']}): {x['result']}, {x['evidence']}. {x['finding']}" for x in es)
+            add("around", f"{p.parent.name}:{e['ref_in_map'] or key[:12]}", f"{e['title']}. {says}"[:1500], f"{who[0] if who else 'Unknown'}{' et al.' if len(who) > 2 else ' & ' + who[1] if len(who) == 2 else ''} ({e['year']})", e["doi"])
     return out
 
 
