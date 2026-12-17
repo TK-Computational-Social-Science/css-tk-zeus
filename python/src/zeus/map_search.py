@@ -18,6 +18,7 @@ import json
 import math
 import os
 import re
+import time
 import urllib.request
 import warnings
 from collections import Counter
@@ -38,8 +39,15 @@ def embed(texts: list[str], batch: int = 24) -> np.ndarray:
         req = urllib.request.Request(os.environ["BIFROST_BASE_URL"].rstrip("/") + "/embeddings",
                                      data=json.dumps({"model": MODEL, "input": [t[:1500].strip() or "-" for t in texts[i:i + batch]]}).encode(),
                                      headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "x-bf-vk": key})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            out += [d["embedding"] for d in sorted(json.load(r)["data"], key=lambda d: d["index"])]
+        for wait in (3, 10, 30, 60, 120, None):                                    # a gateway that is busy or restarts is asked again
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    out += [d["embedding"] for d in sorted(json.load(r)["data"], key=lambda d: d["index"])]
+                break
+            except OSError as e:
+                if wait is None or getattr(e, "code", 500) in (400, 401, 403, 404):
+                    raise
+                time.sleep(wait)
     X = np.asarray(out, dtype=np.float32)
     return X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
 
