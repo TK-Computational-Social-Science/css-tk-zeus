@@ -287,6 +287,12 @@ mock_answer <- function(stage, key, hint) {
                   overall = overall, confidence = sample(2:5, 1), ethics_concern = stats::runif(1) < 0.03,
                   ethics_notes = "", decision = if (overall >= 5) "accept" else "reject")
         for (f in fields) r[[f]] <- sample(1:4, 1)
+        if (stage == "treatment_review") {     # the pairwise answer of prompts/treatment_review.txt
+          r$winner_mechanism <- sample(c("A", "B", "tie"), 1)
+          r$winner_purity <- sample(c("A", "B", "tie"), 1)
+          r$winner <- if (r$winner_purity != "tie") r$winner_purity else r$winner_mechanism   # purity first
+          r$reason <- txt(10, 20)
+        }
         paste0("Here is my review:\n```json\n", j(r), "\n```")
       },
       treatments = j(list(treatments = lapply(seq_len(hint$n %||% 3), function(i) list(text = txt(w[1], w[2]))))),

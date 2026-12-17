@@ -583,7 +583,7 @@ def generate_treatments(run, model: str, top_k: int = 3, n_per_idea: int = 3,
 def review_treatments(run, reviewers: list[str], replicates: int = 5, arms: list[str] | None = None,
                       temperature: float | None = None, accept_share: float = 0.5, *,
                       strict: bool = False) -> pd.DataFrame:
-    """Second review round, of the treatment texts. Writes treatment_reviews.csv, treatment_ranking.csv."""
+    """Review each text with the Python treatment rubric."""
     reviewers = [reviewers] if isinstance(reviewers, str) else list(reviewers)
     t = run.read("treatments.csv")
     t = t[t["arm_type"] == "treatment"]
@@ -595,7 +595,7 @@ def review_treatments(run, reviewers: list[str], replicates: int = 5, arms: list
     for _, row in t.iterrows():
         for rv, rep in product(reviewers, range(1, replicates + 1)):
             jobs.append(dict(model=rv, stage="treatment_review", replicate=rep, temperature=temperature,
-                             messages=_messages(run, "treatment_review", idea=idea_text(ideas.loc[row["idea_id"]]),
+                             messages=_messages(run, "treatment_review_rubric", idea=idea_text(ideas.loc[row["idea_id"]]),
                                                 treatment=row["text"], **base)))
             meta.append((row["arm_id"], rv, rep))
     rows = [_review_row(rec, "arm_id", a, rv, rep, TREAT_SCORES)

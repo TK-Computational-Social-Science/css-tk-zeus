@@ -319,7 +319,7 @@ review_treatments <- function(run, reviewers, replicates = 2, arms = NULL, tempe
       for (rv in reviewers) for (rep in seq_len(replicates)) {
         jobs[[length(jobs) + 1]] <- list(
           model = rv, stage = "treatment_pairwise_review", replicate = rep, temperature = temperature,
-          messages = make_messages(run, "treatment_pairwise_review", c(base, list(
+          messages = make_messages(run, "treatment_review", c(base, list(
             idea = idea_str, treatment_a = sub$text[a], treatment_b = sub$text[b]
           )))
         )
