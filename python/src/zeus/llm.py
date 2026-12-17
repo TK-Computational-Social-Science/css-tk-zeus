@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -222,6 +223,28 @@ def _headers(pc: dict) -> dict:
     return headers
 
 
+_RATE_LIMIT_EXTRA = 4      # rate limits: up to 8 retries (see _http)
+
+
+def _is_rate_limit(r) -> bool:
+    """A 429, or a 400 that reports one in its body (GenAI4Science does this)."""
+    if r.status_code == 429:
+        return True
+    if r.status_code == 400:
+        t = r.text[:500].lower()
+        return "rate limit" in t or "rate_limit" in t or "too many requests" in t or "429" in t
+    return False
+
+
+def _retry_after(r) -> float:
+    """Seconds the server asks to wait: the Retry-After header, or 'try again in N s' in the body; else 0."""
+    wait = r.headers.get("Retry-After")
+    if wait and wait.replace(".", "").isdigit():
+        return min(float(wait), 120.0)
+    m = re.search(r"try again in (\d+(?:\.\d+)?)\s*s", r.text[:500], re.I)
+    return min(float(m.group(1)), 120.0) if m else 0.0
+
+
 def _http(p: dict) -> tuple[str, dict]:
     pc, mc = p["pcfg"], p["mcfg"]
     base = _base_url(pc, p["provider"])
@@ -234,20 +257,31 @@ def _http(p: dict) -> tuple[str, dict]:
         body["max_tokens"] = p["max_tokens"]
     body.update(mc.get("extra_body") or {})
     url = base + "/chat/completions"
-    for attempt in range(5):
+    # PRELIMINARY RUN (2026-12-17, Yujin): GenAI4Science (40 requests/min) answered over-limit requests with
+    # HTTP 400 whose body says "429 ... rate limit". The loop below only retried a real 429, so every call
+    # of a batch failed within a second and the ideas_review runner stopped with AllCallsFailed (14/14 calls).
+    # Fix: a 400 whose body mentions a rate limit counts as a 429, and rate limits get more attempts with
+    # longer waits (5, 10, ... 40 s, about 3 min in all), since the limit is per minute. Other errors as before.
+    # In the verification run, 2 of 17 calls still failed after those waits; the body said "Try again in 60s".
+    # So a wait given in the body (or in Retry-After) is used when it is longer.
+    rate_limited = 0
+    for attempt in range(5 + _RATE_LIMIT_EXTRA):
         try:
             r = requests.post(url, json=body, headers=headers, timeout=timeout)
         except requests.Timeout:
             # do not resend a request the server may still be working on: it would only queue more
             raise RuntimeError(f"no answer within {timeout:.0f} s (raise 'timeout' in models.yaml)")
         except requests.RequestException:
-            if attempt == 4:
+            if attempt - rate_limited >= 4:
                 raise
-            time.sleep(2 ** attempt)
+            time.sleep(2 ** (attempt - rate_limited))
             continue
-        if r.status_code in (429, 500, 502, 503, 504) and attempt < 4:
-            wait = r.headers.get("Retry-After")
-            time.sleep(float(wait) if wait and wait.replace(".", "").isdigit() else 2 ** (attempt + 1))
+        if _is_rate_limit(r) and rate_limited < 4 + _RATE_LIMIT_EXTRA:
+            rate_limited += 1
+            time.sleep(max(5 * rate_limited, _retry_after(r)))
+            continue
+        if r.status_code in (500, 502, 503, 504) and attempt - rate_limited < 4:
+            time.sleep(2 ** (attempt - rate_limited + 1))
             continue
         if r.status_code >= 400:
             hint = ""
@@ -268,7 +302,7 @@ def _http(p: dict) -> tuple[str, dict]:
             thinking = msg.get("reasoning_content") or msg.get("reasoning")
             raise RuntimeError("empty answer" + (" (the model only reasoned: raise max_tokens)" if thinking else ""))
         return content, data.get("usage") or {}
-    raise RuntimeError("unreachable")
+    raise RuntimeError(f"gave up after {rate_limited} rate limit(s) and repeated server errors")
 
 
 # --- model registry: what does a provider serve right now? ------------------------------------
@@ -366,9 +400,10 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         l_score = rng.randint(1, 5)
         ethical = rng.random() >= 0.05
         keep = ethical and ((t_score + m_score + l_score) / 3.0) >= 3.0
-        payload = {
-            "strengths": _text(rng, 8, 14),
-            "weaknesses": _text(rng, 8, 14),
+        payload = {     # list format asked for since the 2026-12-17 preliminary run (see validate_review)
+            "strengths": [_text(rng, 8, 14) for _ in range(3)],
+            "weaknesses": [_text(rng, 8, 14) for _ in range(3)],
+            "weakness_severity": [rng.choice(["fatal", "major", "minor"]) for _ in range(3)],
             "theoretical_grounding": t_score,
             "methodology": m_score,
             "logical_consistency": l_score,

@@ -13,11 +13,12 @@ import pytest
 import zeus
 from zeus.llm import AllCallsFailed
 
-SERVED = ["vllm/good", "vllm/cut", "vllm/thinker"]
+SERVED = ["vllm/good", "vllm/cut", "vllm/thinker", "vllm/limited"]
 
 
 class _Handler(BaseHTTPRequestHandler):
     seen_keys: list = []
+    limited_left = 0          # vllm/limited: answer this many requests with a rate limit inside an HTTP 400
 
     def log_message(self, *a):
         pass
@@ -42,6 +43,9 @@ class _Handler(BaseHTTPRequestHandler):
         if m == "vllm/cut":
             return self._send(200, {"choices": [{"message": {"content": None, "reasoning_content": "hmm"},
                                                  "finish_reason": "length"}]})
+        if m == "vllm/limited" and _Handler.limited_left > 0:
+            _Handler.limited_left -= 1          # as GenAI4Science does: the 429 is inside a 400
+            return self._send(400, {"detail": "429: Rate limit exceeded. Try again in 60s or request access"})
         if m == "vllm/thinker":
             return self._send(200, {"choices": [{"message": {"content": "", "reasoning": "hmm"},
                                                  "finish_reason": "stop"}]})
@@ -111,6 +115,20 @@ def test_wrong_model_name_points_to_list_models(run):
         _ask(run, "nosuchprovider:x")
 
 
+def test_rate_limit_inside_http_400_is_retried(run, monkeypatch):
+    """Preliminary run 2026-12-17: GenAI4Science reports its 40/min limit as HTTP 400 '429 ... Rate limit';
+    every call failed at once. Such a 400 is now waited for and retried like a 429."""
+    waits = []
+    monkeypatch.setattr(zeus.llm.time, "sleep", waits.append)
+    _Handler.limited_left = 3
+    assert _ask(run, "gw:vllm/limited")["status"] == "ok"
+    assert waits == [60.0, 60.0, 60.0]           # "Try again in 60s" in the body is honoured
+    _Handler.limited_left = 100                  # a limit that never clears still fails, with the message
+    with pytest.raises(AllCallsFailed, match="Rate limit"):
+        zeus.chat(run, "gw:vllm/limited", [{"role": "user", "content": "again"}], stage="respondent")
+    _Handler.limited_left = 0
+
+
 def test_registry_calls(run, models):
     assert zeus.list_models("gw", models) == sorted(SERVED)
     rows = zeus.check_models(["good", "typo", "gw:vllm/cut", "nope"], models)
@@ -140,7 +158,7 @@ def test_r_http_path(tmp_path, server, models):
       library(zeus)
       Sys.setenv(ZEUS_TEST_URL = "{server}")
       m <- yaml::read_yaml("{tmp_path / 'models.yaml'}")
-      stopifnot(identical(list_models("gw", m), sort(c("vllm/good", "vllm/cut", "vllm/thinker"))))
+      stopifnot(identical(list_models("gw", m), sort(c("vllm/good", "vllm/cut", "vllm/thinker", "vllm/limited"))))
       chk <- check_models(c("good", "typo"), m)
       stopifnot(identical(chk$ok, c(TRUE, FALSE)))
       run <- start_run("{tmp_path.parent / 'x.yaml'}", root = "{tmp_path}", run_id = "r", models = m)
