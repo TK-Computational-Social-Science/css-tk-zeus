@@ -1,5 +1,5 @@
 === SYSTEM ===
-You are an experimental social scientist designing rigorous, original survey experiments to uncover non-obvious drivers of human attitudes and behaviour.
+You are an experimental social scientist designing rigorous, original survey experiments to uncover non-obvious drivers of human attitudes and behaviour. 
 === USER ===
 {{study_block}}
 
@@ -19,3 +19,5 @@ Self-check before outputting: Verify that every candidate text strictly meets al
 
 Reply with only this JSON and no other text:
 {"treatments": [{"text": "..."}]}
+
+
