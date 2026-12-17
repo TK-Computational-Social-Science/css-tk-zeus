@@ -55,11 +55,11 @@ Rscript check_setup.R                     # checks every API key without printin
   studies; step 3 reads them from step 1 (`all_papers.csv`, `search_cache/explanations.csv`,
   `explanations_coded.json`), reuses step 1's coding and only asks the model to compare (`compared_papers.json`).
   Don't add concept searches or re-coding to steps 2-3; `tests/test_steps23.R` fails if they reappear.
-- **Everything is cached and resumable.** Step 1 searches: `search_cache/` + `meta.json`; codings:
+- **Everything is cached and resumable.** Searches of steps 1 and 2: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.
   Bump the relevant version constant (`SEARCH_VERSION` in step 1, `EXPL_VERSION`, `CODEBOOK_VERSION`,
-  `CODING_VERSION` and `search_basis$search_version` in step 3) when a prompt or schema change should invalidate cached results.
+  `SEARCH_VERSION` in step 2, `CODING_VERSION` and `search_basis$search_version` in step 3) when a prompt or schema change should invalidate cached results.
 - **`R/llm.R` is the only model client.** `llm_json(prompt, schema)` returns parsed JSON; `llm_map()`
   runs requests in forked processes (`mclapply`), so cross-process state (rate gate, cool-down,
   models-used log) lives in files in `tempdir()`. Streaming requests via `curl::multi_*`; endpoint

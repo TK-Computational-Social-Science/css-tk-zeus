@@ -41,25 +41,29 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 .s2_last <- new.env(); .s2_last$t <- 0
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
-# One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx:
-# after the server's Retry-After, or 2, 4, 8, 16, 20 s.
-s2_request <- function(url, query = list(), body = NULL, tries = 6) {
+# One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx and failed
+# connections: after the server's Retry-After, or 2, 4, 8, 16, 32, 64, 120, 120 s (about 6 minutes in
+# all, so that a busy spell does not end a long run). Optional requests give up sooner: tries = 6.
+s2_request <- function(url, query = list(), body = NULL, tries = 9) {
   if (identical(Sys.getenv("OFFLINE"), "1")) stop("OFFLINE=1: no network requests", call. = FALSE)
   for (i in seq_len(tries)) {
     .rate_gate("semanticscholar", 1.05)       # about 1 per second, the limit for keys
     hdr <- add_headers(`x-api-key` = S2_KEY)
-    r <- if (is.null(body)) GET(url, hdr, query = query, timeout(60))
-         else POST(url, hdr, query = query, body = body, encode = "json", timeout(60))
-    s <- status_code(r)
+    r <- tryCatch(if (is.null(body)) GET(url, hdr, query = query, timeout(60))
+                  else POST(url, hdr, query = query, body = body, encode = "json", timeout(60)), error = function(e) NULL)
+    s <- if (is.null(r)) 503 else status_code(r)          # no connection: wait and try again, like a busy server
     if (s == 200) return(fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE))
     if (s %in% c(429, 500, 502, 503, 504)) {
-      ra <- suppressWarnings(as.numeric(headers(r)[["retry-after"]]))
-      Sys.sleep(if (length(ra) && !is.na(ra)) ra else min(2^i, 20)); next
+      if (i == tries) break
+      ra <- if (!is.null(r)) suppressWarnings(as.numeric(headers(r)[["retry-after"]]))
+      w <- if (length(ra) && !is.na(ra)) ra else min(2^i, 120)
+      if (w > 20) message(sprintf("  (Semantic Scholar is busy; waiting %.0f s)", w))
+      Sys.sleep(w); next
     }
     if (s == 404) return(NULL)
     stop(sprintf("Semantic Scholar HTTP %d: %s", s, substr(content(r, "text", encoding = "UTF-8"), 1, 200)))
   }
-  stop("Gave up after repeated rate limiting")
+  stop("Semantic Scholar is busy or unreachable: gave up after ", tries, " tries. Run the same command again later; finished work is reused.", call. = FALSE)
 }
 
 # Turn a list of paper JSON objects into a tidy tibble.
@@ -157,7 +161,7 @@ get_papers <- function(ids, fields = S2_FIELDS, raw = FALSE) {
 # Full-text snippet search: passages from paper bodies matching a natural-language
 # query. Returns one row per snippet with the paper's corpus id, title and text.
 search_snippets <- function(query, limit = 20) {
-  res <- s2_request(paste0(S2_GRAPH, "/snippet/search"), list(query = query, limit = limit))
+  res <- s2_request(paste0(S2_GRAPH, "/snippet/search"), list(query = query, limit = limit), tries = 6)
   if (is.null(res) || !length(res$data)) return(tibble(corpusId = character(), snippet = character()))
   map_dfr(res$data, ~ tibble(corpusId = as.character(.x$paper$corpusId %||% NA),
                              title = .x$paper$title %||% NA_character_,
@@ -329,7 +333,7 @@ save_bibtex <- function(df, file) {
   # A BibTeX file is an extra: if the service is down or busy, the run goes on without it.
   bibs <- tryCatch(unlist(map(split(ids, ceiling(seq_along(ids) / 500)), function(chunk) {
     res <- s2_request(paste0(S2_GRAPH, "/paper/batch"), list(fields = "citationStyles"),
-                      body = list(ids = as.list(chunk)))
+                      body = list(ids = as.list(chunk)), tries = 6)
     map_chr(compact(res), ~ .x$citationStyles$bibtex %||% NA_character_)
   })), error = function(e) { message("  ", basename(file), " could not be updated (Semantic Scholar is busy or down); a rerun tries again"); NULL })
   if (!is.null(bibs) || !length(ids)) writeLines(as.character(na.omit(bibs)), file)

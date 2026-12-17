@@ -10,12 +10,14 @@
 #            generated.json  predictor, definition and search terms the language model derived
 #                            from the mechanism; editable
 #            result.json     inputs + generated content, read by step 3
+#            search_cache/   the searches, reused while the terms are unchanged (see R/cache.R)
 #            report.md, all_papers.csv, key_papers.bib
 # Run from the project folder:  Rscript R/step2_predictor.R   (or via run_workflow.R)
 
 source("R/semantic_scholar_lit_review.R")
 source("R/llm.R")
 source("R/studies.R")
+source("R/cache.R")
 
 IN    <- "inputs/step2_mechanism.json"
 ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
@@ -85,19 +87,23 @@ any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
 # is about the predictor, not about the outcome.
 outcome_words <- unlist(strsplit(tolower(step1$names_all), "[[:space:]]+"))
 
-# ---- 1. Searches
+# ---- 1. Searches (saved one by one in search_cache/, so an interrupted run continues)
+SEARCH_VERSION <- 1        # bump when a search query in this step changes
+cache_dir <- file.path(OUT, "search_cache")
+cached <- search_cache(cache_dir, list(version = SEARCH_VERSION, mechanism = mechanism, outcome_words = outcome_words,
+  terms = gen[c("predictor_definition", "predictor_terms", "mechanism_terms", "mechanism_context", "opposite_terms", "domain_words")]))
 message("\n[1/5] Predictor: ", phrase_query(gen$predictor_terms))
-direct <- search_bulk(paste(phrase_query(gen$predictor_terms), "+", any_of(gen$domain_words)),
-                      max_results = 1000) %>% mutate(src = "predictor")
+direct <- cached("predictor", search_bulk(paste(phrase_query(gen$predictor_terms), "+", any_of(gen$domain_words)),
+                      max_results = 1000) %>% mutate(src = "predictor"))
 message("\n[2/5] Mechanism")
-mech <- search_bulk(paste(phrase_query(gen$mechanism_terms), "+", any_of(gen$mechanism_context)),
-                    max_results = 1000) %>% mutate(src = "mechanism")
+mech <- cached("mechanism", search_bulk(paste(phrase_query(gen$mechanism_terms), "+", any_of(gen$mechanism_context)),
+                    max_results = 1000) %>% mutate(src = "mechanism"))
 message("\n[3/5] Opposite of the predictor")
-oppo <- search_bulk(paste(phrase_query(gen$opposite_terms), "+", any_of(gen$domain_words)),
-                    max_results = 1000) %>% mutate(src = "opposite")
+oppo <- cached("opposite", search_bulk(paste(phrase_query(gen$opposite_terms), "+", any_of(gen$domain_words)),
+                    max_results = 1000) %>% mutate(src = "opposite"))
 message("\n  Relevance searches on the predictor definition and the mechanism")
-rel_def  <- search_keywords(keywords(predictor_definition, drop = outcome_words), "definition")
-rel_mech <- search_keywords(keywords(mechanism, drop = outcome_words), "mechanism_text")
+rel_def  <- cached("definition", search_keywords(keywords(predictor_definition, drop = outcome_words), "definition"))
+rel_mech <- cached("mechanism_text", search_keywords(keywords(mechanism, drop = outcome_words), "mechanism_text"))
 
 pool <- merge_found(direct, mech, oppo, rel_def, rel_mech) %>%
   mutate(abstract = gsub("\\s+", " ", trimws(abstract)))
@@ -168,8 +174,14 @@ pool$relevance <- round(pool$sim_predictor + pool$sim_mechanism + 0.05 * pmin(po
 message("\n[5/5] Foundational works")
 seeds_pred <- pool %>% filter(group != "mechanism") %>% arrange(desc(citations)) %>% head(100)
 seeds_mech <- pool %>% filter(group == "mechanism") %>% arrange(desc(citations)) %>% head(100)
-found_pred <- foundational_works(seeds_pred$paperId, top = 30)
-found_mech <- foundational_works(seeds_mech$paperId, top = 30)
+# Like the searches, saved; with the number of reference lists they rest on.
+foundational <- function(name, ids) {
+  lists <- file.path(cache_dir, paste0(name, "_lists.json"))
+  d <- cached(name, { f <- foundational_works(ids, top = 30); write_json(attr(f, "n_lists"), lists, auto_unbox = TRUE); f })
+  structure(d, n_lists = read_json(lists, simplifyVector = TRUE))
+}
+found_pred <- foundational("foundational_predictor", seeds_pred$paperId)
+found_mech <- foundational("foundational_mechanism", seeds_mech$paperId)
 not_step1 <- function(d) if (nrow(d)) d[!has_name(coalesce(d$title, ""), step1$names_all), ] else d
 n_lists <- c(attr(found_pred, "n_lists"), attr(found_mech, "n_lists"))
 found_pred <- not_step1(found_pred); found_mech <- not_step1(found_mech)

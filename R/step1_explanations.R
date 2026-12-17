@@ -430,7 +430,7 @@ if (TIER != "fast") {
     map_dfr(snip_q, function(q) {
       Sys.sleep(3)
       res <- tryCatch(s2_request(paste0(S2_GRAPH, "/snippet/search"),
-                                 list(query = q, paperIds = paste(ids, collapse = ","), limit = 100)),
+                                 list(query = q, paperIds = paste(ids, collapse = ","), limit = 100), tries = 6),
                       error = function(e) { message("  skipped a passage search: ", conditionMessage(e)); NULL })
       if (is.null(res) || !length(res$data)) return(tibble())
       map_dfr(res$data, ~ tibble(corpusId = as.character(.x$paper$corpusId %||% NA), text = .x$snippet$text %||% NA))

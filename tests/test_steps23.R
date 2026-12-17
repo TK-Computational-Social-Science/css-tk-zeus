@@ -100,6 +100,8 @@ check(!any(c("C1", "C2", "C3", "N1") %in% p2$paperId) && all(c("P1", "M1") %in% 
 rep2 <- readLines(file.path(tmp, "step2_predictor", "report.md"))
 check(sum(grepl("^## [0-9]+\\. ", rep2)) == 10, "report has its 10 sections")
 check(!any(grepl("Social media and affective", rep2)), "step 1's classics are not listed again")
+run("R/step2_predictor.R")
+check(!length(searches) && !length(prompts) && identical(rep2, readLines(file.path(tmp, "step2_predictor", "report.md"))), "a rerun repeats no search and gives the same report")
 
 cat("Step 3\n")
 run("R/step3_link.R")
