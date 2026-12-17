@@ -36,11 +36,6 @@ from .conftest import ROOT
 
 TK_GLM_CSV = ROOT / "tests" / "idea_test_set" / "affective_polarization" / "tk-glm" / "ideas.csv"
 SCICLOUD_GLM_CSV = ROOT / "tests" / "idea_test_set" / "affective_polarization" / "scicloud-glm" / "ideas.csv"
-NEIGHBORS_ALL_CSV = (
-    ROOT / "python" / "src" / "zeus" / "idea_scoring" / "embedding_novelty" / "reports" / "idea_neighbors_all.csv"
-)
-
-
 def test_load_ideas_csv_ignores_extra_columns():
     sys_t, usr_t = load_prompt_pair(DEFAULT_SYSTEM_PROMPT_PATH, DEFAULT_USER_PROMPT_PATH)
     for csv_path in (TK_GLM_CSV, SCICLOUD_GLM_CSV):

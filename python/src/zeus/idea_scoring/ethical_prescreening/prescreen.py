@@ -13,6 +13,7 @@ import copy
 import csv
 import datetime as dt
 import json
+import math
 import os
 import random
 import re
@@ -205,7 +206,8 @@ def validate_prescreen_response(parsed: Optional[Dict[str, Any]]) -> Dict[str, A
 
     conf_raw = parsed.get("confidence")
     confidence: Optional[int] = None
-    if isinstance(conf_raw, bool) or not isinstance(conf_raw, (int, float)):
+    if (isinstance(conf_raw, bool) or not isinstance(conf_raw, (int, float))
+            or (isinstance(conf_raw, float) and not math.isfinite(conf_raw))):
         errors.append(f"Invalid or missing 1-5 'confidence': {conf_raw!r}")
     else:
         cval = int(round(conf_raw))

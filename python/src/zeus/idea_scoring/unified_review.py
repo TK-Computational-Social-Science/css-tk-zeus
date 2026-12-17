@@ -267,6 +267,8 @@ class Novelty:
         return np.array([[0.7, int(digest(text)[:4], 16) / 65535, 0.45] for text in texts])
 
     def scores(self, ideas, rnd, goal):
+        if not ideas:
+            return []
         attrs = ("novelty", "z_mech", "z_mech_margin", "z_outcome", "bestmin", "top_mass_mech")
         if not self.instrument:
             return [_score(idea, rnd, "embedding_novelty", "2.1", "instrument", "novelty",
