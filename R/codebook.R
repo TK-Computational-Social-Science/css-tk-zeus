@@ -176,7 +176,21 @@ sort_predictors <- function(items, cb, ask, parts, map_f = lapply, batch = 60, w
 # Explanations the codebook missed: when at least 5 predictors and more than `max_left` of all fit
 # none, the model reads those and adds explanations for what recurs among them. Additions that
 # break the rules or attract fewer than 2 predictors are not used.
-add_missing <- function(items, s, cb, concept, concept_names, ask, parts, map_f, max_left = 0.1) {
+# With many predictors one round is not enough (863 of 1,357 fitted none, 12 additions took in 138;
+# 2026-12-17): it is repeated, at most `rounds` times, while over a quarter fits none and the last
+# round took in at least 2% of all.
+add_missing <- function(items, s, cb, ..., rounds = 5) {
+  added <- 0L
+  for (r in seq_len(rounds)) {
+    before <- sum(s$code == "")
+    am <- add_missing_once(items, s, cb, ...)
+    s <- am$s; cb <- am$cb; added <- added + am$added
+    now <- sum(s$code == "")
+    if (!am$added || now <= nrow(items) / 4 || before - now < 0.02 * nrow(items)) break
+  }
+  list(s = s, cb = cb, added = added)
+}
+add_missing_once <- function(items, s, cb, concept, concept_names, ask, parts, map_f, max_left = 0.1) {
   left <- which(s$code == "" & !s$missing)
   same <- list(s = s, cb = cb, added = 0L)
   if (length(left) < max(5, max_left * nrow(items))) return(same)
@@ -189,7 +203,8 @@ add_missing <- function(items, s, cb, concept, concept_names, ask, parts, map_f,
   if (is.null(add) || !nrow(add)) return(same)
   add <- add[codebook_problems(add, concept_names) == "" & !add$name %in% cb$name, ]
   if (!nrow(add)) return(same)
-  add$code <- paste0("A", seq_len(nrow(add)))
+  last <- max(0, suppressWarnings(as.integer(sub("^A", "", grep("^A[0-9]+$", cb$code, value = TRUE)))))
+  add$code <- paste0("A", last + seq_len(nrow(add)))
   both <- bind_rows(cb, add)
   s2 <- sort_predictors(items[left, ], both, ask, parts, map_f)
   few <- setdiff(add$code, names(which(table(s2$code) >= 2)))

@@ -108,6 +108,8 @@ coding_problems <- function(p, allowed) {
   if (explains && !length(p$explanations)) out <- c(out, "role says the study explains the concept, but explanations is empty")
   for (e in p$explanations) {
     lab <- one(e$predictor); who <- sprintf("the explanation '%s'", substr(one(e$predictor_as_studied), 1, 80))
+    for (f in c("predictor_as_studied", "finding")) if (is.na(one(e[[f]])))
+      out <- c(out, sprintf("the explanation with predictor '%s' has no %s", lab, f))
     if (label_is_empty(lab)) out <- c(out, paste0("in ", who, ", predictor is '", lab, "', which does not name what was studied"))
     if (!one(e$evidence) %in% allowed$evidence) out <- c(out, paste("in", who, "evidence is not one of the allowed values"))
     if (!one(e$result) %in% allowed$result) out <- c(out, paste("in", who, "result is not one of the allowed values"))
@@ -122,11 +124,18 @@ coding_problems <- function(p, allowed) {
 
 # What still cannot be used after the second try is taken out: explanations without a
 # usable label or with values outside the lists; a 'null' without a result becomes 'not reported'.
+# A missing predictor_as_studied is taken from a misnamed field, else from the label (a model once
+# wrote it under "predictor_as_studied prevalence", which stopped step 3's comparison of that study).
 clean_coding <- function(p, allowed) {
   one <- function(x) if (length(x)) as.character(x)[1] else NA_character_
   p$explanations <- unname(keep(p$explanations, function(e)
     !label_is_empty(one(e$predictor)) && one(e$evidence) %in% allowed$evidence && one(e$result) %in% allowed$result))
   p$explanations <- lapply(p$explanations, function(e) {
+    if (is.na(one(e$predictor_as_studied))) {
+      alt <- one(unlist(e[setdiff(grep("^predictor_as_studied", names(e), value = TRUE), "predictor_as_studied")]))
+      e$predictor_as_studied <- if (is.na(alt)) one(e$predictor) else alt
+    }
+    if (is.na(one(e$finding))) e$finding <- "not reported"
     if (e$result == "null" && grepl(NO_RESULT_RX, one(e$finding), ignore.case = TRUE)) e$result <- "not reported"
     e
   })

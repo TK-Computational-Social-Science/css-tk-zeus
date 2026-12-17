@@ -103,6 +103,23 @@ add_fake <- function(prompt, schema, system, effort) {
 }
 am <- suppressMessages(add_missing(lo, tibble(no = 1:6, code = c("", "", "", "C1", "", ""), reversed = FALSE, missing = FALSE), cb0, "employee burnout", "employee burnout", add_fake, NULL, lapply))
 check(am$added == 1 && identical(am$s$code, c("A1", "A1", "A1", "C1", "", "")) && identical(am$cb$name, c("night work", "female sex")), "an explanation the codebook missed is added, a catch-all is not")
+# A second round takes in what the first left, with codes of its own.
+hi <- tibble(label = c("women", "female staff", "young age", "age in years", "old age", "age over 50", "average age", "night work")); hi$text <- paste0(hi$label, ": x")
+two_fake <- function(prompt, schema, system, effort) {
+  second <- grepl("Being a woman", prompt)
+  if (!is.null(schema$properties$families)) return(list(families = tibble(family = "people", explanations = list(
+    if (second) data.frame(definition = "Number of years a person has lived", excludes = "", name = "age in years")
+    else data.frame(definition = "Being a woman rather than a man", excludes = "", name = "female sex")))))
+  l <- regmatches(prompt, gregexpr("(?m)^[0-9]+\\. .*$", prompt, perl = TRUE))[[1]]
+  list(sorted = data.frame(no = as.integer(sub("\\..*", "", l)), reversed = FALSE,
+    code = ifelse(grepl("wom|fem", l), "A1", ifelse(second & grepl("age", l) & grepl("A2 =", prompt), "A2", "none"))))
+}
+am2 <- suppressMessages(add_missing(hi, tibble(no = 1:8, code = c(rep("", 7), "C1"), reversed = FALSE, missing = FALSE), cb0, "employee burnout", "employee burnout", two_fake, NULL, lapply))
+check(am2$added == 2 && identical(am2$s$code, c("A1", "A1", rep("A2", 5), "C1")), "additions are repeated while many predictors fit none")
+bad1 <- list(role = "outcome", design = al$design[1], explanations = list(list(finding = "f", predictor = "overtime hours", evidence = al$evidence[1],
+  result = al$result[1], `predictor_as_studied extra` = "Hours of overtime per week")))
+check(any(grepl("has no predictor_as_studied", coding_problems(bad1, al))) &&
+        clean_coding(bad1, al)$explanations[[1]]$predictor_as_studied == "Hours of overtime per week", "a finding without its predictor's wording is asked again, then filled in")
 
 ds <- suppressMessages(drop_single(mutate(lo, studies = list("p1", "p2", "p3", "p4", "p5", "p5")), tibble(no = 1:6, code = c("A1", "A1", "A1", "C1", "C2", "C2"), reversed = FALSE, missing = FALSE),
   bind_rows(am$cb, tibble(code = "C2", family = "f", name = "odd", definition = "Odd things at work", excludes = "")), add_fake, NULL, lapply))

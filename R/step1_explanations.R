@@ -242,6 +242,8 @@ if (TIER == "slow") {
     save_ft()
     message(sprintf("  coded %d / %d from the full text", sum(todo$paperId %in% names(ft_coded)), nrow(todo)))
   }
+  ft_coded <- lapply(ft_coded, clean_coding, allowed)      # also those from earlier runs; step 3 reads this file
+  if (length(ft_coded)) save_ft()
   for (id in intersect(expl_cands$paperId, names(ft_coded))) {
     fdirs <- coded[[id]]$future_directions
     coded[[id]] <- ft_coded[[id]]

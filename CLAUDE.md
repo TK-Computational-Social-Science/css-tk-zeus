@@ -72,7 +72,7 @@ Rscript check_setup.R                     # checks every API key without printin
   fields can be missing or malformed. Validate, re-ask once, then fall back; never let one bad answer
   stop a run.
 - **Predictors are sorted with a codebook, not by similarity** (`R/codebook.R`): tight similarity groups (even-sized when over 150) ->
-  model-written codebook -> rule checks -> sorting by definition ("none" allowed) -> `add_missing()` -> second
+  model-written codebook -> rule checks -> sorting by definition ("none" allowed) -> `add_missing()` (up to 5 rounds) -> second
   blind sorting -> redefine or dissolve. It must work for any concept: never put topic words in its prompts
   or rules, and check changes on at least two unrelated concepts. `cluster_texts()` in `R/clustering.R` is only
   the fallback when no codebook can be made. In the code a "cluster" is one explanation.
@@ -96,3 +96,4 @@ Rscript check_setup.R                     # checks every API key without printin
   `.minimax_key`) and `llm_endpoints.json` are git-ignored; read them only inside scripts, never print
   them. The GitHub repo (TK-Computational-Social-Science/css-tk-zeus) is public: scan staged diffs for
   keys and the internal server IP before committing, and never commit `output/`, `tmp.txt` or `tmp/`.
+- **`examples/`** holds labelled example runs in a password-protected zip. Never write its password in a file or commit message.
