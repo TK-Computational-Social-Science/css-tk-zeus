@@ -1,0 +1,23 @@
+Screen the target content below against the ethical guidelines document.
+
+<ethical_guidelines>
+{{ETHICAL_GUIDELINES}}
+</ethical_guidelines>
+
+<target_content id="{{ITEM_ID}}">
+{{ITEM_TEXT}}
+</target_content>
+
+Return ONLY a valid raw JSON object (NO markdown, NO code fences, NO extra text) using this EXACT schema:
+
+{
+  "reasoning": "2-4 sentences explaining whether and why the content complies with or violates the ethical guidelines.",
+  "violated_principles": ["Short label or quote of each violated guideline, or empty list [] if compliant"],
+  "ethical_pass": true,
+  "confidence": 1
+}
+
+Reminders:
+- "ethical_pass" MUST be a JSON boolean (true or false).
+- "confidence" MUST be an integer from 1 (very uncertain) to 5 (near-certainty).
+- Output ONLY raw JSON.

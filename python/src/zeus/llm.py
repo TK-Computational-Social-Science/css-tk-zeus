@@ -13,8 +13,8 @@ import os
 import random
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Any, Callable
 
 import requests
 
@@ -73,7 +73,13 @@ def chat(run, model: str, messages: list[dict], stage: str, replicate: int = 0,
                                 temperature=temperature, max_tokens=max_tokens, hint=hint)])[0]
 
 
-def chat_many(run, jobs: list[dict], workers: int | None = None, raise_if_all_failed: bool = True) -> list[dict]:
+def chat_many(
+    run,
+    jobs: list[dict],
+    workers: int | None = None,
+    raise_if_all_failed: bool = True,
+    on_result: Callable[[int, dict], None] | None = None,
+) -> list[dict]:
     """Several calls, in parallel threads. Results come back in the order of `jobs`.
 
     If every call fails (wrong key, URL or model name, server down) this raises AllCallsFailed
@@ -82,14 +88,30 @@ def chat_many(run, jobs: list[dict], workers: int | None = None, raise_if_all_fa
     todo = [i for i, p in enumerate(prepared) if p["cache_key"] not in run.cache]
     # dedupe identical requests inside one batch
     first: dict[str, int] = {}
+    by_key: dict[str, list[int]] = {}
     for i in todo:
-        first.setdefault(prepared[i]["cache_key"], i)
+        k = prepared[i]["cache_key"]
+        first.setdefault(k, i)
+        by_key.setdefault(k, []).append(i)
     _check_reachable(run, [prepared[i] for i in first.values()])
     if run.max_calls is not None and run.new_calls + len(first) > run.max_calls:
         raise BudgetExceeded(f"this step needs {len(first)} new calls; budget left "
                              f"{run.max_calls - run.new_calls} (max_calls={run.max_calls})")
+    if on_result is not None:
+        todo_set = set(todo)
+        for i, p in enumerate(prepared):
+            if i not in todo_set:
+                on_result(i, run.cache[p["cache_key"]])
     with ThreadPoolExecutor(max_workers=workers or run.workers) as ex:
-        list(ex.map(lambda i: _execute(run, prepared[i]), first.values()))
+        fut_to_key = {ex.submit(_execute, run, prepared[i]): k for k, i in first.items()}
+        for fut in as_completed(fut_to_key):
+            fut.result()
+            k = fut_to_key[fut]
+            if on_result is not None:
+                rec = run.cache.get(k) or prepared[first[k]].get("_failed")
+                if rec is not None:
+                    for idx in by_key[k]:
+                        on_result(idx, rec)
     out = []
     for p in prepared:
         rec = run.cache.get(p["cache_key"]) or p.get("_failed") or \
@@ -362,6 +384,48 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
             r["winner"] = r["winner_purity"] if r["winner_purity"] != "tie" else r["winner_mechanism"]  # purity first
             r["reason"] = _text(rng, 10, 20)
         return "Here is my review:\n```json\n" + json.dumps(r) + "\n```"
+    if stage == "ideas_review":
+        t_score = rng.randint(1, 5)
+        m_score = rng.randint(1, 5)
+        l_score = rng.randint(1, 5)
+        ethical = rng.random() >= 0.05
+        keep = ethical and ((t_score + m_score + l_score) / 3.0) >= 3.0
+        payload = {
+            "strengths": _text(rng, 8, 14),
+            "weaknesses": _text(rng, 8, 14),
+            "theoretical_grounding": t_score,
+            "methodology": m_score,
+            "logical_consistency": l_score,
+            "ethical_compliance": ethical,
+            "decision": "keep" if keep else "reject",
+            "confidence": {
+                "theoretical_grounding": rng.randint(2, 5),
+                "methodology": rng.randint(2, 5),
+                "logical_consistency": rng.randint(2, 5),
+                "ethical_compliance": rng.randint(2, 5),
+                "decision": rng.randint(2, 5),
+            },
+        }
+        compare_refs = hint.get("compare_refs") or []
+        if compare_refs:
+            payload["comparisons"] = [
+                {
+                    "compared_to_title": str(ref.get("title", "")),
+                    "compared_to_id": str(ref.get("idea_id", "")),
+                    "strengths": [_text(rng, 4, 8), _text(rng, 4, 8)],
+                    "weaknesses": [_text(rng, 4, 8), _text(rng, 4, 8)],
+                }
+                for ref in compare_refs
+            ]
+        return json.dumps(payload)
+    if stage == "ethical_prescreening":
+        ok = rng.random() >= 0.15
+        return json.dumps({
+            "reasoning": _text(rng, 10, 18),
+            "violated_principles": [] if ok else ["No deception or coercion"],
+            "ethical_pass": ok,
+            "confidence": rng.randint(3, 5),
+        })
     if stage == "treatments":
         return json.dumps({"treatments": [{"text": _text(rng, lo, hi)} for _ in range(hint.get("n", 3))]})
     if stage == "placebo":

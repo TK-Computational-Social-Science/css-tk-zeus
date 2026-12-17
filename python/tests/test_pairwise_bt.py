@@ -1,8 +1,8 @@
 """Yujin's pairwise Bradley-Terry check and review reliability (zeus.idea_scoring.pairwise).
 
-The real test set (20 ideas from two writing models, intended quality 1-10) comes with the idea
-team's test set (step 1.3). These tests write a small file in the same format and use simulated
-judges, so no model is called.
+Most tests write a small file in the layout of the idea team's test set (20 ideas from two
+writing models, intended quality 1-10); one reads the real set in tests/idea_test_set/. All use
+simulated judges, so no model is called.
 """
 import subprocess
 import sys
@@ -14,6 +14,8 @@ from scipy import stats as st
 import zeus
 from zeus.idea_scoring.pairwise import bt_ideas_md as bt
 from zeus.idea_scoring.pairwise import review_reliability as rr
+
+from .conftest import ROOT
 
 
 def write_test_set(path):
@@ -47,6 +49,15 @@ def test_simulated_judges_recover_the_answer_key(tmp_path):
     assert len(J) == 190 * 2 * len(bt.JUDGES)            # full round robin, both orders
     text = bt.analyze(J, items, tmp_path / "res", truth=truth, sim=True)
     assert "SIMULATED" in text
+    scores = pd.read_csv(tmp_path / "res" / "bt_scores.csv")
+    assert st.spearmanr(scores["s"], scores["intended_quality"])[0] > 0.9
+
+
+def test_the_real_test_set_parses_and_is_recovered(tmp_path):
+    items = bt.prepare_items(ROOT / bt.IDEAS_CANDIDATES[0])      # the default the CLI looks for
+    assert len(items) == 20 and set(items["intended_quality"]) == set(range(1, 11))
+    J, truth = bt.simulate_judgments(items)
+    bt.analyze(J, items, tmp_path / "res", truth=truth, sim=True)
     scores = pd.read_csv(tmp_path / "res" / "bt_scores.csv")
     assert st.spearmanr(scores["s"], scores["intended_quality"])[0] > 0.9
 

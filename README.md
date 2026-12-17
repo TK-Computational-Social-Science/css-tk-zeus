@@ -34,16 +34,18 @@ continued the other's runs without a single new model call and with identical st
 then `main` has merged the TK models through Bifrost and one model call per silicon respondent
 (#1), a literature review on the dependent variable (#4), report writing (#5) and Michelle's
 treatment prompts and treatment review (#3). On this branch (`balint-integration`) Michelle's prompts
-are also copied into both packages, her review is ported to Python, and two team branches are
-merged: Alexander's idea generation (`idea-generation`: two-step generation, novelty retries, topics,
-YAML runs) and Yujin's pairwise Bradley-Terry check (`Yujin_branch`). So today:
+are also copied into both packages, her review is ported to Python, two team branches are merged
+(Alexander's idea generation, `idea-generation`: two-step generation, novelty retries, topics, YAML
+runs; Yujin's pairwise Bradley-Terry check, `Yujin_branch`), and the code of `ideas_review` is in
+(Attila's evidence-based review and ethical prescreening, Bendegúz's embedding novelty; see
+[Idea scoring](#idea-scoring-python)). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 59 of 59, including the
+- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 73 of 73, including the
   test in which Python continues an R run through the treatment review; R 44 of 44, including one
   in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
@@ -322,6 +324,41 @@ The original prompts are from the Zeus R scripts
 - The control and treatment prompts are identical except for the stimulus block. In the 2025
   script only the control offered "not sure". A test checks this.
 
+## Idea scoring (Python)
+
+Three modules from `ideas_review` (Attila, Bendegúz) in `zeus.idea_scoring`; their overview is
+[`python/src/zeus/idea_scoring/readme.MD`](python/src/zeus/idea_scoring/readme.MD). They run on
+their own for now: how their verdicts combine with `review_ideas()` is step 4.2 of the
+integration plan.
+
+- **Evidence-based review** (`evidence_based/run_idea_review.py`): an LLM referee scores each idea
+  on theoretical grounding, methodology, logical consistency and ethical compliance, optionally
+  against the abstracts of its nearest papers (`--compare-csv`). Settings come from `--config`
+  (template: `example_config.yaml`). Keys stay in `.env`: a model from `models.yaml` takes its
+  provider's key, and a model given by URL takes `api_key: env:NAME` (or `--api-key env:NAME`).
+  A personal `config.yaml` next to the template is ignored by git.
+- **Ethical prescreening** (`ethical_prescreening/prescreen.py`): one LLM checks ideas, treatments
+  or any text against `ethical_guidelines.txt`.
+- **Embedding novelty** (`embedding_novelty/`): without any LLM, how often an idea's mechanism has
+  already been combined with the outcome in 2.06 million arXiv abstracts, and the nearest papers.
+  It needs its own environment (PyTorch, the embedding model and the arXiv reference; see its
+  README). Its validated method is v2.1; the v2.2 code in the folder failed its identification
+  gate and is not used for results (see its `AGENTS.md`).
+
+Their data is not in git: the novelty index, the canonical v2.1 reports, the older 56-paper
+reference, the method draft and the call logs of the idea test set. One command puts it back
+where the code expects it, checking every file against its SHA-256 in
+`tools/idea_scoring_data.json`:
+
+```bash
+python tools/fetch_idea_scoring_data.py           # all, about 20 MB
+python tools/fetch_idea_scoring_data.py reports   # or some groups: index, reports, legacy, draft, test-set-calls
+```
+
+The files come from the `ideas_review` commit `d2ddc18`: from this repository's git objects if it
+has them, otherwise from GitHub; `--base-url` reads them from a data store with the same paths.
+Two tests need the reports and skip without them; CI fetches them first.
+
 ## Checking the idea reviewers (Python)
 
 Two tools by Yujin, in `zeus.idea_scoring.pairwise`, check whether LLM reviewers tell good ideas
@@ -334,10 +371,10 @@ from bad ones:
   judge out. `--sim` replaces the judges by simulated ones with a known ranking, to check the
   estimation without model calls. A real run makes about 1,140 calls to GenAI4Science
   (`GENAI4SCI_BASE_URL` and `GENAI4SCI_API_KEY` in `.env`); its call log is reused on reruns. The
-  test set comes with step 1.3 of the integration plan; until then, pass a copy with `--ideas`.
+  test set is [`tests/idea_test_set/`](tests/idea_test_set/README.md); `--ideas` takes another.
 
   ```bash
-  python -m zeus.idea_scoring.pairwise.bt_ideas_md . --sim --ideas path/to/ideas.md
+  python -m zeus.idea_scoring.pairwise.bt_ideas_md . --sim       # from the repository root
   ```
 
 - **Review reliability** (`review_reliability`). Reads a run's `idea_reviews.csv` (scores per
@@ -382,9 +419,11 @@ examples/           topics (<topic>/study.yaml), synthetic population, run_r.R, 
 configs/            YAML run configurations for tools/run_zeus.py
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/; src/zeus/templates/: the report template;
-                    src/zeus/idea_scoring/pairwise/: Yujin's Bradley-Terry check and review reliability)
+                    src/zeus/idea_scoring/: evidence-based review, ethical prescreening, embedding
+                    novelty, and pairwise/: Yujin's Bradley-Terry check and review reliability)
+tests/idea_test_set/  20 ideas of known quality (the answer key for the reviewers)
 tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_hygiene.py,
-                    make_synthetic_population.py
+                    make_synthetic_population.py, fetch_idea_scoring_data.py (+ its manifest)
 docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration
 REPORT_WRITING.md   how step 7 works and what it still lacks

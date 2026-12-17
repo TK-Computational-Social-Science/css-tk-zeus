@@ -230,9 +230,9 @@ list) next to the human-readable version.
 | `run_workflow.R` steps 1-3 | - | `R/step1_concept.R`, `R/step1_explanations.R`, `R/step2_predictor.R`, `R/step3_link.R` | levente/lit-review-v2 | S1, S3 |
 | `generate_ideas` | `steps.py` | `steps.R` | main, idea-generation | S2 |
 | `review_ideas`, `rank_reviews` | `steps.py` | `steps.R` | main | S4 |
-| `prescreen` | `idea_scoring/ethical_prescreening/prescreen.py` | - | ideas_review | S4 |
-| `run_idea_review` | `idea_scoring/evidence_based/run_idea_review.py` | - | ideas_review, ricsi | S4 |
-| `score_ideas`, `neighbors` | `idea_scoring/embedding_novelty/*.py` | - | ideas_review | S4 |
+| `prescreen` | `idea_scoring/ethical_prescreening/prescreen.py` (on `balint-integration` since 1.3) | - | ideas_review | S4 |
+| `run_idea_review` | `idea_scoring/evidence_based/run_idea_review.py` (on `balint-integration` since 1.3) | - | ideas_review, ricsi | S4 |
+| `score_ideas`, `neighbors` | `idea_scoring/embedding_novelty/*.py` (on `balint-integration` since 1.3) | - | ideas_review | S4 |
 | `bt_ideas_md` | `tools/bt_idea_review/` (on `balint-integration`: `idea_scoring/pairwise/`, as in ricsi) | - | Yujin_branch, ricsi | S4 |
 | `grade_ideas` | `idea_grader.py` | - | Gena_branch | S4 |
 | `iterate_ideas` | `steps.py` | `steps.R` | main | S4b |

@@ -25,9 +25,19 @@ dev = ["pytest>=7.4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+namespaces = true
 
 [tool.setuptools.package-data]
-zeus = ["prompts/*.txt", "templates/*.template", "models.yaml", "studies/*/*.yaml", "studies/*/*.md"]
+zeus = [
+    "prompts/*.txt",
+    "templates/*.template",
+    "models.yaml",
+    "studies/*/*.yaml",
+    "studies/*/*.md",
+    "idea_scoring/evidence_based/prompts/*.txt",
+    "idea_scoring/ethical_prescreening/ethical_guidelines.txt",
+    "idea_scoring/ethical_prescreening/prompts/*.txt",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

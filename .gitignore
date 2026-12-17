@@ -13,3 +13,13 @@ __pycache__/
 *.Rcheck/
 build/
 dist/
+
+# Data of the idea-scoring modules: not in git, restored and checksummed by
+# tools/fetch_idea_scoring_data.py (manifest: tools/idea_scoring_data.json)
+python/src/zeus/idea_scoring/embedding_novelty/index/
+python/src/zeus/idea_scoring/embedding_novelty/reports/
+python/src/zeus/idea_scoring/embedding_novelty/legacy/
+python/src/zeus/idea_scoring/embedding_novelty/draft.pdf
+tests/idea_test_set/*/*/calls.jsonl
+# a personal run configuration of the evidence-based review (keys stay in .env)
+python/src/zeus/idea_scoring/evidence_based/config.yaml

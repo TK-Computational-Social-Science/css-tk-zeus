@@ -6,8 +6,9 @@
   folder named fixtures/: data belongs in the data store, not in git
 - no IPv4 address (only 127.0.0.1, 0.0.0.0 and the documentation ranges 192.0.2.x, 198.51.100.x,
   203.0.113.x): machines are named, not addressed; addresses go into .env and the private docs
-- no key values: "sk-..." keys anywhere, an "api_key" with a value in YAML or JSON, a filled-in
-  *KEY / *TOKEN / *SECRET / *PASSWORD variable in a .env file (.env.example included)
+- no key values: "sk-..." keys anywhere, an "api_key" with a value in YAML or JSON (a reference such as
+  $NAME or env:NAME is fine), a filled-in *KEY / *TOKEN / *SECRET / *PASSWORD variable in a .env file
+  (.env.example included)
 
 A four-part version number (major.minor.patch.build) looks like an address too. An exception needs a
 line in ALLOW below, with the reason.
@@ -59,7 +60,7 @@ def problems_in(path: str) -> list[str]:
             out.append(f"{path}:{n}: looks like an API key (sk-...)")
         if is_yaml_json:
             m = API_KEY_VALUE.search(line)
-            if m and not m.group(1).startswith(("$", "${", "null", "~")):
+            if m and not m.group(1).startswith(("$", "${", "null", "~", "env:")):
                 out.append(f"{path}:{n}: api_key with a value (read keys from the environment)")
         if is_env and ENV_SECRET.search(line):
             out.append(f"{path}:{n}: a key, token or password with a value in a .env file")

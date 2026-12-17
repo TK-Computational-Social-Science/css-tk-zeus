@@ -1,0 +1,286 @@
+{
+ "about": "Data files of the idea-scoring modules (ideas_review) that are not kept in git; restored by tools/fetch_idea_scoring_data.py and checked against these checksums.",
+ "source": {
+  "repository": "TK-Computational-Social-Science/css-tk-zeus",
+  "branch": "ideas_review",
+  "commit": "d2ddc18cb1e345bd514f2eb45bac582ae3d9dec1"
+ },
+ "files": [
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/draft.pdf",
+   "group": "draft",
+   "bytes": 2771196,
+   "sha256": "dd87ca9fad221497bad542c1dded1c90eebec6f4e174ec99a0d6a73225211b29"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/index/anchors.json",
+   "group": "index",
+   "bytes": 52819,
+   "sha256": "08168552a9495385a99801a936961feaef020a182bb10f0641e8f867aa687e71"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/index/anchors_dir.npy",
+   "group": "index",
+   "bytes": 116864,
+   "sha256": "e7890b7c842d5401956a6bb9abad249f461b839334091a457e01373bd8aa4c00"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/index/anchors_placebo.npy",
+   "group": "index",
+   "bytes": 11673728,
+   "sha256": "1ac1399a9bd919b717718e987a16d184af6620db9c4369530dfad7895b0dccc1"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/index/cluster_indices.npy",
+   "group": "index",
+   "bytes": 800128,
+   "sha256": "a180655e0e83d0b0ff56aa2f62e03a6cd2e53fe1b919b680703963551b604a82"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/index/concepts.json",
+   "group": "index",
+   "bytes": 3548347,
+   "sha256": "0d59f4464f82fe196c01eea5793cc004324f9d011ede8242795acfa5cb169314"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/index/ref_info.json",
+   "group": "index",
+   "bytes": 1117,
+   "sha256": "ac70f4371aeb77803e5a14ecabc46845a484b2eaf24cae64dd16e287f5f974c8"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/index/validate.json",
+   "group": "index",
+   "bytes": 522,
+   "sha256": "d3a848b472306723fd7f3a80207fdab1e5e0ab68eef6d37fc96f40f31a354468"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/legacy/literature_56paper/arxiv.jsonl",
+   "group": "legacy",
+   "bytes": 86870,
+   "sha256": "4464e53b3e83c634f76e474dc1670b52d2f2eb094929bfb51809cfda856286f8"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/legacy/reports_56paper/probes.json",
+   "group": "legacy",
+   "bytes": 2334,
+   "sha256": "f7394e00c97c663b9cd6cfe684654608993e8216714a84c2b74c9273c341c942"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/legacy/reports_56paper/scores.csv",
+   "group": "legacy",
+   "bytes": 5986,
+   "sha256": "1195b427debe02404f6a125a02c953ef9c33777002a6727b43664fb9d95309ed"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/legacy/reports_56paper/summary.md",
+   "group": "legacy",
+   "bytes": 4075,
+   "sha256": "fb576db354697098ba7b4d01af47dc699aef43f88f4b7dac80a67450c7229582"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/README.md",
+   "group": "reports",
+   "bytes": 7953,
+   "sha256": "3fbfba0d6bb999033c7a2d9be6abdf60cc18940e7570ac8ad5c787108c5f4250"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/scores_capped600.csv",
+   "group": "reports",
+   "bytes": 4425,
+   "sha256": "12ded04d15f028b51e237f40098f26f85adb8af80e108dcca743789701fc8f29"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/summary_capped600.md",
+   "group": "reports",
+   "bytes": 6176,
+   "sha256": "efee84d0cf27fe26825b2a135d23bb33b36886ec378b70433ea14dacd120c5d8"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/v2.1/novelty_probes.json",
+   "group": "reports",
+   "bytes": 10976,
+   "sha256": "21ddb08c911d334b5b59db7f1a03e33b0f5c6f820194ae3d77d90d9f74c9147d"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/v2.1/novelty_scores.csv",
+   "group": "reports",
+   "bytes": 3219,
+   "sha256": "9f1acbdc58db69c92d5a6091c77487cda119c2fa007cf6a60800d6c90931b20f"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/v2.1/novelty_summary.md",
+   "group": "reports",
+   "bytes": 7203,
+   "sha256": "43c443e27c7c3e9b1c79051363bf0145f6a4060088169ff3143b999f31e2f9d1"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/v2.2-gate-fail/field_diagnostics.py",
+   "group": "reports",
+   "bytes": 3148,
+   "sha256": "d61bb3eed8b0f84a0a768d6f828c0ebaef3bb8ac77a5dde05593e19929b98a95"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/v2.2-gate-fail/field_diagnostics.txt",
+   "group": "reports",
+   "bytes": 4366,
+   "sha256": "0041a81105e8a9cb2b7d545d6792333a818bfdfe26151433d183adccaae54eed"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/v2.2-gate-fail/novelty_probes_v22.json",
+   "group": "reports",
+   "bytes": 11475,
+   "sha256": "f4c5e1af0ca277b4ac0981bff55bdc8dac7a640f3b7c8046aea81037a82818ec"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/archive/v2.2-gate-fail/patch_v21_to_v22.py",
+   "group": "reports",
+   "bytes": 26297,
+   "sha256": "4d698c96550e4def8a2bc7c0d0c8f8ccb2489fdeb7b672635f1cc98e0407a37b"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbor_abstracts.csv",
+   "group": "reports",
+   "bytes": 259968,
+   "sha256": "7e587748ae7995a753b4d96ec698a288b5d711a875068cccde69d01d094b5c4a"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbor_abstracts.md",
+   "group": "reports",
+   "bytes": 265778,
+   "sha256": "d7cb2035915a5a4f67f689aeb1ce13d1801f68e0a698b2bbda29f950865f88e8"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbor_abstracts_by_novelty.csv",
+   "group": "reports",
+   "bytes": 266377,
+   "sha256": "1244726815c06561c04f69e3692a0c63a3861149697fe9ffb98133cb81c66994"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbor_abstracts_by_novelty.md",
+   "group": "reports",
+   "bytes": 265795,
+   "sha256": "faa7562c6acb764de1b9253d8f1a733f632fe1c0f7057cc2cc42f856f77c1561"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors.csv",
+   "group": "reports",
+   "bytes": 16626,
+   "sha256": "aaa7e8a1b22b6ff757b9900ec2737924159b4c95d5f0b98c700d970c3aa5eae7"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors.md",
+   "group": "reports",
+   "bytes": 15297,
+   "sha256": "8c9d7a4dda9d727adea5a18e955eb78da5a3e7ecad4b8fdcea5ba6c1560ac6f9"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_all.csv",
+   "group": "reports",
+   "bytes": 31565,
+   "sha256": "3ba1340abaa25a7a8319e3fb8c094923252103e4d0dbee0e872b1aa0886bf5a5"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_by_novelty.csv",
+   "group": "reports",
+   "bytes": 37974,
+   "sha256": "8e0b1346a7dc65285f9fc21105ac3404f595cf69ca0d530a4d15719c7ca9ced7"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_by_novelty.md",
+   "group": "reports",
+   "bytes": 26013,
+   "sha256": "7a88265920311619eef844d870051fa98b0df14c876dcac480ff6d43bd593eda"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_t11_t17.csv",
+   "group": "reports",
+   "bytes": 11827,
+   "sha256": "d1bf692e6ef65b6fb3a2257b49af973abf5950c7f111274483cc3d6465d5dfef"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/idea_neighbors_t11_t17.md",
+   "group": "reports",
+   "bytes": 11697,
+   "sha256": "beae300dfc28de42ad7df2f1d6a423e3924aa186076a42ff0966ab771be5a40c"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/identification_probes.json",
+   "group": "reports",
+   "bytes": 9598,
+   "sha256": "4369afbb078db0580da85ae42caf0ea83f00c9ed931665d8dee84697c332c0fa"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/novelty_probes.json",
+   "group": "reports",
+   "bytes": 10976,
+   "sha256": "21ddb08c911d334b5b59db7f1a03e33b0f5c6f820194ae3d77d90d9f74c9147d"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/novelty_ranking_all_ideas.csv",
+   "group": "reports",
+   "bytes": 2659,
+   "sha256": "d386ce46ce88ce148fd41adab994ca88825dfdb50a8eb6b4698de640e1465e63"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/novelty_ranking_all_ideas.md",
+   "group": "reports",
+   "bytes": 2417,
+   "sha256": "f11dad31f62b97df75d9fd127b2a045a4d7ed1dbe19421e7761a6c40519b2d35"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/novelty_scores.csv",
+   "group": "reports",
+   "bytes": 3219,
+   "sha256": "9f1acbdc58db69c92d5a6091c77487cda119c2fa007cf6a60800d6c90931b20f"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/novelty_scores_unscored.csv",
+   "group": "reports",
+   "bytes": 2416,
+   "sha256": "305c7becd381cadd07cd3f62801f96efb7dcb0a73c7fd7cd6f8ca3ad0fc96af7"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/novelty_scores_unscored.md",
+   "group": "reports",
+   "bytes": 2465,
+   "sha256": "3f7e0c13c0c05badb20b3ada7052a5653de4f7cc29f3bc5568aa24c3d80127ee"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/novelty_summary.md",
+   "group": "reports",
+   "bytes": 7203,
+   "sha256": "43c443e27c7c3e9b1c79051363bf0145f6a4060088169ff3143b999f31e2f9d1"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/probes.json",
+   "group": "reports",
+   "bytes": 4602,
+   "sha256": "b8b9b10cc4390fc62e146b8d438cb6747c84e5e0ad3908fdaad91b1743057a8b"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/scores.csv",
+   "group": "reports",
+   "bytes": 4445,
+   "sha256": "4ef1610e1115351d887a63dce86bad7d606290d9c9299cf6f5e27f4f8cdbcd91"
+  },
+  {
+   "path": "python/src/zeus/idea_scoring/embedding_novelty/reports/summary.md",
+   "group": "reports",
+   "bytes": 6113,
+   "sha256": "6595c18d4177d196f79baf104a4616656fb2ca5be995002d7761a525ca382447"
+  },
+  {
+   "path": "tests/idea_test_set/affective_polarization/scicloud-glm/calls.jsonl",
+   "group": "test-set-calls",
+   "bytes": 18018,
+   "sha256": "a859472b78f19530d8e301202f87fc63f9879dce9e275a7790cfe07bba2e6ea5"
+  },
+  {
+   "path": "tests/idea_test_set/affective_polarization/tk-glm/calls.jsonl",
+   "group": "test-set-calls",
+   "bytes": 14211,
+   "sha256": "4515f01f34c6ec338e9b1784b64016e8467b024ed46597a965a1af8bd049614a"
+  }
+ ]
+}
