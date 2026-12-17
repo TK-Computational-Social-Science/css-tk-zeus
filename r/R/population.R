@@ -4,11 +4,13 @@
 # attribute unless the study's persona$columns lists which ones to use.
 
 #' Read a population table. `...` goes to the reader (e.g. sep = ";").
+#' Text files are read as UTF-8, as Python reads them, unless `...` says otherwise.
 load_population <- function(source, ...) {
   if (is.data.frame(source)) return(as.data.frame(source, stringsAsFactors = FALSE))
   ext <- tolower(tools::file_ext(source))
-  if (ext %in% c("csv", "txt")) return(utils::read.csv(source, stringsAsFactors = FALSE, ...))
-  if (ext == "tsv") return(utils::read.delim(source, stringsAsFactors = FALSE, ...))
+  args <- utils::modifyList(list(source, stringsAsFactors = FALSE, encoding = "UTF-8"), list(...))
+  if (ext %in% c("csv", "txt")) return(do.call(utils::read.csv, args))
+  if (ext == "tsv") return(do.call(utils::read.delim, args))
   if (ext == "rds") return(as.data.frame(readRDS(source)))
   if (ext %in% c("rdata", "rda")) {
     e <- new.env(); nm <- load(source, envir = e)

@@ -36,7 +36,7 @@ find_literature <- function(study) {
 
 #' Read and check a study file (YAML) or list. Returns a list with defaults filled in.
 load_study <- function(study) {
-  s <- if (is.list(study)) study else yaml::read_yaml(study)
+  s <- if (is.list(study)) study else read_yaml_utf8(study)
   need <- c("study_id", "dv_name", "survey_question", "response_options", "concept_definition", "goal")
   missing <- need[vapply(need, function(k) is.null(s[[k]]) || identical(s[[k]], ""), logical(1))]
   if (length(missing)) stop("study file is missing: ", paste(missing, collapse = ", "))
@@ -60,7 +60,7 @@ goal_sign <- function(study) {
 
 load_models <- function(path = NULL) {
   for (p in c(path, "models.yaml", pkg_file("models.yaml"))) {
-    if (!is.null(p) && file.exists(p)) return(yaml::read_yaml(p))
+    if (!is.null(p) && file.exists(p)) return(read_yaml_utf8(p))
   }
   stop("no models.yaml found")
 }

@@ -99,3 +99,32 @@ test_that("identical personas answer independently (no shared cached answer)", {
   expect_equal(run$new_calls, 60)
   expect_true(all(tapply(r$call_id, r$arm_id, function(x) length(unique(x))) == 30))
 })
+
+test_that("text stays UTF-8 in a C locale (cron jobs, LANG unset)", {
+  old <- Sys.getlocale("LC_CTYPE")
+  on.exit(Sys.setlocale("LC_CTYPE", old), add = TRUE)
+  Sys.setlocale("LC_CTYPE", "C")
+  txt <- "Yl\u00e4-Anttila \u2014 \u201cszia\u201d \u0151"
+  bytes <- charToRaw(enc2utf8(txt))
+  has_bytes <- function(path) grepl(rawToChar(bytes), rawToChar(readBin(path, "raw", file.size(path))), fixed = TRUE, useBytes = TRUE)
+  tmp <- tempfile(); dir.create(tmp)
+  # a study file with the text in the middle: read_yaml() stopped there and dropped the rest
+  s <- yaml::yaml.load(paste(readLines(study_path, encoding = "UTF-8"), collapse = "\n"))
+  s$concept_definition <- txt
+  y <- file.path(tmp, "study.yaml")
+  writeBin(charToRaw(enc2utf8(with_utf8_ctype(yaml::as.yaml(s)))), y)
+  expect_equal(load_study(y)$concept_definition, txt)
+  expect_equal(load_study(y)$goal, s$goal)
+  run <- start_run(y, root = tmp, run_id = "c", models = models_path, workers = 1)
+  expect_true(has_bytes(file.path(run$dir, "study.yaml")))
+  expect_equal(load_study(file.path(run$dir, "study.yaml"))$concept_definition, txt)
+  write_table(run, "t.csv", data.frame(text = txt, stringsAsFactors = FALSE))
+  expect_true(has_bytes(file.path(run$dir, "t.csv")))
+  expect_equal(read_table(run, "t.csv")$text, txt)
+  log_call(run, list(cache_key = "k1", status = "ok", output = txt))
+  expect_true(has_bytes(file.path(run$dir, "calls.jsonl")))
+  expect_equal(get("k1", envir = open_run(run$dir, models = models_path, workers = 1)$cache)$output, txt)
+  p <- file.path(tmp, "pop.csv"); writeBin(c(charToRaw("id,name\n1,"), bytes, as.raw(10L)), p)
+  expect_equal(load_population(p)$name, txt)
+  expect_equal(Sys.getlocale("LC_CTYPE"), "C")
+})

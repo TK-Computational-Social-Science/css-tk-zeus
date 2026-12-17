@@ -35,7 +35,7 @@ start_run <- function(study, root = "runs", run_id = NULL, models = NULL, prompt
   run_id <- run_id %||% paste0(s$study_id, "_", format(Sys.time(), "%Y%m%d-%H%M%S"))
   d <- file.path(root, run_id)
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
-  yaml::write_yaml(s, file.path(d, "study.yaml"))
+  with_utf8_ctype(yaml::write_yaml(s, file.path(d, "study.yaml")))
   if (!is.null(lit)) file.copy(lit, file.path(d, LITERATURE_FILE), overwrite = TRUE)
   m <- if (is.list(models)) models else load_models(models)
   new_run(d, s, m, prompts_dir, max_calls, workers)
@@ -64,7 +64,7 @@ read_table <- function(run, name) {
 }
 
 write_table <- function(run, name, df) {
-  utils::write.csv(df, run_path(run, name), row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  with_utf8_ctype(utils::write.csv(df, run_path(run, name), row.names = FALSE, na = "", fileEncoding = "UTF-8"))
   invisible(df)
 }
 

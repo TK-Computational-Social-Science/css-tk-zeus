@@ -118,9 +118,7 @@ check_reachable <- function(todo) {
 log_call <- function(run, rec) {
   run$new_calls <- run$new_calls + 1
   line <- jsonlite::toJSON(rec, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
-  con <- file(run_path(run, "calls.jsonl"), open = "a", encoding = "UTF-8")
-  on.exit(close(con))
-  writeLines(line, con, useBytes = FALSE)
+  append_line_utf8(run_path(run, "calls.jsonl"), line)
 }
 
 execute_job <- function(p) {
