@@ -337,6 +337,11 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
                   ["alignment", "external_validity", "internal_validity", "originality",
                    "contribution", "soundness"])
         r.update({f: rng.randint(1, 4) for f in fields})
+        if stage == "treatment_review":       # the pairwise answer of prompts/treatment_review.txt
+            r["winner_mechanism"] = rng.choice(["A", "B", "tie"])
+            r["winner_purity"] = rng.choice(["A", "B", "tie"])
+            r["winner"] = r["winner_purity"] if r["winner_purity"] != "tie" else r["winner_mechanism"]  # purity first
+            r["reason"] = _text(rng, 10, 20)
         return "Here is my review:\n```json\n" + json.dumps(r) + "\n```"
     if stage == "treatments":
         return json.dumps({"treatments": [{"text": _text(rng, lo, hi)} for _ in range(hint.get("n", 3))]})

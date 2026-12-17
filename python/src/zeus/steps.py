@@ -5,7 +5,7 @@ import math
 import random
 import shutil
 import warnings
-from itertools import product
+from itertools import permutations, product
 from pathlib import Path
 
 import pandas as pd
@@ -16,8 +16,6 @@ from .parsing import as_bool, extract_json, num, parse_answer
 from .population import render_persona
 
 IDEA_SCORES = ["originality", "quality", "promise", "soundness", "contribution"]
-TREAT_SCORES = ["alignment", "external_validity", "internal_validity", "originality",
-                "contribution", "soundness"]
 
 
 def _messages(run, prompt: str, **values) -> list[dict]:
@@ -274,36 +272,126 @@ def generate_treatments(run, model: str, top_k: int = 3, n_per_idea: int = 3,
     return new
 
 
-def review_treatments(run, reviewers: list[str], replicates: int = 5, arms: list[str] | None = None,
-                      temperature: float | None = None, accept_share: float = 0.5) -> pd.DataFrame:
-    """Second review round, of the treatment texts. Writes treatment_reviews.csv, treatment_ranking.csv.
+ETHICS_SYSTEM = ("You are a research ethics reviewer. Flag texts that use deception, fear-mongering/harm, "
+                 "or invent facts, statistics, studies, named people, or quotes.")
 
-    Python still scores each text with the rubric prompt (treatment_review_rubric.txt). R compares the
-    texts of one idea in pairs with Michelle's treatment_review.txt; the team has not yet decided
-    which way Python should go (port the pairwise review, or call R).
+
+def _chr(x) -> str:
+    """A JSON value as text, as R's chr() does it: None is "", a list is its items joined by spaces."""
+    if x is None:
+        return ""
+    if isinstance(x, dict):
+        x = list(x.values())
+    if isinstance(x, list):
+        return " ".join(_chr(v) for v in x)
+    if isinstance(x, bool):
+        return "TRUE" if x else "FALSE"
+    return str(x)
+
+
+def _ok_json(rec):
+    return extract_json(rec["output"]) if rec["status"] == "ok" else None
+
+
+def review_treatments(run, reviewers: list[str], replicates: int = 2, arms: list[str] | None = None,
+                      temperature: float | None = None, accept_share: float = 0.5) -> pd.DataFrame:
+    """Second review round, of the treatment texts (Michelle's design, ported from R's review_treatments).
+
+    1. Ethics check: every reviewer reads every text (stage treatment_ethics); a text flagged by any
+       reviewer is excluded and ranked last.
+    2. Pairwise comparison with prompts/treatment_review.txt: for each idea, every ordered pair of its
+       remaining texts, for every reviewer and replicate (stage treatment_review). The answer names the
+       winner on mechanism activation and on purity; `winner` is A, B or TIE.
+    3. Ranking per idea by win share (a tie counts half); only the first text of each idea is accepted.
+
+    Writes treatment_reviews.csv (one row per comparison) and treatment_ranking.csv. The messages are
+    the same as R's, so R and Python share each other's cached calls. `accept_share` is kept for
+    compatibility and not used, as in R.
     """
     reviewers = [reviewers] if isinstance(reviewers, str) else list(reviewers)
     t = run.read("treatments.csv")
-    t = t[t["arm_type"] == "treatment"]
-    if arms is not None:
+    t = t[t["arm_type"] == "treatment"] if len(t) else t
+    if arms is not None and len(t):
         t = t[t["arm_id"].isin(arms)]
-    ideas = run.read("ideas.csv").set_index("idea_id")
+    if not len(t):
+        raise RuntimeError("no treatment texts found in treatments.csv")
+    t = t.reset_index(drop=True)
+    ideas = run.read("ideas.csv")
     base = _base(run)
-    jobs, meta = [], []
+
+    eth_jobs, eth_arms = [], []
     for _, row in t.iterrows():
-        for rv, rep in product(reviewers, range(1, replicates + 1)):
-            jobs.append(dict(model=rv, stage="treatment_review", replicate=rep, temperature=temperature,
-                             messages=_messages(run, "treatment_review_rubric", idea=idea_text(ideas.loc[row["idea_id"]]),
-                                                treatment=row["text"], **base)))
-            meta.append((row["arm_id"], rv, rep))
-    rows = [_review_row(rec, "arm_id", a, rv, rep, TREAT_SCORES)
-            for (a, rv, rep), rec in zip(meta, chat_many(run, jobs))]
-    allr = run.add("treatment_reviews.csv", pd.DataFrame(rows), ["arm_id", "reviewer", "replicate"])
-    ranking = rank_reviews(allr, "arm_id", accept_share)
-    ranking = ranking.merge(run.read("treatments.csv")[["arm_id", "idea_id"]], on="arm_id", how="left")
+        for rv in reviewers:
+            eth_jobs.append(dict(model=rv, stage="treatment_ethics", replicate=1, temperature=temperature,
+                                 messages=[{"role": "system", "content": ETHICS_SYSTEM},
+                                           {"role": "user", "content": f"Text:\n{row['text']}\n\n"
+                                            'Reply with only JSON: {"ethics_concern": false}'}]))
+            eth_arms.append(row["arm_id"])
+    bad_arms = []
+    for arm, rec in zip(eth_arms, chat_many(run, eth_jobs)):
+        obj = _ok_json(rec)
+        if isinstance(obj, dict) and as_bool(obj.get("ethics_concern", False)) and arm not in bad_arms:
+            bad_arms.append(arm)
+    t["ethics_flags"] = t["arm_id"].isin(bad_arms).astype(int)
+
+    clean = t[t["ethics_flags"] == 0]
+    jobs, meta = [], []
+    for idea_id in clean["idea_id"].unique():
+        sub = clean[clean["idea_id"] == idea_id]
+        if len(sub) < 2:
+            continue
+        idea_str = idea_text(ideas[ideas["idea_id"] == idea_id].iloc[0])
+        texts, arm_ids = list(sub["text"]), list(sub["arm_id"])
+        for a, b in permutations(range(len(sub)), 2):
+            for rv, rep in product(reviewers, range(1, replicates + 1)):
+                jobs.append(dict(model=rv, stage="treatment_review", replicate=rep, temperature=temperature,
+                                 messages=_messages(run, "treatment_review", idea=idea_str,
+                                                    treatment_a=texts[a], treatment_b=texts[b], **base)))
+                meta.append((idea_id, arm_ids[a], arm_ids[b], rv, rep))
+
+    rows = []
+    for (idea_id, arm_a, arm_b, rv, rep), rec in zip(meta, chat_many(run, jobs) if jobs else []):
+        obj = _ok_json(rec)
+        is_obj = isinstance(obj, dict)
+        w = _chr(obj["winner"]).strip().upper() if is_obj and obj.get("winner") is not None else "UNREADABLE"
+        rows.append({"idea_id": idea_id, "arm_a": arm_a, "arm_b": arm_b, "reviewer": rv, "replicate": rep,
+                     "winner_mechanism": _chr(obj.get("winner_mechanism")).strip().upper() if is_obj else "",
+                     "winner_purity": _chr(obj.get("winner_purity")).strip().upper() if is_obj else "",
+                     "winner": w if w in ("A", "B", "TIE") else "UNREADABLE",
+                     "reason": _chr(obj.get("reason")) if is_obj else "",
+                     "call_id": rec["call_id"]})
+
+    allr = (run.add("treatment_reviews.csv", pd.DataFrame(rows), ["arm_a", "arm_b", "reviewer", "replicate"])
+            if rows else pd.DataFrame())
+    valid = allr[allr["winner"] != "UNREADABLE"] if len(allr) else allr
+
+    parts = []
+    for idea_id in t["idea_id"].unique():
+        sub = t[t["idea_id"] == idea_id]
+        g = valid[valid["idea_id"] == idea_id] if len(valid) else None
+        res = []
+        for arm, eth in zip(sub["arm_id"], sub["ethics_flags"]):
+            if eth > 0:
+                res.append(dict(arm_id=arm, idea_id=idea_id, n_matches=0, wins=0.0, mean_score=0.0,
+                                ethics_flags=int(eth)))
+                continue
+            as_a = g[g["arm_a"] == arm]["winner"] if g is not None else pd.Series(dtype=str)
+            as_b = g[g["arm_b"] == arm]["winner"] if g is not None else pd.Series(dtype=str)
+            n_m = len(as_a) + len(as_b)
+            wins = float((as_a == "A").sum() + (as_b == "B").sum()
+                         + 0.5 * ((as_a == "TIE").sum() + (as_b == "TIE").sum()))
+            res.append(dict(arm_id=arm, idea_id=idea_id, n_matches=n_m, wins=wins,
+                            mean_score=round(wins / n_m, 4) if n_m > 0 else 1.0, ethics_flags=0))
+        res = pd.DataFrame(res).sort_values(["ethics_flags", "mean_score", "wins"],
+                                            ascending=[True, False, False], kind="stable")
+        res["rank"] = range(1, len(res) + 1)
+        res["status"] = ["accepted" if e == 0 and r == 1 else "rejected"
+                         for e, r in zip(res["ethics_flags"], res["rank"])]
+        parts.append(res)
+    ranking = pd.concat(parts, ignore_index=True)
     run.write("treatment_ranking.csv", ranking)
-    print(f"treatment reviews: {len(rows)} reviews; "
-          f"{int((ranking['status'] == 'accepted').sum())}/{len(ranking)} treatments accepted -> treatment_ranking.csv")
+    print(f"treatment review: {len(bad_arms)} ethics-flagged excluded; {len(rows)} pairwise matches "
+          f"-> treatment_ranking.csv")
     return ranking
 
 

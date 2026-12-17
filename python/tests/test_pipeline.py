@@ -45,6 +45,10 @@ def test_full_pipeline_mock(tmp_path, study_path, population_path, models_path):
     assert len(list(run.path("plots").glob("*.png"))) == 3
     ideas = run.read("ideas.csv")
     assert (ideas["round"] > 0).any()                      # iteration added ideas
+    tr = run.read("treatment_reviews.csv")                  # pairwise review with treatment_review.txt
+    assert set(tr["winner"]) <= {"A", "B", "TIE"} and len(set(tr["winner"])) > 1
+    rk = run.read("treatment_ranking.csv")
+    assert (rk.groupby("idea_id")["status"].apply(lambda s: (s == "accepted").sum()) == 1).all()   # one winner per idea
     d = run.read("design.csv")
     assert {"best", "control"} <= set(d["role"])
     r = run.read("responses.csv")
@@ -123,12 +127,19 @@ def test_r_and_python_share_runs(tmp_path, study_path, population_path, models_p
     subprocess.run(["Rscript", "-e", script], check=True, capture_output=True)
     d = tmp_path / "r"
     r_an = pd.read_csv(d / "analysis.csv")
+    r_tables = {f: pd.read_csv(d / f) for f in
+                ("treatments.csv", "treatment_reviews.csv", "treatment_ranking.csv", "design.csv")}
     run = zeus.open_run(d, models=models_path)
     ideas = run.read("ideas.csv")
     zeus.generate_ideas(run, ["mock-a", "mock-b"], n=4)
     zeus.review_ideas(run, ["mock-b", "mock-c"], replicates=3, ideas=list(ideas["idea_id"]))
+    zeus.generate_treatments(run, "mock-a", top_k=2, n_per_idea=3)
+    zeus.review_treatments(run, ["mock-b", "mock-c"], replicates=3)     # Michelle's pairwise review, ported from R
+    zeus.select_design(run)
     zeus.simulate_responses(run, ["mock-c"])
     assert run.new_calls == 0                               # identical prompts, persona texts, keys
+    for name, r_table in r_tables.items():                  # the port's replay check (docs/integration/07, 6)
+        pd.testing.assert_frame_equal(pd.read_csv(d / name), r_table, check_dtype=False, obj=name)
     py_an = zeus.analyze(run)
     cols = ["diff", "ci_low", "ci_high", "t", "df", "p", "p_holm", "cohens_d"]
     assert (r_an[cols] - py_an[cols]).abs().max().max() < 1e-9

@@ -67,7 +67,7 @@ def parse_answer(text: str | None, options: list[str]) -> int | None:
 def as_bool(x) -> bool:
     if isinstance(x, bool):
         return x
-    return str(x).strip().lower() in {"true", "yes", "1"}
+    return str(x).strip().lower() in {"true", "yes", "1", "y"}    # as R's as_bool()
 
 
 def num(x):

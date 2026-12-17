@@ -11,7 +11,7 @@ target and a survey question. From there Zeus runs the whole chain:
 | 2 | repeated peer review of the ideas, ranking | `review_ideas()` | `idea_reviews.csv`, `idea_ranking.csv` |
 | 2b | new ideas, learning from the accepted and rejected ones (with reviewer criticism) | `iterate_ideas()` | adds to the three files above |
 | 3 | treatment texts for the best ideas, plus a placebo and a true control | `generate_treatments()` | `treatments.csv` |
-| 4 | review of the treatments, ranking. R: an ethics check, then pairwise comparisons of the texts of one idea. Python: still a score per text | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
+| 4 | review of the treatments, ranking: an ethics check, then pairwise comparisons of the texts of one idea (Michelle's design) | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
 | 4b | selection: best and worst treatment per idea, placebo, control | `select_design()` | `design.csv` |
 | 5 | silicon sample, e.g. 600 people from a census-based population file | `load_population()`, `sample_personas()` | `personas.csv` |
 | 5b | silicon respondents answer in the control and treatment groups | `simulate_responses()` | `responses.csv` |
@@ -34,18 +34,17 @@ continued the other's runs without a single new model call and with identical st
 then `main` has merged the TK models through Bifrost and one model call per silicon respondent
 (#1), a literature review on the dependent variable (#4), report writing (#5) and Michelle's
 treatment prompts and treatment review (#3). On this branch (`balint-integration`) Michelle's prompts
-are also copied into both packages. So today:
+are also copied into both packages, and her review is ported to Python. So today:
 
-- **The two languages differ at step 4.** R's `review_treatments()` checks ethics first and then
-  compares the texts of one idea in pairs; Python's still scores each text. The two write
-  different `treatment_reviews.csv` files and can pick different designs from the same texts.
-  Steps 0b and 7 exist in Python only.
-- **Michelle's prompts are in effect in both languages.** Python's treatment review keeps the
-  earlier rubric in its own file, `treatment_review_rubric.txt`. See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 25 of 25, including the
-  test in which Python continues an R run; R 30 of 30. Both examples run end to end. On `main`
-  itself, before this branch, `test_prompts_in_sync` fails and R's treatment review stops with
-  "prompt needs {{treatment}}".
+- **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
+  comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder
+  it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
+  and `design.csv`. Steps 0b and 7 exist in Python only.
+- **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
+- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 28 of 28, including the
+  test in which Python continues an R run through the treatment review; R 30 of 30. Both
+  examples run end to end. On `main` itself, before this branch, `test_prompts_in_sync` fails and
+  R's treatment review stops with "prompt needs {{treatment}}".
 
 The plan for putting the team's other branches together is in
 [`docs/integration/`](docs/integration/README.md) (see [Integration plan](#integration-plan)). The
@@ -145,11 +144,11 @@ Python is the same with `import zeus` and `zeus.` in front of each function
 that is already in `calls.jsonl` is reused for free, also from the other language. Only failed
 or new calls are sent.
 
-**Cost.** With the defaults: 20 ideas x 2 reviewers x 5 = 200 review calls. Treatment review in
-Python: 9 treatments x 2 reviewers x 5 = 90. In R: 9 ethics checks x 2 reviewers = 18, plus 6
-ordered pairs per idea x 3 ideas x 2 reviewers x 2 replicates (R's default) = 72, so 90; with
-`replicates = 5`, as in the example above, 18 + 180 = 198. Then 600 personas x 8 arms = 4,800
-respondent calls (`design = "within"`, every persona answers in every arm, as in the 2025 script;
+**Cost.** With the defaults: 20 ideas x 2 reviewers x 5 = 200 review calls. Treatment review:
+9 ethics checks x 2 reviewers = 18, plus 6 ordered pairs per idea x 3 ideas x 2 reviewers x 2
+replicates (the default) = 72, so 90; with `replicates = 5`, as in the example above,
+18 + 180 = 198. Then 600 personas x 8 arms = 4,800 respondent calls (`design = "within"`,
+every persona answers in every arm, as in the 2025 script;
 each persona gets its own call). `design = "between"` assigns each persona to one arm: 600 calls.
 
 ## The study file
@@ -227,15 +226,11 @@ there and copy them into the packages with `python tools/sync_prompts.py`, or us
 `start_run(..., prompts_dir = "my_prompts")`.
 
 The treatment prompts are Michelle's (PR #3): `treatment_generation.txt`,
-`placebo_generation.txt` and `treatment_review.txt`, used by both languages, except one:
-
-- `treatment_review.txt` is pairwise (`{{treatment_a}}`, `{{treatment_b}}`): which of two texts of
-  one idea activates the proposed mechanism more faithfully, and which avoids other mechanisms
-  better. R's `review_treatments()` uses it.
-- `treatment_review_rubric.txt` is the earlier rubric (`{{treatment}}`, a score per text). Python's
-  `review_treatments()` uses it until the team decides how Python should review treatments: port
-  the pairwise review, or call R. A folder given as `prompts_dir` needs both files.
-- `report_writing.txt` (step 7) is a Jinja template, read by Python from its package.
+`placebo_generation.txt` and `treatment_review.txt`, used by both languages.
+`treatment_review.txt` is pairwise (`{{treatment_a}}`, `{{treatment_b}}`): which of two texts of
+one idea activates the proposed mechanism more faithfully, and which avoids other mechanisms
+better. The ethics check before it is a short fixed message in the code (the same in R and
+Python). `report_writing.txt` (step 7) is a Jinja template, read by Python from its package.
 
 They are the prompts of the Zeus R scripts (Littvay & Tamaki, 2024-2025), with fixes:
 
@@ -301,12 +296,12 @@ branch in front of `main`, a sandbox that is never merged, a shared model gatewa
 "Zeus Lab" platform for following runs and their model calls, and where it all can run on the TK's
 own machines. Start with [the summary](docs/integration/00_SUMMARY.md). The documents change no
 code; they are proposed from the branch `balint-integration`, which also carries the first fixes of
-the plan, each as a commit of its own: Michelle's prompts in both packages (P0.3), CI (P0.5) and no
-machine addresses in the repository (P0.7).
+the plan, each as a commit of its own: Michelle's prompts in both packages (P0.3), CI (P0.5), no
+machine addresses in the repository (P0.7) and the first port from R (step 1.0).
 
 One proposal there changes how R is used (decision D6, [07](docs/integration/07_GOVERNANCE.md),
 section 6): the pipeline keeps one implementation, in Python. R code joins either as a module that
 reads and writes the files of its contract, or by being ported once to Python and checked by
-replaying its model calls (the Python version must make no new calls). The R package is frozen after
-the first port, Michelle's pairwise review. Nothing changes for anyone's R code until the owners
-decide.
+replaying its model calls (the Python version must make no new calls). The first port, Michelle's
+pairwise review, is done on this branch, so Python can now do everything the R package does and the
+R package can be frozen. Nothing changes for anyone's R code until the owners decide.

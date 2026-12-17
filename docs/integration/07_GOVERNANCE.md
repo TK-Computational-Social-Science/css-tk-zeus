@@ -222,7 +222,7 @@ pipeline. Until the decision is taken nothing changes for anyone's R code.
 | Run folders | unchanged: plain CSV and JSONL, so anyone can analyse a run in R or Excel without the pipeline |
 | A new step or method written in R | welcome; it joins in one of two ways. **(a) Contract module:** the R code reads and writes the files of its contract, and the orchestrator runs it with `Rscript` (Ricsi's `r_treatments.py` pattern); CI checks its outputs against the contract on a fixture, so a change in it cannot break other stages unnoticed. **(b) Port:** it is translated once into Python and checked against the R version (below); from then on the Python code is the one that changes |
 | Using the pipeline from R | by reading the run folder, or by calling the Python package through `reticulate` |
-| The R package `r/` | **frozen** once Python can do everything it does (today only Michelle's pairwise review is missing in Python, [08](08_ROADMAP.md), 1.0); afterwards a thin `reticulate` wrapper, or removed. Its tests and the cross-language CI test run until then |
+| The R package `r/` | **frozen** once Python can do everything it does (true on `balint-integration` since the first port, [08](08_ROADMAP.md), 1.0); afterwards a thin `reticulate` wrapper, or removed. Its tests and the cross-language CI test run until then |
 | Levente's literature workflow | a contract module with its own history (section 3.1); it is large, and porting it is not planned |
 
 **Why not an R-to-Python compiler.** The wish behind the decision is "whatever language people write in, the
@@ -257,6 +257,13 @@ module, is reviewed, and is checked by running both versions.
 pilot ([08](08_ROADMAP.md), 1.0). It draws no random numbers (every ordered pair of an idea's texts, for every
 reviewer and replicate), so the replay check applies in full, and it closes the one gap between the two packages.
 After it `r/` is frozen, and Bálint's Bayes factors and Dienes predictions (1.4) are merged in Python only.
+
+**Done on `balint-integration` (17 December).** Python's `review_treatments()` is the port. In the cross-language
+test R runs the pipeline and Python repeats the treatment generation, the review and the design on the same folder:
+zero new calls, and the same `treatment_reviews.csv`, `treatment_ranking.csv` and `design.csv`. The same held with
+one text flagged in the cached ethics answers (one reviewer's flag excludes it in both languages). Changing one
+character of the ethics message, or the weight of a tie, makes the test fail. A test with a scripted reviewer
+covers what the mock models never answer (an unreadable answer, a lowercase tie, an idea with one text) without R.
 
 ## 7. Data out of git
 

@@ -41,4 +41,5 @@ to give the team a platform for experimenting, and what that costs in effort and
 - Nothing here changes code on anyone's branch. This folder is documentation on
   `balint-integration`, proposed to the owners by pull request. The branch is also the integration branch:
   it carries the phase 0 fixes (P0.3 Michelle's prompts in both packages, P0.5 CI, P0.7 no machine
-  addresses), and the modules come in there one merge commit at a time ([07](07_GOVERNANCE.md), 3).
+  addresses) and the first port from R (Michelle's pairwise review in Python, 1.0), and the modules come in
+  there one merge commit at a time ([07](07_GOVERNANCE.md), 3).

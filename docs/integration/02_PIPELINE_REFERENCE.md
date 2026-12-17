@@ -153,7 +153,7 @@ evidence store's corpus (OpenAlex / Semantic Scholar abstracts of the field) wou
 | | |
 |---|---|
 | R (**main**, PR #3) | `review_treatments()`: an ethics call per text and reviewer (`stage = treatment_ethics`; flags deception, harm, invented facts) → texts flagged are dropped; then pairwise comparison within an idea by two criteria (faithful activation of the mechanism, exclusion of confounding mechanisms) → a winner |
-| Python (**main**) | still the rubric review; **out of date** against R and against the changed shared prompt |
+| Python (**main**) | still the rubric review; **out of date** against R and against the changed shared prompt. On `balint-integration` it is a port of R's (same calls, same tables; [08](08_ROADMAP.md), 1.0) |
 | Unified | pairwise in R: `treatment_pairwise_judgments` (`winner_mechanism`, `winner_purity`, `winner`) |
 | Output | `treatment_reviews.csv`, `treatment_pairwise_judgments.csv`, `treatment_ranking.csv` |
 
@@ -237,7 +237,7 @@ list) next to the human-readable version.
 | `grade_ideas` | `idea_grader.py` | - | Gena_branch | S4 |
 | `iterate_ideas` | `steps.py` | `steps.R` | main | S4b |
 | `generate_treatments` | `steps.py` | `steps.R` | main | S5 |
-| `review_treatments` | `steps.py` (rubric, outdated) | `steps.R` (ethics + pairwise) | main | S6 |
+| `review_treatments` | `steps.py` (rubric, outdated; on `balint-integration` the port of R's) | `steps.R` (ethics + pairwise) | main | S6 |
 | `select_design` | `steps.py` | `steps.R` | main | S7 |
 | `generate_reports`, `generate_report` | `report_writing.py` | - | main | S8 |
 | `check_room` | `steps.py` | `steps.R` | balint/dienes-predictions | S9 |
