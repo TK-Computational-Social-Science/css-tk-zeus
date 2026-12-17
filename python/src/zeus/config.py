@@ -11,6 +11,31 @@ import yaml
 
 PACKAGE_DIR = Path(str(resources.files("zeus")))
 
+# The topics a run can start from by name: start_run("affective_polarization").
+# Each one is a folder in examples/ (copied into the package by tools/sync_prompts.py) with a
+# study.yaml and, optionally, a literature_review.md for the idea-generation prompt.
+TOPICS = ("phoneless_schools", "affective_polarization", "prejudice_immigrants")
+LITERATURE_FILE = "literature_review.md"
+NO_LITERATURE = "(No literature summary is available for this study.)"
+
+
+def resolve_study(study: Any) -> Any:
+    """A topic name -> the study file of that topic; a path or a dict is returned unchanged."""
+    if isinstance(study, (str, Path)) and str(study) in TOPICS:
+        return PACKAGE_DIR / "studies" / str(study) / "study.yaml"
+    if isinstance(study, str) and not study.lower().endswith((".yaml", ".yml")) and not Path(study).exists():
+        raise ValueError(f"unknown topic {study!r}: choose one of {', '.join(TOPICS)}, "
+                         "or give the path of a study file")
+    return study
+
+
+def find_literature(study: Any) -> Path | None:
+    """The literature_review.md next to a study file (topic or path), if there is one."""
+    if isinstance(study, dict):
+        return None
+    p = Path(resolve_study(study)).parent / LITERATURE_FILE
+    return p if p.exists() else None
+
 
 def _as_bool(x: Any) -> bool:
     if isinstance(x, bool):

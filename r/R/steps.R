@@ -26,6 +26,17 @@ base_values <- function(run) {
        words = round(mean(w)), min_words = w[1], max_words = w[2])
 }
 
+#' The run's literature summary (literature_review.md in the run folder), or a placeholder.
+literature_review <- function(run) {
+  p <- run_path(run, LITERATURE_FILE)
+  text <- if (file.exists(p)) trimws(paste(readLines(p, encoding = "UTF-8", warn = FALSE), collapse = "\n")) else ""
+  if (!nzchar(text)) {
+    warning("no ", LITERATURE_FILE, " in the run folder: the idea prompt says no summary is available")
+    return(NO_LITERATURE)
+  }
+  text
+}
+
 idea_text <- function(row) {
   paste0("Title: ", row$title, "\nMechanism: ", row$mechanism, "\n", row$description,
          "\nPredicted direction: ", row$predicted_direction)
@@ -43,13 +54,32 @@ ok_json <- function(rec) if (identical(rec$status, "ok")) extract_json(rec$outpu
 
 # --- 1. ideas ---------------------------------------------------------------------------------
 
+valid_initial_idea <- function(idea) {
+  if (!is.list(idea)) return(FALSE)
+  for (field in c("title", "mechanism", "description", "predicted_direction")) {
+    value <- idea[[field]]
+    if (!is.character(value) || length(value) != 1L || !nzchar(trimws(value))) return(FALSE)
+  }
+  score <- idea$typicality_prob
+  if (!is.numeric(score) || length(score) != 1L || !isTRUE(score >= 0.01 && score < 0.15)) return(FALSE)
+  if (!tolower(trimws(idea$predicted_direction)) %in% c("increase", "decrease")) return(FALSE)
+  text <- trimws(idea$description)
+  headings <- gregexpr("\\b(Intuition:|Plan:|Ideal outcome:|Design\\s*:)", text, ignore.case = TRUE, perl = TRUE)
+  parts <- regmatches(text, headings, invert = TRUE)[[1]]
+  identical(regmatches(text, headings)[[1]], c("Intuition:", "Plan:", "Ideal outcome:")) &&
+    !nzchar(parts[1]) && all(nzchar(trimws(parts[-1])))
+}
+
 #' Each model proposes n ideas (per batch). Writes ideas.csv.
 generate_ideas <- function(run, models, n = 10, batches = 1, temperature = NULL) {
   base <- base_values(run)
+  lit <- literature_review(run)
   grid <- expand.grid(b = seq_len(batches) - 1, model = models, stringsAsFactors = FALSE)
   jobs <- lapply(seq_len(nrow(grid)), function(i) list(
     model = grid$model[i], stage = "ideas", replicate = grid$b[i], temperature = temperature,
-    messages = make_messages(run, "idea_generation", c(base, list(n = n))),
+    # modifyList, not c(): base_values() also has a literature_review (PR #3), and with c() the first of
+    # two equal names wins, so the idea prompt got "" instead of the run's summary or its placeholder
+    messages = make_messages(run, "idea_generation", utils::modifyList(base, list(n = n, literature_review = lit))),
     hint = list(n = n, words = run$study$treatment_words)))
   recs <- chat_many(run, jobs)
   rows <- list()
@@ -60,9 +90,16 @@ generate_ideas <- function(run, models, n = 10, batches = 1, temperature = NULL)
       warning(sprintf("ideas from %s (batch %d) could not be read; see calls.jsonl %s",
                       grid$model[i], grid$b[i], recs[[i]]$call_id)); next
     }
-    for (k in seq_along(ideas)) if (is.list(ideas[[k]]))
+    kept <- 0L
+    for (k in seq_len(min(n, length(ideas)))) if (valid_initial_idea(ideas[[k]])) {
       rows[[length(rows) + 1]] <- idea_row(ideas[[k]], sprintf("%s_r0_%d", grid$model[i], grid$b[i] * n + k),
                                            0L, grid$model[i], recs[[i]]$call_id)
+      kept <- kept + 1L
+    }
+    if (kept != n || kept != length(ideas)) {
+      warning(sprintf("kept %d/%d ideas from %s (batch %d); see calls.jsonl %s",
+                      kept, n, grid$model[i], grid$b[i], recs[[i]]$call_id))
+    }
   }
   new <- do.call(rbind, rows) %||% data.frame()
   if (nrow(new)) add_rows(run, "ideas.csv", new, "idea_id")

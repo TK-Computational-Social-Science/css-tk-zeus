@@ -1,17 +1,22 @@
 """Steps 1-5 of the Zeus Protocol. Each step writes a CSV in the run folder (see README)."""
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import random
+import re
 import shutil
+import unicodedata
 import warnings
+from collections.abc import Sequence
 from itertools import permutations, product
 from pathlib import Path
 
 import pandas as pd
 
-from .config import fill, read_prompt, study_block
-from .llm import chat_many
+from .config import LITERATURE_FILE, NO_LITERATURE, fill, read_prompt, study_block
+from .llm import AllCallsFailed, chat_many, model_config
 from .parsing import as_bool, extract_json, num, parse_answer
 from .population import render_persona
 
@@ -30,6 +35,15 @@ def _base(run) -> dict:
     return dict(study_block=study_block(s), dv_name=s["dv_name"], goal=s["goal"],
                 concept_definition=s["concept_definition"], survey_question=s["survey_question"],
                 words=round((lo + hi) / 2), min_words=lo, max_words=hi)
+
+
+def literature_review(run) -> str:
+    """The run's literature summary (literature_review.md in the run folder), or a placeholder."""
+    p = run.dir / LITERATURE_FILE
+    text = p.read_text(encoding="utf-8").strip() if p.exists() else ""
+    if not text:
+        warnings.warn(f"no {LITERATURE_FILE} in the run folder: the idea prompt says no summary is available")
+    return text or NO_LITERATURE
 
 
 def idea_text(row) -> str:
@@ -56,31 +70,313 @@ def run_literature_review_dependent_variable(run) -> None:
 
 # --- 1. ideas ---------------------------------------------------------------------------------
 
-def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
-                   temperature: float | None = None) -> pd.DataFrame:
-    """Each model proposes n ideas (per batch). Writes ideas.csv."""
-    models = [models] if isinstance(models, str) else list(models)
-    base = _base(run)
-    jobs, meta = [], []
-    for model, b in product(models, range(batches)):
-        jobs.append(dict(model=model, stage="ideas", replicate=b, temperature=temperature,
-                         messages=_messages(run, "idea_generation", n=n, **base),
-                         hint={"n": n, "words": run.study["treatment_words"]}))
-        meta.append((model, b))
-    rows = []
-    for (model, b), rec in zip(meta, chat_many(run, jobs)):
-        obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
+def _novel_mechanisms(run, model, mechanisms, known, attempt, temperature):
+    """Return indexes of distinct proposals, with feedback for rejected proposals."""
+    def fingerprint(text):
+        return tuple(re.findall(r"\w+", unicodedata.normalize("NFKC", text).casefold()))
+
+    kept = {f"k{i}": text for i, text in enumerate(known, 1)}
+    seen = {fingerprint(text): label for label, text in kept.items()}
+    pending, notes = {}, []
+    for i, text in enumerate(mechanisms):
+        label = f"p{i + 1}"
+        key = fingerprint(text)
+        if key in seen:
+            match = kept.get(seen[key]) or pending[seen[key]]
+            notes.append(f"Exact repeat: {text[:160]} matches {match[:160]}")
+        else:
+            pending[label] = text
+            seen[key] = label
+    exact = len(mechanisms) - len(pending)
+
+    def finish(rejected=(), *, check_skipped=False):
+        keep = {int(label[1:]) - 1 for label in pending if label not in rejected}
+        near = len(rejected)
+        fallback = "; model check skipped, exact matches only" if check_skipped else ""
+        print(f"idea novelty: {len(mechanisms)} screened, {len(keep)} passed, "
+              f"{exact + near} duplicates skipped ({exact} exact, {near} near){fallback}", flush=True)
+        return keep, notes
+
+    if not pending or len(kept) + len(pending) < 2:
+        return finish()
+
+    messages = _messages(run, "idea_novelty", **_base(run), kept=json.dumps(kept, ensure_ascii=False),
+                         proposals=json.dumps(pending, ensure_ascii=False))
+    try:
+        rec = chat_many(run, [dict(model=model, stage="idea_novelty", replicate=attempt,
+                                   temperature=temperature, messages=messages)], raise_if_all_failed=False)[0]
+    except (AllCallsFailed, ConnectionError) as exc:
+        warnings.warn(f"idea novelty model check unavailable: {exc}")
+        return finish(check_skipped=True)
+    reply = extract_json(rec["output"]) if rec["status"] == "ok" else None
+    duplicates = reply.get("duplicates") if isinstance(reply, dict) else None
+    mechanisms_by_id = {**kept, **pending}
+    order = {label: i for i, label in enumerate(mechanisms_by_id)}
+    rejected = {}
+    if isinstance(duplicates, list):
+        for item in duplicates:
+            if not isinstance(item, dict) or not _text_fields(item, "candidate_id", "duplicate_of", "reason"):
+                break
+            label, match = item["candidate_id"], item["duplicate_of"]
+            if label not in pending or label in rejected or match not in order or order[match] >= order[label]:
+                break
+            rejected[label] = item
+        else:
+            if all(item["duplicate_of"] not in rejected for item in rejected.values()):
+                notes.extend(f"Repeat: {pending[label][:160]} matches "
+                             f"{mechanisms_by_id[item['duplicate_of']][:160]} — {item['reason'][:160]}"
+                             for label, item in rejected.items())
+                return finish(rejected)
+    warnings.warn(f"unusable idea novelty model check; see calls.jsonl {rec['call_id']}")
+    return finish(check_skipped=True)
+
+
+def _named_idea_replies(run, names, jobs, values, *, known=None, notes=None, attempt=0):
+    """Run each prompt for every active batch, then pass its JSON to later prompts."""
+    templates = [read_prompt(name, run.prompts_dir) for name in names]
+    available = values.copy()
+    for name, (system, user) in zip(names, templates):
+        # Catch bad or forward references before paying for any model calls.
+        fill(system, **available)
+        fill(user, **available)
+        available[f"result_{name}"] = ""
+
+    active = [(job, {}) for job in jobs]
+    for i, (name, (system, user)) in enumerate(zip(names, templates)):
+        final = i == len(names) - 1
+        requests = []
+        for job, results in active:
+            hint = job["hint"]
+            context = {**values, "n": hint["n"], **{f"result_{key}": json.dumps(obj, ensure_ascii=False)
+                                                   for key, obj in results.items()}}
+            prompt = f"Idea step: {name}\n\n" + fill(user, **context)
+            if name == "propose_mechanisms" and attempt:
+                prompt += ("\n\nExplore a different causal explanation rather than rephrasing a mechanism already covered."
+                           f"\nMechanisms already kept: {json.dumps(known, ensure_ascii=False)}"
+                           f"\nFeedback from earlier attempts: {json.dumps(notes, ensure_ascii=False)}")
+            proposals = results.get("propose_mechanisms")
+            if proposals:
+                hint = dict(hint, candidate_typicalities={c["candidate_id"]: c["typicality_prob"]
+                                                          for c in proposals["candidates"]})
+            requests.append(dict(job, stage=f"ideas:{name}", hint=hint,
+                                 messages=[{"role": "system", "content": fill(system, **context)},
+                                           {"role": "user", "content": prompt}]))
+        next_active = []
+        records = chat_many(run, requests, raise_if_all_failed=known is None)
+        for (job, results), rec in zip(active, records):
+            obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
+            where = f"{name} from {job['model']} (batch {job['replicate']}); see calls.jsonl {rec['call_id']}"
+            if not isinstance(obj, dict) or not obj:
+                warnings.warn(f"unusable reply for {where}")
+                continue
+            if final:
+                yield job, rec, obj, results.get("propose_mechanisms")
+                continue
+            if name == "propose_mechanisms":
+                candidates = obj.get("candidates")
+                candidates = candidates if isinstance(candidates, list) else []
+                target = job["hint"]["n"]
+                valid = {}
+                for item in candidates:
+                    k = item.get("candidate_id") if isinstance(item, dict) else None
+                    if (type(k) is int and 1 <= k <= target and k not in valid
+                            and _text_fields(item, "title", "mechanism", "intuition")
+                            and _valid_typicality(item.get("typicality_prob"))):
+                        valid[k] = item
+                if len(valid) != target or len(valid) != len(candidates):
+                    warnings.warn(f"kept {len(valid)}/{target} mechanism proposals for {where}")
+                if not valid:
+                    continue
+                obj = {"candidates": list(valid.values())}
+            results[name] = obj
+            next_active.append((job, results))
+        if name == "propose_mechanisms" and known is not None and next_active:
+            groups = [results[name]["candidates"] for _, results in next_active]
+            candidates = [(i, c) for i, group in enumerate(groups) for c in group]
+            keep, feedback = _novel_mechanisms(run, jobs[0]["model"], [c["mechanism"] for _, c in candidates],
+                                              known, attempt, jobs[0]["temperature"])
+            notes.extend(feedback)
+            for group in groups:
+                group.clear()
+            for index, (i, candidate) in enumerate(candidates):
+                if index in keep:
+                    groups[i].append(candidate)
+            next_active = [entry for entry, group in zip(next_active, groups) if group]
+        active = next_active
+        if not active:
+            break
+
+
+def _text_fields(obj, *fields):
+    return all(isinstance(obj.get(field), str) and obj[field].strip() for field in fields)
+
+
+def _valid_typicality(value):
+    return type(value) in (int, float) and 0.01 <= value < 0.15
+
+
+def _valid_idea_description(text):
+    parts = re.split(r"\b(Intuition:|Plan:|Ideal outcome:|Design\s*:)", text.strip(), flags=re.I)
+    return (not parts[0] and parts[1::2] == ["Intuition:", "Plan:", "Ideal outcome:"]
+            and all(part.strip() for part in parts[2::2]))
+
+
+def _generated_idea_rows(replies, n, batches, counts=None):
+    for job, rec, obj, proposals in replies:
+        model, b, call_id = job["model"], job["replicate"] % batches, rec["call_id"]
+        target = job["hint"]["n"]
         ideas = obj.get("ideas") if isinstance(obj, dict) else None
         if not isinstance(ideas, list):
-            warnings.warn(f"ideas from {model} (batch {b}) could not be read; see calls.jsonl {rec['call_id']}")
+            warnings.warn(f"ideas from {model} (batch {b}) could not be read; see calls.jsonl {call_id}")
             continue
-        for i, it in enumerate(ideas):
-            if isinstance(it, dict):
-                rows.append(_idea_row(it, f"{model}_r0_{b * n + i + 1}", 0, model, rec["call_id"]))
+        kept = set()
+        by_id = {item["candidate_id"]: item for item in proposals["candidates"]} if proposals else {}
+        for i, it in enumerate(ideas, 1):
+            if not isinstance(it, dict):
+                continue
+            k = it.get("candidate_id") if proposals else i
+            score = it.get("typicality_prob")
+            if type(k) is not int or not 1 <= k <= target or k in kept or not _valid_typicality(score):
+                continue
+            if proposals:
+                candidate = by_id.get(k)
+                if candidate is None or score != candidate["typicality_prob"]:
+                    continue
+                it = dict(it, title=candidate["title"], mechanism=candidate["mechanism"])
+            if (not _text_fields(it, "title", "mechanism", "description", "predicted_direction")
+                    or it["predicted_direction"].strip().lower() not in {"increase", "decrease"}
+                    or not _valid_idea_description(it["description"])):
+                continue
+            kept.add(k)
+            if counts is not None:
+                counts[model, b] += 1
+                k = counts[model, b]
+            yield _idea_row(it, f"{model}_r0_{b * n + k}", 0, model, call_id)
+        expected = len(by_id) if counts is not None else target
+        if len(kept) != expected or len(kept) != len(ideas):
+            warnings.warn(f"kept {len(kept)}/{expected} ideas from {model} (batch {b}); see calls.jsonl {call_id}")
+
+
+def _restore_initial_ideas(run, saved):
+    """Finish writing a committed selection, without replacing previously saved rows."""
+    old = run.read("ideas.csv")
+    missing = saved
+    if not old.empty:
+        columns = ["idea_id", "call_id"]
+        initial = old.loc[(old["round"] == 0) | old["idea_id"].isin(saved["idea_id"])]
+        if not set(initial[columns].itertuples(index=False, name=None)).issubset(
+                saved[columns].itertuples(index=False, name=None)):
+            raise ValueError("ideas.csv conflicts with the saved initial selection; refusing to replace existing ideas")
+        missing = saved[~saved["idea_id"].isin(initial["idea_id"])]
+    if not missing.empty:
+        old = pd.concat([old, missing], ignore_index=True)
+        run.write("ideas.csv.tmp", old)
+        run.path("ideas.csv.tmp").replace(run.path("ideas.csv"))
+    return old.set_index("idea_id", drop=False).loc[saved["idea_id"]].reset_index(drop=True)
+
+
+def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
+                   temperature: float | None = None, *,
+                   idea_prompts: Sequence[str] | None = None,
+                   idea_novelty_attempts: int = 0) -> pd.DataFrame:
+    """Ask for n ideas per model and batch. Optional novelty screening runs before design."""
+    models = [models] if isinstance(models, str) else list(models)
+    staged = idea_prompts is not None
+    if type(idea_novelty_attempts) is not int or idea_novelty_attempts < 0:
+        raise ValueError("idea_novelty_attempts must be a non-negative integer")
+    names = ()
+    if staged:
+        if not isinstance(idea_prompts, Sequence) or isinstance(idea_prompts, str):
+            raise ValueError("idea_prompts must be an ordered sequence of prompt names")
+        names = tuple(idea_prompts)
+        if (not names or not all(isinstance(name, str) and name.isidentifier() for name in names)
+                or len(set(names)) != len(names)):
+            raise ValueError("idea_prompts must contain non-empty, unique template names (e.g. 'propose_mechanisms')")
+        if n < 1:
+            raise ValueError("staged idea generation needs n >= 1")
+    if idea_novelty_attempts:
+        if "propose_mechanisms" not in names[:-1]:
+            raise ValueError("idea novelty requires 'propose_mechanisms' before the final prompt")
+        if len(set(models)) != len(models):
+            raise ValueError("idea novelty requires distinct generator names")
+        _messages(run, "idea_novelty", **_base(run), kept="{}", proposals="{}")
+
+    values = dict(_base(run), n=n, literature_review=literature_review(run))
+    checkpoint = run.path("initial_ideas.json")
+    key = None
+    if idea_novelty_attempts:
+        templates = [(name, read_prompt(name, run.prompts_dir)) for name in (*names, "idea_novelty")]
+        settings = (values, models, [model_config(run, model) for model in models], templates,
+                    batches, temperature, idea_novelty_attempts)
+        key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode("utf-8")).hexdigest()
+    if checkpoint.exists():
+        saved = json.loads(checkpoint.read_text(encoding="utf-8"))
+        if key is None or saved["key"] != key:
+            raise ValueError("idea generation settings differ from the saved initial selection; start a new run")
+        ideas = _restore_initial_ideas(run, pd.DataFrame(saved["ideas"]))
+        print(f"ideas: {len(ideas)}/{len(models) * batches * n} ideas kept; reused saved selection -> ideas.csv")
+        return ideas
+
+    groups = list(product(models, range(batches)))
+    counts = dict.fromkeys(groups, 0) if idea_novelty_attempts else None
+    rows, notes, used = [], [], 0
+    for attempt in range(max(1, idea_novelty_attempts)):
+        jobs = [dict(model=model, replicate=attempt * batches + b, temperature=temperature,
+                     hint={"n": n - counts[model, b] if counts is not None else n,
+                           "words": run.study["treatment_words"]})
+                for model, b in groups if counts is None or counts[model, b] < n]
+        if not jobs:
+            break
+        used += 1
+        if idea_novelty_attempts:
+            requested = sum(job["hint"]["n"] for job in jobs)
+            print(f"idea novelty: attempt {used}/{idea_novelty_attempts}, requesting {requested} proposal(s)", flush=True)
+        if staged:
+            known = [row["mechanism"] for row in rows] if counts is not None else None
+            replies = _named_idea_replies(run, names, jobs, values, known=known, notes=notes, attempt=attempt)
+        else:
+            legacy = [dict(job, stage="ideas", messages=_messages(run, "idea_generation", **values)) for job in jobs]
+            replies = ((job, rec, extract_json(rec["output"]) if rec["status"] == "ok" else None, None)
+                       for job, rec in zip(jobs, chat_many(run, legacy)))
+        rows.extend(_generated_idea_rows(replies, n, batches, counts))
+    if groups and not rows:
+        if idea_novelty_attempts:
+            raise RuntimeError(f"no complete ideas after {used} novelty attempt(s); see calls.jsonl")
+        raise RuntimeError("no complete ideas from idea generation; see calls.jsonl")
     new = pd.DataFrame(rows)
     if len(new):
-        run.add("ideas.csv", new, ["idea_id"])
-    print(f"ideas: {len(new)} new ideas from {len(models)} model(s) -> ideas.csv")
+        old = run.read("ideas.csv")
+        if len(old):
+            if idea_novelty_attempts:
+                # Rebuild from cached calls rather than seeding retries with already-saved results.
+                columns = ["idea_id", "call_id", "mechanism"]
+                initial = old.loc[old["round"] == 0, columns].itertuples(index=False, name=None)
+                if not set(initial).issubset(new[columns].itertuples(index=False, name=None)):
+                    raise ValueError("novelty screening would change existing ideas; start a new run "
+                                     "or resume with the original settings")
+            prior = old.set_index("idea_id").get("call_id", pd.Series(dtype=str)).to_dict()
+            conflicts = {prior[row["idea_id"]] for row in rows
+                         if row["idea_id"] in prior and prior[row["idea_id"]] != row["call_id"]}
+            if conflicts and (staged or any(rec["call_id"] in conflicts and rec["stage"].startswith("ideas:")
+                                            for rec in run.cache.values())):
+                raise ValueError("the idea prompt sequence would replace existing ideas; start a new run "
+                                 "or resume with the original settings")
+        if key is not None:
+            # Commit the selection before copying it to ideas.csv, so resume can finish an interrupted write.
+            tmp = checkpoint.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"key": key, "ideas": rows}, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(checkpoint)
+            new = _restore_initial_ideas(run, new)
+        else:
+            run.add("ideas.csv", new, ["idea_id"])
+    if idea_novelty_attempts:
+        target = len(groups) * n
+        print(f"ideas: {len(new)}/{target} ideas kept after {used} attempt(s) ({len(names)} prompts) -> ideas.csv")
+        if len(new) < target:
+            warnings.warn(f"idea novelty shortfall: {target - len(new)} idea(s) missing; see calls.jsonl")
+    else:
+        prompt_summary = f" ({len(names)} prompts)" if staged else ""
+        print(f"ideas: {len(new)} new ideas from {len(models)} model(s){prompt_summary} -> ideas.csv")
     return new
 
 
@@ -175,12 +471,12 @@ def _feedback(run, ranking: pd.DataFrame) -> tuple[str, str]:
 
 def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
                   max_attempts: int = 3, n_accepted: int = 1, temperature: float | None = None,
-                  accept_share: float = 0.5) -> pd.DataFrame:
+                  accept_share: float = 0.5, *, check_novelty: bool = False) -> pd.DataFrame:
     """Generate one new idea at a time, showing the model the accepted and the rejected ideas
     (with the reviewers' criticism), review it, and repeat until `n_accepted` new ideas are
     accepted or `max_attempts` is reached (the loop of S00 - Hackathon - 2025.R)."""
     base = _base(run)
-    got, new_ids = 0, []
+    got, new_ids, novelty_feedback = 0, [], []
     for attempt in range(1, max_attempts + 1):
         ranking = run.read("idea_ranking.csv")
         if not len(ranking):
@@ -188,15 +484,27 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
         accepted, rejected = _feedback(run, ranking)
         ideas = run.read("ideas.csv")
         rnd = int(ideas["round"].max()) + 1
+        messages = _messages(run, "idea_iteration", accepted_ideas=accepted, rejected_ideas=rejected, **base)
+        if novelty_feedback:
+            messages[-1]["content"] += "\n\nAvoid these earlier rejected proposals:\n" + "\n".join(novelty_feedback)
         rec = chat_many(run, [dict(model=model, stage="idea_iteration", replicate=attempt - 1,
                                    temperature=temperature, hint={"words": run.study["treatment_words"]},
-                                   messages=_messages(run, "idea_iteration", accepted_ideas=accepted,
-                                                      rejected_ideas=rejected, **base))],
+                                   messages=messages)],
                         raise_if_all_failed=False)[0]
         obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
         if not isinstance(obj, dict):
             warnings.warn(f"attempt {attempt}: the new idea could not be read ({rec['call_id']})")
             continue
+        if check_novelty:
+            if not _text_fields(obj, "mechanism"):
+                warnings.warn(f"attempt {attempt}: no mechanism to check ({rec['call_id']})")
+                continue
+            keep, feedback = _novel_mechanisms(run, model, [obj["mechanism"]],
+                                              ideas["mechanism"].dropna().tolist(), attempt - 1, temperature)
+            if not keep:
+                novelty_feedback.extend(feedback)
+                print(f"iteration {attempt}/{max_attempts}: not added ({feedback[-1]})")
+                continue
         row = _idea_row(obj, f"{model}_r{rnd}_1", rnd, model, rec["call_id"])
         run.add("ideas.csv", pd.DataFrame([row]), ["idea_id"])
         new_ids.append(row["idea_id"])

@@ -1,13 +1,22 @@
 === SYSTEM ===
-You are an ambitious, creative social scientist who thinks outside the box and who is looking to publish a paper that will contribute significantly to the social sciences.
+You are an experimental social scientist designing rigorous, original survey experiments to uncover non-obvious drivers of human attitudes and behaviour.
 === USER ===
 {{study_block}}
 
-You are running a survey experiment in which respondents read a short text stimulus (about {{words}} words) before answering the outcome question above. A control group reads nothing. Your goal is to {{goal}} "{{dv_name}}".
+Respondents will read a short text stimulus (about {{words}} words) before answering the outcome question. A control group reads nothing. Your goal is to {{goal}} "{{dv_name}}".
 
-Come up with {{n}} creative and non-redundant ideas for such experiments that you can feasibly investigate. Each idea is a causal mechanism that a short text could trigger. They must be novel, exciting and impactful, not the ideas that are most common in the specialized literature. You will not have access to any additional resources or datasets: every idea must work with a short text stimulus alone. Ideas must be ethical (no deception about facts, no harm to respondents).
+Background summary for "{{dv_name}}": over-studied or mainstream causal links, and promising under-explored directions.
+{{literature_review}}
 
-For each idea, briefly discuss your intuition and motivation, the high-level plan, the necessary design choices and the ideal outcome.
+Stage 1 — Ideation audit (in "ideation_audit"):
+1. In "unexplored_gaps_and_speculation", speculate on 3–4 overlooked everyday social dynamics, situational triggers, or psychological trade-offs. Use the literature as a launchpad, not a boundary; describe speculative gaps as possibilities, not established absences.
+2. In "initial_titles_and_typicality", draft {{n}} bare titles and one-sentence causal mechanisms, with an estimated baseline typicality probability from 0.01 to 1.00 for each. Draw on the speculative gaps. At least half the ideas must introduce a mechanism not mentioned in the summary, rather than recasting mainstream findings or making incremental variations on cited work.
+3. In "overlap_and_cliche_revisions", flag obvious clichés (typicality above 0.15) and clear overlaps. Record what you replace and why. Replace clear repeats and any candidate at or above 0.15 with a bolder, distinct and realistic mechanism. Keep related ideas that test different explanations. Every final estimate must be at least 0.01 and strictly below 0.15. These numbers are your estimates of how obvious a proposal is, not measured probabilities.
 
-Reply with only this JSON and no other text:
-{"ideas": [{"title": "...", "mechanism": "...", "description": "...", "predicted_direction": "increase or decrease"}]}
+Stage 2 — Expand only the {{n}} audited ideas (in "ideas"):
+Use a concrete everyday title and a simple causal mechanism. Keep each audited typicality estimate unchanged. The idea must be feasible with a short text alone, without extra resources, deception about facts, or harm to respondents. Use plain language without jargon or coined labels.
+
+Use exactly these three labels in description: Intuition: (why the mechanism should work), Plan: (at a high level, what the short text would convey), and Ideal outcome: (the expected shift in thinking and in the measured outcome). Do not draft the stimulus or specify its framing, tone, speaker, or randomization. Detailed stimulus design happens later.
+
+Reply with only this JSON structure. For predicted_direction, use either "increase" or "decrease".
+{"ideation_audit": {"unexplored_gaps_and_speculation": ["..."], "initial_titles_and_typicality": ["..."], "overlap_and_cliche_revisions": ["..."]}, "ideas": [{"title": "...", "mechanism": "...", "typicality_prob": 0.05, "description": "Intuition: ... Plan: ... Ideal outcome: ...", "predicted_direction": "increase"}]}

@@ -57,6 +57,24 @@ def test_full_pipeline_mock(tmp_path, study_path, population_path, models_path):
     assert len(an) == len(d) - 1 and (an["test"] == "paired t-test").all()
 
 
+def test_python_example_runs_with_novelty_screening(tmp_path):
+    result = subprocess.run([sys.executable, str(ROOT / "examples" / "run_python.py")],
+                            cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    (run,) = (tmp_path / "runs").iterdir()
+    calls = [json.loads(line) for line in (run / "calls.jsonl").read_text().splitlines()]
+    assert {call["provider"] for call in calls} == {"mock"}
+    stages = [call["stage"] for call in calls]
+    assert stages.index("ideas:propose_mechanisms") < stages.index("idea_novelty") < stages.index("ideas:design_experiments")
+    assert stages[stages.index("idea_iteration") + 1] == "idea_novelty"
+    assert "20 screened, 20 passed, 0 duplicates skipped" in result.stdout
+    assert "ideas kept after" in result.stdout
+    assert (run / "initial_ideas.json").is_file()
+    initial = pd.read_csv(run / "ideas.csv").query("round == 0")
+    assert len(initial) == 20 and not initial["description"].str.contains("Design:").any()
+    assert (run / "analysis.csv").is_file()
+
+
 def test_arms_differ_only_by_stimulus(tmp_path, study_path, population_path, models_path):
     run = small_run(tmp_path, study_path, population_path, models_path)
     calls = [json.loads(x) for x in run.path("calls.jsonl").read_text().splitlines()]

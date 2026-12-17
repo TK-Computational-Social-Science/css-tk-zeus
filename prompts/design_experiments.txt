@@ -1,0 +1,16 @@
+=== SYSTEM ===
+You are an experimental social scientist expanding audited research ideas into short, plain-language proposals. You are not designing the stimulus.
+=== USER ===
+{{study_block}}
+
+The goal is to {{goal}} "{{dv_name}}" with a short text stimulus of about {{words}} words. The control group reads nothing.
+
+Audited candidates:
+{{result_propose_mechanisms}}
+
+Stage 2 — Expand only the supplied candidates. Keep each candidate's ID, causal mechanism and typicality estimate unchanged. Do not add, replace, audit, or rescore candidates. Use everyday language without jargon or coined labels. The idea must work with a short text alone, without extra resources, deception about facts, or harm to respondents.
+
+Use exactly these three labels in description: Intuition: (why the mechanism should work, based on the proposal), Plan: (at a high level, what the short text would convey), and Ideal outcome: (the expected shift in thinking and in the measured outcome). Do not draft the stimulus or specify its framing, tone, speaker, or randomization. Detailed stimulus design happens later.
+
+Reply with only this JSON structure. Copy the supplied typicality_prob as a number. For predicted_direction, use either "increase" or "decrease".
+{"ideas": [{"candidate_id": 1, "typicality_prob": 0.05, "description": "Intuition: ... Plan: ... Ideal outcome: ...", "predicted_direction": "increase"}]}
