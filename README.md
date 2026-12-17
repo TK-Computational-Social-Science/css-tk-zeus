@@ -46,16 +46,20 @@ factors (see [Dienes 2019](#what-does-an-idea-predict-dienes-2019-python)). Rics
 stages and typed Parquet tables between them; it calls the merged modules, not copies of them (see
 [The unified runner](#the-unified-runner-zeus-run-python)). Gena's memory maps are in as code: the
 map store, the literature review written from a map, the search over it and the tools that build a
-map; the maps themselves are data and are fetched (see [Memory maps](#memory-maps-and-the-literature-review-from-a-map-python)). So today:
+map; the maps themselves are data and are fetched (see [Memory maps](#memory-maps-and-the-literature-review-from-a-map-python)).
+Gena's two trained scorers are in as clients (from `Gena_branch`): the idea grader (bad / ok / great),
+which `run_zeus(..., idea_grader="tk-idea-grader")` can let count in the order of the ideas, and the
+citation predictor for a finished paper, with the service that serves both (see
+[Our own scorers](#our-own-scorers-idea-grader-and-citation-predictor-python)). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 145 of 145, including the
+- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 162 of 162, including the
   test in which Python continues an R run through the treatment review, complete `zeus-run` mock
-  runs and Gena's 53 tests of the memory maps (5 more skip: 3 need a checkout of Levente's literature
+  runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader) (5 more skip: 3 need a checkout of Levente's literature
   workflow, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
   including one in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
@@ -472,6 +476,50 @@ The files come from the `ideas_review` commit `d2ddc18`: from this repository's 
 has them, otherwise from GitHub; `--base-url` reads them from a data store with the same paths.
 Two tests need the reports and skip without them; CI fetches them first.
 
+## Our own scorers: idea grader and citation predictor (Python)
+
+Gena's two trained classifiers (from `Gena_branch`) are served by our own scorer service, not by
+Bifrost. They are not chat models: each takes one text and answers with probabilities. Both have a
+name in `models.yaml` (provider `scorer`, address in `ZEUS_SCORER_URL`, key in `ZEUS_SCORER_KEY`
+if the service has one), their calls go into `calls.jsonl` like every other call, and a text scored
+once is not sent again. A failed call is never guessed. The model name `mock` makes up numbers
+offline.
+
+- **Idea grader** (`zeus.idea_grader`, `tk-idea-grader`): a LoRA on Qwen 3.5 9B trained on the ideas
+  of published papers, written as intuition, mechanism and design; it says whether the paper behind
+  an idea became bad, ok or great by its citations. `grade_ideas(ideas)` grades any table or list
+  of ideas into `idea_grades.csv` (`grade`, `label`, `expected_grade` from 0 to 2, `p_bad`,
+  `p_ok`, `p_great`, `complete`, `call_id`). In a run, `grade_run_ideas(run)` reads `ideas.csv`:
+  the intuition and the plan come from the labelled description ("Intuition: ... Plan: ... Ideal
+  outcome: ..."), and the design is the plan written out with the study's control group and
+  question. `rank_with_grades(run, weight=0.5)` then lets the grades count in the order of
+  `idea_ranking.csv`: who is accepted stays with the reviewers, and among the accepted (and among
+  the rejected) ideas the order is the weighted mean of the reviewers' and the grader's positions.
+  `run_zeus(..., idea_grader="tk-idea-grader", grade_weight=0.5)` does both after steps 1 and 2b,
+  and `tools/run_zeus.py` takes the same two keys in its YAML. Without them nothing changes; if the
+  service cannot be reached the ideas get `status = failed` and the order stays the reviewers'.
+  With `memory_map=` (Python, called by hand) each idea also gets the closest papers of a map, and
+  `remember=True` writes the graded ideas into the map as notes.
+- **Citation predictor** (`zeus.citation_predictor`, `tk-paper-scorer`): a LoRA on Qwen 3.5 9B
+  trained on the full texts of sociology and political science articles (up to 24,576 tokens); it
+  gives a distribution over 0, 1, ... 29, 30 or more citations in 12 months.
+  `predict_run_citations(run)` scores the run's `paper.md` (or `report.md`, ...) into
+  `citation_predictions.csv`. No step writes a full paper yet, so no step calls it (a test keeps
+  it so); it is meant for S14, the paper review.
+
+```bash
+python examples/scorers.py                       # offline, made-up numbers
+python examples/scorers.py tk-idea-grader        # the served grader (ZEUS_SCORER_URL in .env)
+python -m zeus.idea_grader ideas.csv --model tk-idea-grader
+python -m zeus.citation_predictor paper.md --model tk-paper-scorer
+```
+
+The service is `tools/scorer_service.py` (standard library only, OpenAI chat format). The backends
+it loads on the GPU machine, and how to start and check them, are in
+[`tools/scorer_backends/`](tools/scorer_backends/README.md); the models and their training stay in
+`citation-scorer`. Their contracts: `contracts/examples/idea_grade.contract.yaml` and
+`citation_prediction.contract.yaml`.
+
 ## Checking the idea reviewers (Python)
 
 Two tools by Yujin, in `zeus.idea_scoring.pairwise`, check whether LLM reviewers tell good ideas
@@ -548,6 +596,8 @@ writes, and `check_contract.py`, which checks a run folder against a contract.
 | `arm_summary.csv` | model x arm | `n`, `n_failed`, `mean`, `sd`, `ci_low`, `ci_high` |
 | `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `review_score`; in Python also `room_to_move`, `h1_scale`, `bf`, `log10_bf`, `bf_conclusion`, `rr_low`, `rr_high`, `idea_max_effect`, `bf_idea` |
 | `calls.jsonl` | model call | `call_id` (cited by the CSVs), stage, model, messages, output, status, error, tokens |
+| `idea_grades.csv` (Python, opt-in) | idea | `grade` (0 bad, 1 ok, 2 great), `label`, `expected_grade`, `p_bad`, `p_ok`, `p_great`, `complete`, `status`, `call_id`; with grades, `idea_ranking.csv` also gets `rank_reviewers`, `grade`, `expected_grade` |
+| `citation_predictions.csv` (Python, by hand) | paper | `predicted`, `p_predicted`, `expected`, `p_cited`, `classes`, `p`, `call_id` |
 | `literature_review_dependent_variable.md` | run | the literature review used by step 7 (Python) |
 | `reports/<idea_id>.tex` | idea | the registered report (Python) |
 
@@ -568,14 +618,16 @@ python/             Python package (src/zeus/, tests/; src/zeus/templates/: the 
                     src/zeus/idea_scoring/: evidence-based review, ethical prescreening, embedding
                     novelty, and pairwise/: Yujin's Bradley-Terry check and review reliability;
                     src/zeus/unified.py, artifacts.py, literature.py: the unified runner zeus-run;
-                    src/zeus/memory_map.py, map_review.py, map_search.py, idea_evidence.py: maps)
+                    src/zeus/memory_map.py, map_review.py, map_search.py, idea_evidence.py: maps;
+                    src/zeus/idea_grader.py, citation_predictor.py, served_scorer.py: our scorers)
 tests/idea_test_set/  20 ideas of known quality (the answer key for the reviewers)
 contracts/          draft contracts of the steps: examples, template, check_contract.py
 tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_hygiene.py,
                     make_synthetic_population.py, fetch_idea_scoring_data.py (+ its manifest),
                     render_zeus_run.py + zeus_run.html (run viewer), run_zeus_live,
                     fetch_memory_map_data.py (+ its manifest), literature_parity.py, map_readme.py,
-                    map_build/ (the scripts that build a memory map, and topic files for further maps)
+                    map_build/ (the scripts that build a memory map, and topic files for further maps),
+                    scorer_service.py + scorer_backends/ (the service of our two scorers)
 docs/ARCHITECTURE.md   Zeus in diagrams (Mermaid; GitHub draws them)
 docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration

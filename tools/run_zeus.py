@@ -15,7 +15,7 @@ PATHS = ("population", "models", "prompts_dir", "literature", "root")
 POSITIVE = ("max_calls", "workers", "n_ideas", "review_replicates", "top_k", "n_per_idea", "n_personas")
 NONNEGATIVE = ("iterate_attempts", "idea_novelty_attempts", "seed")
 REQUIRED = {"study", "population", "max_calls", *ROLES}
-ALLOWED = REQUIRED | {*PATHS, *POSITIVE, *NONNEGATIVE, "idea_prompts", "design"}
+ALLOWED = REQUIRED | {*PATHS, *POSITIVE, *NONNEGATIVE, "idea_prompts", "design", "idea_grader", "grade_weight"}
 
 
 def run_from_config(path: Path):
@@ -40,6 +40,11 @@ def run_from_config(path: Path):
             raise ValueError(f"{key} must be an integer >= {minimum}")
     if settings.get("design", "within") not in ("within", "between"):
         raise ValueError("design must be 'within' or 'between'")
+    if "idea_grader" in settings and not (isinstance(settings["idea_grader"], str) and settings["idea_grader"].strip()):
+        raise ValueError("idea_grader must be a model name, e.g. tk-idea-grader")
+    weight = settings.get("grade_weight", 0.5)
+    if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not 0 <= weight <= 1:
+        raise ValueError("grade_weight must be a number between 0 and 1")
 
     for key in ("study", *PATHS):
         if key not in settings:
@@ -63,6 +68,8 @@ def run_from_config(path: Path):
     for role in ROLES:
         for model in settings[role]:
             resolve_model(models, model)
+    if settings.get("idea_grader") and settings["idea_grader"] != "mock":
+        resolve_model(models, settings["idea_grader"])
     settings["models"] = models
 
     run_id = f"{path.stem}_{datetime.now():%Y%m%d-%H%M%S-%f}"

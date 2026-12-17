@@ -1,6 +1,6 @@
 # Zeus in diagrams
 
-How the code on `balint-integration` works today (17 December 2026, after step 1.6 of the
+How the code on `balint-integration` works today (17 December 2026, after step 1.7 of the
 [roadmap](integration/08_ROADMAP.md)): what the system is made of, what the pipeline does step by
 step, how the "AI scientist" runs one study, what was integrated from which branch, and what is
 still missing. The target design (platform, gateway, evidence store) is in
@@ -352,6 +352,9 @@ gitGraph
   branch Gena_memory_maps
   commit id: "e6c9fb2 Gena"
   checkout main
+  branch Gena_branch
+  commit id: "ccf46c0 Gena scorers"
+  checkout main
   commit id: "0762305 PR 4 literature"
   commit id: "753e77f PR 5 report"
   commit id: "1763540 PR 3 Michelle"
@@ -367,6 +370,7 @@ gitGraph
   merge contract-examples id: "3bd3d00 1.5 zeus-run"
   commit id: "263c876 1.6 memory map code" type: HIGHLIGHT
   commit id: "Python 3.10 fix"
+  commit id: "1.7 scorer code" type: HIGHLIGHT
 ```
 
 The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions` and
@@ -381,6 +385,7 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 1.4 | `balint/dienes-predictions` | predicted effects, room check, Bayes factors (Python only) | merge |
 | 1.5 | `ricsi/contract-examples` | `zeus-run`, typed tables, contracts, run viewer | merge |
 | 1.6 | `Gena_memory_maps` | memory maps, literature review from a map, map builder | code only, data fetched |
+| 1.7 | `Gena_branch` | idea grader (opt-in in `run_zeus`), citation predictor, the scorer service | code only, file by file |
 
 ## 9. What the code can do today, and what comes next
 
@@ -399,7 +404,7 @@ flowchart TB
     A1["a whole study offline with mock models<br/>both drivers, both examples"]
     A2["live runs: the TK's models on Bifrost<br/>or public APIs"]
     A3["ideas with predicted effects,<br/>novelty-checked"]
-    A4["a reviewer panel: rubric, evidence,<br/>pairwise BT, novelty, ethics"]
+    A4["a reviewer panel: rubric, evidence,<br/>pairwise BT, novelty, ethics, idea grader"]
     A5["treatments reviewed Michelle's way,<br/>a four-arm design"]
     A6["registered report drafts in LaTeX"]
     A7["silicon experiment and analysis<br/>t-tests, Holm, Bayes factors"]
@@ -413,7 +418,7 @@ flowchart TB
   end
 
   subgraph NEXT["Next on the roadmap"]
-    B1["1.7 Gena_branch: map evidence in the idea prompt,<br/>citation predictor, idea grader"]
+    B1["Gena_branch: map evidence in the idea prompt<br/>(1.7 scorers: done)"]
     B2["1.8 Levente's literature workflow v2,<br/>pinned"]
     B3["S9-S12 inside zeus-run:<br/>one command, study to analysis"]
     B4["platform: model gateway, trace store,<br/>jobs, UI"]

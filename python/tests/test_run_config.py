@@ -54,3 +54,28 @@ def test_starter_config_requires_a_population_file(tmp_path):
     assert result.returncode == 1
     assert "set population" in result.stderr
     assert not (tmp_path / "runs").exists()
+
+
+def test_run_config_takes_the_idea_grader(tmp_path, population_path, models_path):
+    config_dir = tmp_path / "configs"
+    config_dir.mkdir()
+    copyfile(population_path, config_dir / "population.csv")
+    config = config_dir / "graded.yaml"
+    settings = yaml.safe_load((ROOT / "configs" / "phoneless_schools.yaml").read_text())
+    settings.update(population="population.csv", models=models_path, prompts_dir=str(ROOT / "prompts"),
+                    generators=["mock-a"], reviewers=["mock-b"], respondents=["mock-c"],
+                    n_personas=36, top_k=2, iterate_attempts=0, idea_grader="mock", grade_weight=0.5)
+    for bad, message in ((dict(grade_weight=2), "grade_weight must be"), (dict(idea_grader=""), "idea_grader must be"),
+                         (dict(idea_grader="no-such-grader"), "no-such-grader")):
+        config.write_text(yaml.safe_dump({**settings, **bad}), encoding="utf-8")
+        result = launch(config, tmp_path)
+        assert result.returncode == 1 and message in result.stderr, result.stderr
+    assert not (tmp_path / "runs").exists()
+    config.write_text(yaml.safe_dump(settings), encoding="utf-8")
+    result = launch(config, tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    (run,) = (tmp_path / "runs").iterdir()
+    import pandas as pd
+    grades, ideas = pd.read_csv(run / "idea_grades.csv"), pd.read_csv(run / "ideas.csv")
+    assert list(grades["idea_id"]) == list(ideas["idea_id"]) and set(grades["status"]) == {"ok"}
+    assert "idea grader:" in result.stdout and "rank_reviewers" in pd.read_csv(run / "idea_ranking.csv").columns
