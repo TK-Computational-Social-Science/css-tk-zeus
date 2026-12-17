@@ -1,8 +1,8 @@
 """Adapter for the three-stage R literature workflow and its offline fixture."""
 from __future__ import annotations
 
-import json
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -12,14 +12,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .artifacts import TABLES, digest, schema, write_json, write_table, write_text
+from .artifacts import TABLES, digest, schema, write_atomic, write_json, write_table, write_text
 from .config import PACKAGE_DIR
 from .llm import BudgetExceeded
 from .progress import log
 
-R_SOURCE = PACKAGE_DIR / "literature_r"
+R_SOURCE = PACKAGE_DIR / "literature_r" / "v1"
+R_V2_SOURCE = R_SOURCE.with_name("v2")
 STAGES = {1: "step1_concept", 2: "step2_predictor", 3: "step3_link"}
 BIB_ENTRY = re.compile(r"(@\w+\s*\{\s*)([^,\s]+)(\s*,)")
 NUMBER_COLUMNS = {"sim_definition", "sim_item", "sim_predictor", "sim_mechanism", "relevance_score", "prescore"}
@@ -121,7 +123,7 @@ def _publish_step(source, target, step):
         key = "zeus_" + digest(["semantic_scholar", paper_id])[:20] if match else None
         if key:
             bib_by_key[key] = bibtex[:match.start(2)] + key + bibtex[match.end(2):]
-        rows.append(dict(paper_id=paper_id, doi=item.get("doi"), local_key=local_keys.get(paper_id),
+        rows.append(dict(paper_id=paper_id, doi=item.get("doi"), local_key=item.get("local_key") or local_keys.get(paper_id),
                          bib_key=key, status="resolved" if key else "missing"))
     spec, keys = TABLES["citations"]
     write_table(target / "citations.parquet", pd.DataFrame(rows), spec, keys)
@@ -136,6 +138,33 @@ def _publish_step(source, target, step):
     write_text(target / "report.md", report)
     write_text(target / "key_papers.bib", "\n\n".join(bib_by_key.values()) + "\n")
     write_json(target / "bibliography.json", bib_by_key)
+    explanations = result.get("explanations")
+    if explanations:
+        published = {}
+        for role, name in explanations["files"].items():
+            private = source / name
+            if not private.is_file():
+                continue
+            if private.suffix == ".csv":
+                frame = pd.read_csv(private, dtype=str)
+                counts = {"studies", "inc", "dec", "nul", "mix"}
+                integer_columns = INTEGER_COLUMNS | counts | {f"{prefix}_{column}" for prefix in ("c", "r")
+                                                               for column in counts}
+                integers = integer_columns & set(frame)
+                flags = BOOLEAN_COLUMNS & set(frame)
+                for column in integers:
+                    frame[column] = pd.to_numeric(frame[column])
+                for column in flags:
+                    frame[column] = frame[column].map({"TRUE": True, "FALSE": False})
+                spec = schema(strings=" ".join(c for c in frame if c not in integers | flags),
+                              integers=" ".join(sorted(integers)), booleans=" ".join(sorted(flags)))
+                table = pa.Table.from_pandas(frame, schema=spec, preserve_index=False)
+                name = private.with_suffix(".parquet").name
+                write_atomic(target / name, lambda output: pq.write_table(table, output))
+            else:
+                write_text(target / name, private.read_text(encoding="utf-8"))
+            published[role] = name
+        explanations["files"] = published
     write_json(target / "result.json", result)
     for name in ("generated.json", "coded_papers.json", "synthesis.json", "search_meta.json"):
         if (source / name).exists():
@@ -214,7 +243,13 @@ class Literature:
         workspace = self.run.dir / ".literature-work" / evidence_id
         inputs = workspace / "inputs"
         inputs.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(R_SOURCE, workspace, dirs_exist_ok=True)
+        v2 = self.backend in {"r-v2", "r-v2-mock"}
+        if self.backend != "fixture":
+            r_source = R_V2_SOURCE if v2 else R_SOURCE
+            shutil.copyfile(r_source / "run_workflow.R", workspace / "run_workflow.R")
+            shutil.copytree(r_source / "R", workspace / "R", dirs_exist_ok=True)
+            if v2:
+                shutil.copyfile(R_SOURCE / "R" / "integration.R", workspace / "R" / "integration.R")
         if idea is None:
             write_json(inputs / "step1_concept.json", concept_input(self.run.study))
         else:
@@ -236,7 +271,14 @@ class Literature:
                     log(f"[file] {path}")
         papers = result.get("n_candidates", result.get("n_papers"))
         coded = result.get("n_coded")
-        if result.get("skipped_snippets") or (coded is not None and coded < papers):
+        explanations = result.get("explanations", {})
+        coding_candidates = papers
+        if explanations:
+            coded = explanations["n_coded"]
+            coding_candidates = explanations["n_candidates"]
+        partial = (result.get("skipped_snippets") or result.get("openalex_available") is False
+                   or (coded is not None and coded < coding_candidates))
+        if partial:
             status = "partial"
         else:
             status = "empty" if papers == 0 else "complete"
@@ -245,6 +287,11 @@ class Literature:
                       papers=papers, coded=coded, directory=str(target.relative_to(self.run.dir)),
                       idea_id=None if idea is None else idea["idea_id"],
                       revision=None if idea is None else idea["revision"])
+        if v2:
+            record.update(backend="r-v2", tier="fast", openalex_available=result.get("openalex_available"))
+            if explanations:
+                record.update(explanation_candidates=explanations["n_candidates"],
+                              explanation_selected=explanations["n_selected"])
         write_json(marker, record)
         log(f"[file] {marker}")
         log(f"[literature] Finished {scope}: {status}")
@@ -298,17 +345,27 @@ class Literature:
 
     def _run_r(self, workspace, steps, evidence_id):
         before = _line_count(self.llm_log)
-        env = dict(os.environ, ZEUS_LITERATURE_MOCK="1" if self.backend == "r-mock" else "0",
+        v2 = self.backend in {"r-v2", "r-v2-mock"}
+        mock = self.backend in {"r-mock", "r-v2-mock"}
+        env = dict(os.environ, ZEUS_LITERATURE_MOCK="1" if mock else "0",
                    ZEUS_LITERATURE_MAX_CODE=str(self.max_code), ZEUS_LLM_LOG=str(self.llm_log),
                    ZEUS_LLM_ANSWER_LOG=str(self.run.dir / "literature_llm_answers.jsonl"),
                    ZEUS_SEARCH_LOG=str(self.search_log), ZEUS_SEARCH_LIMIT=str(self.max_search_requests),
                    ZEUS_LITERATURE_SCOPE=evidence_id)
         env.update(_literature_provider_env(self.run.models.get("providers", {}), env))
+        if v2:
+            env.update(ZEUS_LITERATURE_V2="1", LLM_MOCK="1" if mock else "0",
+                       LLM_PARALLEL="1", LLM_FALLBACKS="0", LIT_OUTPUT="output",
+                       LIT_INPUT="inputs/step1_concept.json", OFFLINE="1" if mock else "0",
+                       EXPL_LIMIT=str(self.max_code), FAST_BUDGET_MIN="30", REFRESH_SEARCHES="0")
+            for key in ("LLM_LINK", "LLM_KEY_FILE", "LLM_MODEL", "LLM_JSON_MODE"):
+                env.pop(key, None)
         if self.run.max_calls is not None:
             env["ZEUS_LLM_LIMIT"] = str(before + max(0, self.run.max_calls - self.run.new_calls))
         try:
             process = subprocess.Popen(
-                ["Rscript", str(workspace / "run_workflow.R"), *map(str, steps)],
+                ["Rscript", "--vanilla", str(workspace / "run_workflow.R"), *map(str, steps),
+                 *(["--tier", "fast"] if v2 else [])],
                 cwd=workspace, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, bufsize=1,
             )
@@ -322,7 +379,8 @@ class Literature:
         finally:
             self.run.new_calls += _line_count(self.llm_log) - before
         if returncode:
-            if any("ZEUS_BUDGET_EXCEEDED" in line for line in tail):
-                message = next(line for line in tail if "ZEUS_BUDGET_EXCEEDED" in line)
+            if returncode == 75 or any("ZEUS_BUDGET_EXCEEDED" in line for line in tail):
+                message = next((line for line in tail if "ZEUS_BUDGET_EXCEEDED" in line),
+                               "Literature request budget exhausted")
                 raise BudgetExceeded(message)
             raise RuntimeError("R literature workflow failed:\n" + "\n".join(tail))

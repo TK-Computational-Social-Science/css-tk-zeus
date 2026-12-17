@@ -4,6 +4,8 @@ Covers what the mock models cannot: base URL from an environment variable, optio
 cut-off and empty answers, wrong model names, the model registry calls, and the same in R.
 """
 import json
+import os
+import shutil
 import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 import zeus
+from zeus.literature import R_SOURCE, R_V2_SOURCE
 from zeus.llm import AllCallsFailed
 
 SERVED = ["vllm/good", "vllm/cut", "vllm/thinker"]
@@ -193,3 +196,40 @@ def test_unreachable_provider_fails_fast(tmp_path, study_path, models, monkeypat
     with pytest.raises(ConnectionError, match="VPN"):
         _ask(run, "good")
     assert time.time() - t < 5
+
+
+def test_r_v2_transport_auth_and_budget(tmp_path, server):
+    if not shutil.which("Rscript"):
+        pytest.skip("Rscript is required")
+    shutil.copytree(R_V2_SOURCE / "R", tmp_path / "R")
+    shutil.copyfile(R_SOURCE / "R" / "integration.R", tmp_path / "R" / "integration.R")
+    env = dict(os.environ, ZEUS_LITERATURE_V2="1", ZEUS_LITERATURE_MOCK="0",
+               SEMANTIC_SCHOLAR_API_KEY="mock-search-key",
+               ZEUS_LITERATURE_BASE_URL=server, ZEUS_LITERATURE_MODEL="vllm/good",
+               ZEUS_LITERATURE_API_KEY="mock-virtual-key", ZEUS_LITERATURE_AUTH_HEADER="x-bf-vk",
+               ZEUS_LITERATURE_AUTH_PREFIX="", ZEUS_LLM_LOG=str(tmp_path / "requests.jsonl"),
+               ZEUS_LLM_ANSWER_LOG=str(tmp_path / "answers.jsonl"), ZEUS_LLM_LIMIT="2")
+    first = len(_Handler.seen_keys)
+    proc = subprocess.run(
+        ["Rscript", "--vanilla", "-e", '''
+        needed <- c("httr", "jsonlite", "curl", "dplyr", "purrr", "tibble")
+        if (!all(vapply(needed, requireNamespace, logical(1), quietly = TRUE))) quit(status = 77L)
+        source("R/semantic_scholar_lit_review.R")
+        source("R/llm.R")
+        request <- toJSON(list(model = "vllm/good", messages = list(
+          list(role = "user", content = "fixture request"))), auto_unbox = TRUE)
+        url <- paste0(Sys.getenv("ZEUS_LITERATURE_BASE_URL"), "/chat/completions")
+        for (i in seq_len(3L)) stopifnot(.post_chat(url, request, FALSE)$status == 200L)
+        '''],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30,
+    )
+    if proc.returncode == 77:
+        pytest.skip("R v2 literature dependencies are required")
+    assert proc.returncode == 75, proc.stderr
+    assert "ZEUS_BUDGET_EXCEEDED: llm" in proc.stderr
+    assert _Handler.seen_keys[first:] == ["mock-virtual-key", "mock-virtual-key"]
+    requests = [json.loads(line) for line in (tmp_path / "requests.jsonl").read_text().splitlines()]
+    answers = [json.loads(line) for line in (tmp_path / "answers.jsonl").read_text().splitlines()]
+    assert len(requests) == len(answers) == 2
+    assert [row["request_id"] for row in requests] == [row["request_id"] for row in answers]
+    assert "mock-virtual-key" not in (tmp_path / "requests.jsonl").read_text()

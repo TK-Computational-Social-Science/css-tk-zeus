@@ -9,17 +9,18 @@ suppressPackageStartupMessages({
 })
 
 # ---------------------------------------------------------------- core client
-if (!file.exists(".key"))
-  stop("Semantic Scholar API key not found: put it in a file named .key in the project folder ",
-       "(plain text, only the key), and run from the project folder.", call. = FALSE)
+.zeus_unified <- identical(Sys.getenv("ZEUS_LITERATURE_V2"), "1")
+if (.zeus_unified) source("R/integration.R", local = TRUE)
 # The key is the first line that is not empty and not a # comment.
 read_key_file <- function(path) {
   l <- trimws(readLines(path, warn = FALSE))
   l <- l[nzchar(l) & !startsWith(l, "#")]
   if (length(l)) l[1] else ""
 }
-S2_KEY   <- read_key_file(".key")
-if (!nzchar(S2_KEY)) stop("The .key file is empty.", call. = FALSE)
+S2_KEY <- if (.zeus_unified) Sys.getenv("SEMANTIC_SCHOLAR_API_KEY") else ""
+if (!nzchar(S2_KEY) && file.exists(".key")) S2_KEY <- read_key_file(".key")
+if (!nzchar(S2_KEY) && !(.zeus_unified && zeus_fixture()))
+  stop("Set SEMANTIC_SCHOLAR_API_KEY for a unified run or put the key in .key.", call. = FALSE)
 if (startsWith(S2_KEY, "EXAMPLE-"))
   stop(".key still holds the example placeholder: replace it with your Semantic Scholar API key.", call. = FALSE)
 S2_GRAPH <- "https://api.semanticscholar.org/graph/v1"
@@ -29,7 +30,10 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 # At most one call every `interval` seconds to service `name` (default 0.5 s, i.e. at most
 # 2 calls per second), counted across all parallel processes of a run: they share a time
 # stamp file, and a lock directory (created atomically) lets one process at a time through.
-.rate_gate <- function(name, interval = 0.5) {
+.rate_gate <- function(name, interval = 0.5, details = list(), count = TRUE) {
+  request_id <- if (.zeus_unified && count)
+    zeus_v2_request(if (grepl("^(llm_|embed_)", name)) "llm" else "search",
+                    c(list(service = name), details))
   lock  <- file.path(tempdir(), paste0("rate_", name, ".lock"))
   stamp <- file.path(tempdir(), paste0("rate_", name, ".last"))
   repeat { if (dir.create(lock, showWarnings = FALSE)) break; Sys.sleep(0.05) }
@@ -37,6 +41,7 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
   last <- suppressWarnings(as.numeric(tryCatch(readLines(stamp, warn = FALSE)[1], error = function(e) NA)))
   if (!is.na(last)) { w <- interval - (as.numeric(Sys.time()) - last); if (w > 0) Sys.sleep(w) }
   writeLines(format(as.numeric(Sys.time()), digits = 15), stamp)
+  invisible(request_id)
 }
 .s2_last <- new.env(); .s2_last$t <- 0
 `%||%` <- function(a, b) if (is.null(a)) b else a
@@ -44,9 +49,14 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 # One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx:
 # after the server's Retry-After, or 2, 4, 8, 16, 20 s.
 s2_request <- function(url, query = list(), body = NULL, tries = 6) {
+  details <- list(url = url, query = query, body = body)
+  if (.zeus_unified && zeus_fixture()) {
+    zeus_v2_request("search", c(list(service = "semanticscholar"), details))
+    return(zeus_fixture_search(url, query, body))
+  }
   if (identical(Sys.getenv("OFFLINE"), "1")) stop("OFFLINE=1: no network requests", call. = FALSE)
   for (i in seq_len(tries)) {
-    .rate_gate("semanticscholar", 1.05)       # about 1 per second, the limit for keys
+    .rate_gate("semanticscholar", 1.05, details)       # about 1 per second, the limit for keys
     hdr <- add_headers(`x-api-key` = S2_KEY)
     r <- if (is.null(body)) GET(url, hdr, query = query, timeout(60))
          else POST(url, hdr, query = query, body = body, encode = "json", timeout(60))
@@ -66,7 +76,10 @@ s2_request <- function(url, query = list(), body = NULL, tries = 6) {
 papers_to_df <- function(papers) {
   `%||%` <- function(a, b) if (is.null(a)) b else a
   papers <- compact(papers)
-  if (!length(papers)) return(tibble())
+  if (!length(papers)) return(tibble(
+    paperId = character(), title = character(), year = integer(), venue = character(),
+    citations = integer(), authors = character(), doi = character(), abstract = character(),
+    pdf = character(), fields = character(), url = character()))
   map_dfr(papers, function(p) tibble(
     paperId   = p$paperId %||% NA_character_,
     title     = p$title %||% NA_character_,
@@ -260,7 +273,7 @@ foundational_works <- function(seed_ids, top = 100, seed_dois = NULL) {
   message(sprintf("  %d of %d reference lists available (%d from OpenAlex, %d from Semantic Scholar)",
                   n, length(seed_ids), length(oa_rl), length(rl)))
   th <- max(2, ceiling(n / 10))     # cited by at least 10% of the lists
-  counts <- tibble(paperId = unlist(rl)) %>% count(paperId, name = "n")
+  counts <- tibble(paperId = as.character(unlist(rl))) %>% count(paperId, name = "n")
   extra <- tibble()
   if (length(oa_rl)) {
     oa_counts <- tibble(oa_id = unlist(oa_rl)) %>% count(oa_id, name = "n") %>%
@@ -307,7 +320,7 @@ cite_md <- function(d, extra = NULL) {
     extra <- gsub("\\s*\\bNA$", "", extra)        # e.g. "[survey] NA" when no finding sentence
     e <- paste0(e, ifelse(is.na(extra) | extra == "", "", paste0("\n   ", extra)))
   }
-  e
+  if (.zeus_unified) paste0(e, " [paperId:", d$paperId, "]") else e
 }
 
 # Text bar chart of papers per year.
@@ -323,6 +336,7 @@ save_csv <- function(df, file) { write.csv(df, file, row.names = FALSE); invisib
 
 # BibTeX straight from Semantic Scholar (batch endpoint, 500 ids per call).
 save_bibtex <- function(df, file) {
+  if (.zeus_unified) return(zeus_save_bibtex(df, file))
   if (identical(Sys.getenv("OFFLINE"), "1")) { writeLines("% offline test run: no BibTeX", file); return(invisible(file)) }
   ids <- unique(na.omit(df$paperId))
   ids <- ids[!startsWith(ids, "OpenAlex:")]       # BibTeX comes from Semantic Scholar

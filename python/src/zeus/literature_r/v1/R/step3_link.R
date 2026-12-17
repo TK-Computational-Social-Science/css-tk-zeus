@@ -24,7 +24,7 @@ STEP2 <- "output/step2_predictor/result.json"
 OUT   <- "output/step3_link"
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 for (f in c(STEP1, STEP2)) if (!file.exists(f)) stop("Run the earlier steps first: ", f, " not found", call. = FALSE)
-max_code <- 150      # most candidates sent to the language model for coding
+max_code <- as.integer(Sys.getenv("ZEUS_LITERATURE_MAX_CODE", "150"))      # most candidates sent to the language model for coding
 batch_n  <- 15       # candidates per coding request
 
 s1 <- read_json(STEP1, simplifyVector = TRUE)
@@ -85,9 +85,11 @@ meta_path <- file.path(OUT, "search_meta.json")
 cand_path <- file.path(OUT, "candidates.csv")
 reuse_search <- file.exists(meta_path) && file.exists(cand_path) &&
   same_json(read_json(meta_path, simplifyVector = TRUE)$based_on, search_basis)
+skipped_snippets <- 0L
 if (reuse_search) {
   message("\n[1-2/6] Reusing the candidates in ", cand_path, " (delete ", meta_path, " to search again)")
-  pool <- as_tibble(read.csv(cand_path))
+  pool <- as_tibble(read.csv(cand_path, colClasses = c(paperId = "character")))
+  skipped_snippets <- read_json(meta_path)$skipped_snippets %||% 0L
 } else {
 pred_side <- unique(c(g2$predictor_terms, g2$opposite_terms))
 out_q  <- phrase_query(outcome_names)
@@ -109,8 +111,10 @@ message("  full-text snippets")
 # The snippet endpoint is rate-limited more strictly: space the requests and
 # skip a query that still fails rather than stopping the step.
 snips <- map_dfr(gen$snippet_queries, function(q) {
-  Sys.sleep(3)
+  if (!zeus_fixture()) Sys.sleep(3)
   tryCatch(search_snippets(q, limit = 20), error = function(e) {
+    if (grepl("ZEUS_BUDGET_EXCEEDED", conditionMessage(e), fixed = TRUE)) stop(e)
+    skipped_snippets <<- skipped_snippets + 1L
     message("  skipped snippet query (", conditionMessage(e), "): ", q); NULL })
 })
 if (!nrow(snips)) snips <- tibble(corpusId = character(), snippet = character(), score = numeric())
@@ -124,8 +128,8 @@ if (nrow(snip_papers)) {
 }
 
 message("  papers found in both step 1 and step 2")
-p1 <- read.csv(file.path("output/step1_concept", s1$files$papers))
-p2 <- read.csv(file.path("output/step2_predictor", s2$files$papers))
+p1 <- read.csv(file.path("output/step1_concept", s1$files$papers), colClasses = c(paperId = "character"))
+p2 <- read.csv(file.path("output/step2_predictor", s2$files$papers), colClasses = c(paperId = "character"))
 both_ids <- intersect(p1$paperId, p2$paperId)
 overlap <- if (length(both_ids)) get_papers(both_ids) %>% mutate(src = "steps1and2") else tibble()
 
@@ -157,7 +161,7 @@ pool <- pool %>% mutate(
   arrange(desc(prescore))
 save_csv(pool, cand_path)
 write_json(list(note = "The searches that produced candidates.csv; reused until 'based_on' changes.",
-                based_on = search_basis), meta_path, pretty = TRUE, auto_unbox = TRUE)
+                based_on = search_basis, skipped_snippets = skipped_snippets), meta_path, pretty = TRUE, auto_unbox = TRUE)
 }
 cands <- head(pool, max_code)
 message(sprintf("  %d candidates pass; coding the top %d", nrow(pool), nrow(cands)))
@@ -210,14 +214,15 @@ coding_basis <- list(coding_version = CODING_VERSION, yardstick = yardstick)
 # Reuse earlier codings made against the same conceptualization. If only the coding
 # instructions changed (older CODING_VERSION), keep them and later re-code just the
 # studies whose labels fail the consistency checks.
-coded <- tibble(paperId = character())
+empty_coded <- as_tibble(lapply(code_schema$properties$papers$items$properties, function(x) character()))
+coded <- empty_coded
 recheck_old <- FALSE
 if (file.exists(coded_path)) {
   old <- read_json(coded_path, simplifyVector = TRUE)
   old_yard <- if (is.list(old$based_on)) old$based_on$yardstick else old$based_on
   old_ver  <- if (is.list(old$based_on)) old$based_on$coding_version else 1
   if (identical(old_yard, yardstick)) {
-    coded <- as_tibble(old$coded)
+    if (length(old$coded)) coded <- as_tibble(old$coded)
     recheck_old <- !identical(as.numeric(old_ver), as.numeric(CODING_VERSION))
     if (recheck_old) message("  Coding instructions changed: keeping earlier codings, re-coding those that fail the checks")
   } else message("  Conceptualizations changed since the last coding; recoding")
@@ -254,6 +259,7 @@ code_batch <- function(chunk) {
                     "\n\nCode each study below against it. Return one entry per study, with its paperId exactly as given. ",
                     coding_instructions, "\n\n", items),
     schema = code_schema, effort = "medium")
+  if (!length(res$papers)) return(empty_coded)
   as_tibble(res$papers) %>% filter(paperId %in% chunk$paperId)
 }
 save_coded <- function() write_json(
@@ -405,6 +411,7 @@ message("\n[6/6] Saving result")
 write_json(list(step = 3, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 step1 = STEP1, step2 = STEP2, generated = gen,
                 n_candidates = nrow(pool), n_coded = n_coded, n_relevant = nrow(studies),
+                skipped_snippets = skipped_snippets,
                 n_flagged = sum(studies$flags != ""),
                 n_by_relevance = as.list(table(studies$relevance_used)), n_causal = nrow(causal_d),
                 files = list(report = "report.md", studies = "coded_studies.csv",

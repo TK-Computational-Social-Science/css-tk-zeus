@@ -264,7 +264,7 @@ def test_r_literature_uses_gateway_auth_header():
           if (!identical(conditionMessage(err), "mock endpoint reached")) stop(err)
         })
         '''],
-        cwd=PACKAGE_DIR / "literature_r", env=env, capture_output=True, check=False,
+        cwd=PACKAGE_DIR / "literature_r" / "v1", env=env, capture_output=True, check=False,
     )
     if result.returncode == 77:
         pytest.skip("R HTTP and JSON packages are required")
@@ -297,3 +297,95 @@ def test_r_literature_handoff(tmp_path, monkeypatch, empty, capsys):
     assert len(requests) == len(answers) == (4 if empty else 5)
     assert {row["request_id"] for row in requests} == {row["request_id"] for row in answers}
     assert not list(run.dir.rglob("*.csv"))
+
+
+def test_prescreen_gates_literature_and_resumes(tmp_path, monkeypatch):
+    original = llm.mock_answer
+    replies = iter([
+        dict(ethical_pass=False, confidence=4, reasoning="Requires deception."),
+        dict(ethical_pass=True, reasoning="Missing confidence."),
+        dict(ethical_pass=True, confidence=4, reasoning="Meets the guidelines."),
+    ])
+
+    def respond(stage, key, hint):
+        if stage == "ethical_prescreening":
+            return json.dumps(next(replies))
+        return original(stage, key, hint)
+
+    monkeypatch.setattr(llm, "mock_answer", respond)
+    settings = dict(root=tmp_path, run_id="screen", n_ideas=3, workers=1, iteration_rounds=0,
+                    reviewers=["mock-a"], prescreen_model="mock-b")
+    before = run_unified(max_calls=2, **settings)
+    assert manifest(before)["stages"]["review"] == "budget_exhausted"
+    assert before.read("idea_prescreening").empty
+
+    partial = run_unified(max_calls=5, **settings)
+    assert manifest(partial)["stages"]["review"] == "budget_exhausted"
+    screen_bytes = partial.path(".ethical-prescreening/ethical_prescreening.jsonl").read_bytes()
+    run = run_unified(max_calls=40, **settings)
+    assert run.path(".ethical-prescreening/ethical_prescreening.jsonl").read_bytes() == screen_bytes
+    decisions = run.read("selection_feedback").set_index("idea_id")
+    assert decisions["status"].to_dict() == {
+        "mock-a_r0_1": "rejected", "mock-a_r0_2": "pending", "mock-a_r0_3": "selected",
+    }
+    assert set(run.read("idea_prescreening")["model"]) == {"mock-b"}
+    assert set(run.read("evidence")["idea_id"].dropna()) == {"mock-a_r0_3"}
+    assert set(run.read("idea_reviews")["idea_id"]) == {"mock-a_r0_3"}
+    assert set(manifest(run)["reports"]) == {"mock-a_r0_3"}
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_r_v2_caps_and_resumes(tmp_path, monkeypatch, empty):
+    if not shutil.which("Rscript"):
+        pytest.skip("Rscript is required")
+    ready = subprocess.run(
+        ["Rscript", "-e",
+         'quit(status=as.integer(!all(vapply(c("httr","jsonlite","dplyr","purrr","tibble","tidyr",'
+         '"curl","pdftools","xml2"), requireNamespace, logical(1), quietly=TRUE))))'],
+        check=False,
+    )
+    if ready.returncode:
+        pytest.skip("R v2 literature dependencies are required")
+
+    monkeypatch.setenv("ZEUS_LITERATURE_MOCK_EMPTY", "1" if empty else "0")
+    settings = dict(root=tmp_path, run_id="r-v2", literature_backend="r-v2-mock", n_ideas=1,
+                    iteration_rounds=0, max_code=1)
+    model_stop = run_unified(through="concept", max_calls=0, max_search_requests=0, **settings)
+    assert manifest(model_stop)["stages"]["concept"] == "budget_exhausted"
+    assert manifest(model_stop)["model_calls"] == 0
+    search_stop = run_unified(through="concept", max_calls=1, max_search_requests=0, **settings)
+    assert manifest(search_stop)["stages"]["concept"] == "budget_exhausted"
+    assert manifest(search_stop)["model_calls"] == 1
+    assert not search_stop.path("literature_search_requests.jsonl").exists()
+
+    run = run_unified(max_calls=100, max_search_requests=80, **settings)
+    m = manifest(run)
+    assert m["stages"]["reports"] == "complete"
+    evidence = run.read("evidence")
+    concept = run.path(evidence.loc[evidence["scope"].eq("study"), "directory"].item())
+    result = json.loads((concept / "step1_concept" / "result.json").read_text())
+    assert result["explanations"]["n_coded"] == (0 if empty else 1)
+    if empty:
+        assert set(evidence["status"]) == {"empty"}
+    assert (concept / "step1_concept" / result["explanations"]["files"]["findings"]).is_file()
+    assert len(run.read("idea_prescreening")) == 1
+    client_logs = ["calls.jsonl", "literature_llm_requests.jsonl", "literature_search_requests.jsonl"]
+    orig = {path: run.path(path).read_bytes() for path in client_logs}
+    resumed = run_unified(max_calls=100, max_search_requests=80, **settings)
+    assert {path: resumed.path(path).read_bytes() for path in client_logs} == orig
+
+
+def test_all_prescreens_blocked_stop_before_idea_evidence(tmp_path, monkeypatch):
+    original = llm.mock_answer
+
+    def respond(stage, key, hint):
+        if stage == "ethical_prescreening":
+            return '{"ethical_pass": false, "confidence": 4, "reasoning": "Requires deception."}'
+        return original(stage, key, hint)
+
+    monkeypatch.setattr(llm, "mock_answer", respond)
+    run = run_unified(root=tmp_path, n_ideas=1, iteration_rounds=0)
+    assert manifest(run)["stages"]["reports"] == "no_eligible_ideas"
+    assert run.read("evidence")["scope"].tolist() == ["study"]
+    assert run.read("selection_feedback")["status"].tolist() == ["rejected"]
+    assert run.read("idea_scores").empty

@@ -30,6 +30,7 @@ from .steps import (
 SOURCES = {
     "balint-integration": "1f1b6afb28fa0edb764e7382b9286f4fa993840e",
     "main": "17635400ebb0568f176e5e05a873c5986416c349",
+    "levente/lit-review-v2": "c229dd97e749ed3d0421afadb1b043f7a200f778",
     "levente/lit-review-workflow": "413945750f52d41ecbf22f46e84437122060b116",
     "idea-generation": "6085a4369b0c1cf633f7bba225423c9aa7a1958c",
     "ideas_review": "b7f03bc9f5582b0e76671ef8801aa885decec041",
@@ -73,7 +74,7 @@ def _settings(data, base):
     config.setdefault("root", "runs")
     config.setdefault("env_file", Path.cwd() / ".env")
     config.setdefault("literature_backend", "fixture" if mode == "mock" else "r")
-    if config["literature_backend"] not in ({"fixture", "r-mock", "provided"} if mode == "mock" else {"r", "provided"}):
+    if config["literature_backend"] not in ({"fixture", "r-mock", "r-v2-mock", "provided"} if mode == "mock" else {"r", "r-v2", "provided"}):
         raise ValueError("invalid literature backend for run mode")
     if config["literature_backend"] == "provided" and not config.get("literature_source"):
         raise ValueError("provided literature requires literature_source")
@@ -154,6 +155,8 @@ def _source_fingerprint(config, study, models):
         for provider in models["providers"].values() if provider.get("base_url_env")
     }
     endpoints = [providers, os.getenv("ZEUS_LITERATURE_BASE_URL"), os.getenv("ZEUS_LITERATURE_MODEL")]
+    if config["literature_backend"] == "r-v2":
+        endpoints.extend(bool(os.getenv(name)) for name in ("OPENALEX_API_KEY", "CORE_API_KEY"))
     source = config.get("literature_source")
     provided_hash = hashlib.sha256(Path(source).read_bytes()).hexdigest() if source else None
     indices = config.get("novelty_index")

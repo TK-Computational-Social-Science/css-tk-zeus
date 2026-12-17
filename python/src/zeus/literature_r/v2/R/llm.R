@@ -33,10 +33,18 @@ if (nzchar(Sys.getenv("LLM_LINK"))) {
   .ENV$key  <- c(kl[nzchar(kl) & !startsWith(kl, "#")], "")[1]
   .ENV$model <- if (nzchar(Sys.getenv("LLM_MODEL"))) Sys.getenv("LLM_MODEL") else .ENV$model
 }
+.zeus_model <- identical(Sys.getenv("ZEUS_LITERATURE_V2"), "1")
+if (.zeus_model && !zeus_fixture()) {
+  .ENV <- list(link = Sys.getenv("ZEUS_LITERATURE_BASE_URL"),
+               key = Sys.getenv("ZEUS_LITERATURE_API_KEY"),
+               model = Sys.getenv("ZEUS_LITERATURE_MODEL"))
+  if (any(!nzchar(unlist(.ENV)))) stop("Set ZEUS_LITERATURE_BASE_URL, ZEUS_LITERATURE_API_KEY, and ZEUS_LITERATURE_MODEL.", call. = FALSE)
+}
 USE_OPENAI <- nzchar(.ENV$link %||% "") && nzchar(.ENV$key %||% "")
 if (USE_OPENAI && startsWith(.ENV$key, "EXAMPLE-"))
   stop(".env still holds the example key: replace key= with your own API key.", call. = FALSE)
-LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE_MODEL
+LLM_MODEL  <- if (.zeus_model && zeus_fixture()) "mock" else
+  if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE_MODEL
 
 # ---- Endpoints: the primary one (.env, or LLM_LINK for one run) and, optionally,
 # fallbacks listed in llm_endpoints.json (see llm_endpoints.example.json; key files are
@@ -72,7 +80,7 @@ if (!exists(".rate_gate")) {
   # At most one call every `interval` seconds to service `name` (default 0.5 s, i.e. at most
   # 2 calls per second), counted across all parallel processes of a run: they share a time
   # stamp file, and a lock directory (created atomically) lets one process at a time through.
-  .rate_gate <- function(name, interval = 0.5) {
+  .rate_gate <- function(name, interval = 0.5, count = TRUE) {
     lock  <- file.path(tempdir(), paste0("rate_", name, ".lock"))
     stamp <- file.path(tempdir(), paste0("rate_", name, ".last"))
     repeat { if (dir.create(lock, showWarnings = FALSE)) break; Sys.sleep(0.05) }
@@ -87,14 +95,29 @@ if (!exists(".rate_gate")) {
 # arrive and joins the answer's text; returns status, content, finish_reason and, for an
 # error, the response text.
 .post_chat <- function(url, json, stream, key = .ENV$key) {
-  .rate_gate(paste0("llm_", gsub("[^A-Za-z0-9]", "", sub("^https?://([^/]+).*", "\\1", url))))   # at most 2 per second per server
+  if (.zeus_model) {
+    request_id <- zeus_v2_request("llm", list(service = "openai-compatible", url = url,
+                                             request = fromJSON(json, simplifyVector = FALSE)))
+    status <- 0L
+    txt <- ""
+    on.exit(zeus_note_answer(request_id, status, txt), add = TRUE)
+  }
+  .rate_gate(paste0("llm_", gsub("[^A-Za-z0-9]", "", sub("^https?://([^/]+).*", "\\1", url))), count = !.zeus_model)
   h <- curl::new_handle(url = url)
   curl::handle_setopt(h, post = TRUE, postfields = as.character(json), connecttimeout = 30,
                       timeout = as.numeric(Sys.getenv("LLM_TIMEOUT", "1800")),
                       low_speed_limit = 1, low_speed_time = as.numeric(Sys.getenv("LLM_STALL", "180")))
-  curl::handle_setheaders(h, Authorization = paste("Bearer", key), `Content-Type` = "application/json")
+  req_headers <- list(Authorization = paste("Bearer", key), `Content-Type` = "application/json")
+  if (.zeus_model) {
+    req_headers <- fromJSON(Sys.getenv("ZEUS_LITERATURE_PROVIDER_HEADERS", "{}"), simplifyVector = FALSE)
+    req_headers[["Content-Type"]] <- "application/json"
+    req_headers[[Sys.getenv("ZEUS_LITERATURE_AUTH_HEADER", "Authorization")]] <-
+      paste0(Sys.getenv("ZEUS_LITERATURE_AUTH_PREFIX", "Bearer "), key)
+  }
+  curl::handle_setheaders(h, .list = req_headers)
   if (!stream) {
     res <- curl::curl_fetch_memory(url, handle = h)
+    status <- res$status_code
     txt <- rawToChar(res$content); Encoding(txt) <- "UTF-8"
     if (res$status_code != 200) return(list(status = res$status_code, error_text = txt))
     ch <- fromJSON(txt, simplifyVector = FALSE)$choices[[1]]
@@ -131,6 +154,7 @@ if (!exists(".rate_gate")) {
   ra <- sub("(?is).*\\nretry-after:\\s*([0-9]+).*", "\\1", rawToChar(res$headers), perl = TRUE)
   ra <- suppressWarnings(as.numeric(ra))
   if (length(pending)) { t <- rawToChar(pending); Encoding(t) <- "UTF-8"; handle_line(t) }
+  status <- res$status_code
   txt <- rawToChar(all); Encoding(txt) <- "UTF-8"
   if (res$status_code != 200) return(list(status = res$status_code, error_text = txt, retry_after = ra))
   # A server that ignored stream = TRUE answers with one ordinary JSON response.
@@ -312,7 +336,21 @@ llm_models_used <- function() {
 # One request; returns the parsed JSON object that matches `schema`, with the model that
 # answered (with fallbacks, not always the first one) as attribute "model".
 llm_json <- function(prompt, schema, system = NULL, effort = "high") {
-  if (identical(Sys.getenv("LLM_MOCK"), "1")) return(structure(.mock_json(prompt, schema), model = "mock"))
+  if (identical(Sys.getenv("LLM_MOCK"), "1")) {
+    if (.zeus_model) {
+      id <- zeus_v2_request("llm", list(model = "mock", prompt = prompt, system = system, schema = schema))
+      fields <- names(schema$properties)
+      if (any(c("synonyms", "predictor", "adjacent_outcome_terms", "discussion_markdown") %in% fields) ||
+          ("papers" %in% fields && "relevance" %in% names(schema$properties$papers$items$properties))) {
+        result <- zeus_fixture_llm(prompt, schema)
+      } else {
+        result <- .mock_json(prompt, schema)
+      }
+      zeus_note_answer(id, 200L, result)
+      return(structure(result, model = "mock"))
+    }
+    return(structure(.mock_json(prompt, schema), model = "mock"))
+  }
   if (USE_OPENAI) .openai_json(prompt, schema, system) else .claude_json(prompt, schema, system, effort)
 }
 

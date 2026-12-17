@@ -1,10 +1,18 @@
 # The standalone workflow can run without the Zeus environment settings.
-zeus_note_request <- function(kind, payload) {
+zeus_note_request <- function(kind, payload, hard_stop = FALSE) {
   path <- Sys.getenv(paste0("ZEUS_", toupper(kind), "_LOG"))
   limit <- as.integer(Sys.getenv(paste0("ZEUS_", toupper(kind), "_LIMIT"), "2147483647"))
   if (!nzchar(path)) return(invisible(NULL))
   count <- if (file.exists(path)) length(readLines(path, warn = FALSE)) else 0L
-  if (count >= limit) stop(paste0("ZEUS_BUDGET_EXCEEDED: ", kind), call. = FALSE)
+  if (count >= limit) {
+    if (hard_stop) {
+      # v2 recovers from transport errors, so stop its subprocess before an
+      # attempt can be caught and treated as an ordinary request failure.
+      message("ZEUS_BUDGET_EXCEEDED: ", kind)
+      quit(save = "no", status = 75L, runLast = FALSE)
+    }
+    stop(paste0("ZEUS_BUDGET_EXCEEDED: ", kind), call. = FALSE)
+  }
   id <- paste0(kind, "-", count + 1L)
   zeus_log(path, c(list(request_id = id, scope = Sys.getenv("ZEUS_LITERATURE_SCOPE")), payload))
   id
@@ -27,9 +35,13 @@ zeus_fixture_papers <- function() {
   lapply(seq_len(2), function(i) {
     id <- sprintf("%040d", i)
     title <- paste("Mock survey experiment on social contact and affective polarization", i)
-    list(paperId = id, title = title, year = 2020L + i, citationCount = 100L - i,
+    abstract <- paste(title, "uses random assignment. We find that social contact reduces affective polarization.")
+    if (zeus_v2()) abstract <- paste(abstract,
+      "Participants saw either a short statement about cooperation or a statement unrelated to politics.",
+      "We measured reported feelings towards voters for the other party after the intervention.")
+    list(paperId = id, title = title, year = 2020L, citationCount = 100L - i,
          venue = "Fixture journal", authors = list(list(name = "Fixture, Author")),
-         abstract = paste(title, "uses random assignment. We find that social contact reduces affective polarization."),
+         abstract = abstract,
          s2FieldsOfStudy = list(list(category = "Political Science")),
          references = list(list(paperId = sprintf("%040d", 1L))),
          citationStyles = list(bibtex = sprintf("@article{fixture%d, title={%s}, year={%d}}", i, title, 2020L + i)))
@@ -73,4 +85,29 @@ zeus_fixture_llm <- function(prompt, schema) {
   if ("discussion_markdown" %in% fields) return(list(
     discussion_markdown = if (grepl("[S1]", prompt, fixed = TRUE)) "Synthetic evidence from [S1]." else "No studies were found."))
   stop("No fixture for the requested model response schema")
+}
+
+
+zeus_v2 <- function() identical(Sys.getenv("ZEUS_LITERATURE_V2"), "1")
+zeus_v2_request <- function(kind, payload) zeus_note_request(kind, payload, hard_stop = TRUE)
+
+zeus_save_bibtex <- function(df, file) {
+  ids <- unique(na.omit(df$paperId))
+  s2_ids <- ids[!startsWith(ids, "OpenAlex:")]
+  records <- unlist(map(split(s2_ids, ceiling(seq_along(s2_ids) / 500)), function(chunk)
+    s2_request(paste0(S2_GRAPH, "/paper/batch"), list(fields = "paperId,citationStyles,externalIds"),
+               body = list(ids = as.list(chunk)))), recursive = FALSE)
+  records <- compact(records %||% list())
+  by_id <- setNames(records, map_chr(records, ~ .x$paperId %||% ""))
+  sources <- lapply(ids, function(id) {
+    paper <- by_id[[id]]
+    doi <- if ("doi" %in% names(df)) df$doi[match(id, df$paperId)] else NULL
+    local_key <- if ("key" %in% names(df)) df$key[match(id, df$paperId)] else NULL
+    list(paper_id = id, doi = paper$externalIds$DOI %||% doi, local_key = local_key,
+         bibtex = paper$citationStyles$bibtex)
+  })
+  writeLines(vapply(Filter(function(src) !is.null(src$bibtex), sources),
+                    function(src) src$bibtex, character(1)), file)
+  write_json(sources, file.path(dirname(file), "citation_sources.json"), auto_unbox = TRUE, null = "null")
+  invisible(file)
 }

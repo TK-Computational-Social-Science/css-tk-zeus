@@ -9,19 +9,16 @@ suppressPackageStartupMessages({
 })
 
 # ---------------------------------------------------------------- core client
-if (!file.exists(".key"))
-  stop("Semantic Scholar API key not found: put it in a file named .key in the project folder ",
-       "(plain text, only the key), and run from the project folder.", call. = FALSE)
-# The key is the first line that is not empty and not a # comment.
+source("R/integration.R")
 read_key_file <- function(path) {
   l <- trimws(readLines(path, warn = FALSE))
   l <- l[nzchar(l) & !startsWith(l, "#")]
   if (length(l)) l[1] else ""
 }
-S2_KEY   <- read_key_file(".key")
-if (!nzchar(S2_KEY)) stop("The .key file is empty.", call. = FALSE)
-if (startsWith(S2_KEY, "EXAMPLE-"))
-  stop(".key still holds the example placeholder: replace it with your Semantic Scholar API key.", call. = FALSE)
+S2_KEY <- Sys.getenv("SEMANTIC_SCHOLAR_API_KEY")
+if (!nzchar(S2_KEY) && file.exists(".key")) S2_KEY <- read_key_file(".key")
+if (!zeus_fixture() && (!nzchar(S2_KEY) || startsWith(S2_KEY, "EXAMPLE-")))
+  stop("Set SEMANTIC_SCHOLAR_API_KEY or put your Semantic Scholar key in .key.", call. = FALSE)
 S2_GRAPH <- "https://api.semanticscholar.org/graph/v1"
 S2_REC   <- "https://api.semanticscholar.org/recommendations/v1"
 S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalIds,url,openAccessPdf,s2FieldsOfStudy"
@@ -31,7 +28,12 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 
 # One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx.
 s2_request <- function(url, query = list(), body = NULL, tries = 10) {
+  if (zeus_fixture()) {
+    zeus_note_request("search", list(url = url, query = query, body = body))
+    return(zeus_fixture_search(url, query, body))
+  }
   for (i in seq_len(tries)) {
+    zeus_note_request("search", list(url = url, query = query, body = body))
     wait <- 1.05 - (as.numeric(Sys.time()) - .s2_last$t)
     if (wait > 0) Sys.sleep(wait)
     .s2_last$t <- as.numeric(Sys.time())
@@ -54,7 +56,10 @@ s2_request <- function(url, query = list(), body = NULL, tries = 10) {
 papers_to_df <- function(papers) {
   `%||%` <- function(a, b) if (is.null(a)) b else a
   papers <- compact(papers)
-  if (!length(papers)) return(tibble())
+  if (!length(papers)) return(tibble(
+    paperId = character(), title = character(), year = integer(), venue = character(),
+    citations = integer(), authors = character(), doi = character(), abstract = character(),
+    pdf = character(), fields = character(), url = character()))
   map_dfr(papers, function(p) tibble(
     paperId   = p$paperId %||% NA_character_,
     title     = p$title %||% NA_character_,
@@ -230,7 +235,7 @@ foundational_works <- function(seed_ids, top = 100) {
              ~ length(.x) > 0)
   n <- length(rl)
   message(sprintf("  %d of %d reference lists available", n, length(seed_ids)))
-  f <- tibble(paperId = unlist(rl)) %>% count(paperId, name = "cited_by_n") %>%
+  f <- tibble(paperId = as.character(unlist(rl))) %>% count(paperId, name = "cited_by_n") %>%
     filter(cited_by_n >= max(2, ceiling(n / 5))) %>% arrange(desc(cited_by_n)) %>% head(top)
   f <- if (nrow(f)) inner_join(f, get_papers(f$paperId), by = "paperId") %>%
          arrange(desc(cited_by_n), desc(citations))
@@ -252,7 +257,7 @@ cite_md <- function(d, extra = NULL) {
     extra <- gsub("\\s*\\bNA$", "", extra)        # e.g. "[survey] NA" when no finding sentence
     e <- paste0(e, ifelse(is.na(extra) | extra == "", "", paste0("\n   ", extra)))
   }
-  e
+  paste0(e, " [paperId:", d$paperId, "]")
 }
 
 # Text bar chart of papers per year.
@@ -267,16 +272,7 @@ year_bars <- function(years) {
 save_csv <- function(df, file) { write.csv(df, file, row.names = FALSE); invisible(file) }
 
 # BibTeX straight from Semantic Scholar (batch endpoint, 500 ids per call).
-save_bibtex <- function(df, file) {
-  ids <- unique(na.omit(df$paperId))
-  bibs <- unlist(map(split(ids, ceiling(seq_along(ids) / 500)), function(chunk) {
-    res <- s2_request(paste0(S2_GRAPH, "/paper/batch"), list(fields = "citationStyles"),
-                      body = list(ids = as.list(chunk)))
-    map_chr(compact(res), ~ .x$citationStyles$bibtex %||% NA_character_)
-  }))
-  writeLines(na.omit(bibs), file)
-  invisible(file)
-}
+save_bibtex <- zeus_save_bibtex
 
 # ---------------------------------------------------------------- examples
 if (FALSE) {

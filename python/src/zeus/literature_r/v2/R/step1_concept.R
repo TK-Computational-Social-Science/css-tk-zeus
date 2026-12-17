@@ -283,14 +283,20 @@ report <- c(
 report <- c(report, "", report_expl)
 writeLines(report, file.path(OUT, "report.md"))
 
-key_ids <- unique(unlist(map(sec, "paperId")))
-save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
+key_ids <- unique(as.character(unlist(map(sec, "paperId"))))
+bib_papers <- tibble(paperId = key_ids)
+if (.zeus_unified) {
+  bib_papers <- bind_rows(select(explanation_refs, paperId, doi, key),
+                         left_join(bib_papers, select(pool, paperId, doi), by = "paperId")) %>%
+    distinct(paperId, .keep_all = TRUE)
+}
+save_bibtex(bib_papers, file.path(OUT, "key_papers.bib"))
 
 # ---- Result for the next steps
 write_json(list(step = 1, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 inputs = inp, desired_direction = desired_direction,
                 generated = gen, names_all = I(names_all),
-                n_papers = nrow(pool), explanations = expl_result,
+                n_papers = nrow(pool), openalex_available = oa_available(), explanations = expl_result,
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 

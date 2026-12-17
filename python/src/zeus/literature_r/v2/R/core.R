@@ -10,7 +10,8 @@
 # Usage:  source("R/semantic_scholar_lit_review.R"); source("R/core.R")
 
 CORE_BASE <- "https://api.core.ac.uk/v3"
-CORE_KEY  <- if (file.exists(".core_key")) read_key_file(".core_key") else ""
+CORE_KEY <- if (.zeus_unified && !zeus_fixture()) Sys.getenv("CORE_API_KEY") else ""
+if (!nzchar(CORE_KEY) && file.exists(".core_key")) CORE_KEY <- read_key_file(".core_key")
 if (startsWith(CORE_KEY, "EXAMPLE-")) CORE_KEY <- ""
 core_available <- function() nzchar(CORE_KEY)
 

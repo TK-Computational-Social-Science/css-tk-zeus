@@ -15,7 +15,8 @@
 # Semantic Scholar alone.
 
 OA_BASE <- "https://api.openalex.org"
-OA_KEY  <- if (file.exists(".openalex_key")) read_key_file(".openalex_key") else ""
+OA_KEY <- if (.zeus_unified) Sys.getenv("OPENALEX_API_KEY") else ""
+if (!nzchar(OA_KEY) && file.exists(".openalex_key")) OA_KEY <- read_key_file(".openalex_key")
 if (startsWith(OA_KEY, "EXAMPLE-")) {
   message("Note: .openalex_key still holds the example placeholder; using OpenAlex without a key.")
   OA_KEY <- ""
@@ -31,11 +32,15 @@ oa_available <- function() is.null(OA_STATUS$problem)
 # One GET request, at most 2 per second, retrying on 429/5xx (after 2, 4, 8, 16, 20 s). Stops on other errors (for
 # example a spent budget or a refused key); callers use oa_try() to carry on.
 oa_request <- function(path, query = list(), tries = 6) {
+  if (.zeus_unified && zeus_fixture()) {
+    zeus_v2_request("search", list(service = "openalex", path = path, query = query))
+    return(list(results = list(), meta = list()))
+  }
   if (identical(Sys.getenv("OFFLINE"), "1")) stop("OFFLINE=1: no network requests", call. = FALSE)
   if (!oa_available()) stop("OpenAlex unavailable: ", OA_STATUS$problem)
   hdr <- if (nzchar(OA_KEY)) add_headers(Authorization = paste("Bearer", OA_KEY)) else add_headers()
   for (i in seq_len(tries)) {
-    .rate_gate("openalex")
+    .rate_gate("openalex", details = list(path = path, query = query))
     r <- GET(paste0(OA_BASE, path), hdr, query = query, timeout(60))
     s <- status_code(r)
     if (s == 200) {
@@ -116,7 +121,7 @@ OA_SELECT <- "id,doi,display_name,publication_year,cited_by_count,authorships,pr
 # OpenAlex works as a table in the same format as papers_to_df(). paperId is the
 # OpenAlex ID prefixed "OpenAlex:" (these are works without a Semantic Scholar match).
 oa_to_df <- function(w) {
-  if (!length(w)) return(tibble())
+  if (!length(w)) return(mutate(papers_to_df(list()), oa_type = character(), language = character()))
   map_dfr(w, function(x) tibble(
     paperId   = paste0("OpenAlex:", oa_short_id(x$id)),
     title     = x$display_name %||% NA_character_,

@@ -254,6 +254,8 @@ models_coding <- paste(sprintf("%s: %d", names(models_coding), as.integer(models
 
 papers_coded <- map_dfr(coded[names(coded) %in% expl_cands$paperId], ~ tibble(
   paperId = .x$paperId, role = .x$role, design = .x$design, context = .x$context))
+if (!nrow(papers_coded)) papers_coded <- tibble(
+  paperId = character(), role = character(), design = character(), context = character())
 expl_papers <- expl_cands %>% inner_join(papers_coded, by = "paperId") %>%
   filter(role %in% c("outcome", "mediator"))
 findings <- map_dfr(coded[expl_papers$paperId], function(p) map_dfr(p$explanations, ~ tibble(
@@ -403,6 +405,7 @@ save_csv(findings, file.path(OUT, "explanation_findings.csv"))
 message("\n[E5/6] Future directions (", TIER, " tier)")
 abstract_fd <- map_dfr(coded[expl_papers$paperId], ~ tibble(
   paperId = .x$paperId, text = unlist(.x$future_directions) %||% character()))
+if (!nrow(abstract_fd)) abstract_fd <- tibble(paperId = character(), text = character())
 fd_path <- file.path(OUT, "future_directions.json")
 fd_basis <- list(version = EXPL_VERSION)
 fd <- list()
@@ -514,7 +517,8 @@ example_lines <- findings %>% filter(cluster_result != "not reported") %>%
              collapse = "\n"))
 # A failed write-up leaves a note in the report instead of stopping the step; a rerun
 # retries it (everything else is reused).
-syn_e <- tryCatch(generate_cached(
+syn_e <- if (!nrow(findings)) list(discussion_markdown = "_No coded findings to discuss._") else
+  tryCatch(generate_cached(
   file.path(OUT, "explanations_synthesis.json"),
   based_on = list(version = EXPL_VERSION, clusters = cluster_lines, examples = example_lines),
   system = "You are a senior social scientist writing the literature section of a research proposal. Be precise, critical and concise.",
@@ -592,8 +596,10 @@ theme_md <- if (is.null(themes) || !length(themes$themes)) "_No future direction
     sprintf("### %s _(%d studies)_", t$theme[i], length(t$keys[[i]])), t$summary[i], "",
     paste0("Suggested by: ", paste(sprintf("[%s]", t$keys[[i]]), collapse = " ")), "")))
 }
-e_refs <- expl_papers %>% filter(key %in% c(findings$key, directions$key))
-e_refs <- paste0("[", e_refs$key, "] ", sub("^[0-9]+\\. ", "", cite_md(e_refs)))
+explanation_refs <- expl_papers %>% filter(key %in% c(findings$key, directions$key))
+e_refs <- if (nrow(explanation_refs)) {
+  paste0("[", explanation_refs$key, "] ", sub("^[0-9]+\\. ", "", cite_md(explanation_refs)))
+} else "_None found._"
 
 report_expl <- c(
   "# Part 2 — What explains the concept?", "",
@@ -638,7 +644,8 @@ report_expl <- c(
   "## 16. References for Part 2", "", e_refs, "")
 
 expl_result <- list(
-  n_coded = nrow(expl_cands), n_explanatory = nrow(expl_papers),
+  n_coded = nrow(expl_cands), n_selected = n_selected, n_candidates = n_mention,
+  n_explanatory = nrow(expl_papers),
   n_findings = nrow(findings), n_full_texts = sum(startsWith(fd_sources, "full text")),
   clusters = select(clusters, cluster, description, studies, verdict, verdict_causal),
   files = list(findings = "explanation_findings.csv", clusters = "explanation_clusters.csv",

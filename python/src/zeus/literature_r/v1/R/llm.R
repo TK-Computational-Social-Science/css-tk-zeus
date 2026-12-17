@@ -12,6 +12,7 @@
 # also edit those files by hand and your edits are kept.
 
 suppressPackageStartupMessages({ library(httr); library(jsonlite) })
+source("R/integration.R")
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 DEFAULT_OPENAI_MODEL <- "glm-5.3"
@@ -24,6 +25,12 @@ CLAUDE_MODEL <- "claude-opus-5-5"
   as.list(setNames(trimws(gsub("[\"']", "", sub("^[^=]*=", "", l))), trimws(sub("=.*", "", l))))
 }
 .ENV <- .read_env()
+if (nzchar(Sys.getenv("ZEUS_LITERATURE_BASE_URL"))) {
+  .ENV <- list(link = Sys.getenv("ZEUS_LITERATURE_BASE_URL"),
+               key = Sys.getenv("ZEUS_LITERATURE_API_KEY"),
+               model = Sys.getenv("ZEUS_LITERATURE_MODEL"))
+  if (!zeus_fixture() && !nzchar(.ENV$key)) stop("Set ZEUS_LITERATURE_API_KEY.", call. = FALSE)
+}
 USE_OPENAI <- nzchar(.ENV$link %||% "") && nzchar(.ENV$key %||% "")
 if (USE_OPENAI && startsWith(.ENV$key, "EXAMPLE-"))
   stop(".env still holds the example key: replace key= with your own API key.", call. = FALSE)
@@ -32,19 +39,26 @@ LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE
 # ---- OpenAI-compatible chat completions with a JSON schema
 .openai_json <- function(prompt, schema, system = NULL) {
   base <- sub("/+$", "", sub("/chat/completions/?$", "", .ENV$link))
+  auth_name <- Sys.getenv("ZEUS_LITERATURE_AUTH_HEADER", "Authorization")
+  auth_value <- paste0(Sys.getenv("ZEUS_LITERATURE_AUTH_PREFIX", "Bearer "), .ENV$key)
+  provider_headers <- fromJSON(Sys.getenv("ZEUS_LITERATURE_PROVIDER_HEADERS", "{}"))
+  provider_headers[[auth_name]] <- auth_value
   msgs <- c(if (!is.null(system)) list(list(role = "system", content = system)),
             list(list(role = "user", content = prompt)))
   body <- list(model = LLM_MODEL, messages = msgs, temperature = 0,
                response_format = list(type = "json_schema",
                                       json_schema = list(name = "output", strict = TRUE, schema = schema)))
   for (attempt in 1:3) {
-    r <- POST(paste0(base, "/chat/completions"), add_headers(Authorization = paste("Bearer", .ENV$key)),
+    request_id <- zeus_note_request("llm", list(model = LLM_MODEL, messages = msgs, schema = schema))
+    r <- POST(paste0(base, "/chat/completions"), add_headers(.headers = unlist(provider_headers)),
               body = toJSON(body, auto_unbox = TRUE, null = "null"), content_type_json(), timeout(1800))
+    raw <- content(r, "text", encoding = "UTF-8")
+    zeus_note_answer(request_id, status_code(r), raw)
     if (status_code(r) %in% c(429, 500, 502, 503, 504)) { Sys.sleep(10 * attempt); next }
     if (status_code(r) != 200)
       stop(sprintf("LLM endpoint HTTP %d: %s", status_code(r),
                    substr(content(r, "text", encoding = "UTF-8"), 1, 300)), call. = FALSE)
-    res <- fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE)
+    res <- fromJSON(raw, simplifyVector = FALSE)
     ch <- res$choices[[1]]
     if (identical(ch$finish_reason, "length")) stop("The model's answer was cut off (length limit).", call. = FALSE)
     txt <- ch$message$content %||% ""
@@ -84,11 +98,14 @@ LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE
     fallbacks = "default",
     messages = list(list(role = "user", content = prompt)))
   if (!is.null(system)) body$system <- system
+  request_id <- zeus_note_request("llm", list(model = LLM_MODEL, messages = messages, schema = schema))
   r <- POST("https://api.anthropic.com/v1/messages", .claude_auth(),
             add_headers(`anthropic-version` = "2026-10-21",
                         `anthropic-beta` = "server-side-fallback-2026-07-01"),
             body = toJSON(body, auto_unbox = TRUE, null = "null"), content_type_json(), timeout(600))
-  res <- fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE)
+  raw <- content(r, "text", encoding = "UTF-8")
+  zeus_note_answer(request_id, status_code(r), raw)
+  res <- fromJSON(raw, simplifyVector = FALSE)
   if (status_code(r) != 200)
     stop(sprintf("Claude API HTTP %d: %s", status_code(r), res$error$message %||% ""), call. = FALSE)
   if (identical(res$stop_reason, "refusal")) stop("Claude declined this request.", call. = FALSE)
@@ -99,6 +116,12 @@ LLM_MODEL  <- if (USE_OPENAI) (.ENV$model %||% DEFAULT_OPENAI_MODEL) else CLAUDE
 
 # One request; returns the parsed JSON object that matches `schema`.
 llm_json <- function(prompt, schema, system = NULL, effort = "high") {
+  if (zeus_fixture()) {
+    request_id <- zeus_note_request("llm", list(model = "fixture", prompt = prompt, system = system, schema = schema))
+    result <- zeus_fixture_llm(prompt, schema)
+    zeus_note_answer(request_id, 200L, result)
+    return(result)
+  }
   if (USE_OPENAI) .openai_json(prompt, schema, system) else .claude_json(prompt, schema, system, effort)
 }
 
