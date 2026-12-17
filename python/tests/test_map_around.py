@@ -28,7 +28,8 @@ def model(system, prompt, tag, room=0, **k):
         for r in re.findall(r"paperId: (\\\\S+)", prompt):
             n = int(r[1:]); fx = [effect("turnout" if n % 2 else "abstention", "decreases" if n % 2 else "increases")] + ([effect("out-party hostility", "increases", "the concept itself")] if n == 1 else []) + ([effect("votes", "up"), effect("turnout", "increases", cause="something else")] if n == 2 else []) + ([effect("turnout", "increases", cause="one kind of it against another")] if n == 3 else []) + ([effect("number of attack ads", "increases")] if n == 4 else [])
             a.append({"paperId": r, "role": "tests effects" if n < 7 else "not about the topic", "design": "survey experiment", "context": "US", "effects": fx, "future_directions": []})
-    elif tag == "around_outcomes": a = [{"name": "turnout", "definition": "Voting or not."}, {"name": "hostility", "definition": "Dislike."}, {"name": "other outcomes", "definition": "Rest."}, {"name": "the topic itself", "definition": "Attack ads."}]
+    elif tag == "around_outcomes": a = [{"name": "turnout", "definition": "Voting or not."}, {"name": "partisan attitudes", "definition": "Dislike."}, {"name": "other outcomes", "definition": "Rest."}, {"name": "the topic itself", "definition": "Attack ads."}]
+    elif tag == "around_one_way": assert "partisan attitudes" in prompt and "turnout" not in prompt; a = [{"old": "partisan attitudes", "name": "hostility", "definition": "Dislike.", "more_means": "they dislike each other more"}]
     elif tag == "around_sort": a = [{"no": int(n), "code": "C2" if "hostility" in t else "C3" if "number of" in t else "C1"} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. (.+)$", prompt)]
     elif tag == "around_direction": a = [{"no": int(n), "outcome": "unclear" if "study 5" in t else "less" if "TURNOUT" in t else "more"} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. ([A-Z].+)$", prompt)]
     return json.dumps(a), "m", False
@@ -45,7 +46,7 @@ def test_a_neighbouring_topic_keeps_the_outcome_that_was_measured(folder):  # no
     d = run(folder, DRIVER.replace("\\\\", "\\"))
     assert d["topic"]["terms"] == ["attack ads"] and d["topic"]["terms_no_paper_uses"] == ["mudslinging"]      # a term that no paper uses is not searched
     assert d["topic"]["domain_words"] == ["politic*"]                                                        # a word of the terms themselves keeps nothing out
-    o = {x["outcome"]: x for x in d["O"]}; assert set(o) == {"turnout", "hostility"}
+    o = {x["outcome"]: x for x in d["O"]}; assert set(o) == {"turnout", "hostility"}      # a name that could mean both directions is replaced
     assert (o["turnout"]["studies"], o["turnout"]["dec"], o["turnout"]["verdict"]) == ("6", "6", "confident: decreases")      # one kind against another, another cause and the topic as its own outcome are not counted; more abstention = less turnout; study 6 got its abstract from OpenAlex
     assert o["hostility"]["verdict"] == "too few studies" and o["hostility"]["near"] == "the concept itself"
     assert not any(e["result"] == "up" for e in d["F"]) and [e["ref_in_map"] for e in d["F"] if e["key"] == "p1"][0] == "E1"      # a value that is not allowed is left out; a study of the map is marked
