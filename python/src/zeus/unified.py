@@ -14,7 +14,7 @@ import yaml
 
 from .artifacts import TABLES, UnifiedRun, digest, validate_handoffs, write_json, write_text
 from .config import LITERATURE_FILE, PACKAGE_DIR, TOPICS, load_dotenv, load_models, load_study, resolve_study
-from .idea_scoring.unified_review import Novelty, evidence_reviews, pairwise_reviews
+from .idea_scoring.unified_review import Novelty, evidence_reviews, idea_key, pairwise_reviews, prescreen_ideas
 from .literature import Literature, _line_count
 from .llm import BudgetExceeded, chat, resolve_model
 from .parsing import extract_json
@@ -28,13 +28,14 @@ from .steps import (
 )
 
 SOURCES = {
-    "main": "1415b08157b9e750de73299ff2394f1d32aa290f",
+    "balint-integration": "1f1b6afb28fa0edb764e7382b9286f4fa993840e",
+    "main": "17635400ebb0568f176e5e05a873c5986416c349",
     "levente/lit-review-workflow": "413945750f52d41ecbf22f46e84437122060b116",
-    "idea-generation": "77b55df86ccb06bf1d10782d65fbc288550510ec",
-    "ideas_review": "a6dd5bef9e6762c27f3121a09655b37e558d4754",
+    "idea-generation": "6085a4369b0c1cf633f7bba225423c9aa7a1958c",
+    "ideas_review": "b7f03bc9f5582b0e76671ef8801aa885decec041",
     "Yujin_branch": "3a9f471db067c168490c51f6ab1513d2f21b4dbe",
-    "report-writing": "753e77fd00f3891c53d864187b30fc30a1c891e6",
-    "michelle": "2596ec04d151add7d9c86ff36c7526bdf77c4765",
+    "report-writing": "9998eb7bc71336e97684d74998134e86aa3ce5d6",
+    "michelle": "aed8145f4a4b8376c0be76514fc1de51964d1221",
 }
 STAGES = ("setup", "concept", "ideas", "review", "treatments", "reports")
 MICHELLE_R_REVISION = "aed8145f4a4b8376c0be76514fc1de51964d1221"
@@ -59,7 +60,7 @@ def read_settings(path):
 
 
 def _settings(data, base):
-    allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend",
+    allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "prescreen_model", "literature_backend",
                "literature_source_url", "literature_source_revision", "treatment_backend"}
     unknown = data.keys() - allowed
     if unknown:
@@ -88,8 +89,10 @@ def _settings(data, base):
         if len(set(values)) != len(values):
             raise ValueError(f"{key} contains duplicate model names")
     config.setdefault("report_model", config["generators"][0])
-    if not isinstance(config["report_model"], str) or not config["report_model"].strip():
-        raise ValueError("report_model must be a model name")
+    config.setdefault("prescreen_model", config["reviewers"][0])
+    for key in ("report_model", "prescreen_model"):
+        if not isinstance(config[key], str) or not config[key].strip():
+            raise ValueError(f"{key} must be a model name")
     for key, default in DEFAULTS.items():
         if type(default) is int:
             minimum = 0 if key in {"iteration_rounds", "eligible_target", "pair_bootstrap", "max_search_requests",
@@ -100,8 +103,8 @@ def _settings(data, base):
         raise ValueError("placebo must be true or false")
     if not isinstance(config["structured_outputs"], bool):
         raise ValueError("structured_outputs must be true or false")
-    if config["min_valid_reviews"] > len(config["reviewers"]) * config["review_replicates"]:
-        raise ValueError("min_valid_reviews exceeds the number of scheduled reviews")
+    if config["min_valid_reviews"] != 1:
+        raise ValueError("Remove min_valid_reviews or set it to 1 to use the upstream review policy")
     prompts = config["idea_prompts"]
     if prompts is not None and (not isinstance(prompts, list) or not prompts
                                 or not all(isinstance(name, str) and name.isidentifier() for name in prompts)
@@ -138,7 +141,7 @@ def _source_fingerprint(config, study, models):
                 if name not in {"root", "run_id", "max_calls", "max_search_requests", "workers", "env_file"}}
     implementation = [
         *PACKAGE_DIR.glob("*.py"), *PACKAGE_DIR.glob("idea_scoring/**/*.py"),
-        *PACKAGE_DIR.glob("idea_scoring/**/prompts/*.txt"), *PACKAGE_DIR.glob("literature_r/**/*.R"),
+        *PACKAGE_DIR.glob("idea_scoring/**/*.txt"), *PACKAGE_DIR.glob("literature_r/**/*.R"),
         *PACKAGE_DIR.glob("templates/*.template"),
     ]
     code = {str(path.relative_to(PACKAGE_DIR)): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -166,13 +169,14 @@ def _source_fingerprint(config, study, models):
 
 def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
     parents = sorted(feedback, key=lambda row: (row["rank"] is None, row["rank"] or 0, row["idea_id"]))
-    ideas = {row["idea_id"]: row for row in run.read("ideas").to_dict("records")}
+    ideas = {idea_key(row): row for row in run.read("ideas").to_dict("records")}
     accepted, other = [], []
     for row in parents:
-        text = f"{idea_text(ideas[row['idea_id']])}\nReview feedback: {row['feedback']}"
-        detail = evidence[row["idea_id"]]
-        text += f"\nLiterature coverage: {detail.record['status']}.\n"
-        text += detail.summary(3)[:1500]
+        text = f"{idea_text(ideas[idea_key(row)])}\nReview feedback: {row['feedback']}"
+        detail = evidence.get(idea_key(row))
+        if detail is not None:
+            text += f"\nLiterature coverage: {detail.record['status']}.\n"
+            text += detail.summary(3)[:1500]
         (accepted if row["status"] == "eligible" else other).append(text)
     system, user = _messages(
         run, "idea_iteration", accepted_ideas="\n\n".join(accepted) or "No eligible ideas",
@@ -202,12 +206,20 @@ def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
     return True
 
 
-def _round_reviews(run, ideas, concept, evidence, novelty, config, rnd):
+def _round_reviews(run, ideas, screened_out, concept, evidence, novelty, config, rnd):
     log(f"[review] Round {rnd}: evidence reviews for {len(ideas)} idea(s)")
     reviews, scores, decisions = evidence_reviews(
         run, ideas, concept, evidence, config["reviewers"], config["review_replicates"], rnd,
-        config["min_valid_reviews"],
     )
+    for row in screened_out:
+        valid = row["valid"]
+        feedback = row["reasoning"] if valid else row["error"]
+        decisions.append(dict(
+            idea_id=row["idea_id"], revision=row["revision"], review_round=rnd,
+            status="rejected" if valid else "pending", rank=None, valid_reviews=0,
+            feedback=f"Ethical prescreen: {feedback or 'No valid verdict.'}",
+            policy=f"ideas-review/{SOURCES['ideas_review'][:7]}",
+        ))
     log(f"[review] Round {rnd}: pairwise comparisons")
     observations, bt_scores = pairwise_reviews(
         run, ideas, config["pairwise_judges"], rnd, config["max_pair_judgments"], config["pair_bootstrap"],
@@ -226,7 +238,7 @@ def _reports(run, config, selected, evidence, concept, manifest, save, show_file
     designed = set(run.read("design")["idea_id"].dropna())
     for selected_idea in selected:
         iid = selected_idea["idea_id"]
-        source = evidence[iid]
+        source = evidence[idea_key(selected_idea)]
         provenance = dict(idea_id=iid, revision=selected_idea["revision"],
                           evidence_id=source.record["evidence_id"], evidence_status=source.record["status"],
                           concept_evidence_id=concept.record["evidence_id"])
@@ -260,7 +272,7 @@ def _execute(config, through):
     load_dotenv(config["env_file"])
     models = load_models(config.get("models"))
     selected_models = {*config["generators"], *config["reviewers"],
-                       *config["pairwise_judges"], config["report_model"]}
+                       *config["pairwise_judges"], config["report_model"], config["prescreen_model"]}
     for name in selected_models:
         _, provider = resolve_model(models, name)
         if bool(provider.get("mock")) != (config["mode"] == "mock"):
@@ -391,13 +403,20 @@ def _locked_run(config, study, models, directory, through):
                     break
                 table = run.read("ideas")
             ideas = table.loc[table["round"] <= rnd].to_dict("records")
-            for idea in ideas:
-                if idea["idea_id"] not in evidence:
+            log(f"[review] Round {rnd}: ethics prescreen for {len(ideas)} idea(s)")
+            screens = prescreen_ideas(run, ideas, config["prescreen_model"])
+            run.add("idea_prescreening", pd.DataFrame(screens), ["idea_id", "revision"])
+            passed = {idea_key(row) for row in screens if row["valid"] and row["ethical_pass"]}
+            cleared = [idea for idea in ideas if idea_key(idea) in passed]
+            screened_out = [row for row in screens if idea_key(row) not in passed]
+            for idea in cleared:
+                key = idea_key(idea)
+                if key not in evidence:
                     source = literature.review(concept=concept, idea=idea)
-                    evidence[idea["idea_id"]] = source
+                    evidence[key] = source
                     run.add("evidence", pd.DataFrame([source.record]), ["evidence_id"])
                     show_files()
-            decisions = _round_reviews(run, ideas, concept, evidence, novelty, config, rnd)
+            decisions = _round_reviews(run, cleared, screened_out, concept, evidence, novelty, config, rnd)
             manifest["review_round"] = rnd
             save()
             eligible = sorted((row for row in decisions if row["status"] == "eligible"), key=lambda row: row["rank"])

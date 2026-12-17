@@ -407,11 +407,9 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         return json.dumps(dict(idea(1), predicted_direction=hint["goal"], description=
                                "Intuition: Address the feedback. Plan: Test the alternative. "
                                "Ideal outcome: Change the outcome."))
-    if stage in ("evidence_review", "ideas_review"):
-        scores = {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 4}
-        return json.dumps(dict(scores, strengths="The mechanism is testable.",
-                               weaknesses="Clarify the comparison group.", ethical_compliance=True,
-                               decision="keep", confidence=dict(scores, ethical_compliance=4, decision=4)))
+    if stage == "ethical_prescreening":
+        return json.dumps(dict(ethical_pass=True, confidence=4, reasoning="Mock ethics pass.",
+                               violated_principles=[]))
     if stage == "pairwise_idea_review":
         return json.dumps({"reason": "Synthetic pairwise judgment.", "winner": rng.choice(["A", "B"])})
     if stage == "report_writing":
@@ -460,12 +458,9 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         r.update({f: rng.randint(1, 4) for f in fields})
         return "Here is my review:\n```json\n" + json.dumps(r) + "\n```"
     if stage == "ideas_review":
-        t_score = rng.randint(1, 5)
-        m_score = rng.randint(1, 5)
-        l_score = rng.randint(1, 5)
-        ethical = rng.random() >= 0.05
-        keep = ethical and ((t_score + m_score + l_score) / 3.0) >= 3.0
-        return json.dumps({
+        t_score = m_score = l_score = 4
+        ethical = keep = True
+        payload = {
             "strengths": _text(rng, 8, 14),
             "weaknesses": _text(rng, 8, 14),
             "theoretical_grounding": t_score,
@@ -480,6 +475,26 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
                 "ethical_compliance": rng.randint(2, 5),
                 "decision": rng.randint(2, 5),
             },
+        }
+        compare_refs = hint.get("compare_refs") or []
+        if compare_refs:
+            payload["comparisons"] = [
+                {
+                    "compared_to_title": str(ref.get("title", "")),
+                    "compared_to_id": str(ref.get("idea_id", "")),
+                    "strengths": [_text(rng, 4, 8), _text(rng, 4, 8)],
+                    "weaknesses": [_text(rng, 4, 8), _text(rng, 4, 8)],
+                }
+                for ref in compare_refs
+            ]
+        return json.dumps(payload)
+    if stage == "ethical_prescreening":
+        ok = rng.random() >= 0.15
+        return json.dumps({
+            "reasoning": _text(rng, 10, 18),
+            "violated_principles": [] if ok else ["No deception or coercion"],
+            "ethical_pass": ok,
+            "confidence": rng.randint(3, 5),
         })
     if stage == "treatments":
         return json.dumps({"treatments": [{"text": _text(rng, lo, hi)} for _ in range(hint.get("n", 3))]})

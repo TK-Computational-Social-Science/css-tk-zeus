@@ -61,10 +61,7 @@ from scipy import optimize, special
 from scipy import stats as st
 
 HERE = Path(__file__).resolve().parent
-if __package__:
-    from .review_reliability import krippendorff_interval
-else:
-    from review_reliability import krippendorff_interval
+from .review_reliability import krippendorff_interval
 
 REQUIRED_ENV = ("GENAI4SCI_BASE_URL", "GENAI4SCI_API_KEY")
 IDEAS_CANDIDATES = ("tests/idea_test_set/affective_polarization/ideas.md", "examples/ideas.md")
@@ -179,18 +176,24 @@ def prepare_items(md: Path) -> pd.DataFrame:
     return df
 
 
-def messages(text_a: str, text_b: str) -> list[dict]:
+def messages(text_a: str, text_b: str, study=None) -> list[dict]:
     return [{"role": "system", "content": SYSTEM},
-            {"role": "user", "content": USER.format(idea_a=text_a, idea_b=text_b, **STUDY)}]
+            {"role": "user", "content": USER.format(idea_a=text_a, idea_b=text_b, **(STUDY if study is None else study))}]
 
 
 # --- 2. judgments --------------------------------------------------------------------------------
 
-def build_jobs(items: pd.DataFrame) -> list[dict]:
-    jobs = [dict(judge=j, first=x, second=y, pair="|".join(sorted((a, b))))
-            for j in JUDGES for a, b in itertools.combinations(items["item"], 2) for x, y in ((a, b), (b, a))]
-    random.Random(SEED + 1).shuffle(jobs)                    # random call order  [06 §4]
+def ordered_pairs(items, judges):
+    jobs = [(x, y, judge)
+            for judge in judges for a, b in itertools.combinations(items, 2)
+            for x, y in ((a, b), (b, a))]
+    random.Random(SEED + 1).shuffle(jobs)
     return jobs
+
+
+def build_jobs(items: pd.DataFrame) -> list[dict]:
+    return [dict(judge=j, first=x, second=y, pair="|".join(sorted((x, y))))
+            for x, y, j in ordered_pairs(items["item"], JUDGES)]
 
 
 VERDICTS = {"A": "A", "B": "B", "IDEA A": "A", "IDEA B": "B"}
@@ -390,6 +393,19 @@ def spearman(a, b):
 
 # --- 4. analysis ---------------------------------------------------------------------------------
 
+def bootstrap_strengths(groups, repeats, fit, *, successful_only=False):
+    """Refit Bradley–Terry on resampled clusters of unordered pairs."""
+    rng = np.random.default_rng(SEED + 2)
+    n_pairs = len(groups)
+    samples = []
+    for _ in range(repeats):
+        rows = np.concatenate([groups[k] for k in rng.integers(0, n_pairs, n_pairs)])
+        result = fit(rows)
+        if not successful_only or result["ok"]:
+            samples.append(result["s"])
+    return np.asarray(samples)
+
+
 def analyze(J: pd.DataFrame, items: pd.DataFrame, out: Path, truth=None, sim=False):
     out.mkdir(parents=True, exist_ok=True)
     D = Data(J, items)
@@ -400,13 +416,9 @@ def analyze(J: pd.DataFrame, items: pd.DataFrame, out: Path, truth=None, sim=Fal
     s = full["s"]
 
     # bootstrap over unordered pairs  [06 §6]
-    rng = np.random.default_rng(SEED + 2)
-    P = len(D.rows_of_pair)
-    S, RHO = np.empty((B_BOOT, n)), np.empty((B_BOOT, 1 + len(gens)))
-    for b in range(B_BOOT):
-        rows = np.concatenate([D.rows_of_pair[k] for k in rng.integers(0, P, P)])
-        S[b] = D.fit(rows, x0=full["theta"])["s"]
-        RHO[b] = [spearman(S[b], q)] + [spearman(S[b][gen == g], q[gen == g]) for g in gens]
+    S = bootstrap_strengths(D.rows_of_pair, B_BOOT, lambda rows: D.fit(rows, x0=full["theta"]))
+    RHO = np.array([[spearman(sample, q)] + [spearman(sample[gen == g], q[gen == g]) for g in gens]
+                    for sample in S])
     lo, hi = np.percentile(S, [2.5, 97.5], axis=0)
     se = S.std(axis=0, ddof=1)
     ranks = (-S).argsort(axis=1).argsort(axis=1) + 1

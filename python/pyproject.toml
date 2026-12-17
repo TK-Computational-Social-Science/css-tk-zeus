@@ -34,6 +34,8 @@ where = ["src"]
 zeus = [
     "prompts/*.txt", "models.yaml", "studies/*/*.yaml", "studies/*/*.md",
     "templates/*.template", "idea_scoring/evidence_based/prompts/*.txt",
+    "idea_scoring/ethical_prescreening/*.txt", "idea_scoring/ethical_prescreening/prompts/*.txt",
+    "idea_scoring/evidence_based/example_config.yaml",
     "literature_r/*.R", "literature_r/R/*.R",
 ]
 

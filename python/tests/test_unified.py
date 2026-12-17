@@ -186,7 +186,7 @@ def test_r_treatment_review_and_resume(tmp_path, monkeypatch, ethics_reply, pair
     result = manifest(run)
     if ethics_reply is None and pairwise_failure != "exhaust":
         assert result["stages"]["reports"] == "complete"
-        assert result["model_calls"] == (15 if pairwise_failure == "recover" else 13)
+        assert result["model_calls"] == (17 if pairwise_failure == "recover" else 15)
         assert len(pairs) == 2 and set(pairs["winner"]) == {"TIE"}
         first, second = pairs.itertuples(index=False)
         assert (first.arm_a, first.arm_b) == (second.arm_b, second.arm_a)
@@ -217,7 +217,7 @@ def test_rejected_ideas_and_unreadable_pairs(tmp_path, monkeypatch):
     def review(stage, key, hint):
         if stage == "pairwise_idea_review":
             return '{"winner": "tie"}'
-        if stage == "evidence_review":
+        if stage == "ideas_review":
             rejected = json.loads(original(stage, key, hint))
             rejected.update(decision="reject", ethical_compliance=False)
             return json.dumps(rejected)

@@ -1,5 +1,5 @@
 contract: unified_pipeline
-version: "1.0"
+version: "1.1"
 status: implemented
 step: "setup through registered-report drafts"
 purpose: Describe the common handoffs of the Python-led Zeus pipeline.
@@ -55,6 +55,18 @@ outputs:
       status: {type: string, required: true}
       scale: {type: string, required: true}
       provenance: {type: string, required: true}
+  - file: idea_prescreening.parquet
+    key: [idea_id, revision]
+    columns:
+      idea_id: {type: string, required: true, references: ideas.parquet/idea_id}
+      revision: {type: integer, required: true, min: 1}
+      model: {type: string, required: true}
+      valid: {type: boolean, required: true}
+      ethical_pass: {type: boolean, nullable: true}
+      confidence: {type: integer, nullable: true, min: 1, max: 5}
+      reasoning: {type: string, nullable: true}
+      error: {type: string, nullable: true}
+      call_id: {type: string, required: true, references: calls.jsonl/call_id}
   - file: selection_feedback.parquet
     key: [idea_id, revision, review_round]
     columns:
@@ -96,8 +108,8 @@ rules:
   - id: U1
     text: "Artifact schemas and compound idea-revision references are enforced by the runner."
   - id: U2
-    text: "Round 0 uses study evidence. Each subsequent idea goes through predictor and link reviews before scoring."
+    text: "Every idea revision is ethically prescreened. Only revisions with a valid pass receive predictor and link literature reviews and peer scoring."
   - id: U3
-    text: "Scores preserve method-specific units. A strict majority of valid keep votes and zero valid ethics failures determine eligibility, subject to the configured minimum review count."
+    text: "After prescreening, eligibility follows the upstream idea-review aggregate and requires at least one valid review, a strict majority of valid keep votes and zero valid ethics failures."
   - id: U4
     text: "The manifest lists per-idea TeX drafts with plain author–year citations. A complete report links the selected revision, design, dependent-variable literature, and model call."

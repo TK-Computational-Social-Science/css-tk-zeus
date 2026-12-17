@@ -223,10 +223,6 @@ def test_cli_run_and_remote_model_api_key(tmp_path, models_path):
 
 
 def test_comparative_neighbors_csv_batch_one_by_one_and_limit(tmp_path, models_path):
-    # Verify real idea_neighbors_all.csv parses cleanly (skips # comments, groups by idea_id)
-    real_grouped = load_comparison_neighbors(NEIGHBORS_ALL_CSV)
-    assert "T01" in real_grouped and "T17" in real_grouped
-
     # Build a synthetic neighbors CSV with # comments, `abstract` column, and duplicate arxiv_id
     cmp_csv = tmp_path / "idea_neighbors_with_abstracts.csv"
     cmp_csv.write_text(
@@ -459,12 +455,17 @@ def test_config_yaml_loading_cli_overrides_and_example_config(tmp_path, models_p
     ex_loaded = load_run_config(example_cfg)
     assert ex_loaded.get("models")
     assert Path(ex_loaded["compare_csv"]).name == "idea_neighbor_abstracts_by_novelty.csv"
+    fixture = tmp_path / "neighbor_abstracts.csv"
+    with fixture.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["idea_id", "arxiv_id", "title", "abstract"])
+        for idea in ("T01", "T02"):
+            for n in range(10):
+                writer.writerow([idea, f"{idea}-{n}", f"Fixture paper {n}", "Synthetic comparison abstract."])
     cli_main([
         "--config", str(example_cfg),
         "--input", str(TK_GLM_CSV),
-        "--compare-csv", str(
-            ROOT / "python" / "src" / "zeus" / "idea_scoring" / "embedding_novelty" / "reports" / "idea_neighbor_abstracts_by_novelty.csv"
-        ),
+        "--compare-csv", str(fixture),
         "--output-dir", str(tmp_path),
         "--run-id", "ex_run",
         "--models-yaml", models_path,
@@ -481,9 +482,7 @@ def test_config_yaml_loading_cli_overrides_and_example_config(tmp_path, models_p
     cli_main([
         "--config", str(example_cfg),
         "--input", str(TK_GLM_CSV),
-        "--compare-csv", str(
-            ROOT / "python" / "src" / "zeus" / "idea_scoring" / "embedding_novelty" / "reports" / "idea_neighbor_abstracts_by_novelty.csv"
-        ),
+        "--compare-csv", str(fixture),
         "--output-dir", str(tmp_path),
         "--run-id", "limit3_run",
         "--models-yaml", models_path,

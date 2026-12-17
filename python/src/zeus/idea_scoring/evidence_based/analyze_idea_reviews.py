@@ -276,6 +276,77 @@ def build_idea_dossiers(
     return dossiers
 
 
+def review_row(rec):
+    """Normalize one raw peer review for tabular consumers."""
+    parsed = rec.get("parsed_review") or {}
+    conf = parsed.get("confidence") or {}
+    row = {
+        "idea_id": rec.get("idea_id"),
+        "idea_title": rec.get("idea_title", ""),
+        "model_key": rec.get("model_key"),
+        "provider": rec.get("provider", ""),
+        "model_name": rec.get("model_name", ""),
+        "repeat_idx": rec.get("repeat_idx", 0),
+        "compared_to_id": rec.get("compared_to_id") or "",
+        "schema_valid": bool(rec.get("schema_valid")),
+        "mean_score": rec.get("mean_score"),
+        "ethical_compliance": parsed.get("ethical_compliance"),
+        "decision": parsed.get("decision"),
+        "strengths": parsed.get("strengths", ""),
+        "weaknesses": parsed.get("weaknesses", ""),
+        "latency_sec": rec.get("latency_sec"),
+        "error": rec.get("error") or "",
+    }
+    for axis in SCORE_AXES:
+        row[axis] = parsed.get(axis)
+    for elem in CONFIDENCE_ELEMENTS:
+        row[f"conf_{elem}"] = conf.get(elem)
+    return row
+
+
+def aggregate_reviews(by_idea):
+    """Rank per-idea peer reviews using the upstream keep and ethics rules."""
+    summary_rows: List[Dict[str, Any]] = []
+    for iid in sorted(by_idea):
+        rows_i = by_idea[iid]
+        valid_i = [r for r in rows_i if r["schema_valid"]]
+        n_valid = len(valid_i)
+        n_keep = sum(1 for r in valid_i if r["decision"] == "keep")
+        ethical_ok = sum(1 for r in valid_i if r["ethical_compliance"] is True)
+        ethical_fail = sum(1 for r in valid_i if r["ethical_compliance"] is False)
+
+        mean_score = _mean([float(r["mean_score"]) for r in valid_i if r["mean_score"] is not None])
+        keep_rate = round(n_keep / n_valid, 4) if n_valid else 0.0
+        ethical_pass_rate = round(ethical_ok / n_valid, 4) if n_valid else 0.0
+        accepted = n_valid > 0 and n_keep > 0.5 * n_valid and ethical_fail == 0
+
+        srow: Dict[str, Any] = {
+            "idea_id": iid,
+            "idea_title": rows_i[0]["idea_title"],
+            "n_reviews": len(rows_i),
+            "n_valid": n_valid,
+            "n_keep": n_keep,
+            "keep_rate": keep_rate,
+            "ethical_pass_rate": ethical_pass_rate,
+        }
+        for axis in SCORE_AXES:
+            srow[f"mean_{axis}"] = _mean([float(r[axis]) for r in valid_i if r[axis] is not None])
+        srow["mean_score"] = mean_score
+        for elem in CONFIDENCE_ELEMENTS:
+            srow[f"mean_conf_{elem}"] = _mean(
+                [float(r[f"conf_{elem}"]) for r in valid_i if r[f"conf_{elem}"] is not None]
+            )
+        srow["final_decision"] = "keep" if accepted else "reject"
+        summary_rows.append(srow)
+
+    summary_rows.sort(
+        key=lambda x: (x["final_decision"] == "keep", x["keep_rate"], x["mean_score"] or -1.0),
+        reverse=True,
+    )
+
+    return summary_rows
+
+
 def analyze_run(
     run_dir: str | Path,
     *,
@@ -313,31 +384,8 @@ def analyze_run(
     by_idea: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
 
     for rec in records:
-        parsed = rec.get("parsed_review") or {}
-        conf = parsed.get("confidence") or {}
-        comps = parsed.get("comparisons") or []
-        row = {
-            "idea_id": rec.get("idea_id"),
-            "idea_title": rec.get("idea_title", ""),
-            "model_key": rec.get("model_key"),
-            "provider": rec.get("provider", ""),
-            "model_name": rec.get("model_name", ""),
-            "repeat_idx": rec.get("repeat_idx", 0),
-            "compared_to_id": rec.get("compared_to_id") or "",
-            "schema_valid": bool(rec.get("schema_valid")),
-            "mean_score": rec.get("mean_score"),
-            "ethical_compliance": parsed.get("ethical_compliance"),
-            "decision": parsed.get("decision"),
-            "strengths": parsed.get("strengths", ""),
-            "weaknesses": parsed.get("weaknesses", ""),
-            "latency_sec": rec.get("latency_sec"),
-            "error": rec.get("error") or "",
-        }
-        for axis in SCORE_AXES:
-            row[axis] = parsed.get(axis)
-        for elem in CONFIDENCE_ELEMENTS:
-            row[f"conf_{elem}"] = conf.get(elem)
-
+        row = review_row(rec)
+        comps = (rec.get("parsed_review") or {}).get("comparisons") or []
         csv_rows.append(row)
         by_idea[str(rec.get("idea_id"))].append({**row, "comparisons": comps})
 
@@ -393,43 +441,7 @@ def analyze_run(
             encoding="utf-8",
         )
 
-    summary_rows: List[Dict[str, Any]] = []
-    for iid in sorted(by_idea):
-        rows_i = by_idea[iid]
-        valid_i = [r for r in rows_i if r["schema_valid"]]
-        n_valid = len(valid_i)
-        n_keep = sum(1 for r in valid_i if r["decision"] == "keep")
-        ethical_ok = sum(1 for r in valid_i if r["ethical_compliance"] is True)
-        ethical_fail = sum(1 for r in valid_i if r["ethical_compliance"] is False)
-
-        mean_score = _mean([float(r["mean_score"]) for r in valid_i if r["mean_score"] is not None])
-        keep_rate = round(n_keep / n_valid, 4) if n_valid else 0.0
-        ethical_pass_rate = round(ethical_ok / n_valid, 4) if n_valid else 0.0
-        accepted = n_valid > 0 and n_keep > 0.5 * n_valid and ethical_fail == 0
-
-        srow: Dict[str, Any] = {
-            "idea_id": iid,
-            "idea_title": rows_i[0]["idea_title"],
-            "n_reviews": len(rows_i),
-            "n_valid": n_valid,
-            "n_keep": n_keep,
-            "keep_rate": keep_rate,
-            "ethical_pass_rate": ethical_pass_rate,
-        }
-        for axis in SCORE_AXES:
-            srow[f"mean_{axis}"] = _mean([float(r[axis]) for r in valid_i if r[axis] is not None])
-        srow["mean_score"] = mean_score
-        for elem in CONFIDENCE_ELEMENTS:
-            srow[f"mean_conf_{elem}"] = _mean(
-                [float(r[f"conf_{elem}"]) for r in valid_i if r[f"conf_{elem}"] is not None]
-            )
-        srow["final_decision"] = "keep" if accepted else "reject"
-        summary_rows.append(srow)
-
-    summary_rows.sort(
-        key=lambda x: (x["final_decision"] == "keep", x["keep_rate"], x["mean_score"] or -1.0),
-        reverse=True,
-    )
+    summary_rows = aggregate_reviews(by_idea)
 
     if summary_rows:
         with (rdir / "idea_summary.csv").open("w", encoding="utf-8", newline="") as f:

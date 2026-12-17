@@ -1,0 +1,55 @@
+# Example YAML config for run_idea_review.py (run from repo root hackathon/).
+# Any CLI flag overrides the corresponding key here.
+#
+# Quick offline test:
+#   .\python\.venv\Scripts\python.exe python/src/zeus/idea_scoring/evidence_based/run_idea_review.py `
+#     --config python/src/zeus/idea_scoring/evidence_based/example_config.yaml --limit 3
+
+# --- Input, output & subsetting ---
+input: tests/idea_test_set/affective_polarization/tk-glm/ideas.csv
+output_dir: python/runs
+run_id: null
+limit: 5
+repeats: 1
+blind_ids: false
+seed: 42
+
+# --- Models & remote API ---
+# For a remote OpenAI-compatible model, replace mock models below, e.g.:
+#   models: ["glm-5.3"]
+#   base_url: "https://api.example.com/v1"
+#   api_key: "YOUR_KEY"          # or leave null and set it in .env
+models:
+  - glm-5.3
+base_url: "https://genai.science-cloud.hu/api/v1"
+api_key: null
+auth_header: null
+auth_prefix: null
+timeout: 600
+env_file: .env
+models_yaml: null
+
+# Optional extra request parameters forwarded in chat/completions body.
+# Example to disable thinking on Qwen/vLLM reasoning models for much faster reviews:
+# extra_body:
+#   chat_template_kwargs:
+#     enable_thinking: false
+extra_body: null
+
+# --- Comparative evaluation (optional) ---
+compare_csv: ../embedding_novelty/reports/idea_neighbor_abstracts_by_novelty.csv
+compare_one_by_one: false
+
+# --- Theoretical context (optional, off by default) ---
+theoretical_context: null
+theoretical_context_file: null
+mock_theoretical_context: false
+
+# --- Decoding & execution control ---
+temperature: null
+max_tokens: null
+workers: 8
+max_calls: null
+retry_errors: false
+dry_run: false
+skip_sanity_check: false

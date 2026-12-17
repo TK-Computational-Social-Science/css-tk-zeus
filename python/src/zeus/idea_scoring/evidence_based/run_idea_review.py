@@ -234,7 +234,10 @@ def _build_raw_record(
         "call_id": llm_rec.get("call_id"),
     }
 
-    if llm_rec.get("status") != "ok":
+    if "revision" in idea:
+        base["revision"] = idea["revision"]
+
+    if llm_rec.get("status") != "ok" or llm_rec.get("json_valid") is False:
         err = str(llm_rec.get("error") or "LLM call failed")
         return {
             **base,
@@ -415,6 +418,55 @@ def run_sanity_checks(
     return {"ok": True, "models": results}
 
 
+def review_units(run, model_names, unit_list, *, ctx_mode, repeats,
+                 completed=(), temperature=None, max_tokens=None, workers=None,
+                 raise_if_all_failed=False, on_record=None):
+    """Review prepared in-memory prompt units with the shared model client."""
+    mcfg_by_name = {name: model_config(run, name)[0] for name in model_names}
+    jobs: List[Dict[str, Any]] = []
+    meta: List[Tuple[Dict[str, Any], str, int, str, List[str]]] = []
+    for name in model_names:
+        for rep in range(repeats):
+            for idea, cmp_id, refs_for_call, sp, up in unit_list:
+                if (idea["idea_id"], name, rep, cmp_id) in completed:
+                    continue
+                expected_ids = [r["ref_id"] for r in refs_for_call]
+                hint = (
+                    {"compare_refs": [{"idea_id": r["ref_id"], "title": r["title"]} for r in refs_for_call]}
+                    if refs_for_call
+                    else None
+                )
+                jobs.append({
+                    "model": name,
+                    "stage": "ideas_review",
+                    "replicate": rep,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                    "hint": hint,
+                    "messages": [
+                        {"role": "system", "content": sp},
+                        {"role": "user", "content": up},
+                    ],
+                })
+                meta.append((idea, name, rep, cmp_id, expected_ids))
+
+    records = [None] * len(jobs)
+
+    def receive(idx, llm_rec):
+        idea, name, rep, cmp_id, expected_ids = meta[idx]
+        record = _build_raw_record(
+            idea=idea, model_name=name, mcfg=mcfg_by_name[name], repeat_idx=rep,
+            theoretical_context_mode=ctx_mode, compared_to_id=cmp_id,
+            expected_ref_ids=expected_ids, llm_rec=llm_rec,
+        )
+        records[idx] = record
+        if on_record is not None:
+            on_record(record)
+
+    chat_many(run, jobs, workers=workers, raise_if_all_failed=raise_if_all_failed, on_result=receive)
+    return records
+
+
 def review_ideas(
     run: Run,
     models: Sequence[str] | str,
@@ -537,11 +589,6 @@ def review_ideas(
         eff_ctx = None
         ctx_mode = "none"
 
-    mcfg_by_name: Dict[str, Dict[str, Any]] = {}
-    for name in model_names:
-        mcfg, _ = model_config(run, name)
-        mcfg_by_name[name] = mcfg
-
     # Build per-task prompt units: (idea, compared_to_id, refs_for_call, system_p, user_p)
     unit_list: List[Tuple[Dict[str, Any], str, List[Dict[str, Any]], str, str]] = []
     matched_ref_count = 0
@@ -599,89 +646,20 @@ def review_ideas(
     completed = load_completed_keys(raw_jsonl_path, retry_errors=retry_errors)
     repeats = max(1, int(replicates))
 
-    jobs: List[Dict[str, Any]] = []
-    meta: List[Tuple[Dict[str, Any], str, int, str, List[str]]] = []
-    skipped = 0
-    for name in model_names:
-        for rep in range(repeats):
-            for idea, cmp_id, refs_for_call, sp, up in unit_list:
-                if (idea["idea_id"], name, rep, cmp_id) in completed:
-                    skipped += 1
-                    continue
-                expected_ids = [r["ref_id"] for r in refs_for_call]
-                hint = (
-                    {"compare_refs": [{"idea_id": r["ref_id"], "title": r["title"]} for r in refs_for_call]}
-                    if refs_for_call
-                    else None
-                )
-                jobs.append({
-                    "model": name,
-                    "stage": "ideas_review",
-                    "replicate": rep,
-                    "temperature": temperature,
-                    "max_tokens": max_tokens,
-                    "hint": hint,
-                    "messages": [
-                        {"role": "system", "content": sp},
-                        {"role": "user", "content": up},
-                    ],
-                })
-                meta.append((idea, name, rep, cmp_id, expected_ids))
+    def save_record(record):
+        append_jsonl_threadsafe(raw_jsonl_path, record)
+        pr = record["parsed_review"]
+        if record["schema_valid"] and pr:
+            status = f"decision={pr['decision']} mean={record['mean_score']}"
+        else:
+            status = f"INVALID/ERROR ({record['error'] or record['validation_errors']})"
+        _log(f"  [{record['model_key']} | rep={record['repeat_idx']} | {record['idea_id']}] {status}")
 
-    _log("=" * 70)
-    _log(f" Output Dir  : {out_dir}")
-    _log(f" Ideas       : {len(ideas)} (limit={limit}, blind_ids={blind_ids})")
-    _log(f" Models      : {model_names} (repeats={repeats})")
-    _log(f" TheoContext : {ctx_mode}")
-    _log(f" Comparisons : {matched_ref_count} paper(s) (one_by_one={bool(compare_one_by_one and neighbors_by_id)})")
-    _log(f" Tasks       : {len(jobs)} queued ({skipped} already in reviews_raw.jsonl)")
-    _log("=" * 70)
-
-    if jobs:
-        eff_workers = workers or run.workers
-        _log(f"[ideas_review] Checking endpoint reachability and running {len(jobs)} call(s) (workers={eff_workers})...")
-        done_count = 0
-        total_jobs = len(jobs)
-
-        def _on_result(job_idx: int, llm_rec: Dict[str, Any]) -> None:
-            nonlocal done_count
-            done_count += 1
-            idea, name, rep, cmp_id, expected_ids = meta[job_idx]
-            record = _build_raw_record(
-                idea=idea,
-                model_name=name,
-                mcfg=mcfg_by_name[name],
-                repeat_idx=rep,
-                theoretical_context_mode=ctx_mode,
-                compared_to_id=cmp_id,
-                expected_ref_ids=expected_ids,
-                llm_rec=llm_rec,
-            )
-            append_jsonl_threadsafe(raw_jsonl_path, record)
-            pr = record["parsed_review"]
-            pair_tag = f" | vs={cmp_id}" if cmp_id else ""
-            if record["schema_valid"] and pr:
-                n_cmp = len(pr.get("comparisons") or [])
-                cmp_info = f" cmps={n_cmp}" if n_cmp else ""
-                status = (
-                    f"decision={pr['decision']} mean={record['mean_score']} "
-                    f"(T={pr['theoretical_grounding']}, M={pr['methodology']}, "
-                    f"L={pr['logical_consistency']}, ethical={pr['ethical_compliance']}{cmp_info})"
-                )
-            else:
-                status = f"INVALID/ERROR ({record['error'] or record['validation_errors']})"
-            _log(
-                f"  [{done_count}/{total_jobs}] [{name} | rep={rep} | {idea['idea_id']}{pair_tag}] "
-                f"{status} ({record['latency_sec']}s)"
-            )
-
-        chat_many(
-            run,
-            jobs,
-            workers=workers,
-            raise_if_all_failed=raise_if_all_failed,
-            on_result=_on_result,
-        )
+    review_units(
+        run, model_names, unit_list, ctx_mode=ctx_mode, repeats=repeats, completed=completed,
+        temperature=temperature, max_tokens=max_tokens, workers=workers,
+        raise_if_all_failed=raise_if_all_failed, on_record=save_record,
+    )
 
     _log("[ideas_review] Aggregating reviews into reviews.csv, idea_summary.csv, report.md...")
     summary = analyze_run(out_dir)

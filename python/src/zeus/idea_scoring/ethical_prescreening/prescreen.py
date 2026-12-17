@@ -418,6 +418,7 @@ def prescreen_items(
     retry_errors: bool = False,
     dry_run: bool = False,
     raise_if_all_failed: bool = True,
+    write_reports: bool = True,
     verbose: bool = True,
 ) -> Dict[str, Any]:
     """Screen arbitrary items (ideas, treatments, or texts) with a single LLM against ethical guidelines."""
@@ -581,10 +582,11 @@ def prescreen_items(
                 obj = json.loads(line)
                 by_id[str(obj["item_id"])] = obj
     records = list(by_id.values())
-    _write_outputs(out_dir, records)
+    if write_reports:
+        _write_outputs(out_dir, records)
 
-    passed = [r["item_id"] for r in records if r.get("ethical_pass") is True]
-    failed = [r["item_id"] for r in records if r.get("ethical_pass") is False]
+    passed = [r["item_id"] for r in records if r["schema_valid"] and r.get("ethical_pass") is True]
+    failed = [r["item_id"] for r in records if r["schema_valid"] and r.get("ethical_pass") is False]
     _log(f"[ethical_prescreening] Done: {len(passed)} passed, {len(failed)} failed -> {out_dir}")
     return {
         "run_dir": str(out_dir),

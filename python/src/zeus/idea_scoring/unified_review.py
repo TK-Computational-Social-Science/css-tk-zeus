@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import random
-from itertools import combinations, product
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -12,17 +11,19 @@ import pandas as pd
 
 from ..artifacts import digest
 from ..config import study_block
-from ..llm import chat_many, model_config
+from ..llm import chat_many
 from ..parsing import extract_json
 from ..steps import idea_text
+from .ethical_prescreening.prescreen import prescreen_items
+from .evidence_based.analyze_idea_reviews import aggregate_reviews, review_row
 from .evidence_based.parsing_and_scoring import (
     CONFIDENCE_ELEMENTS, SCORE_AXES, build_idea_prompts, load_prompt_pair,
 )
 from .evidence_based.run_idea_review import (
-    DEFAULT_SYSTEM_PROMPT_PATH, DEFAULT_USER_PROMPT_PATH, _build_raw_record,
+    DEFAULT_SYSTEM_PROMPT_PATH, DEFAULT_USER_PROMPT_PATH, review_units,
 )
-from .novelty import score_texts
-from .pairwise.bt_ideas_md import SEED, SYSTEM, USER, fit_bt, parse_verdict
+from .embedding_novelty.v21 import v21_score
+from .pairwise.bt_ideas_md import bootstrap_strengths, fit_bt, messages, ordered_pairs, parse_verdict
 
 
 def _score(idea, rnd, method, version, evaluation, metric, scale, provenance,
@@ -32,80 +33,94 @@ def _score(idea, rnd, method, version, evaluation, metric, scale, provenance,
                 scale=scale, value=value, label=label, provenance=provenance, status=status)
 
 
-def evidence_reviews(run, ideas, concept, evidence, models, replicates, rnd, minimum):
-    system, template = load_prompt_pair(DEFAULT_SYSTEM_PROMPT_PATH, DEFAULT_USER_PROMPT_PATH)
-    jobs, metadata = [], []
-    for idea in ideas:
-        source = evidence[idea["idea_id"]]
-        text = "\n\n".join([concept.summary(1),
-                            f"Per-idea literature coverage: {source.record['status']}.",
-                            source.summary(2), source.summary(3)])
-        system_prompt, user_prompt = build_idea_prompts(
-            system, template, idea, literature_review=text,
-        )
-        user_prompt = study_block(run.study) + "\n\n" + user_prompt
-        for model, rep in product(models, range(1, replicates + 1)):
-            metadata.append((idea, model, rep))
-            jobs.append(dict(model=model, replicate=rep, stage="evidence_review", messages=[
-                {"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt},
-            ]))
-    reviews, scores, decisions = [], [], []
-    valid_by_id = {idea["idea_id"]: [] for idea in ideas}
-    for (idea, model, rep), result in zip(metadata, chat_many(run, jobs, raise_if_all_failed=False)):
-        raw = _build_raw_record(idea=idea, model_name=model, mcfg=model_config(run, model)[0],
-                                repeat_idx=rep, literature_mode="provided", llm_rec=result)
-        parsed = raw["parsed_review"] or {}
-        valid = raw["schema_valid"]
-        call_id = result["call_id"]
-        reviews.append(dict(idea_id=idea["idea_id"], revision=idea["revision"], reviewer=model,
-                            replicate=rep, call_id=call_id, valid=valid, decision=parsed.get("decision"),
-                            ethical_compliance=parsed.get("ethical_compliance"), strengths=parsed.get("strengths"),
-                            weaknesses=parsed.get("weaknesses"),
-                            error="; ".join(raw["validation_errors"]) or None))
-        metrics = {axis: parsed.get(axis) for axis in SCORE_AXES}
-        metrics.update({f"confidence_{dim}": (parsed.get("confidence") or {}).get(dim)
-                        for dim in CONFIDENCE_ELEMENTS})
-        metrics["mean_score"] = raw["mean_score"]
-        for metric, value in metrics.items():
-            scores.append(_score(idea, rnd, "evidence", "a6dd5be", f"{model}/{rep}", metric, "1–5",
-                                 call_id, value=value if valid else None, status="ok" if valid else "invalid"))
-        if valid:
-            valid_by_id[idea["idea_id"]].append((parsed, metrics, call_id))
+def idea_key(idea):
+    return idea["idea_id"], idea["revision"]
 
-    eligible = []
+
+def prescreen_ideas(run, ideas, model):
+    items = {f"{idea['idea_id']}@{idea['revision']}": idea for idea in ideas}
+    result = prescreen_items(
+        run, model, [dict(idea, item_id=item_id) for item_id, idea in items.items()],
+        output_dir=run.path(".ethical-prescreening"), raise_if_all_failed=False,
+        write_reports=False, verbose=False,
+    )
+    rows = []
+    records = {record["item_id"]: record for record in result["records"]}
+    for item_id, idea in items.items():
+        record = records[item_id]
+        valid = record["schema_valid"]
+        rows.append(dict(
+            idea_id=idea["idea_id"], revision=idea["revision"], model=record["model"],
+            valid=valid, ethical_pass=record["ethical_pass"] if valid else None,
+            confidence=record["confidence"], reasoning=record["reasoning"],
+            error="; ".join(record["validation_errors"]) or None, call_id=record["call_id"],
+        ))
+    return rows
+
+
+def evidence_reviews(run, ideas, concept, evidence, models, replicates, rnd):
+    system, template = load_prompt_pair(DEFAULT_SYSTEM_PROMPT_PATH, DEFAULT_USER_PROMPT_PATH)
+    units = []
     for idea in ideas:
-        iid = idea["idea_id"]
-        valid = valid_by_id[iid]
-        provenance = ",".join(row[2] for row in valid) or "idea_reviews.parquet"
-        for metric in [*SCORE_AXES, *(f"confidence_{name}" for name in CONFIDENCE_ELEMENTS), "mean_score"]:
-            scores.append(_score(
-                idea, rnd, "evidence", "a6dd5be", "aggregate", metric, "1–5", provenance,
-                value=float(np.mean([row[1][metric] for row in valid])) if valid else None,
-                status="ok" if valid else "insufficient",
-            ))
-        count = len(valid)
-        keep = sum(parsed["decision"] == "keep" for parsed, _, _ in valid)
-        ethics_fail = any(not parsed["ethical_compliance"] for parsed, _, _ in valid)
-        rates = {"keep_rate": keep / count if count else None,
-                 "ethical_pass_rate": sum(parsed["ethical_compliance"] for parsed, _, _ in valid) / count
-                 if count else None}
-        for metric, value in rates.items():
-            scores.append(_score(idea, rnd, "evidence", "a6dd5be", "aggregate", metric, "proportion",
-                                 provenance, value=value, status="ok" if count else "insufficient"))
-        mean = float(np.mean([row[1]["mean_score"] for row in valid])) if valid else None
-        status = "pending" if count < minimum else ("eligible" if keep > count / 2 and not ethics_fail else "rejected")
-        reason = "Ethics concern. " if ethics_fail else ""
-        feedback = reason + " | ".join(parsed["weaknesses"] for parsed, _, _ in valid)
-        decision = dict(idea_id=iid, revision=idea["revision"], review_round=rnd,
-                        status=status, feedback=feedback, policy=f"evidence-majority-v1/min-{minimum}",
-                        rank=None, valid_reviews=count)
-        decisions.append(decision)
-        if status == "eligible":
-            eligible.append((decision, rates["keep_rate"], mean))
-    for rank, (decision, _, _) in enumerate(
-        sorted(eligible, key=lambda row: (-row[1], -row[2], row[0]["idea_id"])), 1
-    ):
-        decision["rank"] = rank
+        source = evidence[idea_key(idea)]
+        context = "\n\n".join([
+            study_block(run.study), f"Idea revision: {idea['revision']}", concept.summary(1),
+            f"Per-idea literature coverage: {source.record['status']}.",
+            source.summary(2), source.summary(3),
+        ])
+        sp, up = build_idea_prompts(system, template, idea, theoretical_context=context)
+        units.append((idea, "", [], sp, up))
+
+    reviews, scores = [], []
+    by_idea = defaultdict(list)
+    valid_by_idea = defaultdict(list)
+    idea_by_key = {idea_key(idea): idea for idea in ideas}
+    version = "b7f03bc"
+    for raw in review_units(run, models, units, ctx_mode="provided", repeats=replicates):
+        idea = idea_by_key[idea_key(raw)]
+        row = review_row(raw)
+        by_idea[idea_key(idea)].append(row)
+        reviewer, rep = raw["model_key"], raw["repeat_idx"] + 1
+        valid, call_id = row["schema_valid"], raw["call_id"]
+        reviews.append(dict(
+            idea_id=idea["idea_id"], revision=idea["revision"], reviewer=reviewer, replicate=rep,
+            call_id=call_id, valid=valid, decision=row["decision"], ethical_compliance=row["ethical_compliance"],
+            strengths=row["strengths"], weaknesses=row["weaknesses"],
+            error="; ".join(raw["validation_errors"]) or None,
+        ))
+        if valid:
+            valid_by_idea[idea_key(idea)].append(reviews[-1])
+        for metric in (*SCORE_AXES, *(f"conf_{dim}" for dim in CONFIDENCE_ELEMENTS), "mean_score"):
+            key = metric.replace("conf_", "confidence_", 1)
+            scores.append(_score(idea, rnd, "evidence", version, f"{reviewer}/{rep}", key,
+                                 "1–5", call_id, value=row[metric] if valid else None,
+                                 status="ok" if valid else "invalid"))
+
+    summaries = aggregate_reviews(by_idea)
+    decisions = []
+    for rank, summary in enumerate(summaries, 1):
+        key = summary["idea_id"]
+        idea = idea_by_key[key]
+        valid = valid_by_idea[key]
+        provenance = ",".join(row["call_id"] for row in valid) or "idea_reviews.parquet"
+        for metric in (*SCORE_AXES, *(f"confidence_{dim}" for dim in CONFIDENCE_ELEMENTS), "mean_score"):
+            field = f"mean_{metric.replace('confidence_', 'conf_', 1)}" if metric != "mean_score" else metric
+            scores.append(_score(idea, rnd, "evidence", version, "aggregate", metric, "1–5", provenance,
+                                 value=summary[field], status="ok" if valid else "insufficient"))
+        for metric in ("keep_rate", "ethical_pass_rate"):
+            scores.append(_score(idea, rnd, "evidence", version, "aggregate", metric, "proportion",
+                                 provenance, value=summary[metric], status="ok" if valid else "insufficient"))
+        kept = summary["final_decision"] == "keep"
+        feedback = " | ".join(row["weaknesses"] for row in valid if row["weaknesses"])
+        if not valid:
+            feedback = "No valid peer reviews."
+        elif any(not row["ethical_compliance"] for row in valid):
+            feedback = "Ethics concern. " + feedback
+        decisions.append(dict(
+            idea_id=idea["idea_id"], revision=idea["revision"], review_round=rnd,
+            status="eligible" if kept else "rejected", rank=rank if kept else None,
+            feedback=feedback, policy=f"ideas-review/{version}", valid_reviews=summary["n_valid"],
+        ))
     return reviews, scores, decisions
 
 
@@ -113,14 +128,14 @@ def _bt_job(run, first, second, model, attempt):
     study = run.study
     order = "Higher" if not study["reverse_coded"] else "Lower"
     low, high = study["treatment_words"]
-    prompt = USER.format(
-        idea_a=idea_text(first), idea_b=idea_text(second), dv_name=study["dv_name"],
-        survey_question=study["survey_question"], goal=study["goal"], words=round((low + high) / 2),
+    study_fields = dict(
+        dv_name=study["dv_name"], survey_question=study["survey_question"], goal=study["goal"],
+        words=round((low + high) / 2),
         direction_note=f"{order} numbered response options indicate more of the outcome.",
     )
     replicate = int(digest([first["idea_id"], first["revision"], second["idea_id"], second["revision"]])[:12], 16)
     return dict(model=model, stage="pairwise_idea_review", replicate=replicate * 3 + attempt,
-                temperature=0, messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}])
+                temperature=0, messages=messages(idea_text(first), idea_text(second), study_fields))
 
 
 def _connected(n, pairs):
@@ -145,9 +160,7 @@ def pairwise_reviews(run, ideas, judges, rnd, max_judgments, bootstrap):
         status = "comparison_cap" if count else "insufficient"
         return [], [_score(idea, rnd, "bradley_terry", "3a9f471", "pooled", "strength",
                            "log-odds", diagnostics, status=status) for idea in ideas]
-    jobs = [(a, b, j) for first, second in combinations(ideas, 2)
-            for a, b in ((first, second), (second, first)) for j in judges]
-    random.Random(SEED + 1).shuffle(jobs)
+    jobs = ordered_pairs(ideas, judges)
     judgments = {}
     pending = jobs
     for attempt in range(3):
@@ -186,20 +199,18 @@ def pairwise_reviews(run, ideas, judges, rnd, max_judgments, bootstrap):
                                      "log-odds", diagnostics, status="fit_failed") for idea in ideas]
     strengths = result["s"]
     ranks = np.argsort(np.argsort(-strengths, kind="stable"), kind="stable") + 1
-    scores, samples = [], []
-    if bootstrap:
-        groups = [np.flatnonzero(((first == left) & (second == right)) | ((first == right) & (second == left)))
-                  for left, right in pairs]
-        rng = np.random.default_rng(SEED + 2)
-        for _ in range(bootstrap):
-            sample = np.concatenate([groups[p] for p in rng.integers(len(groups), size=len(groups))])
-            refit = fit_bt(first[sample], second[sample], winners[sample], len(ideas),
-                           judge=judge[sample], n_judges=len(judges), x0=result["theta"])
-            if refit["ok"]:
-                samples.append(refit["s"])
+    groups = [np.flatnonzero(((first == left) & (second == right)) | ((first == right) & (second == left)))
+              for left, right in pairs]
+    samples = bootstrap_strengths(
+        groups, bootstrap,
+        lambda sample: fit_bt(first[sample], second[sample], winners[sample], len(ideas),
+                              judge=judge[sample], n_judges=len(judges), x0=result["theta"]),
+        successful_only=True,
+    )
+    scores = []
     for idx, idea in enumerate(ideas):
         metrics = {"strength": (strengths[idx], "log-odds"), "rank": (ranks[idx], "rank")}
-        if samples:
+        if len(samples):
             lo, hi = np.percentile(np.asarray(samples)[:, idx], [2.5, 97.5])
             metrics.update(ci_low=(lo, "log-odds"), ci_high=(hi, "log-odds"))
         scores.extend(_score(idea, rnd, "bradley_terry", "3a9f471", "pooled", metric, scale,
@@ -265,7 +276,7 @@ class Novelty:
             intuition = idea["description"].partition("Plan:")[0].removeprefix("Intuition:").strip()
             texts.append(" | ".join([idea["title"], intuition, idea["mechanism"], idea["description"]]))
         scores = []
-        for idea, row in zip(ideas, score_texts(texts, *self.instrument)):
+        for idea, row in zip(ideas, v21_score(texts, *self.instrument)):
             for name in attrs:
                 scale = {"novelty": "0–1", "top_mass_mech": "count"}.get(name, "z-score")
                 scores.append(_score(idea, rnd, "embedding_novelty", "2.1", "instrument",

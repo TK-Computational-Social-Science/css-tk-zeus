@@ -36,6 +36,10 @@ TABLES = {
         integers="revision review_round", numbers="value",
         required="idea_id revision review_round method version evaluation metric scale status provenance",
     ), ("idea_id", "revision", "review_round", "method", "version", "evaluation", "metric")),
+    "idea_prescreening": (schema(
+        strings="idea_id model reasoning error call_id", integers="revision confidence",
+        booleans="valid ethical_pass", required="idea_id revision model valid call_id",
+    ), ("idea_id", "revision")),
     "idea_reviews": (schema(
         strings="idea_id reviewer decision strengths weaknesses call_id error",
         integers="revision replicate", booleans="valid ethical_compliance",
@@ -184,6 +188,12 @@ def validate_handoffs(run, stage):
         return
 
     reviews = run.read("idea_reviews")
+    screens = run.read("idea_prescreening")
+    cleared = screens.loc[screens["valid"] & screens["ethical_pass"].eq(True)]
+    _reference(screens, ["call_id"], call_ids, ["call_id"])
+    _reference(ideas, ids, screens, ids)
+    _reference(reviews, ids, cleared, ids)
+    _reference(run.read("selection_feedback").query('status in ["eligible", "selected"]'), ids, cleared, ids)
     comparisons = run.read("pairwise_judgments")
     _reference(reviews, ["call_id"], call_ids, ["call_id"])
     _reference(comparisons, ["call_id"], call_ids, ["call_id"])
@@ -199,10 +209,10 @@ def validate_handoffs(run, stage):
     if not ((valid["winner"] == valid["first"]) | (valid["winner"] == valid["second"])).all():
         raise ValueError("pairwise winner must be one of the displayed ideas")
 
-    for name in ("idea_scores", "idea_reviews", "selection_feedback", "evidence"):
+    for name in ("idea_scores", "idea_reviews", "idea_prescreening", "selection_feedback", "evidence"):
         _reference(run.read(name), ids, ideas, ids)
     evidence = run.read("evidence")
-    _reference(ideas, ids, evidence, ids)
+    _reference(cleared, ids, evidence, ids)
     for row in evidence.itertuples(index=False):
         directory = (run.dir / row.directory).resolve()
         if not directory.is_relative_to(run.dir.resolve()) or not (directory / "manifest.json").is_file():

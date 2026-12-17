@@ -1,7 +1,7 @@
 mode: live
 study: affective_polarization/study.yaml
 root: ../runs
-run_id: affective-polarization-live-15
+run_id: affective-polarization-upstream-live-01
 models: ../models.yaml
 env_file: ../.env
 generators: [tk-qwen]
@@ -12,8 +12,8 @@ literature_backend: provided
 treatment_backend: r
 structured_outputs: true
 literature_source: ../literature_review_affective_polarization.md
-literature_source_url: https://github.com/TK-Computational-Social-Science/css-tk-zeus/blob/1c6691b80101851793ce236f304147936645cd8e/literature_review_affective_polarization.md
-literature_source_revision: 1c6691b80101851793ce236f304147936645cd8e
+literature_source_url: https://github.com/TK-Computational-Social-Science/css-tk-zeus/blob/f40f237219be5effa3f676fbb2e74936f4194a5b/literature_review_affective_polarization.md
+literature_source_revision: f40f237219be5effa3f676fbb2e74936f4194a5b
 n_ideas: 2
 top_k: 1
 n_per_idea: 2

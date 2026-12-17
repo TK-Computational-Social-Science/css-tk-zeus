@@ -1,7 +1,8 @@
 study: affective_polarization
 mode: mock
 root: ../runs
-run_id: unified-mock-michelle
+run_id: unified-upstream-mock
 n_ideas: 2
 iteration_rounds: 1
 top_k: 2
+treatment_backend: r

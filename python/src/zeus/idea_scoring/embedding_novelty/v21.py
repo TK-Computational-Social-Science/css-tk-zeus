@@ -1,4 +1,4 @@
-"""Canonical v2.1 scoring from ideas_review, preserved in the v2.2 reverse patch."""
+"""Validated v2.1 scoring from the ideas_review branch."""
 import numpy as np
 
 
@@ -18,8 +18,8 @@ def _novelty_verdict(z_mech: float, z_out: float, bestmin: float,
     return "MILD-BRIDGING"
 
 
-def score_texts(texts, embed, meta, V, P):
-    """Score texts with the combination-novelty method. All numbers here."""
+def v21_score(texts, embed, meta, V, P):
+    """Score whole idea texts with the validated v2.1 method."""
     gates = meta["gates"]
     cal = meta["calibration"]
     z_hi = float(cal["z_hi"])
@@ -40,8 +40,8 @@ def score_texts(texts, embed, meta, V, P):
         st = meta["mechs"][mi - 1]
         bestmin = float(st["bestmin"])
         novelty = float(np.clip((z_hi - bestmin) / (z_hi - z_lo), 0.0, 1.0))
-        verdict = _novelty_verdict(z_max, z_out, bestmin, int(st["top_mass"]),
-                                   novelty, cal, gates)
+        verdict = _novelty_verdict(z_max, z_out, bestmin,
+                                      int(st["top_mass"]), novelty, cal, gates)
         rows.append({
             "mechanism": st["concept"],
             "mechanism_display": st["display_name"],
@@ -53,7 +53,5 @@ def score_texts(texts, embed, meta, V, P):
             "novelty": novelty,
             "verdict": verdict,
             "nearest_works": st["nearest_works"][:3],
-            "z_profile": {meta["mechs"][j]["concept"]: float(z[qi, j + 1])
-                          for j in range(len(meta["mechs"]))},
         })
     return rows
