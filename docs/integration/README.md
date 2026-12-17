@@ -25,6 +25,7 @@ to give the team a platform for experimenting, and what that costs in effort and
 | 08 | [Roadmap](08_ROADMAP.md) | Phases, tasks, effort, order of merges, risks, open questions. How hard it is |
 | 09 | [mkdocs update](09_MKDOCS_UPDATE.md) | What is outdated in `css-tk-mkdocs` and the replacement pages |
 | - | [mkdocs/pipeline.md](mkdocs/pipeline.md) | Ready-to-copy replacement for `docs/hackathon/pipeline-map.md` in `css-tk-mkdocs` |
+| - | [Zeus in diagrams](../ARCHITECTURE.md) | The code on `balint-integration` as it is (after step 1.6): architecture, pipeline, the AI scientist's cycle, what was integrated, what comes next |
 
 ## Reading order
 

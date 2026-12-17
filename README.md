@@ -53,12 +53,16 @@ map; the maps themselves are data and are fetched (see [Memory maps](#memory-map
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 145 of 145, including the
+- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 145 of 145, including the
   test in which Python continues an R run through the treatment review, complete `zeus-run` mock
   runs and Gena's 53 tests of the memory maps (5 more skip: 3 need a checkout of Levente's literature
   workflow, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
   including one in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
+
+How it all fits together, in diagrams (the architecture, the pipeline step by step, how the AI
+scientist runs one study, the reviewer panel, one model call, what was integrated from which branch,
+what comes next): [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 The plan for putting the team's other branches together is in
 [`docs/integration/`](docs/integration/README.md) (see [Integration plan](#integration-plan)). The
@@ -572,6 +576,7 @@ tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_h
                     render_zeus_run.py + zeus_run.html (run viewer), run_zeus_live,
                     fetch_memory_map_data.py (+ its manifest), literature_parity.py, map_readme.py,
                     map_build/ (the scripts that build a memory map, and topic files for further maps)
+docs/ARCHITECTURE.md   Zeus in diagrams (Mermaid; GitHub draws them)
 docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration
 REPORT_WRITING.md   how step 7 works and what it still lacks
