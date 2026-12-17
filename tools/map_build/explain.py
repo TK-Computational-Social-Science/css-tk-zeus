@@ -291,12 +291,15 @@ Return a JSON list, one object per study, with its paperId exactly as given:
             raise SystemExit("too few predictors for a codebook")
         X = LS.embed([i["text"] for i in items]); D = np.clip(1 - X @ X.T, 0, None); np.fill_diagonal(D, 0); D = (D + D.T) / 2
         near = np.where(np.eye(len(D), dtype=bool), np.inf, D).min(axis=1); Z = linkage(squareform(D, checks=False), "average")
-        g = fcluster(Z, float(np.median(near)), "distance"); g = g if g.max() <= 150 else fcluster(Z, 150, "maxclust")
+        g = fcluster(Z, float(np.median(near)), "distance"); capped = g.max() > 150
+        if capped:            # too many groups for one request: 150 of similar size (Ward); average linkage cut looser puts hundreds in one group, of which the model then sees four
+            g = fcluster(linkage(X / np.linalg.norm(X, axis=1, keepdims=True), "ward"), 150, "maxclust")
+        show = 8 if capped else 4
         groups = [[i["text"] for i, x in zip(items, g) if x == n] for n, _ in Counter(g).most_common()]
         goal = max(6, min(45, round(len(items) / 8)))
         base = (f"Studies have tried to explain {self.inputs['concept']}.\nDefinition: {self.inputs['definition']}\n\nBelow is every kind of predictor they tested, one group of near-identical predictors per line (label: what was studied). "
                 f"Write the codebook for sorting them: families of explanation, and within each family the specific explanations.\n\n{self.rules()}- Sizes: about 6-14 families; an explanation should normally cover predictors from several studies, so about {goal} explanations in total.\n"
-                "- Predictors that fit nothing will be left out later. Do not invent an explanation for leftovers.\n\nPredictors:\n" + "\n".join("- " + " | ".join(t[:4]) + (f" (+{len(t) - 4} more)" if len(t) > 4 else "") for t in groups))
+                "- Predictors that fit nothing will be left out later. Do not invent an explanation for leftovers.\n\nPredictors:\n" + "\n".join("- " + " | ".join(t[:show]) + (f" (+{len(t) - show} more)" if len(t) > show else "") for t in groups))
         book = self.ask_book(base, "explain_book")
         if len(book) < 2:
             raise SystemExit("no codebook: the model gave no usable answer")
