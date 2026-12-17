@@ -1,0 +1,99 @@
+# What the workflow does, step by step
+
+Three steps review the literature for a research idea. The running example: can visible warmth
+between opposing political leaders reduce affective polarization?
+
+You write two short input files. Everything else is generated, saved and reused.
+
+| Step | Question | You provide |
+|---|---|---|
+| 1 | What is the concept, and what explains it? | Concept, definition, survey item, desired direction |
+| 2 | What is known about the predictor in your mechanism? | The mechanism, in plain words |
+| 3 | Has anyone tested the predictor's effect on the concept? | Nothing |
+
+## Step 1: the concept
+
+**Input:** `inputs/step1_concept.json` with the concept, a short definition, a survey item with scored
+answers, and whether you want the concept to go up or down.
+
+1. A language model generates other names for the concept, such as "partisan animosity".
+2. Semantic Scholar and OpenAlex are searched for all the names, in US and British spelling.
+3. **Part 1, the concept:** most-cited and foundational works, reviews, definitions, measurement, the
+   same idea under other names, recent work, and growth over time.
+4. **Part 2, what explains the concept:**
+   - The model codes each selected study: which predictors it tests, whether the evidence is causal or
+     correlational, and the result. What the concept itself *causes* is left out.
+   - Codings are checked by rule. Those that fail are asked again once, then corrected or dropped.
+   - The model writes a codebook for your concept: families of explanation, and within them specific
+     explanations with definitions. Rules reject vague names and names that restate the concept.
+   - Each predictor is sorted by definition, and may fit none. If many fit none, missing explanations are
+     added. A second sorting of a sample checks that the definitions are clear.
+   - Fixed rules, not the model, label the evidence for each explanation: confident, mixed, mostly null, or
+     too few studies.
+   - The model writes a discussion and groups the future directions the authors suggest.
+
+Three tiers set how much is read:
+
+| Tier | Studies coded | What is read |
+|---|---|---|
+| Fast | up to 350 | Abstracts |
+| Middle | up to 1,500 | Abstracts, plus full texts available in the databases for future directions |
+| Slow | All | Also downloaded open-access PDFs; explanatory studies are coded again from the full text where there is one |
+
+When there are more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments and
+3/7 other studies, the most cited of each first. The mix of designs in the report therefore describes
+the selection, not the field.
+
+## Step 2: the predictor
+
+**Input:** `inputs/step2_mechanism.json` with the mechanism in plain words.
+
+1. The model turns the mechanism into a predictor, a definition and search terms.
+2. Semantic Scholar is searched for the predictor, its opposite (such as elite incivility) and the
+   theory behind the mechanism.
+3. The report covers study designs, the closest and most-cited studies, experiments, the outcomes that
+   have been studied, null findings and foundational works.
+4. Studies that name the concept from step 1 are left out. Linking the two is step 3.
+
+## Step 3: predictor → concept
+
+**Input:** none. It uses the results of steps 1 and 2.
+
+1. It takes the 100 step 1 studies closest in meaning to the predictor and reuses step 1's coding
+   where there is one.
+2. It adds two searches of its own: the predictor with neighbouring outcomes, and passages inside full
+   texts. At most 150 studies go forward in total.
+3. The model compares each study's predictor and outcome with yours: a direct test, an adjacent
+   relationship, or not relevant.
+4. The report lists the causal and experimental studies separately, then discusses differences in
+   conceptualization, approach and design, and the gaps.
+
+## Who does what
+
+| Task | Done by |
+|---|---|
+| Finding papers | Semantic Scholar and OpenAlex; CORE, Europe PMC and open-access PDFs for full texts |
+| Search terms, coding, comparing, writing the codebook, sorting predictors, discussions | A language model |
+| Choosing studies, merging duplicates, checks, verdicts | Fixed rules and text similarity |
+
+## Known limits
+
+1. **Step 2 is the weakest.** It tags designs and findings with keyword rules and quotes sentences from
+   abstracts. No model codes those studies, so it does not yet show impacts the way step 1 does.
+2. **The fast tier takes future directions from abstracts only,** and few abstracts state any.
+3. **Most coding is from abstracts,** which often leave out null results. Only the slow tier codes from
+   full texts.
+4. **Some predictors fit no explanation.** The report lists them instead of forcing them into a group. Some
+   explanations rest on one or two predictors; the report gives the number of studies behind each.
+5. **The desired direction is not used here.** It is passed on for other workflows.
+6. **The model can be wrong.** Check important claims against the papers.
+
+## Running it
+
+```
+Rscript run_workflow.R                    # all three steps
+Rscript run_workflow.R 1 --tier middle    # one step, with a tier
+```
+
+Each step writes a readable `report.md` to its own folder in `output/`. Setup and API keys are
+described in `README.md`.
