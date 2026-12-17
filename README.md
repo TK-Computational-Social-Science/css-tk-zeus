@@ -147,7 +147,7 @@ by many users. Its defaults:
   the report says so and the rest is kept; a rerun retries them.
 - **Offline test**: `Rscript tests/test_offline.R` checks the code in seconds without any server or model
   (mock answers, `LLM_MOCK=1`; no network, `OFFLINE=1`), including a complete fast-tier step 1 on 15 studies
-  in a temporary folder. Run it after changing the code, before a real run. It needs step 1's saved searches.
+  in a temporary folder. Run it after changing the code, before a real run.
 
 ## Inputs
 
@@ -228,7 +228,8 @@ more for a broad concept), so a first run takes hours; it saves after every roun
 where it stopped. Model requests run in parallel: 3 at a time by default (see "Using the APIs
 considerately").
 
-**Tiers** (`--tier`): they differ in Part 2 only, and share their caches.
+**Tiers** (`--tier`): in step 1 they differ in Part 2 only, and share their caches. Step 3 has them too (below);
+step 2 does not yet.
 
 | Tier | Studies coded | Text used |
 |---|---|---|
@@ -249,7 +250,20 @@ predictor: verify key claims against the papers. The report names the model behi
 **A new concept** in `inputs/step1_concept.json` moves the previous concept's step 1 results to
 `output/archive/`. Steps 2 and 3 are not archived.
 
-Step 3 takes at most 150 candidates and caches its searches, comparisons and codings: a re-run with
+**Step 3's tiers:**
+
+| Tier | Candidates | Text used |
+|---|---|---|
+| `fast` (default) | at most 150, 100 of them from step 1 | abstracts and full-text passages |
+| `middle` | at most 500, 350 of them from step 1 | relevant studies also in full texts the databases return, shortened to 8,000 characters |
+| `slow` | all | also open-access PDFs, up to 40,000 characters, one study per request |
+
+In every tier at most 100 candidates are studies step 1 found but has not coded, so run step 1 in the same tier
+first. The full-text round is saved apart (`compared_papers_fulltext.json`, `coded_papers_fulltext.json`), so
+you can switch tiers without losing codings. Studies read in full text are marked † in the report. The
+discussion covers at most the 200 closest studies.
+
+Step 3 caches its searches, comparisons and codings: a re-run with
 unchanged inputs takes seconds. If the coding instructions change (`CODING_VERSION` in
 `R/step3_link.R`), only relevant studies whose labels fail the consistency checks are re-coded.
 Changing the step 1 or 2 inputs re-codes everything.
@@ -270,10 +284,12 @@ Step 3 searches only for the predictor with adjacent outcomes and for full-text 
 | `R/step1_explanations.R` | Step 1, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
 | `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
 | `R/studies.R` | Choosing studies (duplicates, types, shares) and checking the model's codings |
+| `R/cache.R` | Saved search results; moving old results to `output/archive/` |
 | `R/codebook.R` | Sorts predictors into explanations with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
 | `tests/test_steps23.R` | Toy diagnostic for steps 2 and 3 (seconds): they run, and repeat nothing step 1 does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
+| `tests/record_step1.R` | Records all of step 1's requests and outputs on toy data, to compare two versions of the code |
 | `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |
 | `R/llm.R` | Language-model client (OpenAI-compatible or Claude), JSON-schema output, caching |
@@ -284,7 +300,7 @@ Step 3 searches only for the predictor with adjacent outcomes and for full-text 
 ## Caveats
 
 Similarity scores are closeness of meaning (embeddings) or, without an embedding endpoint, word overlap;
-neither is a judgement of relevance. Step 3 codes studies from titles, abstracts and short
+neither is a judgement of relevance. In the fast tier step 3 codes studies from titles, abstracts and short
 full-text passages, not full texts; its report lists codings whose labels disagree with the model's own
 text ("Coding checks"). Semantic Scholar covers books and non-English work poorly. Verify claims against
 the papers before relying on them.

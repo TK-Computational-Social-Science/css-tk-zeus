@@ -156,3 +156,13 @@ ft_body <- function(path, max_chars = 40000) {
   from <- if (length(h)) h[1] else max(1, floor(n * 0.4))
   paste0(substr(txt(lines[seq_len(from)]), 1, max_chars * 0.3), "\n[...]\n", substr(txt(lines[from:n]), 1, max_chars * 0.7))
 }
+
+# Groups of papers whose texts together stay under `max_chars` (at least one paper each).
+group_by_size <- function(n_chars, max_chars) {
+  g <- integer(length(n_chars)); cur <- 1; tot <- 0
+  for (i in seq_along(n_chars)) {
+    if (tot > 0 && tot + n_chars[i] > max_chars) { cur <- cur + 1; tot <- 0 }
+    g[i] <- cur; tot <- tot + n_chars[i]
+  }
+  g
+}

@@ -35,7 +35,8 @@ tfidf_vectors <- function(texts) {
   stop_words <- c("of", "the", "and", "or", "in", "on", "to", "a", "an", "for", "with", "by", "vs", "from", "as", "at", "its")
   toks <- lapply(strsplit(tolower(gsub("[^A-Za-z ]", " ", texts)), "\\s+"), function(w) {
     w <- w[nzchar(w) & !w %in% stop_words]
-    sub("(ies|es|s|ing|ed|ation|ment)$", "", w)
+    w <- sub("(ies|es|s|ing|ed|ation|ment)$", "", w)
+    w[nzchar(w)]                       # the "s" of "party's" leaves nothing
   })
   vocab <- sort(unique(unlist(toks)))
   m <- matrix(0, length(texts), length(vocab), dimnames = list(NULL, vocab))

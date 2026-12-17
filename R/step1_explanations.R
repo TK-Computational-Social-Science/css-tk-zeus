@@ -397,15 +397,6 @@ read_texts <- function(chunk, source_of) {
   map(keep(df_rows(res$papers), ~ .x$paperId %in% chunk$paperId),
       ~ c(.x, source = source_of[[.x$paperId]], tier = TIER, model = attr(res, "model")))
 }
-# Groups of papers whose texts together stay under `max_chars` (at least one paper each).
-group_by_size <- function(n_chars, max_chars) {
-  g <- integer(length(n_chars)); cur <- 1; tot <- 0
-  for (i in seq_along(n_chars)) {
-    if (tot > 0 && tot + n_chars[i] > max_chars) { cur <- cur + 1; tot <- 0 }
-    g[i] <- cur; tot <- tot + n_chars[i]
-  }
-  g
-}
 read_in_rounds <- function(rows, groups) {
   chunks <- split(rows, groups)
   src <- setNames(as.list(rows$source), rows$paperId)
@@ -619,8 +610,10 @@ report_expl <- c(
   "## 16. References for Part 2", "", e_refs, "")
 
 expl_result <- list(
-  n_coded = nrow(expl_cands), n_explanatory = nrow(expl_papers),
+  tier = TIER, n_coded = nrow(expl_cands), n_explanatory = nrow(expl_papers),
   n_findings = nrow(findings), n_full_texts = sum(startsWith(fd_sources, "full text")),
   clusters = select(clusters, family, cluster, description, studies, verdict, verdict_causal),
   files = list(findings = "explanation_findings.csv", clusters = "explanation_clusters.csv",
-               coded = "explanations_coded.json", future_directions = "future_directions.json"))
+               coded = "explanations_coded.json",
+               coded_fulltext = if (n_ft_coded) "explanations_coded_fulltext.json",     # slow tier: used instead, where a study has one
+               future_directions = "future_directions.json") %>% compact())

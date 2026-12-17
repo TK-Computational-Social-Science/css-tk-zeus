@@ -16,6 +16,7 @@ source("R/openalex.R")
 source("R/llm.R")
 source("R/studies.R")
 source("R/clustering.R")
+source("R/cache.R")
 
 IN  <- Sys.getenv("LIT_INPUT", "inputs/step1_concept.json")   # LIT_INPUT: e.g. a test input
 OUT <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "step1_concept")   # LIT_OUTPUT: e.g. a test folder
@@ -34,10 +35,7 @@ options    <- as_tibble(inp$survey_item$response_options)          # label, scor
 prev <- if (file.exists(file.path(OUT, "result.json")))
   clean(read_json(file.path(OUT, "result.json"), simplifyVector = TRUE)$inputs$concept)
 if (length(prev) && !identical(tolower(prev), tolower(concept))) {
-  arch <- file.path(dirname(OUT), "archive", paste0(gsub("[^a-z0-9]+", "_", tolower(prev)), "_", format(Sys.time(), "%Y%m%d_%H%M%S")))
-  dir.create(arch, recursive = TRUE, showWarnings = FALSE)
-  if (!file.rename(OUT, file.path(arch, "step1_concept"))) stop("Could not move the previous concept's results to ", arch, call. = FALSE)
-  dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
+  arch <- archive_results(OUT, prev)
   message("The concept changed: the results for '", prev, "' are now in ", arch)
 }
 # Whether we want to drive the concept up or down. Not used in this workflow's
@@ -78,41 +76,10 @@ phrase_q  <- phrase_query(names_search)
 #      folder is cleared, so results for different concepts never mix. To search again:
 #      delete search_cache/, or run with REFRESH_SEARCHES=1.
 SEARCH_VERSION <- 2        # bump when a search query in this step changes
-same_json <- function(a, b) identical(as.character(toJSON(a, auto_unbox = TRUE)),
-                                      as.character(toJSON(b, auto_unbox = TRUE)))
 cache_dir <- file.path(OUT, "search_cache")
-cache_meta <- file.path(cache_dir, "meta.json")
 search_basis <- list(version = SEARCH_VERSION, names = names_search, definition = definition,
                      question = question, max_core = max_core)
-cache_ok <- Sys.getenv("REFRESH_SEARCHES") != "1" && file.exists(cache_meta) &&
-  same_json(read_json(cache_meta, simplifyVector = TRUE)$based_on, search_basis)
-if (cache_ok) {
-  message("\nReusing the searches saved since ", read_json(cache_meta)$created,
-          " in ", cache_dir, " (delete it or set REFRESH_SEARCHES=1 to search again)")
-} else {
-  unlink(cache_dir, recursive = TRUE)
-  dir.create(cache_dir, showWarnings = FALSE)
-  write_json(list(note = "Search results behind this step's report; reused while 'based_on' is unchanged.",
-                  created = format(Sys.time(), "%Y-%m-%d %H:%M"), based_on = search_basis),
-             cache_meta, pretty = TRUE, auto_unbox = TRUE)
-}
-read_cached <- function(f) {
-  d <- as_tibble(read.csv(f, stringsAsFactors = FALSE, na.strings = "NA"))
-  d %>% mutate(across(any_of(c("year", "citations", "cited_by_n")), as.integer),
-               across(any_of(c("paperId", "title", "venue", "authors", "doi", "abstract", "pdf",
-                               "fields", "url", "src", "found_by", "oa_type", "language")), as.character))
-}
-# `complete`: checked after the search; if FALSE (OpenAlex was unavailable) the result is used
-# in this run but not saved, so the next run tries again. Empty results are not saved either.
-cached <- function(name, expr, complete = function() TRUE) {
-  f <- file.path(cache_dir, paste0(name, ".csv"))
-  if (file.exists(f)) return(read_cached(f))
-  x <- expr
-  if (nrow(x) && complete()) {
-    tmp <- paste0(f, ".tmp"); write.csv(x, tmp, row.names = FALSE); file.rename(tmp, f)
-  }
-  x
-}
+cached <- search_cache(cache_dir, search_basis)      # R/cache.R
 
 # ---- 1. Core literature: papers using the concept's name(s), most cited first
 message("\n[1/6] Core search: ", phrase_q)

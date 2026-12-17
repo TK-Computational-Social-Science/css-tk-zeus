@@ -5,11 +5,12 @@
 #   Rscript run_workflow.R 1 2      run steps 1 and 2
 #   Rscript run_workflow.R 1 --tier middle
 #
-# Tiers (how much step 1's part 2 reads):
-#   fast    at most 350 studies, abstracts only (default)
-#   middle  at most 1,500 studies; + full texts the databases return directly (CORE, Europe PMC) and
-#             Semantic Scholar full-text passages, read several papers per request
+# Tiers (how much steps 1 and 3 read; step 2 does not use them yet):
+#   fast    step 1: at most 350 studies, step 3: at most 150; abstracts only (default)
+#   middle  step 1: at most 1,500, step 3: at most 500; + full texts the databases return directly
+#             (CORE, Europe PMC) and Semantic Scholar full-text passages, several papers per request
 #   slow    all studies; + open-access PDFs; studies are coded again from their full text
+# Use the same tier for steps 1 and 3: step 3 relies on step 1's codings.
 # The tiers share their caches: a slower tier run later reuses what a faster one did.
 #
 # You write only the files in inputs/. Everything else is generated:

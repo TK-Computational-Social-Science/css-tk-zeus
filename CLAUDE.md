@@ -4,8 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An R literature-review workflow: Semantic Scholar (plus OpenAlex and CORE) finds papers, an
 OpenAI-compatible language model generates search terms, codes studies and writes discussions.
-README.md documents setup, keys, inputs and outputs for users; this file covers what you need to
-change the code.
+README.md documents setup, keys, inputs and outputs for users, WORKFLOW.md explains the three steps in
+plain words; this file covers what you need to change the code.
 
 ## Commands
 
@@ -21,14 +21,16 @@ Rscript check_setup.R                     # checks every API key without printin
 
 - There is no build or lint step. After editing, at least parse every file:
   `Rscript -e 'for (f in c(list.files("R", full.names=TRUE), "run_workflow.R", "check_setup.R")) invisible(parse(f))'`
-- Run `tests/test_offline.R` before any real run. It needs step 1's saved searches in
-  `output/step1_concept/search_cache/`.
+- Run `tests/test_offline.R` before any real run. It makes its own toy searches; nothing in `output/` is needed.
+- After changing code step 1 uses, show that its requests and files are unchanged (a changed prompt re-codes
+  everything): `git archive <old commit> | tar -x -C <dir>`, put any text in `<dir>/.key`, then
+  `Rscript tests/record_step1.R <dir> <rec1>`, `Rscript tests/record_step1.R . <rec2>`, `diff -r <rec1> <rec2>`.
 - Small real test without touching `output/`: `LIT_OUTPUT=<scratch dir> EXPL_LIMIT=10 Rscript run_workflow.R 1 --tier middle`
   (copy `generated.json` and `search_cache/` into `<scratch dir>/step1_concept/` first to skip the searches).
 - Useful env vars: `LLM_MOCK=1` (mock model answers), `OFFLINE=1` (no network), `LLM_PARALLEL`,
-  `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, `BOOK_EFFORT`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
+  `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, whose effort is the constant `BOOK_EFFORT` in `R/codebook.R`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
   `LLM_JSON_MODE=prompt` (for servers that break JSON-schema output: MiniMax, vLLM Gemma),
-  `LLM_FALLBACKS=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`. (`FAST_MAX_CODE`, 350, is a constant in `R/step1_explanations.R`.)
+  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` (another step 1 input file). (`FAST_MAX_CODE`, 350, is a constant in `R/step1_explanations.R`.)
 
 ## Architecture
 
@@ -41,11 +43,14 @@ Rscript check_setup.R                     # checks every API key without printin
   `R/step1_explanations.R` (local = TRUE) for Part 2 (sections 10-16), stages E1-E6: search, code
   studies, sort predictors into explanations, rule-based verdicts, future directions by tier, synthesis. Part 2 shares
   Part 1's environment variables (`OUT`, `TIER`, pool, names).
-- **Tiers** differ only in Part 2. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
+- **Tiers** apply to steps 1 and 3. In step 1 they differ only in Part 2. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
   experiments, 3/7 other), so never read the design mix as a fact about the field. Fast codes at most 350
   from abstracts; middle at most 1,500 and reads database full texts (CORE, Europe PMC,
   S2 snippets) several per request; slow codes all, adds PDFs, and recodes explanatory studies
   from full text (`explanations_coded_fulltext.json`, replaces the abstract coding). Caches are shared across tiers.
+  Step 3: 150 / 500 / all candidates (`max_code`, `max_step1`); middle and slow read the relevant ones again in full
+  text, saved apart in `*_fulltext.json` with the characters read, so no tier discards another's work. It reads step 1's
+  tier and full-text codings from `result.json` (`explanations$tier`, `files$coded_fulltext`).
 - **Division of work:** step 1 owns every study naming the concept (search and coding). Step 2 drops those
   studies; step 3 reads them from step 1 (`all_papers.csv`, `search_cache/explanations.csv`,
   `explanations_coded.json`), reuses step 1's coding and only asks the model to compare (`compared_papers.json`).
@@ -53,8 +58,8 @@ Rscript check_setup.R                     # checks every API key without printin
 - **Everything is cached and resumable.** Step 1 searches: `search_cache/` + `meta.json`; codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.
-  Bump the relevant version constant (`EXPL_VERSION`, `CODEBOOK_VERSION`, `CODING_VERSION`,
-  `search_version`) when a prompt or schema change should invalidate cached results.
+  Bump the relevant version constant (`SEARCH_VERSION` in step 1, `EXPL_VERSION`, `CODEBOOK_VERSION`,
+  `CODING_VERSION` and `search_basis$search_version` in step 3) when a prompt or schema change should invalidate cached results.
 - **`R/llm.R` is the only model client.** `llm_json(prompt, schema)` returns parsed JSON; `llm_map()`
   runs requests in forked processes (`mclapply`), so cross-process state (rate gate, cool-down,
   models-used log) lives in files in `tempdir()`. Streaming requests via `curl::multi_*`; endpoint

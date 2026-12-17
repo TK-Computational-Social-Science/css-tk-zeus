@@ -59,14 +59,25 @@ the selection, not the field.
 
 **Input:** none. It uses the results of steps 1 and 2.
 
-1. It takes the 100 step 1 studies closest in meaning to the predictor and reuses step 1's coding
+1. It takes the step 1 studies closest in meaning to the predictor and reuses step 1's coding
    where there is one.
 2. It adds two searches of its own: the predictor with neighbouring outcomes, and passages inside full
-   texts. At most 150 studies go forward in total.
+   texts.
 3. The model compares each study's predictor and outcome with yours: a direct test, an adjacent
    relationship, or not relevant.
 4. The report lists the causal and experimental studies separately, then discusses differences in
    conceptualization, approach and design, and the gaps.
+
+The same three tiers set how much is read:
+
+| Tier | Studies compared | What is read |
+|---|---|---|
+| Fast | up to 150 (100 from step 1) | Abstracts and short passages |
+| Middle | up to 500 (350 from step 1) | Relevant studies also in shortened full texts available in the databases |
+| Slow | All | Relevant studies also in full text, including downloaded open-access PDFs |
+
+For studies step 1 has coded, the full text only improves the comparison; the findings stay step 1's. Run
+step 1 in the same tier first: otherwise the report notes that step 1 has coded fewer studies.
 
 ## Who does what
 
@@ -81,8 +92,8 @@ the selection, not the field.
 1. **Step 2 is the weakest.** It tags designs and findings with keyword rules and quotes sentences from
    abstracts. No model codes those studies, so it does not yet show impacts the way step 1 does.
 2. **The fast tier takes future directions from abstracts only,** and few abstracts state any.
-3. **Most coding is from abstracts,** which often leave out null results. Only the slow tier codes from
-   full texts.
+3. **Most coding is from abstracts,** which often leave out null results. Step 1 codes from full texts only in
+   the slow tier; step 3 does so in middle (shortened) and slow.
 4. **Some predictors fit no explanation.** The report lists them instead of forcing them into a group. Some
    explanations rest on one or two predictors; the report gives the number of studies behind each.
 5. **The desired direction is not used here.** It is passed on for other workflows.
