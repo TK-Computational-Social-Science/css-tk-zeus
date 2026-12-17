@@ -431,17 +431,6 @@ Return {{"sums_up": "<one or two sentences on what the records show together, wi
 
 
 # ------------------------------------------------------------------ REM: ideas
-def had_before(m):
-    """The ideas of all dreams so far and of the ideas made from them: (title, what people would read)."""
-    out = []
-    for f in sorted(m.glob("dreams/*/dream.json")):
-        d = json.loads(f.read_text(encoding="utf-8"))
-        out += [(o.get("title"), o.get("idea")) for o in (d.get("ideas") or []) + (d.get("done_before") or [])]
-    for f in sorted(m.glob("ideas/*/ideas.csv")):
-        out += [(r.get("title"), r.get("description")) for r in csv.DictReader(open(f, encoding="utf-8"))]
-    return out
-
-
 def tried_to_lower(w):
     """The studies of the map that tried to lower hostility, as the newest dream has sorted them."""
     done = W.dreams(w.map); D = json.loads((done[-1] / "dream.json").read_text(encoding="utf-8")) if done else {}
@@ -472,43 +461,32 @@ IDEAS
             for n in range(1, len(ideas) + 1)]
 
 
-def have_ideas(w, K, where, by, puzzles):
-    """Ideas that nobody is known to have tested, and those that turned out to be done: (ideas, done before, dropped). Each is compared with the closest
-    studies of the map and with what Semantic Scholar finds. Two rounds, so that the second learns from what the first found done."""
+def have_ideas(w, K, where, by):
+    """Ideas that nobody is known to have tested, and those that turned out to be done: (ideas, done before, dropped). Each is compared with the closest studies
+    of the map and with what Semantic Scholar finds.
+    The prompt is that of the first dream and stays as it is. It shows the records themselves and asks for joins of two tested treatments. Tried with the same model
+    and records on 17 December 2026: told to avoid the ideas of earlier dreams it gave contrived joins; with the prompts of the idea-generation step, which show
+    counts instead of records and ask for what is untypical, it gave abstract reframings without a study behind them. What cannot be fielded is sorted out later, not here."""
     E, good, done, dropped = w.studies, [], [], 0
-    table = "\n\n".join(f"KIND {K[i - 1]['kind']}\n" + "\n".join(map(line, by[i])) for i in range(1, len(K) + 1) if by[i])
-    old = "\n".join(f"- {t}: {str(d or '')[:170]}" for t, d in had_before(w.map))
-    for again in (False, True):
-        n = IDEAS - len(good)
-        if n < 2 and again:
-            break
-        got = W.ask_list(SYS, f"""Outcome to lower: {DV}. Connect findings that no single study here connects. Propose up to {n} candidate ideas for a short text-based
+    table = "\n\n".join(f"KIND {K[i - 1]['kind']}\n" + "\n".join(map(line, by[i][:9])) for i in range(1, len(K) + 1) if by[i])
+    got = W.ask_list(SYS, f"""Outcome to lower: {DV}. Connect findings that no single study here connects. Propose up to {IDEAS} candidate ideas for a short text-based
 survey experiment. Each joins records of at least TWO different kinds, and must not repeat a treatment that a record already tested.
 Return a list: {{"title": "", "idea": "<what people would read, two or three sentences>", "why": "<the reasoning, with refs>", "refs": ["E1", "E9"], "closest_tested": "<ref of the most similar tested treatment>", "could_fail": "<the strongest reason it may not work>"}}
 
-{table}
-
-PUZZLES THE WIKI CANNOT SOLVE (an idea that would solve one is worth more)
-{chr(10).join('- ' + p['why'] for p in puzzles) or '- none'}
-
-IDEAS OF EARLIER DREAMS (do not repeat them, nor come close)
-{old or '- none'}""" + ("\n\nTHESE IDEAS OF YOURS HAVE BEEN TESTED ALREADY. Go elsewhere, not a step beside them.\n" + "\n".join(f"- {o['title']}: {o['done']['hits'][0]['title']} ({o['done']['hits'][0]['year']})" for o in done) +
-                        "\n\nTHESE ARE KEPT\n" + "\n".join(f"- {o['title']}" for o in good) if again else ""), "dream_ideas", ROOM * 14000)
-        new = []
-        for o in got:
-            r = [x for x in dict.fromkeys(named_refs(o)) if x in E]
-            if o.get("title") and len({where.get(x) for x in r} - {None}) >= 2 and not set(named_refs(o)) - set(E):
-                new.append(dict(o, refs=r))
-            else:
-                dropped += 1
-        close = nearest(new[:n], [r for rs in by.values() for r in rs], groups(w)) if new else []
-        with cf.ThreadPoolExecutor(4) as ex:
-            looked = list(ex.map(lambda o, near: look_up("I", o["title"], o["idea"], near), new[:n], close))
-        for o, t in zip(new, looked):
-            o["done"] = {k: t[k] for k in ("searched", "judged", "hits", "no answer") if k in t}
-            (done if any(h["verdict"] == "same" for h in t["hits"]) else good).append(o)
-        if not done:
-            break
+{table}""", "dream_ideas", ROOM * 14000)
+    new = []
+    for o in got:
+        r = [x for x in dict.fromkeys(named_refs(o)) if x in E]
+        if o.get("title") and len({where.get(x) for x in r} - {None}) >= 2 and not set(named_refs(o)) - set(E):
+            new.append(dict(o, refs=r))
+        else:
+            dropped += 1
+    new = new[:IDEAS]; close = nearest(new, [r for rs in by.values() for r in rs], groups(w)) if new else []
+    with cf.ThreadPoolExecutor(4) as ex:
+        looked = list(ex.map(lambda o, near: look_up("I", o["title"], o["idea"], near), new, close))
+    for o, t in zip(new, looked):
+        o["done"] = {k: t[k] for k in ("searched", "judged", "hits", "no answer") if k in t}
+        (done if any(h["verdict"] == "same" for h in t["hits"]) else good).append(o)
     return good, done, dropped
 
 
@@ -721,7 +699,7 @@ def dream(where, after=None):
     D["rnd"], D["aims"], D["kinds"], D["kind_of"], D["by"], D["disagreements"] = sort_treatments(w, last)              # REM
     D["clashes"], D["pairs read"] = clashes(w) if w.pages else ([], 0)
     P = patterns(w, [p for p in P if not p.get("refuted")], D["kinds"], D["by"], name) + [p for p in P if p.get("refuted")] if w.pages else P
-    D["ideas"], D["done_before"], D["dropped"] = have_ideas(w, D["kinds"], D["kind_of"], D["by"], (last.get("puzzles") or []) + [{"why": o["problem"]} for o in D["clashes"]])
+    D["ideas"], D["done_before"], D["dropped"] = have_ideas(w, D["kinds"], D["kind_of"], D["by"])
     print("REM:", len(D["clashes"]), "clashes in", D["pairs read"], "pairs,", len(P), "patterns on trial,", len(D["ideas"]), "ideas", flush=True)
     D.update(repair(w, last, {"used": U, "twice": D["twice"], "clashes": D["clashes"], "patterns": P, "name": name}))     # deep
     D["rules"] = learn(w, faults(w, D)); late = {d.name for d in before[-FORGET + 1:]} | {name}

@@ -36,7 +36,7 @@ def embed(texts: list[str], batch: int = 24) -> np.ndarray:
     out = []
     for i in range(0, len(texts), batch):
         req = urllib.request.Request(os.environ["BIFROST_BASE_URL"].rstrip("/") + "/embeddings",
-                                     data=json.dumps({"model": MODEL, "input": [t[:1500] for t in texts[i:i + batch]]}).encode(),
+                                     data=json.dumps({"model": MODEL, "input": [t[:1500].strip() or "-" for t in texts[i:i + batch]]}).encode(),
                                      headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "x-bf-vk": key})
         with urllib.request.urlopen(req, timeout=120) as r:
             out += [d["embedding"] for d in sorted(json.load(r)["data"], key=lambda d: d["index"])]

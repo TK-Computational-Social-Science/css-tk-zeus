@@ -67,12 +67,12 @@ def answer(tag, prompt):
     if tag == "dream_clash": return {"sums_up": "They agree [E4].", "disagreements": []}
     if tag == "dream_ideas":
         SEEN.setdefault("ideas", []).append(prompt)
-        if "HAVE BEEN TESTED ALREADY" in prompt: return [{"title": "Read a diary", "idea": "People read a diary.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "dull"}]
         return [{"title": "Swap letters", "idea": "People read a letter from the other side.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "boring"},
                 {"title": "Facts, once more", "idea": "People read what E5 gave them.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "old"},
+                {"title": "Read a diary", "idea": "People read a diary.", "why": "because [E4] and [E9]", "refs": ["E4", "E9"], "closest_tested": "E4", "could_fail": "dull"},
                 {"title": "One kind only", "idea": "x", "why": "[E4] [E5]", "refs": ["E4", "E5"]}, {"title": "No such study", "idea": "x", "why": "[E4] [E9] [E99]", "refs": ["E99"]}]
     if tag == "dream_nearest":                                 # every study that tried to lower it is there; a study or an idea that does not exist counts for nothing
-        SEEN.setdefault("nearest", []).append(prompt); return [{"n": 2, "refs": ["E5", "E999"]}, {"n": 1, "refs": ["E4"]}, {"n": 99, "refs": ["E5"]}]
+        SEEN.setdefault("nearest", []).append(prompt); return [{"n": 2, "refs": ["E5", "E999"]}, {"n": 1, "refs": ["E4"]}, {"n": 3, "refs": ["E4"]}, {"n": 99, "refs": ["E5"]}]
     if tag == "twin_q": return [{"search": "letters between voters"}]
     if tag == "twin_judge":                                    # the closest study of the map comes first, then what the search found
         idea, papers = prompt.split("PAPERS"); said = __import__("re").search(r"(Treatment: .{30})", papers)
@@ -131,9 +131,9 @@ print("RESULT", json.dumps({"silent": silent, "unlooked": unlooked, "rooms": roo
                                           "### Thought of, and then found to be done", "## To read next", "## What this dream changed in the wiki")]
     assert order == sorted(order) and "Why: " in got["md"] and "Closest already tested: " in got["md"] and "Could fail because: dull" in got["md"]
     assert got["wiki"]["log"].rstrip().splitlines()[0].startswith("## [20") and "] dream | [" in got["wiki"]["log"]
-    # the second dream: unchanged pages are not checked again, nothing is sorted again, and no idea comes twice
+    # the second dream: unchanged pages are not checked again, and nothing is sorted again
     assert got["two"].get("dream_aim", 0) <= 1 and "dream_kinds" not in got["two"] and got["d2"]["kinds"] == d["kinds"] and got["d2"]["after"] == "2026-01-01-0900-fake"
-    assert got["one"]["dream_check"] == 2 and "- Read a diary: People read a diary." in got["ideas"] and "- Swap letters: " in got["ideas"]
+    assert got["one"]["dream_check"] == 2 and "Swap letters" not in got["ideas"] and "EARLIER DREAMS" not in got["ideas"]      # the prompt stays that of the first dream
     # the paper that had an idea before the first dream is read by the second; a page is checked again only when something changed it after the first check
     assert d["to_read"][0]["title"].startswith("Letters") and "the next dream reads it" in got["md"] and got["d2"]["taken in"][0]["ref"] == "E13" and "[E2, E12, E13]" in got["wiki2"]["talk-to-them"]
     assert got["d2"]["to_read"] == [] and d["pages"] != got["d2"]["pages"] and got["d2"]["contradictions"][0]["verdict"] == "open" and "abstract" not in json.dumps(d["done_before"])
