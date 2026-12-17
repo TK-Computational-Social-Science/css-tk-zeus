@@ -7,7 +7,7 @@ impossible.
 
 | Job | Difficulty | Why | Effort (estimate) |
 |---|---|---|---|
-| **A. Put the code together** (one integration branch, one orchestrator, every module behind a contract, mock run end to end) | **moderate** | The trial merges ([07](07_GOVERNANCE.md), 9) show few conflicts against `main` (0 to 5 files per branch), mostly mechanical (`pyproject.toml` lists, prompt copies). The real conflicts are three: the idea prompt (Alexander's two-step generation vs Bálint's predicted effects), Ricsi's copies of other people's code, and the treatment review in Python. Ricsi's unified pipeline and contracts already exist, so the architecture does not have to be invented | 9-13 person-days |
+| **A. Put the code together** (one integration branch, one orchestrator, every module behind a contract, mock run end to end) | **moderate** | The trial merges ([07](07_GOVERNANCE.md), 9) show few conflicts against `main` (0 to 5 files per branch), mostly mechanical (`pyproject.toml` lists, prompt copies). The real conflicts are three: the idea prompt (Alexander's two-step generation vs Bálint's predicted effects), Ricsi's copies of other people's code, and the treatment review in Python. Ricsi's unified pipeline and contracts already exist, so the architecture does not have to be invented | 10-14 person-days |
 | **B. Build the platform** (gateway, traces, runs, UI, sandbox, on existing TK machines) | **substantial but routine** | Known technology (FastAPI, Postgres, Docker, an OpenAI-compatible proxy); the RCA project (`elte-tk-rca`) has the design system and the job-table pattern; Zeus's `calls.jsonl` and run folders are already the data model. Nothing in it is research | 18-25 person-days for the MVP |
 | **C. Make the AI Scientist v1 scientifically complete** (wire S9-S12, write S13, close the review loop, validate silicon samples, fast literature through an evidence store) | **hard** | Needs decisions only the scientists can take (selection policy across seven reviewers, what a results paper must contain, how silicon answers are validated), a new module (S13) and research (validation). Shared GPU capacity limits how fast experiments can be repeated | 40-60 person-days, half of it research time of module authors |
 
@@ -52,7 +52,7 @@ start in parallel with phase 1, inside Levente's workflow.
 |---|---|---|---|---|
 | P0.1 | **Revoke the leaked API key** (location given to the owners directly; [01](01_CURRENT_STATE.md), 7); issue a new one; check the portal's usage for calls not made by the team; read the key from `.env` from now on | the key's holder | 1 hour | the old key returns 401 |
 | P0.2 | Secret scanning and push protection on (G1 in [07](07_GOVERNANCE.md)) | an admin | 10 min | enabled; first scan reviewed |
-| P0.3 | **Make `main` green, keeping Michelle's prompts as they are.** **Done on `balint-integration` (17 Dec)**, as below; the offline mock now also answers R's pairwise review, so the tests exercise it. Michelle's three treatment prompts are only in `prompts/`; the packages ship the old ones, so Michelle's R pairwise review cannot run with the default prompts ([01](01_CURRENT_STATE.md), 5). Fix: (1) add `prompts/treatment_review_rubric.txt` (the old rubric prompt, `1415b08`) and let only Python's `review_treatments()` read it, until the team decides how S6 is done in Python (port the pairwise review, or call R); (2) move `report_writing.txt` from the Python package to `prompts/`; (3) run `sync_prompts.py`, which copies Michelle's prompts unchanged into both packages; (4) `git diff` on Michelle's three files is empty; tests green | Michelle, Max | 0.5 day | `pytest` green on `main`; R tests green; Michelle approves |
+| P0.3 | **Make `main` green, keeping Michelle's prompts as they are.** **Done on `balint-integration` (17 Dec)**, as below; the offline mock now also answers R's pairwise review, so the tests exercise it. Michelle's three treatment prompts are only in `prompts/`; the packages ship the old ones, so Michelle's R pairwise review cannot run with the default prompts ([01](01_CURRENT_STATE.md), 5). Fix: (1) add `prompts/treatment_review_rubric.txt` (the old rubric prompt, `1415b08`) and let only Python's `review_treatments()` read it, until the team decides how S6 is done in Python (port the pairwise review, or call R; D6 recommends the port, step 1.0); (2) move `report_writing.txt` from the Python package to `prompts/`; (3) run `sync_prompts.py`, which copies Michelle's prompts unchanged into both packages; (4) `git diff` on Michelle's three files is empty; tests green | Michelle, Max | 0.5 day | `pytest` green on `main`; R tests green; Michelle approves |
 | P0.4 | Merge PR #6 (one-line correction) | owners | 5 min | merged |
 | P0.5 | **Done on `balint-integration` (17 Dec).** Minimal CI (`python-tests`, `secrets`, `hygiene`; [07](07_GOVERNANCE.md), 4) | one developer | 0.5 day | PR to `main` green |
 | P0.6 | Teams, CODEOWNERS, rulesets (G2, G3, G5-G8) | an admin, with the owners | 0.5 day | applied |
@@ -71,20 +71,22 @@ pull request after phase 1 (4.7) ([07](07_GOVERNANCE.md), 3, "Now").
 
 | Step | Source | Conflicts (trial merge) | Work | Effort | Reviewer |
 |---|---|---|---|---|---|
+| 1.0 | Michelle's pairwise review (`main`, PR #3) | - | **first port from R** ([07](07_GOVERNANCE.md), 6): `review_treatments()` in Python with the ethics check and the pairwise comparison, reading `treatment_review.txt`; replay check against R on the mock fixture (zero new calls, the same `treatment_reviews.csv` and `treatment_ranking.csv`); the rubric review and `treatment_review_rubric.txt` are dropped unless someone still uses them; then `r/` is frozen (D6) | 1 day | Michelle |
 | 1.1 | `idea-generation` (`6085a43`) | `pyproject.toml`, `steps.py` | union of `package-data`; keep main's literature step and Alexander's two-step generation; move `studies/` to the root ([07](07_GOVERNANCE.md), 5.2) | 0.5 day | Alexander |
 | 1.2 | `Yujin_branch` (`3a9f471`) | none | move `tools/bt_idea_review` into `zeus.idea_scoring.pairwise` (one home for BT), keep a CLI | 0.5 day | Yujin |
 | 1.3 | `ideas_review` code (`d2ddc18`) | `pyproject.toml` | code only: no `index/`, no `.npy`, no `draft.pdf`, no `concepts.json`; a download script with checksums for the novelty index; config reads keys from the environment; tests run without the index (skip) | 1 day | Attila, Bendegúz |
-| 1.4 | `balint/dienes-predictions` (`ce476ea`) | clean against `main`; against 1.1: idea prompt, `steps.py`, `steps.R` | `predicted_effect` and `max_effect` go into `design_experiments.txt` (the second call of the two-step generation), R and Python; `check_room()` as S9; Bayes factors in S12 with the parity check | 1 day | Bálint, Levente |
+| 1.4 | `balint/dienes-predictions` (`ce476ea`) | clean against `main`; against 1.1: idea prompt, `steps.py`, `steps.R` | `predicted_effect` and `max_effect` go into `design_experiments.txt` (the second call of the two-step generation), in Python only (`r/` is frozen after 1.0, D6); `check_room()` as S9; Bayes factors in S12 | 1 day | Bálint, Levente |
 | 1.5 | `ricsi/contract-examples` (`ba44496`) | against `main`: 5 files; against 1.1 and 1.3: 16 and 9 files (the branch's copies) | take contracts, `check_contract.py`, `unified.py`, `artifacts.py`, `literature.py` backends, `r_treatments.py`, `unified_review.py`, the run viewer; **drop** the branch's copies of idea generation (`77b55df` state, including its older idea prompts and the renamed `treatment_pairwise_review.txt`), Attila's reviewer, Yujin's BT, report writing and Levente's R v1; replace by imports; port Ricsi's intended changes onto the merged versions, together with Ricsi | 2 days | Ricsi |
 | 1.6 | `Gena_memory_maps` code (`d1feb11`) | none against `main` | `memory_map.py`, `map_review.py`, `map_search.py`, `tools/map_build/*`, tests; a 20-study mini map as fixture; the maps themselves to the data store | 1 day | Gena |
 | 1.7 | `Gena_branch` scorer files (`c069d1d`) | none against `main`; 10 files against 1.6 (not taken) | `citation_predictor.py`, `idea_grader.py`, `served_scorer.py`, `tools/scorer_service.py`, their contracts; mock mode for the scorer client | 0.5 day | Gena |
 | 1.8 | Levente's workflow (`c229dd9`) | unrelated history | module manifest and an adapter that runs the pinned commit with `Rscript` in a run folder; `fixture` mode from a recorded run; decision D5 | 1 day | Levente |
 | 1.9 | Wire S9-S12 into `zeus.unified` | - | room check, sample, responses, analysis exist on `main`; add them as stages with checkpoints and handoff validation | 1-2 days | Bálint, Levente |
-| 1.10 | Fixtures and CI | - | one fixture per module; `contracts` and `mock-e2e` jobs ([07](07_GOVERNANCE.md), 4); `parity` for S10-S12 | 1-2 days | integration maintainers |
-| 1.11 | README and parity rule | - | the README describes the integrated pipeline and the parity rule; `REPORT_WRITING.md` says "registered report (pre-data)" | 0.5 day | owners |
+| 1.10 | Fixtures and CI | - | one fixture per module; `contracts` and `mock-e2e` jobs ([07](07_GOVERNANCE.md), 4); `port-check` for modules being ported from R | 1-2 days | integration maintainers |
+| 1.11 | README and language rule | - | the README describes the integrated pipeline and the language rule (D6: one implementation, in Python; R as contract modules or ported); `REPORT_WRITING.md` says "registered report (pre-data)" | 0.5 day | owners |
 
-**Total**: 9-13 person-days. **Done when**: `zeus-run --mode mock --through S12` passes in CI on
-`balint-integration`; every module has a `module.yaml` and a fixture; no copied code remains; the branch is
+**Total**: 10-14 person-days. **Done when**: `zeus-run --mode mock --through S12` passes in CI on
+`balint-integration`; every module has a `module.yaml` and a fixture; no copied code remains; `r/` is frozen
+(D6); the branch is
 deployed to the platform's `dev` instance once phase 2 provides one.
 
 ## 5. Phase 2: platform MVP (weeks 2-4)
@@ -143,11 +145,11 @@ a results paper and its review; the same release passes the mock run in CI; and 
 | Phase | Person-days | Of which developers | Of which module authors and researchers |
 |---|---|---|---|
 | 0 | 3-4 | 1-2 | 2 |
-| 1 | 9-13 | 6-9 | 3-4 (reviews, porting their own changes) |
+| 1 | 10-14 | 7-10 | 3-4 (reviews, porting their own changes) |
 | 2 | 18-25 | 18-25 | 0-1 |
 | 3 | 20-28 | 10-14 | 10-14 |
 | 4 | 20-34 | 6-10 | 14-24 |
-| **Total** | **70-104** | **41-60** | **29-45** |
+| **Total** | **71-105** | **42-61** | **29-45** |
 
 Ranges are estimates for people who know the code; the lower end assumes decisions are taken on time and
 the shared models are available.
@@ -161,7 +163,7 @@ the shared models are available.
 | D3 | Platform placement (no large VM exists) | Faramir for the platform, a database and storage on Orc, Elrond for the sandbox; confirmed by the survey | [06](06_COMPUTE_AND_DEPLOYMENT.md), 2 | phase 2 |
 | D4 | Gateway: LiteLLM or own proxy | one-day spike, then decide | [04](04_TARGET_ARCHITECTURE.md), A4 | phase 2 |
 | D5 | Home of Levente's workflow | own repository or pinned orphan branch | [07](07_GOVERNANCE.md), 3.1 | phase 1 |
-| D6 | R/Python parity | S10-S12 only | [07](07_GOVERNANCE.md), 6 | phase 0 |
+| D6 | R and Python (was: scope of parity) | one implementation, in Python; R code joins as a contract module or is ported once and replay-checked; `r/` frozen after the first port (1.0); no R-to-Python compiler in the build | [07](07_GOVERNANCE.md), 6 | phase 0 |
 | D7 | One embedder for the evidence store (embeddinggemma through Bifrost, or a CPU model on the platform host); `embedding_novelty` keeps gte-base | embeddinggemma through Bifrost (already used by `map_search`), with a CPU fallback | [07](07_GOVERNANCE.md), 5.2 | phase 3 |
 | D8 | Joint evidence schema and who publishes versions | Levente and Gena write `evidence_store@1.0`; an owner publishes | [04](04_TARGET_ARCHITECTURE.md), 3.4 | phase 3 |
 | D9 | Default literature tier in pipeline runs | `fast`; middle and slow as background builders | [03](03_LITERATURE_PERFORMANCE.md), Q7 | phase 1 |

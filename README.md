@@ -303,3 +303,10 @@ own machines. Start with [the summary](docs/integration/00_SUMMARY.md). The docu
 code; they are proposed from the branch `balint-integration`, which also carries the first fixes of
 the plan, each as a commit of its own: Michelle's prompts in both packages (P0.3), CI (P0.5) and no
 machine addresses in the repository (P0.7).
+
+One proposal there changes how R is used (decision D6, [07](docs/integration/07_GOVERNANCE.md),
+section 6): the pipeline keeps one implementation, in Python. R code joins either as a module that
+reads and writes the files of its contract, or by being ported once to Python and checked by
+replaying its model calls (the Python version must make no new calls). The R package is frozen after
+the first port, Michelle's pairwise review. Nothing changes for anyone's R code until the owners
+decide.

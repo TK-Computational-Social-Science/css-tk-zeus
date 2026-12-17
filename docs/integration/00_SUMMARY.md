@@ -114,7 +114,8 @@ The **structural fix**:
 - `main` (owners only) ← `balint-integration` (CI on every push; protection and two named maintainers once the owners decide) ← topic branches.
 - A **sandbox lane that is never merged**: what works comes in as a new, code-only PR.
 - Data out of git.
-- Parity only for S10-S12 (sample, responses, analysis).
+- One language for the pipeline: Python. R code joins as a contract module or is ported once, checked by
+  replaying its model calls; `r/` is frozen after the first port. No R-to-Python compiler (D6).
 - CODEOWNERS for module authors, and a merge order based on trial merges.
 
 **Platform: "Zeus Lab" ([05](05_PLATFORM_SPEC.md)).** An internal experimentation tool, not a product front end.
@@ -158,11 +159,11 @@ The **structural fix**:
 
 | Job | Difficulty | Effort (estimate) |
 |---|---|---|
-| A. Put the code together (integration branch, mock end-to-end run in CI) | **moderate**: few conflicts; the three real content conflicts are known | 9-13 person-days |
+| A. Put the code together (integration branch, mock end-to-end run in CI) | **moderate**: few conflicts; the three real content conflicts are known | 10-14 person-days |
 | B. The platform (gateway, traces, runs, UI, sandbox, on existing machines) | **substantial but routine**: known technology, RCA's patterns | 18-25 person-days for the MVP |
 | C. AI Scientist v1 complete in substance (wire S9-S12, S13 paper, S14 review loop, silicon validation, fast literature) | **hard**: decisions, a new module, research | 40-60 person-days, half of it the module authors' research time |
 
-The total is about **70-104 person-days**: roughly **8 weeks** with 1.5-2 people full time on A and B, and the
+The total is about **71-105 person-days**: roughly **8 weeks** with 1.5-2 people full time on A and B, and the
 module authors giving 1-2 days a week. Phase 0 (key, CI, green `main`, rules, machine survey) fits before the
 holidays.
 
@@ -182,7 +183,7 @@ The full list is in [08](08_ROADMAP.md), section 9 (D1-D15). The most urgent:
 |---|---|---|
 | D1 | An integration branch (`balint-integration`) with two named maintainers? | yes |
 | D3 | Where the platform runs, given that no large VM exists | Faramir, a database and storage on Orc, the sandbox on Elrond; after the survey |
-| D6 | Scope of R/Python parity | S10-S12 only |
+| D6 | R and Python: one language for the pipeline? | yes, Python; R as contract modules or ported once (replay check); `r/` frozen after the first port |
 | D13 | Internal addresses in the public repository | placeholders; the real values in the private mkdocs and in `.env` |
 | D15 | Where data lives until the platform's storage exists | a private data repository or institute storage |
 | G-c | How to enforce "only the owners merge into `main`" | CODEOWNERS plus required code-owner review now; a stricter "restrict updates" rule only if needed |

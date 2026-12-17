@@ -123,13 +123,13 @@ GitHub Actions, free for public repositories. Each job is a required status chec
 | Job | What it runs | Time | From phase |
 |---|---|---|---|
 | `python-tests` | `pip install -e python[dev]`, `pytest -q` (offline; network tests skipped) | ~1 min | 0 |
-| `r-tests` | `r-lib/actions/setup-r`, install the package, `testthat`; Python continuing an R run; both examples with mock models | ~5 min (cached) | 0 |
+| `r-tests` | `r-lib/actions/setup-r`, install the package, `testthat`; Python continuing an R run; both examples with mock models (until `r/` is frozen, section 6) | ~5 min (cached) | 0 |
 | `prompt-sync` | `python tools/sync_prompts.py --check` (also part of `pytest`; a separate job makes the cause obvious) | seconds | 0 |
 | `secrets` | `gitleaks` on the files and on the commits of the push or PR | seconds | 0 |
 | `hygiene` | no file over 1 MB outside `fixtures/` (allowlist for exceptions); no `*.npy`, `*.parquet`, `*.pdf`, `*.pkl` outside `fixtures/`; no IPv4 address (except loopback and the documentation ranges); no `api_key:` / `sk-` values in YAML or JSON | seconds | 0 |
 | `contracts` | `python tools/check_contract.py` on every module fixture against its contract (Ricsi) | < 1 min | 1 |
 | `mock-e2e` | `zeus-run --mode mock --through S12` on the fixture study; artifacts checked against contracts | 2-5 min | 1 |
-| `parity` | the same fixture responses through `analyze()` in R and in Python; statistics equal within tolerance (S10-S12 only, section 6) | ~5 min | 1 |
+| `port-check` | for each module being ported from R: the R version, then the Python version on the same fixture run folder; zero new model calls and the same tables (section 6) | ~5 min | 1 |
 | `release` | on tags: build the release manifest (commits of all modules and of the platform), the images, the environments | ~10 min | 2 |
 
 The first workflow is on `balint-integration` (17 December): `.github/workflows/ci.yml`, with the jobs
@@ -203,25 +203,60 @@ and is also what a ruleset bypass list needs (section 11).
 | Embeddings | `map_search` (embeddinggemma), `embedding_novelty` (gte-base), `clustering.R` | one embedder for the evidence store (decision D7 in [08](08_ROADMAP.md)); `embedding_novelty` keeps gte-base (its reference index is built with it) | - |
 | Citation scorer client | `Gena_branch` (`citation_predictor.py`, `served_scorer.py`, `tools/scorer_service.py`) | **as is, owner Gena**; the model and training stay in `citation-scorer` | - |
 
-## 6. R and Python parity
+## 6. One language for the pipeline (R and Python)
 
 **Today.** `main`'s README promises that both languages run every step and can continue each other's runs with
-identical statistics. After PR #3 the R treatment review is an ethics filter plus pairwise comparison and the
-Python one is still the rubric review; most branches change one language only ([01](01_CURRENT_STATE.md),
-section 5). The promise is not kept, and keeping it would double the cost of every change.
+identical statistics. That held at v0.2 (12 December). Since then R's treatment review has become an ethics check
+plus pairwise comparison (PR #3) while Python's is still the rubric review; steps 0b and 7 exist in Python only;
+most branches change one language only ([01](01_CURRENT_STATE.md), section 5). Every change has to be written
+twice, and the half that is not written is where the pipeline breaks: P0.3 was such a break.
 
-**Proposal (ADR A7 in [04](04_TARGET_ARCHITECTURE.md)).**
+**Decision D6 (proposed by Bálint, 17 December; the owners decide with the R authors, P0.11).** The pipeline has
+one implementation, in Python. R stays a language people may work in; it stops being a second copy of the
+pipeline. Until the decision is taken nothing changes for anyone's R code.
 
-| Layer | Rule |
+| What | Rule |
 |---|---|
-| Prompts, `models.yaml`, study files | shared, one folder, packaged copies generated (CI `prompt-sync`) |
-| Contracts (file formats of every stage) | shared, language-neutral; every implementation in either language is checked against them |
-| S10-S12 (sample, responses, analysis) | **parity required**: R users analyse the data; `stats.R` and `stats.py` give the same numbers on the same fixture (CI `parity`) |
-| S0-S9, S13-S14 | **one implementation per stage, in its author's language**, behind its contract; the orchestrator calls R modules as subprocesses (Ricsi's `r_treatments.py` pattern) |
-| A second implementation of a stage | allowed, as a separate module implementing the same contract (for comparison on the platform), not as a twin to keep in sync |
+| Pipeline code: stages S0-S14, the orchestrator, the contract tools, the platform | **Python only.** Each stage has one implementation; nothing is kept in sync in a second language |
+| Prompts, `models.yaml`, study files | unchanged: shared, one folder, packaged copies generated (CI `prompt-sync`) |
+| Run folders | unchanged: plain CSV and JSONL, so anyone can analyse a run in R or Excel without the pipeline |
+| A new step or method written in R | welcome; it joins in one of two ways. **(a) Contract module:** the R code reads and writes the files of its contract, and the orchestrator runs it with `Rscript` (Ricsi's `r_treatments.py` pattern); CI checks its outputs against the contract on a fixture, so a change in it cannot break other stages unnoticed. **(b) Port:** it is translated once into Python and checked against the R version (below); from then on the Python code is the one that changes |
+| Using the pipeline from R | by reading the run folder, or by calling the Python package through `reticulate` |
+| The R package `r/` | **frozen** once Python can do everything it does (today only Michelle's pairwise review is missing in Python, [08](08_ROADMAP.md), 1.0); afterwards a thin `reticulate` wrapper, or removed. Its tests and the cross-language CI test run until then |
+| Levente's literature workflow | a contract module with its own history (section 3.1); it is large, and porting it is not planned |
 
-The README's promise is changed in the same PR that introduces the rule. Bálint's Bayes factors and Dienes
-predictions touch S12 in both languages already, so they are the first test of the parity check.
+**Why not an R-to-Python compiler.** The wish behind the decision is "whatever language people write in, the
+pipeline gets Python". No mature open-source tool does that (December 2026). `rhyton` (PyPI) parses R with
+tree-sitter but covers expressions and simple functions only, and its last release is from 2023. `r2py`
+(`github.com/bkam235/r2py`, MIT) translates with language models and checks the result by running both versions;
+it calls itself a research prototype and works one script at a time. R is hard to translate mechanically because
+of its non-standard evaluation (dplyr), its `NA` and recycling rules, factors, and packages without a Python
+counterpart (lme4, fixest). A model-made translation repeated on every change would make a stage change whenever
+someone's R code changed, which is the breakage this decision is meant to stop. So translation happens once per
+module, is reviewed, and is checked by running both versions.
+
+**How a port is done and checked.**
+
+1. The R module has a fixture (the input files of its contract) and runs with the mock models.
+2. An agent or a tool writes the Python version (`r2py` can be tried); the module's author reviews it.
+3. **Replay check.** The R version runs on the fixture; then the Python version runs on the same run folder. Both
+   languages compute the same cache key for the same call (`cache_key`, tested in both), so the Python version
+   must make **zero new model calls**, which proves it sent exactly the same messages, and must write the same
+   tables (compared as data, numbers within a tolerance). The cross-language test already does this for the
+   whole pipeline (Python continues an R run: zero new calls, statistics equal to 1e-9), and P0.3 used the same
+   check within Python (zero new calls, identical `treatment_reviews.csv`). The CI job `port-check` (section 4)
+   runs it for every module being ported.
+4. Steps that draw random numbers cannot be compared by replay across languages, because R's and Python's random
+   generators differ (persona sampling is one). They are compared on their statistics, or both versions read the
+   same sample file.
+5. After the port the R version leaves the pipeline; it can stay in its author's sandbox. Later changes are made
+   in Python. An author who prefers R can write a change in R in the sandbox, and it comes in the same way: ported,
+   reviewed and replay-checked.
+
+**The first port.** Michelle's pairwise treatment review (`review_treatments()` in `r/R/steps.R`, PR #3) is the
+pilot ([08](08_ROADMAP.md), 1.0). It draws no random numbers (every ordered pair of an idea's texts, for every
+reviewer and replicate), so the replay check applies in full, and it closes the one gap between the two packages.
+After it `r/` is frozen, and Bálint's Bayes factors and Dienes predictions (1.4) are merged in Python only.
 
 ## 7. Data out of git
 
@@ -305,7 +340,8 @@ then, its changes are merged in the order below and reviewed by one person.
 
 The order that makes every later merge smaller (details and effort in [08](08_ROADMAP.md), phase 1):
 
-1. Fixes on `main` (prompt sync, Python treatment-review parity decision, PR #6) and the CI of section 4.
+1. Fixes on `main` (prompt sync, PR #6), the CI of section 4, and the Python port of Michelle's pairwise review
+   (section 6).
 2. `idea-generation` (Alexander).
 3. `Yujin_branch` (Yujin).
 4. `ideas_review`, code only (Attila, Bendegúz).
@@ -381,7 +417,7 @@ EOF
 | G-b | Who maintains it | two people named by the owners (one of them close to the unified pipeline, one to the platform) |
 | G-c | Enforce "only owners merge into `main`" | G3 (code-owner review) now; G4 only if G3 is not enough |
 | G-d | Levente's workflow | own repository or pinned orphan branch (3.1 a) |
-| G-e | Parity | S10-S12 only (section 6) |
+| G-e | R and Python | one implementation, in Python; R code joins as a contract module or is ported once and replay-checked; `r/` frozen after the first port (section 6, D6) |
 | G-f | Data | out of git; private data repository until the platform's storage exists (section 7) |
 | G-g | PR #2 | replace by code-only PRs to `balint-integration` (section 8) |
 | G-h | Internal addresses in the public repository | replaced by placeholders on `balint-integration` (P0.7, 17 December); the real values in `.env` and in the private `css-tk-mkdocs` |
