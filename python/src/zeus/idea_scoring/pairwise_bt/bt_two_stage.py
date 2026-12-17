@@ -28,6 +28,15 @@ CHANGES AFTER THE PRELIMINARY RUN (2026-12-17, Yujin; full write-up in README.md
      -> judges below 70% and runs with fewer than 3 judges are flagged in summary.md, not only on the console.
   7. Rate limits reported inside HTTP 400 (GenAI4Science) are now retried in zeus/llm.py itself, so the local
      retry wrapper that was here is gone.
+  8. Verification run: both judges often gave a different winner when only the order changed, mostly for pairs
+     of similar ideas, and in stage-2 overall even for pairs far apart (65% same winner). When a judge cannot
+     tell, it falls back on the position. -> --prompt v2 (opt-in, NOT yet run): overall asks one concrete
+     question (which idea more likely produces a real change in the goal direction), every task asks the judge
+     to compare first and decide after, and "tie" is allowed (scored as half a win, so a forced guess no
+     longer adds noise). v1 stays the default until v2 is compared on the same ideas.
+  9. No real test-retest yet: most answers of the verification run came from the call log. -> --retest N asks
+     every call again as a new Zeus replicate (fresh answers, same prompts); --tag NAME writes the results to
+     idea_bt/stage1_NAME / stage2_NAME, so earlier results are kept.
 
 Plan agreed by the Zeus team on 2026-12-16. Literature check: pairwise_comparison/08_two_stage_plan_check.md
 ("[08 §x]"); general design: 06_design_for_zeus.md ("[06 §x]").
@@ -161,6 +170,18 @@ Do NOT consider how likely the effect is or how new the idea is; those are judge
 Do NOT consider whether the idea would work or how well it could be measured; those are judged separately. Unusual wording alone is not novelty.""",
 }
 
+# PRELIMINARY RUN (2026-12-17, after the verification run): with the v1 prompts both judges often picked the
+# first-shown idea when the two were close; stage-2 overall gave the same winner in both orders for only 65% of
+# pairs that are far apart in quality. --prompt v2 changes three things (not yet run; v1 stays the default):
+#   1. overall asks one concrete question instead of a ranked list of criteria (novelty is its own element);
+#   2. the judge compares the two ideas first and decides after (the "comparison" field comes before "winner");
+#   3. "tie" is allowed and counts as half a win for each, so a forced guess no longer adds noise.
+PROMPT_VERSIONS = ("v1", "v2")
+OVERALL_V2 = """Question: if both studies were run on a national sample exactly as described, which idea is MORE LIKELY to produce a real change in the measured attitude in the goal direction?
+"Real" means a change in the attitude itself, not a demand effect, a survey artifact or an effect that cannot be interpreted.
+Novelty is judged separately: do not consider it here.
+An idea that requires deceiving respondents about facts or could harm them loses to any idea that does not."""
+
 SOURCE = {
     "notes": "Each idea comes with notes from an independent reviewer. The notes may be incomplete or wrong: judge the "
              "ideas themselves and use the notes only as pointers.",
@@ -177,6 +198,16 @@ TAIL = """Do NOT reward length or detail for its own sake, jargon, or claims of 
 {block_b}
 
 Reply with JSON only: {{"reason": "<one sentence>", "winner": "A" or "B"}}"""
+
+TAIL_V2 = """Do NOT reward length or detail for its own sake, jargon, or claims of large effects without a mechanism. Do not let the order in which the ideas are shown influence you.
+
+{block_a}
+
+{block_b}
+
+First compare the two ideas on the question above, point by point, in 2 to 4 sentences. Only then decide.
+If the two are about equally strong, or you cannot tell them apart, answer "tie" instead of guessing.
+Reply with JSON only: {{"comparison": "<2 to 4 sentences>", "winner": "A", "B" or "tie"}}"""
 
 _SCORE_WORD = r"(?:(?:score|rating|grade|rated|scored)\s*[:=]?\s*)"
 SCORE_PATTERNS = [r"\(\s*" + _SCORE_WORD + r"?\d+(?:\.\d+)?\s*(?:/\s*\d+|out of \d+)?\s*\)",     # "(rated 8/10)", "(7)"
@@ -630,16 +661,21 @@ def task_uses(task: str, ctx: dict, novelty_mode: str) -> tuple:
     return ("notes",) if ctx.get("notes") else ()
 
 
+def criteria(base: str, prompt: str) -> str:
+    return OVERALL_V2 if prompt == "v2" and base == "overall" else CRITERIA[base]
+
+
 def make_messages(study: dict, task: str, idea_a: str, idea_b: str, ctx_a=None, ctx_b=None,
-                  novelty_mode="papers") -> list[dict]:
+                  novelty_mode="papers", prompt="v1") -> list[dict]:
     ctx_a, ctx_b = ctx_a or {}, ctx_b or {}
     uses = task_uses(task, ctx_a, novelty_mode)
     source = " ".join(SOURCE[u] for u in uses) or "Use only the text below."
     words = int(np.mean(study.get("treatment_words") or [100]))
     user = "\n\n".join([
         HEAD.format(goal=study["goal"], dv_name=study["dv_name"], study_block=study_block(study), words=words),
-        CRITERIA[BASE_TASK.get(task, task)] + "\n" + source,
-        TAIL.format(block_a=idea_block("A", idea_a, uses, ctx_a), block_b=idea_block("B", idea_b, uses, ctx_b))])
+        criteria(BASE_TASK.get(task, task), prompt) + "\n" + source,
+        (TAIL_V2 if prompt == "v2" else TAIL).format(block_a=idea_block("A", idea_a, uses, ctx_a),
+                                                    block_b=idea_block("B", idea_b, uses, ctx_b))])
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
 
 
@@ -686,7 +722,7 @@ def make_jobs(task: str, ids: list[str], judges: list[str], seed: int) -> list[d
     return jobs
 
 
-VERDICTS = {"A": "A", "B": "B", "IDEA A": "A", "IDEA B": "B"}
+VERDICTS = {"A": "A", "B": "B", "IDEA A": "A", "IDEA B": "B", "TIE": "tie", "EQUAL": "tie"}   # tie: --prompt v2
 
 
 def parse_verdict(rec, extract_json):
@@ -696,11 +732,12 @@ def parse_verdict(rec, extract_json):
     o = extract_json(rec["output"])
     if not isinstance(o, dict):
         return None, None
-    return VERDICTS.get(str(o.get("winner", "")).strip().upper()), (str(o.get("reason", "")).strip() or None)
+    why = o.get("reason") or o.get("comparison") or ""
+    return VERDICTS.get(str(o.get("winner", "")).strip().upper()), (str(why).strip() or None)
 
 
 def finish(J: pd.DataFrame) -> pd.DataFrame:
-    J["y"] = J["picked"].map({"A": 1.0, "B": 0.0})
+    J["y"] = J["picked"].map({"A": 1.0, "B": 0.0, "tie": 0.5})       # a tie is half a win for each idea
     J["winner"] = np.where(J["picked"] == "A", J["first"], np.where(J["picked"] == "B", J["second"], None))
     return J
 
@@ -739,6 +776,7 @@ class ZeusAsker:
         if unknown:
             raise SystemExit(f"judges not in models.yaml: {', '.join(unknown)} (have: {', '.join(models.get('models', {}))})")
         self.run = z.run.Run(work_dir, study, models, None, a.max_calls, a.workers)
+        self.retest = a.retest
         # PRELIMINARY RUN (2026-12-17): a wrapper here retried rate limits that GenAI4Science reports inside an
         # HTTP 400. That retry now lives in zeus/llm.py (_is_rate_limit), for every caller, so it is gone here.
 
@@ -748,7 +786,8 @@ class ZeusAsker:
         rows, pending = {}, list(range(len(jobs)))
         for attempt in range(MAX_ATTEMPTS):     # a re-ask is a new request (replicate = attempt)
             kw = {"raise_if_all_failed": False} if attempt and soften else {}
-            recs = chat(self.run, [dict(model=jobs[i]["judge"], stage=jobs[i]["stage"], replicate=attempt,
+            recs = chat(self.run, [dict(model=jobs[i]["judge"], stage=jobs[i]["stage"],
+                                        replicate=attempt + MAX_ATTEMPTS * self.retest,   # --retest: fresh answers
                                         temperature=0.0, messages=build(jobs[i])) for i in pending], **kw)
             nxt = []
             for i, rec in zip(pending, recs):
@@ -771,8 +810,8 @@ class ZeusAsker:
 class SimAsker:
     """Fake judges: P(first wins) = expit(delta_judge + s_first - s_second), 2% missing. Builds every prompt."""
 
-    def __init__(self, truth: dict[str, dict[str, float]], seed: int):
-        self.truth, self.rng = truth, np.random.default_rng(seed)
+    def __init__(self, truth: dict[str, dict[str, float]], seed: int, ties: bool = False):
+        self.truth, self.rng, self.ties = truth, np.random.default_rng(seed), ties
 
     def __call__(self, jobs, build) -> pd.DataFrame:
         judges = sorted({j["judge"] for j in jobs})
@@ -783,6 +822,8 @@ class SimAsker:
             t = self.truth["overall" if j["task"] == "screen" else BASE_TASK.get(j["task"], j["task"])]
             eta = delta[j["judge"]] + t[j["first"]] - t[j["second"]]
             picked = None if self.rng.random() < 0.02 else ("A" if self.rng.random() < special.expit(eta) else "B")
+            if self.ties and picked and abs(eta - delta[j["judge"]]) < 0.3 and self.rng.random() < 0.5:
+                picked = "tie"                  # --prompt v2: close pairs are sometimes called a tie
             rows.append(dict(**j, picked=picked, reason="simulated", attempts=1, call_id=None, status="sim", error=None))
         return finish(pd.DataFrame(rows))
 
@@ -862,8 +903,8 @@ def fit_task(J: pd.DataFrame, ids: list[str], judges: list[str], B: int, seed: i
     S -= S.mean(axis=1, keepdims=True)
     lo, hi = np.percentile(S, [2.5, 97.5], axis=0)
     se = S.std(axis=0, ddof=1)
-    W = np.zeros((n, n))
-    np.add.at(W, (np.where(y == 1, f, s), np.where(y == 1, s, f)), 1)
+    W, d = np.zeros((n, n)), y != 0.5                                  # raw win rate: ties left out
+    np.add.at(W, (np.where(y[d] == 1, f[d], s[d]), np.where(y[d] == 1, s[d], f[d])), 1)
     return dict(ids=ids, s=est, lo=lo, hi=hi, se=se, S=S, ranks=(-S).argsort(1).argsort(1) + 1,
                 rank=(-est).argsort().argsort() + 1, delta=full["delta"],
                 win_rate=W.sum(1) / np.maximum((W + W.T).sum(1), 1),
@@ -876,18 +917,21 @@ def judge_table(J: pd.DataFrame, judges: list[str], res: dict) -> pd.DataFrame:
     for k, jn in enumerate(judges):
         Jj = J[J.judge == jn]
         Vj = Jj.dropna(subset=["y"])
-        g = Vj.groupby("pair").filter(lambda x: len(x) == 2).groupby("pair")["picked"].agg(lambda p: "".join(sorted(p)))
+        g = Vj.groupby("pair").filter(lambda x: len(x) == 2).groupby("pair")["picked"].agg(lambda p: "+".join(sorted(p)))
+        dec = Vj[Vj.picked != "tie"]
         rows.append(dict(judge=jn, calls=len(Jj), unreadable=int(Jj.y.isna().sum()), re_asked=int((Jj.attempts > 1).sum()),
-                         first_chosen=Vj.y.mean(), order_consistency=(g == "AB").mean() if len(g) else np.nan,
+                         first_chosen=(dec.picked == "A").mean() if len(dec) else np.nan,   # among non-tie answers
+                         ties=(Vj.picked == "tie").mean() if len(Vj) else np.nan,
+                         order_consistency=g.isin(["A+B", "tie+tie"]).mean() if len(g) else np.nan,
                          position_term=res["delta"][k]))
     return pd.DataFrame(rows)
 
 
 def md_judges(jt: pd.DataFrame) -> list[str]:
-    L = ["| judge | calls | unreadable | re-asked | first shown chosen | same winner in both orders | position term |",
-         "|---|---|---|---|---|---|---|"]
-    L += [f"| {r.judge} | {r.calls} | {r.unreadable} | {r.re_asked} | {r.first_chosen:.0%} | {r.order_consistency:.0%} | "
-          f"{r.position_term:+.2f} |" for _, r in jt.iterrows()]
+    L = ["| judge | calls | unreadable | re-asked | first shown chosen | tie | same winner in both orders | position term |",
+         "|---|---|---|---|---|---|---|---|"]
+    L += [f"| {r.judge} | {r.calls} | {r.unreadable} | {r.re_asked} | {r.first_chosen:.0%} | {r.ties:.0%} | "
+          f"{r.order_consistency:.0%} | {r.position_term:+.2f} |" for _, r in jt.iterrows()]
     low = [r.judge for _, r in jt.iterrows() if r.order_consistency < MIN_CONSISTENCY]
     L += [""] + ([f"**Warning:** {', '.join(low)}: same winner in both orders below {MIN_CONSISTENCY:.0%}; consider "
                   "dropping or replacing this judge [06 §3]."] if low else [])
@@ -921,17 +965,27 @@ def inputs(work_dir: Path, a) -> tuple[dict, pd.DataFrame]:
     return study, load_ideas(Path(ip), study)
 
 
+def stage_dir(work_dir: Path, stage: str, a) -> Path:
+    return work_dir / "idea_bt" / (f"{stage}_{a.tag}" if a.tag else stage)
+
+
+def run_line(a) -> str:
+    return (f"- Prompt {a.prompt}" + (" (concrete overall question, compare first, ties allowed)" if a.prompt == "v2" else "")
+            + (f"; retest {a.retest} (fresh answers, Zeus replicate offset {MAX_ATTEMPTS * a.retest})" if a.retest else "") + ".")
+
+
 def stage1(work_dir: Path, judges: list[str], asker_factory, a, truth=None) -> pd.DataFrame:
     study, ideas = inputs(work_dir, a)
     if a.ideas:
         ideas = ideas[ideas.idea_id.isin(a.ideas)].reset_index(drop=True)
-    out = work_dir / "idea_bt" / "stage1"
+    out = stage_dir(work_dir, "stage1", a)
     ids, text = list(ideas.idea_id), dict(zip(ideas.idea_id, ideas.idea))
     jobs = make_jobs("screen", ids, judges, a.seed)
-    build = lambda j: make_messages(study, NO_NOTES, text[j["first"]], text[j["second"]])  # noqa: E731
+    build = lambda j: make_messages(study, NO_NOTES, text[j["first"]], text[j["second"]], prompt=a.prompt)  # noqa: E731
     n = len(ids)
     K = max(1, int(round(a.drop_share * n)))
     rule = dict(drop_share=a.drop_share, drop_p=a.drop_p, K=K, n_ideas=n, judges=judges, seed=a.seed,
+                prompt=a.prompt, retest=a.retest,
                 ideas_csv=str(a.ideas_csv or work_dir / "ideas.csv"),
                 rule=f"drop an idea if P(among the {K} weakest) >= {a.drop_p} over {a.boot} bootstrap resamples")
     # PRELIMINARY RUN (2026-12-17): BT alone dropped 5 of 17 ideas but kept three weak ones (intended quality 1, 2,
@@ -974,6 +1028,7 @@ def stage1(work_dir: Path, judges: list[str], asker_factory, a, truth=None) -> p
     L = [f"# Stage 1: BT screen of {n} ideas{a.label}", "",
          f"- Judges: {', '.join(judges)}; temperature 0; both orders; {res['n_valid']}/{res['n_total']} verdicts readable.",
          f"- Rule (written to rule.json before the run): {rule['rule']} (K = round({a.drop_share} x {n})).",
+         run_line(a),
          f"- Result: {int((~sc.keep).sum())} dropped, {int(sc.keep.sum())} go to stage 2. "
          "Edit the keep column of survivors.csv to override, before running stage 2.",
          *([f"- Dropped by BT: {int(sc.bt_drop.sum())}; by the reviewer's reject: {int(sc.reviewer_reject.sum())}; "
@@ -1001,8 +1056,10 @@ def stage1(work_dir: Path, judges: list[str], asker_factory, a, truth=None) -> p
 
 def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
     study, ideas = inputs(work_dir, a)
-    out = work_dir / "idea_bt" / "stage2"
-    surv_path = work_dir / "idea_bt" / "stage1" / "survivors.csv"
+    out = stage_dir(work_dir, "stage2", a)
+    surv_path = stage_dir(work_dir, "stage1", a) / "survivors.csv"
+    if not surv_path.exists():                  # a tagged stage 2 (e.g. a retest) uses the untagged stage 1
+        surv_path = work_dir / "idea_bt" / "stage1" / "survivors.csv"
     if a.ideas:
         ids = list(a.ideas)
     elif surv_path.exists():
@@ -1053,7 +1110,7 @@ def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
 
     def build(j):
         return make_messages(study, j["task"], text[j["first"]], text[j["second"]], ctx[j["first"]], ctx[j["second"]],
-                             a.novelty_context)
+                             a.novelty_context, a.prompt)
 
     jobs = [job for t in tasks for job in make_jobs(t, ids, judges, a.seed)]
     if a.show_prompt:
@@ -1084,7 +1141,7 @@ def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
         if t != main_t:
             fin = fin.merge(long[long.task == t][["idea_id", "s", "rank"]].rename(
                 columns={"s": f"s_{t}", "rank": f"rank_{t}"}), on="idea_id")
-    s1 = work_dir / "idea_bt" / "stage1" / "scores.csv"
+    s1 = surv_path.parent / "scores.csv"
     if s1.exists():
         fin = fin.merge(pd.read_csv(s1, dtype={"idea_id": str})[["idea_id", "s"]].rename(columns={"s": "s_stage1"}),
                         on="idea_id", how="left")
@@ -1110,7 +1167,8 @@ def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
     L = [f"# Stage 2: per-element BT on {len(ids)} ideas{a.label}", "",
          f"- Judges: {', '.join(judges)}; temperature 0; both orders; every task on the same pairs.",
          "- Tasks: " + ", ".join(f"{t} ({R[t]['n_valid']}/{R[t]['n_total']} readable)" for t in tasks) + ".",
-         f"- Fitted on stage-2 verdicts only [08 §1]. Final ranking = **{main_t}**; the other elements are diagnostics [08 §5]."]
+         f"- Fitted on stage-2 verdicts only [08 §1]. Final ranking = **{main_t}**; the other elements are diagnostics [08 §5].",
+         run_line(a)]
     L += [f"- {x}" for x in msgs + judge_warnings(judges, ideas, info.get("reviewers", {}))]
     fmt = lambda v: f"{v:.3f}" if isinstance(v, (float, np.floating)) else str(v)  # noqa: E731
     L += ["", f"## 1. Final ranking ({main_t})", "",
@@ -1242,6 +1300,11 @@ def main(argv=None):
     ap.add_argument("--n-papers", type=int, default=N_PAPERS)
     ap.add_argument("--abstract-words", type=int, default=ABSTRACT_WORDS)
     ap.add_argument("--keep-labels", action="store_true", help="keep severity labels such as 'FATAL FLAW' in the notes")
+    ap.add_argument("--prompt", choices=PROMPT_VERSIONS, default="v1",
+                    help="v1 (runs of 2026-12-17) or v2 (concrete overall question, compare first, ties allowed)")
+    ap.add_argument("--retest", type=int, default=0,
+                    help="N > 0: ask every call again as new Zeus replicates (test-retest); use with --tag")
+    ap.add_argument("--tag", help="write results to idea_bt/stage1_TAG and stage2_TAG (keeps earlier results)")
     ap.add_argument("--zeus", type=Path, help="repo dir, if the zeus package is not found automatically")
     ap.add_argument("--models", type=Path, help="models.yaml (default: Zeus's usual lookup)")
     ap.add_argument("--env", type=Path, default=Path(".env"))
@@ -1262,7 +1325,7 @@ def main(argv=None):
         truth = make_sim_run(a.out, 30, a.seed)
         a.notes, a.papers = a.out / "attila" / "ideas_review_sim", a.out / "bandel" / "reports"
         a.screen_reject = a.screen_reject or a.notes
-        factory = lambda study: SimAsker(truth, a.seed)  # noqa: E731
+        factory = lambda study: SimAsker(truth, a.seed, ties=a.prompt == "v2")  # noqa: E731
         stage1(a.out, a.judges, factory, a, truth)
         stage2(a.out, a.judges, factory, a, truth)
         return

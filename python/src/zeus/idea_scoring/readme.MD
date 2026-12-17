@@ -37,6 +37,8 @@ python/src/zeus/idea_scoring/
 ├── pairwise_bt/                            # Two-stage pairwise (Bradley-Terry) review: screen, then per-element finals
 │   ├── README.md                           # How to run; what changed after the 2026-12-17 preliminary run
 │   ├── bt_two_stage.py                     # stage1 / stage2 / sim (reads evidence_based + embedding_novelty outputs)
+│   ├── evaluate_test_set.py                # test set only: compare a run with the answer key, position-bias table
+│   ├── PRELIMINARY_RUN_2026-12-17.md       # results of the first full run, before the fixes
 │   └── studies/affective_polarization.yaml # Study file for tests/idea_test_set/affective_polarization
 └── evidence_based/                         # LLM-based `ideas_review` scoring & comparison
     ├── run_idea_review.py                  # Main CLI and Python API (`review_ideas`, `register_remote_model`)
@@ -220,6 +222,25 @@ A lightweight, single-LLM gate completely decoupled from novelty checks and qual
   res1 = prescreen_text(run, "tk-mistral", "Some stimulus text...", guidelines="No deception.")
   res2 = prescreen_csv(run, "tk-mistral", "treatments.csv", guidelines_file="my_guidelines.txt")
   ```
+
+---
+
+## 4. `pairwise_bt/` — Two-Stage Pairwise (Bradley-Terry) Review
+
+See [`pairwise_bt/README.md`](pairwise_bt/README.md) for how to run it, every change and the full results.
+
+- **Purpose:** the team's plan of 2026-12-16. Stage 1: LLM judges compare every pair of ideas and the weakest
+  are dropped (BT, plus the `evidence_based` reviewer's reject). Stage 2: the survivors are compared again per
+  element, with the reviewer's strengths/weaknesses and `embedding_novelty`'s nearest papers as context.
+- **Status (2026-12-17), on the 17 test ideas, 2 judges (tk-qwen, tk-gemma):**
+  - Two runs so far: a preliminary run, then a re-test after fixing what it showed (rate limits, the notes
+    format, the answer key in a deliverable, weak ideas surviving stage 1). This was not a test-retest of the
+    judges: most stage-1 answers came from the call log. `--retest` now allows a real one.
+  - Stage 1 works: +0.90 Spearman with intended quality; with the reviewer's reject, 7 of the 8 weak ideas dropped.
+  - Stage 2 does not yet rank the good ideas well: final score +0.42 over the 9 good ideas (first run +0.64).
+  - Main problem: position bias. For close pairs, judges often name a different winner when only the order
+    changes. `--prompt v2` (concrete question, compare first, ties allowed) is added but not yet run.
+  - Still needed: a third judge.
 
 ---
 
