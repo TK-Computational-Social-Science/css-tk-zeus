@@ -33,6 +33,7 @@ RESULTS = ("increases", "decreases", "null", "mixed/conditional", "not reported"
 DESIGNS = ("survey experiment", "lab experiment", "field experiment", "natural experiment", "quasi-experiment", "panel/longitudinal", "cross-sectional observational",
            "text/content analysis", "qualitative", "review/meta-analysis", "simulation/model", "unclear")
 RELEVANCE = ("direct", "direct_opposite", "adjacent_outcome", "adjacent_predictor", "mechanism_only", "not_relevant")
+FULL = 40000          # characters of a full text that are read, as in the workflow
 NO_FIT, ROOM = "ungrouped", 1 if "gemma" in LS.TEXT_MODEL.lower() else 3
 EMPTY = re.compile(r"^\W*((causal|correlational|unclear|null|mixed|none|n/?a|not (reported|stated|specified)|unknown|(the )?(cause|causes|predictor|predictors|factor|factors|explanation|"
                    r"effect|variable|intervention|interventions|treatment|treatments|outcome))\W*)+$", re.I)
@@ -135,7 +136,7 @@ Return {{"synonyms": ["<name>"]}}""", "explain_names", 9000)
         return bool(re.search(rf"\b(?:{rx})\b", text, re.I))
 
     # -------------------------------------------------------------- the coding of the studies
-    def question(self):
+    def question(self, full=False):
         i = self.inputs
         return f"""The concept: {i['concept']} (also called: {', '.join(self.names[1:])}).
 Definition: {i['definition']}
@@ -148,7 +149,7 @@ result is the direction for the CONCEPT: 'increases' means more of it (more host
 predictor must name what was studied, so that it makes sense on its own ('time spent on social media', not 'time', 'intervention', 'causal' or 'correlational').
 
 Return a JSON list, one object per study, with its paperId exactly as given:
-{{"paperId": "...", "role": "...", "explanations": [{{"predictor_as_studied": "<what the study tested, as it defines or manipulates it; at most 15 words>", "finding": "<its effect on or association with the concept, at most 25 words; only what the text supports>", "predictor": "<a short general label, 2-6 words, lowercase>", "evidence": "<{' | '.join(EVIDENCE)}>", "result": "<{' | '.join(RESULTS)}>"}}], "design": "<the study's own design: {' | '.join(DESIGNS)}>", "context": "<only country, population, sample size and period; empty if not stated>", "future_directions": ["<what the abstract itself asks of future research, at most 20 words; usually none>"]}}"""
+{{"paperId": "...", "role": "...", "explanations": [{{"predictor_as_studied": "<what the study tested, as it defines or manipulates it; at most 15 words>", "finding": "<its effect on or association with the concept, at most 25 words; only what the text supports>", "predictor": "<a short general label, 2-6 words, lowercase>", "evidence": "<{' | '.join(EVIDENCE)}>", "result": "<{' | '.join(RESULTS)}>"}}], "design": "<the study's own design: {' | '.join(DESIGNS)}>", "context": "<only country, population, sample size and period; empty if not stated>", "future_directions": ["<{'what the authors themselves ask of future research, at most 20 words each' if full else 'what the abstract itself asks of future research, at most 20 words; usually none'}>"]}}"""
 
     def workflow_question(self):
         """The instructions of R/step1_explanations.R, letter for letter (EXPL_VERSION 4)."""
@@ -162,9 +163,9 @@ Return a JSON list, one object per study, with its paperId exactly as given:
                 "evidence is 'causal' only when the design identifies a causal effect (random assignment, or a natural or quasi-experiment such as a discontinuity, difference-in-differences or instrument); panel or other "
                 "observational data are 'correlational'. result is the direction for the concept: 'increases' means more of the concept; 'null' only if the text reports no effect or association.")
 
-    def ask_coding(self, refs, extra=""):
+    def ask_coding(self, refs, extra="", full=False):
         items = "\n\n---\n\n".join(f"paperId: {r}\nTitle: {m['title']} ({m['year']}). {m['venue']}\nAbstract: {m['text']}" for r in refs for m in [self.meta[r]])
-        got = W.ask_list(CODER, f"{self.question()}\n\n{items}{extra}", "explain_code", ROOM * 1500 * len(refs) + 3000)
+        got = W.ask_list(CODER, f"{self.question(full)}\n\n{items}{extra}", "explain_code", ROOM * 1500 * len(refs) + 3000)
         out = {}
         for o in got:
             r = str(o.get("paperId"))
@@ -198,6 +199,12 @@ Return a JSON list, one object per study, with its paperId exactly as given:
         wrong = {"less": "increases", "more": "decreases"}.get(self.studies[ref].get("hostility")); res = {e["result"] for e in p["explanations"]}
         return bool(wrong and wrong in res and not res & {{"increases": "decreases", "decreases": "increases"}[wrong], "mixed/conditional"})
 
+    @staticmethod
+    def clean(p):
+        p["explanations"] = [e for e in p["explanations"] if len(e["predictor"]) > 2 and not EMPTY.match(e["predictor"]) and e["evidence"] in EVIDENCE and e["result"] in RESULTS]
+        p["role"] = p["role"] if p["role"] in ROLES else "not_about_concept"; p["design"] = p["design"] if p["design"] in DESIGNS else "unclear"
+        return p
+
     def code(self):
         f = self.map / "workflow" / "coding.json"; old = read_json(f, {}); basis = self.question()
         coded = old.get("coded", {}) if old.get("based_on") == basis else {}
@@ -220,11 +227,45 @@ Return a JSON list, one object per study, with its paperId exactly as given:
             if p and len(self.problems(r, p)) <= len(bad[r]):
                 coded[r] = p
             left = self.problems(r, coded[r]); coded[r]["problems"] = left; coded[r]["asked again"] = True
-        for r, p in coded.items():
-            p["explanations"] = [e for e in p["explanations"] if len(e["predictor"]) > 2 and not EMPTY.match(e["predictor"]) and e["evidence"] in EVIDENCE and e["result"] in RESULTS]
-            p["role"] = p["role"] if p["role"] in ROLES else "not_about_concept"; p["design"] = p["design"] if p["design"] in DESIGNS else "unclear"
+        for p in coded.values():
+            self.clean(p)
         save()
         print("CODED", len(coded), Counter(p["role"] for p in coded.values()), "| still read the other way round than the map:", sum(self.against(r, p) for r, p in coded.items() if r in self.studies))
+
+    def read_full(self):
+        """The slow tier of the workflow: the studies that explain the concept are coded again from their full text, one per request, because abstracts leave out null
+        results and secondary predictors. What is found there replaces the abstract's coding; the texts themselves stay in the cache. Can be stopped and started again."""
+        f = self.map / "workflow" / "coding_fulltext.json"; basis = self.question(True); old = read_json(f, {}); same = old.get("based_on") == basis
+        full, none = (old.get("coded", {}), old.get("no_text", [])) if same else ({}, [])
+        first = read_json(self.map / "workflow" / "coding.json")["coded"]
+        todo = [r for r, p in first.items() if r in self.studies and p["role"] in ("outcome", "mediator") and r not in full and r not in none]
+
+        def read(r):
+            m = self.meta[r]; text, how = DS.full_text({"doi": m["doi"], "title": m["title"], "authors": m["authors"].split("; ")})
+            if not text:
+                return r, None
+            text = "\nFull text (shortened):\n" + shortened(text); p = self.ask_coding([r], text, True).get(r)
+            bad = self.problems(r, p) if p else []
+            if bad:
+                q = self.ask_coding([r], text + "\n\nAn earlier coding of this study had these problems; avoid them:\n- " + "\n- ".join(bad), True).get(r)
+                p = q if q and len(self.problems(r, q)) <= len(bad) else p
+            return r, self.clean({**p, "problems": self.problems(r, p), "read": how}) if p else {}
+        for part in batches(todo, 20):
+            for r, p in W.each(read, part):
+                if p is None:
+                    none.append(r)
+                elif p:
+                    full[r] = p
+            write_json(f, {"note": "Like coding.json, but coded from the full text. Used instead of the abstract's coding. 'no_text': no full text could be had.", "based_on": basis, "no_text": none, "coded": full})
+            print(len(full), "coded from the full text,", len(none), "without a text, of", len(todo), flush=True)
+        write_json(self.dir / "explanations_coded_fulltext.json", {"note": "Like explanations_coded.json, but coded from the full text (slow tier). Used instead of the abstract's coding.",
+                   "based_on": {"version": 4, "instructions": self.workflow_question(), "source": "full text", "max_chars": FULL}, "coded": {self.meta[r]["paperId"]: {"paperId": self.meta[r]["paperId"], "key": r, **p} for r, p in full.items() if r in self.meta}})
+        print("READ_FULL", len(full), "of", len(full) + len(none), "| predictors per study, abstract and full text:", *(round(sum(len(c[r]["explanations"]) for r in full) / max(1, len(full)), 1) for c in (first, full)))
+
+    def codings(self):
+        """What is known of each study: the full text's coding where there is one, else the abstract's."""
+        here = self.map / "workflow"; full = read_json(here / "coding_fulltext.json", {})
+        return {**read_json(here / "coding.json")["coded"], **(full.get("coded", {}) if full.get("based_on") == self.question(True) else {})}
 
     # -------------------------------------------------------------- the codebook
     def rules(self):
@@ -352,7 +393,7 @@ Return a JSON list, one object per study, with its paperId exactly as given:
 
     # -------------------------------------------------------------- evidence per explanation
     def findings(self):
-        coded = read_json(self.map / "workflow" / "coding.json")["coded"]
+        coded = self.codings()
         return coded, [{"paperId": self.meta[r]["paperId"], "predictor": e["predictor"].lower(), **{k: e[k] for k in ("predictor_as_studied", "finding", "evidence", "result")}, "key": r} for r, p in coded.items()
                        if r in self.studies and p["role"] in ("outcome", "mediator") for e in p["explanations"]]
 
@@ -442,13 +483,13 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
         papers = [{"paperId": m["paperId"], "title": m["title"], "year": m["year"], "venue": m["venue"], "citations": m["citations"], "authors": m["authors"], "doi": m["doi"], "abstract": m["text"] if abstracts else self.stored(self.studies[r]), "pdf": "", "found_by": "memory map",
                    "names_concept": self.named(f"{m['title']} {m['text']}"), "key": r} for r, m in self.meta.items()]
         write_csv(self.dir / "all_papers.csv", papers)
-        explained = {f["key"] for f in F}; talk = self.discussion(F, C)
+        n_full = sum("read" in p for p in coded.values()); explained = {f["key"] for f in F}; talk = self.discussion(F, C)
         write_json(self.dir / "explanations_synthesis.json", {"model": LS.TEXT_MODEL, "generated": {"discussion_markdown": talk}})
         used = {r for r in re.findall(r"\b[EP]\d+\b", talk)} | {f["key"] for f in F if f["causal"]}
         (self.dir / "key_papers.bib").write_text("\n".join(bib(self.meta[r]) for r in sorted(used & set(self.meta), key=lambda r: (r[0], int(r[1:])))), encoding="utf-8")
         write_json(self.dir / "result.json", {"step": 1, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "inputs": self.inputs, "desired_direction": self.inputs["desired_direction"], "generated": read_json(self.dir / "generated.json")["generated"], "names_all": self.names, "n_papers": len(papers),
-                   "explanations": {"n_coded": len(coded), "n_explanatory": len(explained), "n_findings": len(F), "n_full_texts": 0, "clusters": [{k: c[k] for k in ("family", "cluster", "description", "studies", "verdict", "verdict_causal")} for c in C],
-                                    "files": {"findings": "explanation_findings.csv", "clusters": "explanation_clusters.csv", "coded": "explanations_coded.json", "future_directions": "future_directions.json", "effects": "explanation_effects.csv"}},
+                   "explanations": {"tier": "slow" if n_full else "fast", "n_coded": len(coded), "n_explanatory": len(explained), "n_findings": len(F), "n_full_texts": n_full, "clusters": [{k: c[k] for k in ("family", "cluster", "description", "studies", "verdict", "verdict_causal")} for c in C],
+                                    "files": {"findings": "explanation_findings.csv", "clusters": "explanation_clusters.csv", "coded": "explanations_coded.json", **({"coded_fulltext": "explanations_coded_fulltext.json"} if n_full else {}), "future_directions": "future_directions.json", "effects": "explanation_effects.csv"}},
                    "files": {"report": "report.md", "papers": "all_papers.csv", "bibtex": "key_papers.bib"}})
         (self.dir / "report.md").write_text(self.report(F, C, E, themes, lines, talk, cl, coded), encoding="utf-8")
         (self.map / "workflow" / "literature_review.md").write_text(self.summary(F, C, E, themes, lines), encoding="utf-8")
@@ -593,6 +634,17 @@ Return a JSON list, one object per study, with its paperId exactly as given: {{"
         print("LINK", g["predictor"], "|", len(cands), "candidates,", len(got), "compared |", dict(Counter(x["relevance_used"] for x in rows)), "|", sum(bool(x["effect_sizes"]) for x in rows), "with effect sizes |", out)
 
 
+def shortened(text, n=FULL):
+    """A paper without its references; a long one keeps its beginning, its results and its closing part."""
+    lines = [x for x in text.splitlines() if x.strip()]; at = [i for i, x in enumerate(lines) if i > 0.4 * len(lines) and re.match(r"^\s*([0-9]+\.?\s*)?(references|bibliography|works cited|literature cited)\s*$", x, re.I)]
+    lines = lines[:at[0]] if at else lines; whole = "\n".join(lines)
+    if len(whole) <= n:
+        return whole
+    res = [i for i, x in enumerate(lines) if 0.15 * len(lines) < i < 0.9 * len(lines) and len(x.strip()) < 80 and re.match(r"^\s*([0-9IVX]+(\.[0-9]+)*\.?\s*)?(results?|findings|analys[ie]s|empirical results)\b", x, re.I)]
+    rest = "\n".join(lines[res[0] if res else int(0.4 * len(lines)):])
+    return whole[:int(0.3 * n)] + "\n[...]\n" + (rest if len(rest) <= 0.7 * n else rest[:int(0.55 * n)] + "\n[...]\n" + rest[-int(0.15 * n):])
+
+
 def verdict(inc, dec, nul, mix):
     n = inc + dec + nul + mix
     return "too few studies" if n < 3 else "mostly null" if nul / n >= .5 else "confident: increases" if inc / n >= .7 and dec / n <= .1 else "confident: decreases" if dec / n >= .7 and inc / n <= .1 else "mixed"
@@ -620,8 +672,8 @@ def bib(m):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("what", choices=("code", "write", "link")); ap.add_argument("mechanism", nargs="?")
+    ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("what", choices=("code", "full", "write", "link")); ap.add_argument("mechanism", nargs="?")
     ap.add_argument("--name"); ap.add_argument("--direction", default="decrease", choices=("increase", "decrease")); ap.add_argument("--abstracts", action="store_true"); a = ap.parse_args()
     r = Review(a.map, a.direction)
-    r.code() if a.what == "code" else r.write(a.abstracts) if a.what == "write" else r.link(a.mechanism, a.name)
+    r.code() if a.what == "code" else r.read_full() if a.what == "full" else r.write(a.abstracts) if a.what == "write" else r.link(a.mechanism, a.name)
     sys.exit(0)

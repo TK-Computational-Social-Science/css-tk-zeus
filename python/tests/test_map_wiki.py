@@ -323,3 +323,19 @@ print("RESULT", json.dumps({
     "whole": DS.whole(pages), "preview": DS.whole("[[PAGE 1]]\\n" + "word " * 2000)}))
 ''')
     assert got == {"same": True, "preprint": True, "another": False, "appendix": False, "whole": True, "preview": False}
+
+
+def test_many_papers_at_once_change_a_page_in_groups(folder):
+    got = run(folder, TAKE_IN + '''
+import wiki as WW
+seen = []
+WW.route = lambda w, p: [{"page": "correct-beliefs", "how": "adds", "why": "it is new"}]
+def change(w, n, ps, way):
+    ps = ps if isinstance(ps, list) else [ps]; seen.append([p["ref"] for p in ps])
+    return {"page": n, "how": way["how"], "why": way["why"], "made": [{"find": "x [E1]", "replace": f"x [E1, {ps[0]['ref']}]", "why": "more"}], "refused": [], "second look": []}
+WW.change = change; WW.sum_up = lambda w, n: ""
+new = [{"title": f"Does correcting beliefs last, part {c}?", "year": 2025, "doi": f"10.1/p{c}", "venue": "A journal", "authors": ["Ann Four", "Bo Five"], "text": "four.txt"} for c in "abc"]
+done = take_in(Wiki("map"), new, together=2)
+print("RESULT", json.dumps({"seen": seen, "made": {d["ref"]: [len(x["made"]) for x in d["done"]] for d in done}, "how": done[0]["done"][0]["how"]}))
+''')
+    assert got["seen"] == [["E4", "E5"], ["E6"]] and got["made"] == {"E4": [1], "E5": [0], "E6": [1]} and got["how"] == "adds"      # a change counts only for the paper it names

@@ -30,7 +30,10 @@ def model(system, prompt, tag, room=0, **k):
     CALLS[tag] += 1
     if tag == "explain_names": a = {"synonyms": ["partisan hostility"]}
     elif tag == "explain_code":
-        if "earlier coding" in prompt: assert "other reader" in prompt or "does not name" in prompt; a = [coding(r) for r in re.findall(r"paperId: (E\\\\d+)", prompt)]
+        if "Full text (shortened)" in prompt:
+            assert "We ask for longer studies." in prompt and "Old paper" not in prompt and len(prompt) < 45000
+            ref = re.search(r"paperId: (E\\\\d+)", prompt)[1]; c = coding(ref); c["explanations"] += coding(ref, "null", predictor="lack of contact")["explanations"]; a = [c]
+        elif "earlier coding" in prompt: assert "other reader" in prompt or "does not name" in prompt; a = [coding(r) for r in re.findall(r"paperId: (E\\\\d+)", prompt)]
         else: a = [coding(r, **({"result": "increases"} if r == "E1" else {"predictor": "intervention"} if r == "E4" else {"result": "null"} if r == "E3" else {"predictor": "lack of contact", "result": "increases"} if r in ("E2", "E7") else {})) for r in re.findall(r"paperId: (E\\\\d+)", prompt)]
     elif tag.startswith("explain_book"): a = [{"family": "beliefs", "name": "accurate beliefs about opponents", "definition": "How right people are about the other side."}, {"family": "contact", "name": "contact with opponents", "definition": "How much people meet the other side."},
                                               {"family": "x", "name": "other factors", "definition": "Everything that is left over."}, {"family": "x", "name": "partisan animosity of friends", "definition": "The hostility of other people."}]
@@ -45,12 +48,14 @@ def model(system, prompt, tag, room=0, **k):
     else: a = []
     return json.dumps(a), "m", False
 LS.ask = model
-r = X.Review("map"); r.code(); r.write(); r.link("Facts lower threat", "facts")
+def full_text(m): return ("Intro\\nResults\\n" + "long text " * 9000 + "\\nWe ask for longer studies.\\nReferences\\nOld paper", "pdf at hand") if m["doi"] in ("10.1/5", "10.1/6") else (None, None)
+X.DS.full_text = full_text
+r = X.Review("map"); r.code(); r.read_full(); r.write(); r.link("Facts lower threat", "facts")
 r2 = X.Review("map"); before = dict(CALLS); r2.code()
 rows = lambda f: list(csv.DictReader(open("map/workflow/" + f)))
 text = lambda f: open("map/workflow/" + f).read()
 print("RESULT", json.dumps({"coded": json.loads(text("step1_concept/explanations_coded.json"))["coded"], "F": rows("step1_concept/explanation_findings.csv"), "C": rows("step1_concept/explanation_clusters.csv"), "E": rows("step1_concept/explanation_effects.csv"), "P": rows("step1_concept/all_papers.csv"),
-    "result": json.loads(text("step1_concept/result.json")), "themes": json.loads(text("step1_concept/directions_themes.json")), "gaps": json.load(open("map/gaps.json")), "review": text("literature_review.md"), "bib": text("step1_concept/key_papers.bib"), "talk": json.loads(text("step1_concept/explanations_synthesis.json")),
+    "result": json.loads(text("step1_concept/result.json")), "themes": json.loads(text("step1_concept/directions_themes.json")), "full": json.loads(text("step1_concept/explanations_coded_fulltext.json")), "gaps": json.load(open("map/gaps.json")), "review": text("literature_review.md"), "bib": text("step1_concept/key_papers.bib"), "talk": json.loads(text("step1_concept/explanations_synthesis.json")),
     "link": rows("step3_link/facts/coded_studies.csv"), "three": json.loads(text("step3_link/facts/result.json")), "again": CALLS["explain_code"] - before["explain_code"], "all": "".join(p.read_text() for p in __import__("pathlib").Path("map/workflow").rglob("*") if p.is_file())}))
 '''.replace("\\\\\\\\", "\\\\")
 
@@ -61,9 +66,12 @@ def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
     d = run(folder, DRIVER.replace("\\\\", "\\"))
     # a study read the other way round than the map, and a label that names nothing, are asked again
     assert d["coded"]["s2-1"]["key"] == "E1" and d["coded"]["s2-1"]["asked again"] and d["coded"]["s2-1"]["explanations"][0]["result"] == "decreases" and d["coded"]["s2-4"]["explanations"][0]["predictor"] == "corrected beliefs" and d["again"] == 0
+    # two studies have a full text: it adds a null result that the abstract left out, in the workflow's own file
+    assert set(d["full"]["coded"]) == {"s2-5", "s2-6"} and d["full"]["based_on"]["max_chars"] == 40000 and len(d["coded"]["s2-5"]["explanations"]) == 1 and sum(f["key"] == "E5" for f in d["F"]) == 2
+    assert d["result"]["explanations"]["tier"] == "slow" and d["result"]["explanations"]["n_full_texts"] == 2 and d["result"]["explanations"]["files"]["coded_fulltext"] == "explanations_coded_fulltext.json"
     c = {x["cluster"]: x for x in d["C"]}; assert set(c) == {"accurate beliefs about opponents", "contact with opponents"}      # a catch-all and a name of the concept itself are no explanation
     a = c["accurate beliefs about opponents"]; assert (a["studies"], a["dec"], a["nul"], a["verdict_causal"]) == ("5", "4", "1", "confident: decreases")
-    assert (c["contact with opponents"]["dec"], c["contact with opponents"]["verdict"]) == ("2", "too few studies")          # lack of contact raises it = contact lowers it
+    assert (c["contact with opponents"]["dec"], c["contact with opponents"]["verdict"]) == ("2", "mostly null")          # lack of contact raises it = contact lowers it; the two full texts add two nulls
     assert a["lowered_by_pp_median"] == "4.2" and a["lowered_by_pp_n"] == "1" and [e["on_concept"] for e in d["E"]] == ["TRUE", "FALSE"]      # an effect on voting is no effect on hostility
     assert d["result"]["step"] == 1 and d["result"]["files"]["papers"] == "all_papers.csv" and d["result"]["names_all"] == ["partisan animosity", "partisan hostility"] and d["result"]["desired_direction"] == "decrease"
     assert {"paperId", "key", "predictor", "cluster", "polarity", "cluster_result", "causal", "evidence", "result"} <= set(d["F"][0]) and d["P"][0]["paperId"] == "s2-1" and d["P"][0]["authors"] == "Ann One; Bo Two"

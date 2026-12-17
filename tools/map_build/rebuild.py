@@ -28,13 +28,13 @@ def waiting(w, full):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("--batch", type=int, default=40); ap.add_argument("--limit", type=int, default=0); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("--batch", type=int, default=400); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--together", type=int, default=5); a = ap.parse_args()
     DS.full_text = lambda p: (None, None)
     full = json.loads(Path("cache/pool_papers.json").read_text(encoding="utf-8")); f = Path(a.map) / "private" / "left_out.json"; f.parent.mkdir(exist_ok=True)
     out = set(json.loads(f.read_text(encoding="utf-8"))) if f.exists() else set(); w = W.Wiki(a.map); todo = [p for p in waiting(w, full) if p["title"] not in out][:a.limit or None]
     print(len(todo), "papers to take in", flush=True); n = 0
     for i in range(0, len(todo), a.batch):
-        part = todo[i:i + a.batch]; got = W.take_in(w, part, "take in", found=True); n += len(got)
+        part = todo[i:i + a.batch]; got = W.take_in(w, part, "take in", found=True, together=a.together); n += len(got)
         out |= {p["title"] for p in part} - {g["title"] for g in got}; f.write_text(json.dumps(sorted(out), ensure_ascii=False, indent=0), encoding="utf-8")
         print(i + len(part), "read |", n, "taken in |", sum(len(d["made"]) for g in got for d in g["done"]), "changes in", len({d["page"] for g in got for d in g["done"] if d["made"]}), "pages | map:", len(w.studies), "studies", flush=True)
     W.map_search.build_index(w.map); c = w.check(); print("TAKEN IN", n, "|", c["cited"], "of", c["studies"], "studies cited on a page |", len(c["long pages"]), "long pages")

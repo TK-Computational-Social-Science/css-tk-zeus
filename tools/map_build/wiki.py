@@ -653,10 +653,11 @@ def vectors(self, texts):
 Wiki.vectors = vectors
 
 
-def take_in(w, papers, why="take in", found=False):
+def take_in(w, papers, why="take in", found=False, together=1):
     """Papers come in: each is read, finds the pages it affects and changes all of them. Reading runs side by side; a page takes its papers one after another,
     in the order given, so that each paper meets the page as the one before left it. Nothing is written before all is done; a paper that was taken in before is left
-    out. found = the dream found the papers itself: one without a passage about dislike between people of different politics stays out. Returns what happened, per paper."""
+    out. found = the dream found the papers itself: one without a passage about dislike between people of different politics stays out.
+    together = how many papers a page takes in one change: more than one when very many papers come at once. Returns what happened, per paper."""
     papers = [p for p in papers if not (w.known(p) and (w.dir / "sources" / f"{w.known(p)['ref']}.md").exists())]
     for p in papers:
         if p.get("ref"):
@@ -675,7 +676,18 @@ def take_in(w, papers, why="take in", found=False):
             queue[x["page"]].append((p, x))
     wanted = queue.pop("new", [])
     done = defaultdict(list)
-    for rs in each(lambda n: [(p["ref"], change(w, n, p, x)) for p, x in queue[n]], queue):
+
+    def fill(n):
+        out = []
+        for i in range(0, len(queue[n]), together):
+            part = queue[n][i:i + together]
+            if len(part) == 1:
+                out.append((part[0][0]["ref"], change(w, n, *part[0])))
+                continue
+            d = change(w, n, [p for p, _ in part], {"how": "is touched by each of them", "why": " ".join(f"{p['ref']} {x['how']}: {x['why']}" for p, x in part)})
+            out += [(p["ref"], {**d, "how": x["how"], "why": x["why"], "made": [m for m in d["made"] if p["ref"] in refs(m["replace"]) - refs(m["find"])]}) for p, x in part]
+        return out
+    for rs in each(fill, queue):
         for r, d in rs:
             done[r].append(d)
     for p in got:
