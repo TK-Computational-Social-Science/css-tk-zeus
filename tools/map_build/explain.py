@@ -70,11 +70,25 @@ class Review:
         self.inputs = {"concept": DS.DV, "definition": DS.DEFINITION, "desired_direction": s.get("goal") or direction,
                        "survey_item": {"question": one(s["survey_question"]), "response_options": [{"label": o, "score": n} for n, o in enumerate(s["response_options"], 1)]}}
         self.studies = {r: e for r, e in self.w.studies.items() if r not in self.w.twin}
-        self.meta = self.papers(); self.names = self.name_it()
+        self.names = self.name_it(); self.add_pool(); self.meta = self.papers()
+
+    def add_pool(self):
+        """Papers of <map>/pool.csv (search_service.py --fill) that name the concept, have an abstract and are not studies of the map: coded and counted like the others, under keys P1, P2, ..."""
+        f, self.pool = self.map / "pool.csv", {}
+        if not f.exists():
+            return
+        full, flat = read_json(LS.CACHE / "pool_papers.json", {}), lambda t: re.sub(r"\W", "", re.sub(r"^\s*(author |publisher )?(correction|corrigendum|erratum)( to)?\s*:?", "", str(t).lower()))
+        seen = {flat(e["title"]) for e in self.w.studies.values()}
+        for r in csv.DictReader(open(f, encoding="utf-8")):
+            p = full.get(r["paperId"]) or {}; text = one(p.get("abstract"))
+            if r["ref"].startswith("P") and len(text) > 200 and flat(r["title"]) not in seen and self.named(f"{r['title']} {text}"):
+                seen.add(flat(r["title"])); names = r["authors"].split("; "); who = names[0].split()[-1] if names[0] else "Unknown"; short = f"{who}{' et al.' if len(names) > 2 else ' & ' + names[1].split()[-1] if len(names) == 2 and names[1] else ''} ({r['year'] or 'n.d.'})"
+                self.pool[r["ref"]] = {"paperId": r["paperId"], "title": r["title"], "year": r["year"], "venue": r["venue"], "citations": int(r["citations"] or 0), "authors": r["authors"], "doi": r["doi"], "text": text, "coded_from": "abstract", "key": r["ref"]}
+                self.studies[r["ref"]] = {"ref": r["ref"], "title": r["title"], "year": r["year"], "venue": r["venue"], "doi": r["doi"], "finding": "", "quote": "", "short": short, "cite": f"{'; '.join(names[:6])} ({r['year'] or 'n.d.'}). {r['title']}. {r['venue']}." + (f" https://doi.org/{r['doi']}" if r["doi"] else "")}
 
     def papers(self):
         """Semantic Scholar's record of every study: its id, authors and abstract. Kept in the cache folder, not in the map."""
-        f = LS.CACHE / "s2_explain.json"; have = read_json(f, {}); todo = [e["doi"].lower() for e in self.studies.values() if e.get("doi") and e["doi"].lower() not in have]
+        f = LS.CACHE / "s2_explain.json"; have = read_json(f, {}); todo = [e["doi"].lower() for r, e in self.studies.items() if r not in self.pool and e.get("doi") and e["doi"].lower() not in have]
         for b in batches(todo, 400):
             for n in range(5):
                 r = requests.post("https://api.semanticscholar.org/graph/v1/paper/batch", params={"fields": "paperId,title,abstract,authors,citationCount"}, timeout=120,
@@ -85,6 +99,9 @@ class Review:
                 time.sleep(5 * (n + 1))
         out = {}
         for ref, e in self.studies.items():
+            if ref in self.pool:
+                out[ref] = self.pool[ref]
+                continue
             p = have.get(str(e.get("doi") or "").lower()) or {}; long = len(p.get("abstract") or "") > 200
             out[ref] = {"paperId": p.get("paperId") or f"MAP:{ref}", "title": e["title"], "year": e.get("year"), "venue": e.get("venue"), "citations": p.get("citationCount") or e.get("citations") or 0,
                         "authors": "; ".join(a.get("name", "") for a in p.get("authors") or []) or e["short"].split(" (")[0], "doi": e.get("doi"),
@@ -133,6 +150,18 @@ predictor must name what was studied, so that it makes sense on its own ('time s
 Return a JSON list, one object per study, with its paperId exactly as given:
 {{"paperId": "...", "role": "...", "explanations": [{{"predictor_as_studied": "<what the study tested, as it defines or manipulates it; at most 15 words>", "finding": "<its effect on or association with the concept, at most 25 words; only what the text supports>", "predictor": "<a short general label, 2-6 words, lowercase>", "evidence": "<{' | '.join(EVIDENCE)}>", "result": "<{' | '.join(RESULTS)}>"}}], "design": "<the study's own design: {' | '.join(DESIGNS)}>", "context": "<only country, population, sample size and period; empty if not stated>", "future_directions": ["<what the abstract itself asks of future research, at most 20 words; usually none>"]}}"""
 
+    def workflow_question(self):
+        """The instructions of R/step1_explanations.R, letter for letter (EXPL_VERSION 4)."""
+        i = self.inputs
+        return (f"The concept: {i['concept']} (also called: {', '.join(n for n in self.names if n != i['concept'])}).\nDefinition: {i['definition']}\n\n"
+                "For each study, set role: 'outcome' if the study explains the concept (the concept is the outcome or dependent variable, including interventions meant to change it); 'mediator' if the concept is a link in a "
+                "causal chain that starts with a predictor (X affects the concept, which affects something else); 'predictor_only' if the concept only predicts other things; otherwise one of the remaining labels.\n"
+                "For 'outcome' and 'mediator' studies, list in explanations EVERY predictor, cause or intervention whose effect on or association with the concept the study reports, one entry each. Never list effects OF the "
+                "concept on other things. For other roles, explanations is empty.\n"
+                "Write predictor_as_studied and finding first, then choose the labels so that they agree with what you wrote. Be brief: short phrases, no repetition of the abstract. "
+                "evidence is 'causal' only when the design identifies a causal effect (random assignment, or a natural or quasi-experiment such as a discontinuity, difference-in-differences or instrument); panel or other "
+                "observational data are 'correlational'. result is the direction for the concept: 'increases' means more of the concept; 'null' only if the text reports no effect or association.")
+
     def ask_coding(self, refs, extra=""):
         items = "\n\n---\n\n".join(f"paperId: {r}\nTitle: {m['title']} ({m['year']}). {m['venue']}\nAbstract: {m['text']}" for r in refs for m in [self.meta[r]])
         got = W.ask_list(CODER, f"{self.question()}\n\n{items}{extra}", "explain_code", ROOM * 1500 * len(refs) + 3000)
@@ -170,9 +199,13 @@ Return a JSON list, one object per study, with its paperId exactly as given:
         return bool(wrong and wrong in res and not res & {{"increases": "decreases", "decreases": "increases"}[wrong], "mixed/conditional"})
 
     def code(self):
-        f = self.dir / "explanations_coded.json"; old = read_json(f, {}); basis = self.question()
+        f = self.map / "workflow" / "coding.json"; old = read_json(f, {}); basis = self.question()
         coded = old.get("coded", {}) if old.get("based_on") == basis else {}
-        save = lambda: write_json(f, {"note": "A model's coding of each study (role of the concept; each predictor tested). Keys are the refs of the map. 'problems': checks that the last answer still fails.", "based_on": basis, "coded": dict(sorted(coded.items(), key=lambda kv: int(kv[0][1:])))})   # noqa: E731
+
+        def save():
+            write_json(f, {"note": "A model's coding of each study (role of the concept; each predictor tested). Keys are the refs of the map (E) and of the pool (P). 'problems': checks that the last answer still fails.", "based_on": basis, "coded": dict(sorted(coded.items(), key=lambda kv: (kv[0][0], int(kv[0][1:]))))})
+            write_json(self.dir / "explanations_coded.json", {"note": "The same codings under Semantic Scholar's ids. 'based_on' is the workflow's own, so that its step 1 takes these codings and does not ask for them again.",
+                                                              "based_on": {"version": 4, "instructions": self.workflow_question()}, "coded": {self.meta[r]["paperId"]: {"paperId": self.meta[r]["paperId"], "key": r, **p} for r, p in coded.items() if r in self.meta}})
         for size in (5, 2):
             for part in batches(batches([r for r in self.studies if r not in coded], size), 20):
                 for got in W.each(self.ask_coding, part):
@@ -319,7 +352,7 @@ Return a JSON list, one object per study, with its paperId exactly as given:
 
     # -------------------------------------------------------------- evidence per explanation
     def findings(self):
-        coded = read_json(self.dir / "explanations_coded.json")["coded"]
+        coded = read_json(self.map / "workflow" / "coding.json")["coded"]
         return coded, [{"paperId": self.meta[r]["paperId"], "predictor": e["predictor"].lower(), **{k: e[k] for k in ("predictor_as_studied", "finding", "evidence", "result")}, "key": r} for r, p in coded.items()
                        if r in self.studies and p["role"] in ("outcome", "mediator") for e in p["explanations"]]
 
@@ -392,7 +425,7 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
         per = defaultdict(list)
         for v in lines.values():
             per[v["key"]].append(v["text"])
-        write_json(self.dir / "future_directions.json", {"note": "What the authors of reviews (R) and studies (E) ask of future research, extracted by a language model; the quotes are in gaps.json.", "papers": {k: {"paperId": k, "future_directions": v, "limitations": [], "source": "full text" if (reviews.get(k) or {}).get("read") not in (None, "", "abstract") else "abstract"} for k, v in per.items()}})
+        write_json(self.dir / "future_directions.json", {"note": "What the authors of reviews (R) and studies (E) ask of future research, extracted by a language model; the quotes are in gaps.json.", "papers": {self.meta[k]["paperId"] if k in self.meta else k: {"paperId": self.meta[k]["paperId"] if k in self.meta else k, "key": k, "future_directions": v, "limitations": [], "source": "full text" if (reviews.get(k) or {}).get("read") not in (None, "", "abstract") else "abstract"} for k, v in per.items()}})
         write_json(self.dir / "directions_themes.json", {"note": "The future directions in themes. 'lines' are numbers of gaps.json (G) or abstracts (A); 'worked_on' = later studies of the map that did what a gap asks for.", "generated": {"themes": themes}, "lines": lines})
         return themes, lines
 
@@ -411,8 +444,8 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
         write_csv(self.dir / "all_papers.csv", papers)
         explained = {f["key"] for f in F}; talk = self.discussion(F, C)
         write_json(self.dir / "explanations_synthesis.json", {"model": LS.TEXT_MODEL, "generated": {"discussion_markdown": talk}})
-        used = {r for r in re.findall(r"\bE\d+\b", talk)} | {f["key"] for f in F if f["causal"]}
-        (self.dir / "key_papers.bib").write_text("\n".join(bib(self.meta[r]) for r in sorted(used & set(self.meta), key=lambda r: int(r[1:]))), encoding="utf-8")
+        used = {r for r in re.findall(r"\b[EP]\d+\b", talk)} | {f["key"] for f in F if f["causal"]}
+        (self.dir / "key_papers.bib").write_text("\n".join(bib(self.meta[r]) for r in sorted(used & set(self.meta), key=lambda r: (r[0], int(r[1:])))), encoding="utf-8")
         write_json(self.dir / "result.json", {"step": 1, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "inputs": self.inputs, "desired_direction": self.inputs["desired_direction"], "generated": read_json(self.dir / "generated.json")["generated"], "names_all": self.names, "n_papers": len(papers),
                    "explanations": {"n_coded": len(coded), "n_explanatory": len(explained), "n_findings": len(F), "n_full_texts": 0, "clusters": [{k: c[k] for k in ("family", "cluster", "description", "studies", "verdict", "verdict_causal")} for c in C],
                                     "files": {"findings": "explanation_findings.csv", "clusters": "explanation_clusters.csv", "coded": "explanations_coded.json", "future_directions": "future_directions.json", "effects": "explanation_effects.csv"}},
@@ -423,7 +456,7 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
 
     def discussion(self, F, C):
         rows = "\n".join(f"EXPLANATION: {c['cluster']} [family: {c['family']}] ({c['description']}). {c['studies']} studies. All: {counts(c)} -> {c['verdict']}. Causal only: {counts(c, 'c_')} -> {c['verdict_causal']}." for c in C)
-        shown = [f for c in C for f in sorted((f for f in F if f["cluster"] == c["cluster"] and f["cluster_result"] != "not reported" and not f["flag"]), key=lambda f: (not f["causal"], -(f["citations"] or 0)))[:12]]
+        shown = [f for c in C for f in sorted((f for f in F if f["cluster"] == c["cluster"] and f["cluster_result"] != "not reported" and not f["flag"] and f["key"] in self.w.studies), key=lambda f: (not f["causal"], -(f["citations"] or 0)))[:12]]
         text = LS.ask("You are a senior social scientist writing the literature section of a research proposal. Be precise, critical and concise." + LS.THINK_ONE, f"""What explains {self.inputs['concept']}? Definition: {self.inputs['definition']}
 
 Explanations, by family, with the coded evidence ('{NO_FIT}' predictors have nothing in common: do not treat them as one explanation) (verdicts are computed by rule: confident = at least 70% of studies find the same direction and at most 10% the opposite; mostly null = at least half find no effect):
@@ -463,7 +496,7 @@ Write a discussion in Markdown, citing studies only by their keys, e.g. [E12]. U
         L += ["_* left out of the counts: the map read this study the other way round._\n", "## Future directions\n"]
         for t in themes:
             L += [f"### {t['theme']} ({len(t['keys'])} works)\n", t["summary"] + "\n"] + [f"- Since then: {lines[i]['text']} {d['why']} {' '.join('[' + r + ']' for r in d['by'])} ({'answered' if d['how'] == 'full' else 'in part'})" for i, d in list(t["worked_on"].items())[:6]] + [f"\nAsked for by: {' '.join('[' + k + ']' for k in t['keys'])}\n"]
-        L += ["## References\n"] + [f"[{r}] {self.studies[r]['cite']}\n" for r in sorted({f["key"] for f in F}, key=lambda r: int(r[1:]))]
+        L += ["## References\n"] + [f"[{r}] {self.studies[r]['cite']}\n" for r in sorted({f["key"] for f in F}, key=lambda r: (r[0], int(r[1:])))]
         return "\n".join(L) + "\n"
 
     def summary(self, F, C, E, themes, lines):

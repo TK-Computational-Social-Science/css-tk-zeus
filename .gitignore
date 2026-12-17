@@ -15,3 +15,6 @@ dist/
 
 # work folders of tools/map_build/build.sh (caches, downloaded papers)
 map_builds/
+
+# abstracts are publishers' texts: they stay on the machine that fetched them
+memory_maps/*/private/

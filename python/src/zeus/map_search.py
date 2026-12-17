@@ -6,7 +6,8 @@
 
 Kinds: study (a coded finding), treatment (one condition of an experiment, with its wording), conclusion and gap (of the
 reviews), page (a part of a wiki page), idea (I1, I2, ... of a dream: thinking, not evidence). The index is two files in
-<map>/index/. Needs BIFROST_BASE_URL and BIFROST_VIRTUAL_KEY. From the command line:
+<map>/index/. When <map>/private/abstracts.json exists ({doi: abstract}; search_service.py --fill writes it), the abstracts are
+searched too, by meaning and by words. They are publishers' texts: <map>/private/ is not in git. Needs BIFROST_BASE_URL and BIFROST_VIRTUAL_KEY. From the command line:
     python -m zeus.map_search memory_maps/polarization_affect "a question" [--kind study] [-n 8] | --build
 No step of Zeus calls this module.
 """
@@ -89,7 +90,20 @@ def build_index(memory_map) -> int:
     X = np.array([have[r["text"]] for r in rows], dtype=np.float32)
     np.save(d / "vectors.npy", X.astype(np.float16))
     (d / "entries.json").write_text(json.dumps({"model": MODEL, "entries": rows}, ensure_ascii=False), encoding="utf-8")
+    own, ab = Path(memory_map) / "private", abstracts(memory_map)
+    if ab:
+        have = dict(zip(json.loads((own / "keys.json").read_text(encoding="utf-8")), np.load(own / "vectors.npy").astype(np.float32))) if (own / "keys.json").exists() and (own / "vectors.npy").exists() else {}
+        todo = {r["doi"].lower(): r["text"].split(". ")[0] for r in rows if r["kind"] == "study" and r["doi"].lower() in ab and r["doi"].lower() not in have}
+        have.update(zip(todo, embed([f"title: {t} | text: {ab[k][:1400]}" for k, t in todo.items()]) if todo else []))
+        np.save(own / "vectors.npy", np.array(list(have.values()), dtype=np.float16))
+        (own / "keys.json").write_text(json.dumps(list(have)), encoding="utf-8")
     return len(rows)
+
+
+def abstracts(memory_map) -> dict:
+    """{doi: abstract} of the private folder of a map; empty when this copy of the map has none."""
+    f = Path(memory_map) / "private" / "abstracts.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
 def word_scores(query: str, texts: list[str]) -> np.ndarray:
@@ -121,11 +135,21 @@ def search(memory_map, query: str, n: int = 8, kinds=None, vector=None) -> list[
     X = np.load(d / "vectors.npy").astype(np.float32)
     keep = [i for i, r in enumerate(rows) if r["kind"] in set(kinds or KINDS)]
     near = X[keep] @ (embed([query])[0] if vector is None else np.asarray(vector, dtype=np.float32))
-    words = word_scores(query, [rows[i]["text"] for i in keep])
+    own, ab = Path(memory_map) / "private", abstracts(memory_map)
+    of = [ab.get(rows[i]["doi"].lower(), "") if rows[i]["kind"] == "study" else "" for i in keep]
+    words = word_scores(query, [f"{rows[i]['text']} {a}" for i, a in zip(keep, of)])
 
     def rank(x):
         return 1 / (60 + np.argsort(np.argsort(-x, kind="stable"), kind="stable"))
     both = rank(near) + (rank(words) if words.any() else 0)
+    if any(of) and vector is None and (own / "vectors.npy").exists():             # the abstracts by meaning; an entry without one keeps the closeness of its own text
+        at, V = {k: n for n, k in enumerate(json.loads((own / "keys.json").read_text(encoding="utf-8")))}, np.load(own / "vectors.npy").astype(np.float32)
+        q = embed(["task: search result | query: " + query])[0]; far = near.copy()
+        has = [j for j, i in enumerate(keep) if of[j] and rows[i]["doi"].lower() in at]
+        if has:
+            v = V[[at[rows[keep[j]]["doi"].lower()] for j in has]] @ q
+            far[has] = v if len(has) < 10 else (v - v.mean()) / max(v.std(), 1e-6) * near[has].std() + near[has].mean()      # on the scale of the other closeness
+        both = both + rank(far)
     return [{**rows[keep[j]], "score": round(float(near[j]), 3)} for j in map(int, np.argsort(-both)[:n])]
 
 

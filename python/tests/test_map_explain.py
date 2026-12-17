@@ -60,7 +60,7 @@ def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
     (folder / "study.yaml").write_text("dv_name: partisan animosity\nconcept_definition: dislike of the other party\nsurvey_question: How warm?\nresponse_options: [Cold, Warm]\n")
     d = run(folder, DRIVER.replace("\\\\", "\\"))
     # a study read the other way round than the map, and a label that names nothing, are asked again
-    assert d["coded"]["E1"]["asked again"] and d["coded"]["E1"]["explanations"][0]["result"] == "decreases" and d["coded"]["E4"]["explanations"][0]["predictor"] == "corrected beliefs" and d["again"] == 0
+    assert d["coded"]["s2-1"]["key"] == "E1" and d["coded"]["s2-1"]["asked again"] and d["coded"]["s2-1"]["explanations"][0]["result"] == "decreases" and d["coded"]["s2-4"]["explanations"][0]["predictor"] == "corrected beliefs" and d["again"] == 0
     c = {x["cluster"]: x for x in d["C"]}; assert set(c) == {"accurate beliefs about opponents", "contact with opponents"}      # a catch-all and a name of the concept itself are no explanation
     a = c["accurate beliefs about opponents"]; assert (a["studies"], a["dec"], a["nul"], a["verdict_causal"]) == ("5", "4", "1", "confident: decreases")
     assert (c["contact with opponents"]["dec"], c["contact with opponents"]["verdict"]) == ("2", "too few studies")          # lack of contact raises it = contact lowers it
