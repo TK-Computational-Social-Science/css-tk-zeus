@@ -12,5 +12,11 @@ Stage 2 — Expand only the supplied candidates. Keep each candidate's ID, causa
 
 Use exactly these three labels in description: Intuition: (why the mechanism should work, based on the proposal), Plan: (at a high level, what the short text would convey), and Ideal outcome: (the expected shift in thinking and in the measured outcome). Do not draft the stimulus or specify its framing, tone, speaker, or randomization. Detailed stimulus design happens later.
 
+For each idea, also say what it predicts, in points of the response scale above (one point is one step between neighbouring response codes). Think in raw scale points, not in standardized effect sizes:
+- predicted_effect: how far the mean answer of the people who read your text should move away from the control group's mean, toward the goal.
+- max_effect: the largest shift your mechanism could plausibly produce. Remember the room to move: if the control group already answers near the end of the scale in the direction of the goal, no text can move them much further.
+- effect_reasoning: one sentence on where these numbers come from (for example the room to move, or the size of a similar known effect).
+A precise prediction that the experiment could clearly prove wrong is better than a vague, safe one.
+
 Reply with only this JSON structure. Copy the supplied typicality_prob as a number. For predicted_direction, use either "increase" or "decrease".
-{"ideas": [{"candidate_id": 1, "typicality_prob": 0.05, "description": "Intuition: ... Plan: ... Ideal outcome: ...", "predicted_direction": "increase"}]}
+{"ideas": [{"candidate_id": 1, "typicality_prob": 0.05, "description": "Intuition: ... Plan: ... Ideal outcome: ...", "predicted_direction": "increase", "predicted_effect": 0.0, "max_effect": 0.0, "effect_reasoning": "..."}]}

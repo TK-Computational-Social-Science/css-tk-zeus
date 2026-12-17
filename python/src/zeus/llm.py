@@ -342,7 +342,9 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
 
     def idea(i):
         return {"title": f"Mock idea {key[:4]}-{i}", "mechanism": _text(rng, 8, 15),
-                "description": _text(rng, 30, 50), "predicted_direction": "increase"}
+                "description": _text(rng, 30, 50), "predicted_direction": "increase",
+                "predicted_effect": round(rng.uniform(0.1, 0.6), 2), "max_effect": round(rng.uniform(0.6, 1.5), 2),
+                "effect_reasoning": _text(rng, 6, 12)}
 
     def expanded(i, score):
         return dict(idea(i), typicality_prob=score,
@@ -373,7 +375,7 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
              "weaknesses": _text(rng, 5, 10), "overall": overall,
              "confidence": rng.randint(2, 5), "ethics_concern": rng.random() < 0.03,
              "ethics_notes": "", "decision": "accept" if overall >= 5 else "reject"}
-        fields = (["originality", "quality", "promise", "soundness", "contribution"]
+        fields = (["originality", "quality", "promise", "soundness", "contribution", "testability"]
                   if stage == "idea_review" else
                   ["alignment", "external_validity", "internal_validity", "originality",
                    "contribution", "soundness"])

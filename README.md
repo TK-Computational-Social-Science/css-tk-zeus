@@ -14,8 +14,9 @@ target and a survey question. From there Zeus runs the whole chain:
 | 4 | review of the treatments, ranking: an ethics check, then pairwise comparisons of the texts of one idea (Michelle's design) | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
 | 4b | selection: best and worst treatment per idea, placebo, control | `select_design()` | `design.csv` |
 | 5 | silicon sample, e.g. 600 people from a census-based population file | `load_population()`, `sample_personas()` | `personas.csv` |
+| 5a | room to move: can the arms show anything at all? (a few control answers, reused later; Python, see [Dienes 2019](#what-does-an-idea-predict-dienes-2019-python)) | `check_room()` | `room_check.csv` |
 | 5b | silicon respondents answer in the control and treatment groups | `simulate_responses()` | `responses.csv` |
-| 6 | basic statistics: each arm vs control, t-test, Holm, CI, Cohen's d | `analyze()` | `analysis.csv`, `arm_summary.csv` |
+| 6 | basic statistics: each arm vs control, t-test, Holm, CI, Cohen's d, Bayes factor (Python) | `analyze()` | `analysis.csv`, `arm_summary.csv` |
 | 6b | figures | `plot_results()` | `plots/*.png` |
 | 7 | a registered report per idea, written before any data (Python only; see [Registered reports](#registered-reports-python)) | `generate_reports()` | `reports/<idea_id>.tex` |
 | all | every model call, with the exact prompt and answer | (automatic) | `calls.jsonl` |
@@ -38,14 +39,16 @@ are also copied into both packages, her review is ported to Python, two team bra
 (Alexander's idea generation, `idea-generation`: two-step generation, novelty retries, topics, YAML
 runs; Yujin's pairwise Bradley-Terry check, `Yujin_branch`), and the code of `ideas_review` is in
 (Attila's evidence-based review and ethical prescreening, Bendegúz's embedding novelty; see
-[Idea scoring](#idea-scoring-python)). So today:
+[Idea scoring](#idea-scoring-python)). Bálint's Dienes predictions are merged in Python only: ideas
+state their predicted effect, `check_room()` runs before the sample and `analyze()` adds Bayes
+factors (see [Dienes 2019](#what-does-an-idea-predict-dienes-2019-python)). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 73 of 73, including the
+- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 84 of 84, including the
   test in which Python continues an R run through the treatment review; R 44 of 44, including one
   in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
@@ -157,7 +160,9 @@ plot_results(run)
 ```
 
 Python is the same with `import zeus` and `zeus.` in front of each function
-(`models=["gemini-flash", ...]`).
+(`models=["gemini-flash", ...]`). In Python, `zeus.check_room(run, models=["gpt-oss-20b"])` before
+`simulate_responses()` checks the room to move first; its calls are reused there
+([Dienes 2019](#what-does-an-idea-predict-dienes-2019-python)).
 
 **Stopped or crashed?** `run <- open_run("runs/<folder>")` and run the steps again. Every answer
 that is already in `calls.jsonl` is reused for free, also from the other language. Only failed
@@ -242,6 +247,51 @@ zeus.generate_reports(run, model="tk-qwen")     # ideas=["<idea_id>"] for some i
 Running it again overwrites the reports. Not done yet ([`REPORT_WRITING.md`](REPORT_WRITING.md)):
 compiling to PDF, a reference list, leaving rejected ideas out, the R version, and a place in
 `run_zeus()`.
+
+## What does an idea predict? (Dienes 2019, Python)
+
+A theory can only be tested if it says how large an effect it expects, in the units of the
+measure, and how large the effect could be at most (Z. Dienes, 2019, "How do I know what my theory
+predicts?", *Advances in Methods and Practices in Psychological Science* 2(4), 364-377). Zeus uses
+the paper in three places, in Python: `r/` is frozen (D6), so R's `analyze()` keeps the t-tests
+only and R does not store the predictions, although it sends the same idea prompts.
+
+**Ideas state a prediction.** Each idea gives `predicted_effect` and `max_effect` in answer-scale
+points toward the goal, and `effect_reasoning`, one sentence on where the numbers come from. The
+reviewers see them and rate `testability` (1-4): is there a usable, risky prediction, and is it
+reasonable given the room the answers have to move?
+
+**Room to move, before the sample.** The control group's mean can move at most to the end of the
+scale in the direction of the goal. `check_room()` asks the first `n` personas (default 50) the
+question without a stimulus and writes `room_check.csv` with the room to move and the expected
+standard error of an arm-vs-control difference in the full sample. Flags:
+
+- `floor`: the expected standard error is at least half the room to move. No result can then be
+  evidence either way (a floor or ceiling effect): change the question, the goal or the sample
+  size before running the experiment.
+- `exceeds_room`: the idea predicts a larger shift than the room left.
+
+Its calls are the ones `simulate_responses()` makes for the control arm, so they are reused at
+no cost.
+
+**Bayes factors next to the t-tests.** A non-significant t-test does not say whether an arm does
+nothing or whether the data are too weak to tell. For every arm `analyze()` adds:
+
+| column | meaning |
+|---|---|
+| `room_to_move` | distance from the control mean to the end of the scale, toward the goal |
+| `h1_scale` | `room_to_move / 2`: H1 is a half-normal distribution (mode 0, this standard deviation) on `effect_toward_goal` |
+| `bf`, `log10_bf` | Bayes factor of H1 ("the arm moves the answers toward the goal") against H0 ("no effect"), normal likelihood |
+| `bf_conclusion` | `H1` (bf > 3), `H0` (bf < 1/3: evidence that the arm does nothing) or `insensitive` |
+| `rr_low`, `rr_high` | robustness region: the H1 scales (searched up to twice the room to move) that give the same conclusion; `0` and `inf` mean the region reaches the end of the search |
+| `idea_max_effect`, `bf_idea` | the Bayes factor again, with the idea's own prediction as H1: scale = `max_effect / 2` |
+
+The threshold is `analyze(run, bf_threshold=3)`. The calculation reproduces the worked examples
+of the paper (`python/tests/test_stats.py`). Two cautions: the room to move uses the control mean
+of the same data, which Dienes accepts because it bounds the effect without being the tested
+difference; and silicon samples are large, so even tiny effects reach `H1`. Read the size of the
+effect (`effect_toward_goal`, in answer points), not only the conclusion. For the placebo,
+`H0` is the expected result.
 
 ## The population (silicon sample)
 
@@ -392,7 +442,7 @@ from bad ones:
 
 | file | one row per | main columns |
 |---|---|---|
-| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `mechanism`, `description`, `predicted_direction` |
+| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `mechanism`, `description`, `predicted_direction`; in Python also `predicted_effect`, `max_effect`, `effect_reasoning` |
 | `idea_reviews.csv` | review | `idea_id`, `reviewer`, `replicate`, scores, `overall`, `confidence`, `score` (= overall x confidence), `ethics_concern`, `decision`, `weaknesses` |
 | `idea_ranking.csv` | idea | `n_reviews`, `n_accept`, `mean_score`, `ethics_flags`, `rank`, `status` (accepted = majority accept, no ethics flag) |
 | `treatments.csv` | text | `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words` |
@@ -400,9 +450,10 @@ from bad ones:
 | `treatment_ranking.csv` | text | R: `n_matches`, `wins`, `mean_score` (share of comparisons won), `ethics_flags`, `rank`, `status` (only the winner of each idea is accepted). Python: as for ideas |
 | `design.csv` | arm in the experiment | `arm_id`, `role` (best / worst / placebo / control), `text` |
 | `personas.csv` | sampled person | `persona_id` + the population columns |
+| `room_check.csv` (Python) | model x arm | `n_pilot`, `mean_control`, `sd_control`, `room_to_move`, `n_per_arm`, `expected_se`, `predicted_effect`, `max_effect`, `flags` (floor / exceeds_room) |
 | `responses.csv` | answer | `persona_id`, `arm_id`, `role`, `model`, `design`, `code`, `status` (ok / failed), `raw` |
 | `arm_summary.csv` | model x arm | `n`, `n_failed`, `mean`, `sd`, `ci_low`, `ci_high` |
-| `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `review_score` |
+| `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `review_score`; in Python also `room_to_move`, `h1_scale`, `bf`, `log10_bf`, `bf_conclusion`, `rr_low`, `rr_high`, `idea_max_effect`, `bf_idea` |
 | `calls.jsonl` | model call | `call_id` (cited by the CSVs), stage, model, messages, output, status, error, tokens |
 | `literature_review_dependent_variable.md` | run | the literature review used by step 7 (Python) |
 | `reports/<idea_id>.tex` | idea | the registered report (Python) |

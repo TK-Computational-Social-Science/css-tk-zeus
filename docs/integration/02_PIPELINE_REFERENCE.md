@@ -90,7 +90,7 @@ concept summary file.
 | Function | `generate_ideas(run, models, n, batches, temperature)` (**main**, both languages). `idea-generation`: `generate_ideas(..., idea_prompts=["propose_mechanisms", "design_experiments"], idea_novelty_attempts=k)` with `_novel_mechanisms()`, deduplication and typicality checks |
 | Prompts | `idea_generation.txt` (main); `propose_mechanisms.txt`, `design_experiments.txt`, `idea_novelty.txt` (`idea-generation`, also in Ricsi's branch) |
 | Input | `study.yaml`, S1 summary (`literature_review_dependent_variable.md`, or the concept file in unified runs) |
-| Output | `ideas.csv`: `idea_id`, `round` (0 = first batch), `model`, `title`, `mechanism`, `description`, `predicted_direction`, `call_id`. Unified adds `revision`, `parent_idea_id`, `parent_revision`. `balint/dienes-predictions` adds `predicted_effect`, `max_effect`, `effect_reasoning` |
+| Output | `ideas.csv`: `idea_id`, `round` (0 = first batch), `model`, `title`, `mechanism`, `description`, `predicted_direction`, `call_id`. Unified adds `revision`, `parent_idea_id`, `parent_revision`. `balint/dienes-predictions` adds `predicted_effect`, `max_effect`, `effect_reasoning` (on `balint-integration` since 1.4, Python only; both idea paths and the iteration) |
 | Other idea sources | Gena's dreams write `memory_maps/<map>/ideas/<date>-<model>/ideas.csv` and `IDEAS.md`, with "twins" (already published) checked on Semantic Scholar. These are research output, not a pipeline stage yet |
 | Models | `tk-qwen` (generation), GLM 5.3 on GenAI4Science in Ricsi's live config, any `models.yaml` name |
 
@@ -120,7 +120,7 @@ Seven reviewers exist. Each answers a different question; they are complements, 
 | Embedding novelty | Has anyone combined this mechanism with this outcome? | `ideas_review` (Bendegúz) | `embedding_novelty/run_pipeline.sh` (stages `ref validate anchors neighbors unscored abstracts`) | `reports/novelty_scores.csv`, `idea_neighbors*.csv`, `idea_neighbor_abstracts.csv` | none (gte-base on CPU, 2.06 M arXiv abstracts) |
 | Pairwise Bradley-Terry | Which idea is better, relative to the others? | `Yujin_branch`; copy in Ricsi | `tools/bt_idea_review/bt_ideas_md.py`, `review_reliability.py` | BT scores, bootstrap intervals, reliability checks | three families (Qwen, Gemma, gpt-oss) |
 | Idea grader (trained) | bad / ok / great | `Gena_branch` | `zeus.idea_grader.grade_ideas()` via `tk-idea-grader` (scorer service) | `idea_grades.csv` | own classifier on GPU |
-| Testability (Dienes) | Does it state a predicted effect and a maximum? | `balint/dienes-predictions` | reviewers rate `testability` (1-4) | in `idea_reviews.csv` | as rubric |
+| Testability (Dienes) | Does it state a predicted effect and a maximum? | `balint/dienes-predictions` (on `balint-integration` since 1.4, Python only) | reviewers rate `testability` (1-4) | in `idea_reviews.csv` | as rubric |
 
 Unified: `unified_review.py` combines evidence reviews, pairwise judgments and novelty into `idea_scores`,
 `pairwise_judgments`, `selection_feedback` (status `eligible` / `selected`, rank, feedback).
@@ -176,9 +176,10 @@ AI Scientist. The paper after the data is S13.
 
 ### S9 Room check (pilot)
 
-`check_room(run, models, n=50, design)` (`balint/dienes-predictions`, both languages): the first n personas
-answer without a stimulus; arms whose expected standard error is at least half the room to move, or whose
-predicted effect exceeds the room, are flagged. Its calls are reused by S11.
+`check_room(run, models, n=50, design)` (`balint/dienes-predictions`, on `balint-integration` since 1.4,
+Python only): the first n personas answer without a stimulus; arms whose expected standard error is at
+least half the room to move, or whose predicted effect exceeds the room, are flagged. Its calls are reused
+by S11.
 
 ### S10 Silicon sample
 
@@ -199,7 +200,8 @@ are the candidate).
 `analyze(run, alpha)` (**main**): each arm against control, Welch or paired t-test, Holm, CI, Cohen's d,
 `effect_toward_goal` → `analysis.csv`, `arm_summary.csv`. `plot_results(run)` → `plots/*.png`.
 `balint/dienes-predictions` adds `log_bf_half_normal()`, `robustness_region()`, `room_to_move()`, a Bayes
-factor per arm (`bf`, conclusion H1 / H0 / insensitive) and `bf_idea` with the idea's own `max_effect`.
+factor per arm (`bf`, conclusion H1 / H0 / insensitive) and `bf_idea` with the idea's own `max_effect`
+(on `balint-integration` since 1.4, Python only: R's `analyze()` keeps the t-tests).
 
 ### S13 Results paper (gap)
 
@@ -240,10 +242,10 @@ list) next to the human-readable version.
 | `review_treatments` | `steps.py` (rubric, outdated; on `balint-integration` the port of R's) | `steps.R` (ethics + pairwise) | main | S6 |
 | `select_design` | `steps.py` | `steps.R` | main | S7 |
 | `generate_reports`, `generate_report` | `report_writing.py` | - | main | S8 |
-| `check_room` | `steps.py` | `steps.R` | balint/dienes-predictions | S9 |
+| `check_room` | `steps.py` | - (frozen, D6) | balint/dienes-predictions (on `balint-integration` since 1.4) | S9 |
 | `load_population`, `sample_personas`, `render_persona` | `population.py` | `population.R` | main | S10 |
 | `simulate_responses` | `steps.py` | `steps.R` | main | S11 |
-| `analyze`, `plot_results` | `stats.py`, `plots.py` | `stats.R`, `plots.R` | main (+ Bayes factors on balint) | S12 |
+| `analyze`, `plot_results` | `stats.py`, `plots.py` | `stats.R`, `plots.R` | main (+ Bayes factors in Python, since 1.4) | S12 |
 | `predict_run_citations` | `citation_predictor.py` | - | Gena_branch | S14 |
 | `chat`, `chat_many` | `llm.py` | `llm.R` | main | all |
 

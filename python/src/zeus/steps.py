@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from .config import LITERATURE_FILE, NO_LITERATURE, fill, read_prompt, study_block
+from .config import LITERATURE_FILE, NO_LITERATURE, fill, goal_sign, read_prompt, study_block
 from .llm import AllCallsFailed, chat_many, model_config
 from .parsing import as_bool, extract_json, num, parse_answer
 from .population import render_persona
 
-IDEA_SCORES = ["originality", "quality", "promise", "soundness", "contribution"]
+IDEA_SCORES = ["originality", "quality", "promise", "soundness", "contribution", "testability"]
 
 
 def _messages(run, prompt: str, **values) -> list[dict]:
@@ -46,9 +46,27 @@ def literature_review(run) -> str:
     return text or NO_LITERATURE
 
 
+def _fmt(x) -> str:
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return ""
+    return "" if math.isnan(x) else f"{x:g}"
+
+
 def idea_text(row) -> str:
-    return (f"Title: {row['title']}\nMechanism: {row['mechanism']}\n{row['description']}\n"
-            f"Predicted direction: {row['predicted_direction']}")
+    """The idea as reviewers and later steps see it. The prediction lines appear only if the idea
+    has them (ideas from older runs do not)."""
+    txt = (f"Title: {row['title']}\nMechanism: {row['mechanism']}\n{row['description']}\n"
+           f"Predicted direction: {row['predicted_direction']}")
+    eff, mx = _fmt(row.get("predicted_effect")), _fmt(row.get("max_effect"))
+    if eff or mx:
+        txt += (f"\nPredicted effect: {eff or '?'} answer-scale points toward the goal"
+                f" (at most {mx or '?'})")
+        why = row.get("effect_reasoning")
+        if isinstance(why, str) and why.strip():
+            txt += f"\nWhy: {why.strip()}"
+    return txt
 
 
 def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> dict:
@@ -57,6 +75,9 @@ def _idea_row(obj: dict, idea_id: str, rnd: int, model: str, call_id: str) -> di
             "mechanism": str(obj.get("mechanism", "")).strip(),
             "description": str(obj.get("description", "")).strip(),
             "predicted_direction": str(obj.get("predicted_direction", "")).strip().lower(),
+            "predicted_effect": abs(num(obj.get("predicted_effect"))),
+            "max_effect": abs(num(obj.get("max_effect"))),
+            "effect_reasoning": str(obj.get("effect_reasoning", "") or "").strip(),
             "call_id": call_id}
 
 
@@ -794,3 +815,75 @@ def simulate_responses(run, models: list[str], design: str = "within", seed: int
     run.add("responses.csv", new, ["persona_id", "arm_id", "model"])
     print(f"responses: {int((new['status'] == 'ok').sum())} ok, {int((new['status'] == 'failed').sum())} failed -> responses.csv")
     return new
+
+
+# --- 5a. room to move: is the experiment able to show anything? -------------------------------
+
+def check_room(run, models: list[str], n: int = 50, design: str = "within",
+               temperature: float | None = None) -> pd.DataFrame:
+    """Before the full silicon sample: ask the first `n` personas the survey question without a
+    stimulus (the control arm), and check whether the treatments have room to move the answers.
+
+    Dienes (2019): the control group's mean can move at most to the end of the scale in the
+    direction of the goal ("room to move"). If the expected standard error of an arm-vs-control
+    difference is about as large as half that room, no result can be evidence either way (a floor
+    or ceiling effect), so the experiment is not worth running in this form.
+
+    The calls are the same ones simulate_responses() makes for the control arm, so they are
+    reused for free later. Writes room_check.csv (one row per model and arm) and returns it.
+    Flags: "floor" = expected SE >= room_to_move / 2; "exceeds_room" = the idea predicts a
+    larger shift (predicted_effect or max_effect) than the room left.
+    """
+    from .stats import _sd, room_to_move
+    models = [models] if isinstance(models, str) else list(models)
+    personas, arms = run.read("personas.csv"), run.read("design.csv")
+    if not len(personas) or not len(arms):
+        raise RuntimeError("need personas.csv (sample_personas) and design.csv (select_design)")
+    n = min(n, len(personas))
+    texts = [render_persona(personas.iloc[p], run.study) for p in range(n)]
+    k = len(run.study["response_options"])
+    jobs = [dict(model=m, stage="respondent", replicate=p + 1, temperature=temperature,
+                 hint={"n_options": k}, messages=respondent_messages(run, texts[p], ""))
+            for m in models for p in range(n)]
+    recs = chat_many(run, jobs)
+    sign = goal_sign(run.study)
+    ideas = run.read("ideas.csv")
+    ideas = ideas.set_index("idea_id") if len(ideas) else ideas
+    n_total, n_arms = len(personas), len(arms)
+    rows = []
+    for j, m in enumerate(models):
+        codes = [parse_answer(r["output"], run.study["response_options"]) if r["status"] == "ok" else None
+                 for r in recs[j * n:(j + 1) * n]]
+        x = [float(c) for c in codes if c is not None]
+        mean = sum(x) / len(x) if x else float("nan")
+        sd = _sd(x)
+        room = room_to_move(mean, sign, k)
+        # SE of an arm-vs-control difference in the full sample. "within": assumes no correlation
+        # between a persona's two answers (conservative); "between": n_total / n_arms per arm.
+        per_arm = n_total if design == "within" else max(1, n_total // n_arms)
+        se = sd * math.sqrt(2 / per_arm) if not math.isnan(sd) else float("nan")
+        for _, a in arms.iterrows():
+            if a["role"] == "control":
+                continue
+            idea = a.get("idea_id")
+            has = isinstance(idea, str) and len(ideas) and idea in ideas.index
+            pe = float(ideas.loc[idea].get("predicted_effect", float("nan"))) if has else float("nan")
+            mx = float(ideas.loc[idea].get("max_effect", float("nan"))) if has else float("nan")
+            flags = []
+            if not math.isnan(se) and not math.isnan(room) and se >= room / 2:
+                flags.append("floor")
+            if not math.isnan(room) and any(v > room for v in (pe, mx) if not math.isnan(v)):
+                flags.append("exceeds_room")
+            rows.append({"model": m, "arm_id": a["arm_id"], "role": a["role"], "idea_id": idea,
+                         "n_pilot": len(x), "mean_control": mean, "sd_control": sd,
+                         "room_to_move": room, "n_per_arm": per_arm, "expected_se": se,
+                         "predicted_effect": pe, "max_effect": mx, "flags": " ".join(flags)})
+    out = pd.DataFrame(rows)
+    run.write("room_check.csv", out)
+    for m, g in out.groupby("model", sort=False):
+        r0 = g.iloc[0]
+        print(f"room check {m}: control mean {r0['mean_control']:.2f} on 1-{k} (n={r0['n_pilot']}), "
+              f"room to move {r0['room_to_move']:.2f}, expected SE {r0['expected_se']:.3f}; "
+              f"{int(g['flags'].str.contains('floor').sum())} arm(s) floor, "
+              f"{int(g['flags'].str.contains('exceeds_room').sum())} predict more than the room")
+    return out

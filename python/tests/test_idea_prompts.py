@@ -46,6 +46,10 @@ def test_idea_prompt_handoff_and_resume(tmp_path, study_path, models_path):
                               for c in json.loads(designed["output"])["ideas"]}
             saved = ideas[ideas["call_id"] == designed["call_id"]]
             assert set(saved["mechanism"]) == {c["mechanism"] for c in proposal["candidates"]}
+            # the second step states the prediction (Dienes 2019), and it reaches ideas.csv
+            assert "predicted_effect" in designed["messages"][1]["content"]
+            effects = {c["candidate_id"]: c["predicted_effect"] for c in json.loads(designed["output"])["ideas"]}
+            assert sorted(saved["predicted_effect"]) == sorted(effects.values())
     ranking = zeus.review_ideas(run, ["mock-c"], replicates=1)
     assert set(ranking["idea_id"]) == set(ideas["idea_id"])
     resumed = zeus.open_run(run.dir, models=models_path, prompts_dir=prompts)

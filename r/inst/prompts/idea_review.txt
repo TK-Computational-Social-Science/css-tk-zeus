@@ -15,10 +15,11 @@ Rate the proposal:
 - promise (1-4): how likely the study is to yield important results that others will build on.
 - soundness (1-4): soundness of the idea and mechanism (1 poor, 2 fair, 3 good, 4 excellent).
 - contribution (1-4): importance of the question and originality of the contribution.
+- testability (1-4): does the proposal say what it predicts (direction, size in answer-scale points, a plausible maximum), are these numbers reasonable given the room the answers have to move, and could the experiment clearly show the idea wrong? 1 = no usable prediction, 4 = a precise, risky prediction.
 - overall (1-10): 1 very strong reject, 2 strong reject, 3 reject, 4 borderline reject, 5 borderline accept, 6 weak accept, 7 accept, 8 strong accept, 9 very strong accept, 10 award quality.
 - confidence (1-5): 1 educated guess, 2 willing to defend, 3 fairly confident, 4 confident, 5 absolutely certain.
 - ethics_concern (true/false) and ethics_notes. If there are ethical issues, reject.
 - decision: "accept" or "reject".
 
 Reply with only this JSON and no other text:
-{"summary": "...", "strengths": "...", "weaknesses": "...", "originality": 1, "quality": 1, "promise": 1, "soundness": 1, "contribution": 1, "overall": 1, "confidence": 1, "ethics_concern": false, "ethics_notes": "", "decision": "reject"}
+{"summary": "...", "strengths": "...", "weaknesses": "...", "originality": 1, "quality": 1, "promise": 1, "soundness": 1, "contribution": 1, "testability": 1, "overall": 1, "confidence": 1, "ethics_concern": false, "ethics_notes": "", "decision": "reject"}
