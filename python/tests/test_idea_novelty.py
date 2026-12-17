@@ -186,7 +186,9 @@ def test_post_review_duplicate_is_not_saved_or_reviewed(tmp_path, models_path, m
         if stage == "ideas:propose_mechanisms":
             return candidates("Fewer classroom interruptions")
         if stage == "idea_iteration":
-            return json.dumps({"mechanism": "Lessons go uninterrupted"})
+            response = json.loads(original(stage, key, hint))
+            response["mechanism"] = "Lessons go uninterrupted"
+            return json.dumps(response)
         if stage == "idea_novelty":
             return duplicate("p1", "k1")
         return original(stage, key, hint)

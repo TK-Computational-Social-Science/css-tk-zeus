@@ -56,14 +56,12 @@ ok_json <- function(rec) {
 
 # --- 1. ideas ---------------------------------------------------------------------------------
 
-valid_initial_idea <- function(idea) {
+valid_idea <- function(idea) {
   if (!is.list(idea)) return(FALSE)
   for (field in c("title", "mechanism", "description", "predicted_direction")) {
     value <- idea[[field]]
     if (!is.character(value) || length(value) != 1L || !nzchar(trimws(value))) return(FALSE)
   }
-  score <- idea$typicality_prob
-  if (!is.numeric(score) || length(score) != 1L || !isTRUE(score >= 0.01 && score < 0.15)) return(FALSE)
   if (!tolower(trimws(idea$predicted_direction)) %in% c("increase", "decrease")) return(FALSE)
   text <- trimws(idea$description)
   headings <- gregexpr("\\b(Intuition:|Plan:|Ideal outcome:|Design\\s*:)", text, ignore.case = TRUE, perl = TRUE)
@@ -72,14 +70,19 @@ valid_initial_idea <- function(idea) {
     !nzchar(parts[1]) && all(nzchar(trimws(parts[-1])))
 }
 
+valid_initial_idea <- function(idea) {
+  valid_idea(idea) && is.numeric(idea$typicality_prob) && length(idea$typicality_prob) == 1L &&
+    isTRUE(idea$typicality_prob >= 0.01 && idea$typicality_prob < 0.15)
+}
+
 #' Each model proposes n ideas (per batch). Writes ideas.csv.
 generate_ideas <- function(run, models, n = 10, batches = 1, temperature = NULL) {
   base <- base_values(run)
-  lit <- literature_review(run)
+  base$literature_review <- literature_review(run)
   grid <- expand.grid(b = seq_len(batches) - 1, model = models, stringsAsFactors = FALSE)
   jobs <- lapply(seq_len(nrow(grid)), function(i) list(
     model = grid$model[i], stage = "ideas", replicate = grid$b[i], temperature = temperature,
-    messages = make_messages(run, "idea_generation", c(base, list(n = n, literature_review = lit))),
+    messages = make_messages(run, "idea_generation", c(base, list(n = n))),
     hint = list(n = n, words = run$study$treatment_words)))
   recs <- chat_many(run, jobs)
   rows <- list()
@@ -214,7 +217,7 @@ iterate_ideas <- function(run, model, reviewers, replicates = 5, max_attempts = 
                                c(base, list(accepted_ideas = fb$accepted, rejected_ideas = fb$rejected))))),
       raise_if_all_failed = FALSE)[[1]]
     obj <- ok_json(rec)
-    if (!is.list(obj)) { warning(sprintf("attempt %d: the new idea could not be read (%s)", attempt, rec$call_id)); next }
+    if (!valid_idea(obj)) { warning(sprintf("attempt %d: the new idea could not be read (%s)", attempt, rec$call_id)); next }
     row <- idea_row(obj, sprintf("%s_r%d_1", model, rnd), as.integer(rnd), model, rec$call_id)
     add_rows(run, "ideas.csv", row, "idea_id")
     new_ids <- c(new_ids, row$idea_id)
