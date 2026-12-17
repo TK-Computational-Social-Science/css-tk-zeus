@@ -34,7 +34,16 @@ import lit_search as LS
 
 OUT = LS.OUT / "structure"; OUT.mkdir(parents=True, exist_ok=True)
 STUDY = yaml.safe_load((LS.WS / "study.yaml").read_text())
-DV, DEFINITION = STUDY["dv_name"], " ".join(str(STUDY["concept_definition"]).split())
+
+
+def short_definition(study):
+    """One sentence for the prompts: the first of concept_definition, without its sources and without the name of the concept, which stands before it in every prompt."""
+    t = re.sub(r"\s*\([^()]*\b(?:19|20)\d\d[a-z]?\b[^()]*\)", "", " ".join(str(study["concept_definition"]).split()))
+    t = re.split(r"(?<=[a-z)]\.)\s+(?=[A-Z])", t)[0]
+    return re.sub(rf"^(?:the )?{re.escape(study['dv_name'])} (?:is|means|refers to) ", "", t, flags=re.I)
+
+
+DV, DEFINITION = STUDY["dv_name"], short_definition(STUDY)
 DESIGNS = ["survey experiment", "field or lab experiment", "natural or quasi-experiment", "panel", "cross-sectional survey",
            "cross-national comparison", "measurement validation", "meta-analysis", "review or theory", "text or behavioural data",
            "qualitative", "other"]

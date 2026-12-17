@@ -1,6 +1,6 @@
 # All prompts of the memory map
 
-57 prompts, in the order in which the map is made. They are taken from the code, word for word. Text in ‹angle brackets› is filled in by the script: the studies, a page, the concept.
+57 prompts, in the order in which the map is made. They are taken from the code, word for word. Text in ‹angle brackets› is filled in by the script, such as the studies or a page. The concept and its definition are shown as they are for this map.
 Left out: prompts of earlier versions, the screening step for maps built by `build.sh` (its prompt is in `lit_search.py`), and most retries, which repeat a prompt and add why a script refused the first answer. Some prompts belong to steps that ran once when the map was first built.
 
 Prompts that read papers or fill the JSON tables also end with: "Work fast. Keep your private reasoning short: a few sentences, and do not draft the JSON before you write it."
@@ -24,8 +24,8 @@ You help search the scholarly literature. Output only a JSON list.
 **What it is asked:**
 
 ````text
-Concept: ‹the concept: affective polarization›.
-Definition: ‹its definition from study.yaml›
+Concept: Affective polarization.
+Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 
 List 8 short search phrases (2 to 4 words) under which reviews and meta-analyses of research on this concept are indexed, including the common synonyms and the neighbouring terms the definition itself names. Return a JSON list of objects {"phrase": "..."}.
 ````
@@ -43,8 +43,8 @@ You screen works for a map of a research literature. Use ONLY the title and abst
 **What it is asked:**
 
 ````text
-The concept: ‹the concept: affective polarization›.
-Definition: ‹its definition from study.yaml›
+The concept: Affective polarization.
+Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 
 For EACH work below return {"i": <index>, "synthesis": true|false, "on_topic": 0-3, "covers": "<what literature it brings together, at most 15 words>"}.
 synthesis = true when the work brings a literature together: a narrative or systematic review, a meta-analysis, a megastudy comparing many treatments, a handbook or its chapter, or a theory article that organises earlier findings. A single empirical study is false.
@@ -69,8 +69,8 @@ You code abstracts for a map of a research literature. Use ONLY the abstract giv
 **What it is asked:**
 
 ````text
-The concept: ‹the concept: affective polarization›.
-Definition: ‹its definition from study.yaml›
+The concept: Affective polarization.
+Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 
 For EACH paper below return one JSON object:
 {"i": <index>, "on_topic": 0-3, "kind": "empirical"|"synthesis"|"theory"|"method"|"other",
@@ -107,7 +107,7 @@ You read a work that brings a research literature together and report how IT org
 **What it is asked:**
 
 ````text
-The concept we map: ‹the concept: affective polarization›.
+The concept we map: Affective polarization.
 
 From ‹the full text, or the abstract›, report as one JSON object:
 {"kind": "narrative review"|"systematic review"|"meta-analysis"|"megastudy"|"handbook"|"theory",
@@ -140,7 +140,7 @@ You name the categories of a map of a research literature. Each bundle below was
 **What it is asked:**
 
 ````text
-The concept we map: ‹the concept: affective polarization›. This side of the map: ‹treatments, causes or outcomes›.
+The concept we map: Affective polarization. This side of the map: ‹treatments, causes or outcomes›.
 The items are ‹the reviews' categories, or terms from papers›.
 
 For EACH bundle return {"bundle": <number>, "label": "<a few plain words; where the items share a label, that label>",
@@ -164,7 +164,7 @@ You place groups of papers into the categories of a map of a research literature
 **What it is asked:**
 
 ````text
-The concept we map: ‹the concept: affective polarization›. This side of the map: ‹treatments, causes or outcomes›.
+The concept we map: Affective polarization. This side of the map: ‹treatments, causes or outcomes›.
 
 CATEGORIES (taken from the field's own reviews):
 ‹the numbered list›
@@ -191,7 +191,7 @@ You sort the categories of a map of a research literature into a published schem
 **What it is asked:**
 
 ````text
-The concept we map: ‹the concept: affective polarization›. This side of the map: ‹treatments, causes or outcomes›.
+The concept we map: Affective polarization. This side of the map: ‹treatments, causes or outcomes›.
 
 SCHEME (the categories of one published review, in its own words):
 ‹the published scheme›
@@ -222,7 +222,7 @@ You read one scholarly work for a map of a research literature and report what I
 **What it is asked:**
 
 ````text
-The concept we map: ‹the concept: affective polarization›.
+The concept we map: Affective polarization.
 
 From ‹the full text, or the abstract›, report as one JSON object:
 {"type_of_work": systematic review | meta-analysis | megastudy | narrative review | handbook chapter | theory article | monograph | single empirical study | other,
@@ -267,8 +267,8 @@ You are a careful methodologist coding studies for a map of a research literatur
 **What it is asked:**
 
 ````text
-The outcome this map is about: ‹the concept: affective polarization›.
-Definition: ‹its definition from study.yaml›
+The outcome this map is about: Affective polarization.
+Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 
 Code each study below. Return a JSON list with one object per study:
 {"i": <index>,
@@ -385,7 +385,7 @@ You read the full text of one experiment for a map of a research literature and 
 **What it is asked:**
 
 ````text
-The outcome this map is about: ‹the concept: affective polarization›.
+The outcome this map is about: Affective polarization.
 
 From the full text below (pages marked [[PAGE n]]), report as one JSON object:
 {"sample": "<country, population, number of participants, year, as stated>",
@@ -736,7 +736,7 @@ You think over the stored records of a literature map. Use ONLY the records give
 **What it is asked:**
 
 ````text
-Outcome: ‹the concept: affective polarization›.
+Outcome: affective polarization (dislike and distrust of political opponents).
 For each randomized study say what its treatment was MEANT to do to the outcome:
 "lower" = an attempt to reduce hostility; "raise" = it provokes, primes or exposes to something expected to increase it;
 "neither" = it measures hostility or tests something else (a conjoint, a behavioural game, a consequence of hostility).
@@ -758,7 +758,7 @@ You think over the stored records of a literature map. Use ONLY the records give
 **What it is asked:**
 
 ````text
-These treatments were all meant to lower ‹the concept: affective polarization›. Propose 8 to 14 KINDS that sort them.
+These treatments were all meant to lower affective polarization (dislike and distrust of political opponents). Propose 8 to 14 KINDS that sort them.
 A kind says what people are made to do or see, in plain words a student understands (for example "Correct what people believe about the other side").
 Kinds must not overlap, must not be mixtures, and none may be called other, mixed, general, psychological or institutional.
 Return a list: {"kind": "<name>", "means": "<one sentence>", "not": "<what belongs elsewhere>"}
@@ -801,7 +801,7 @@ You think over the stored records of a literature map. Use ONLY the records give
 **What it is asked:**
 
 ````text
-Kind of treatment: ‹the kind›. Outcome: ‹the concept: affective polarization›.
+Kind of treatment: ‹the kind›. Outcome: affective polarization (dislike and distrust of political opponents).
 Where do these results DISAGREE, and what difference between the studies (who, where, what exactly was done, which measure) could explain it?
 Return {"sums_up": "<one or two sentences on what the records show together, with refs>",
 "disagreements": [{"what": "<sentence with refs of both sides>", "maybe_because": "<a guess, marked as a guess>", "refs": ["E1", "E2"]}]}. At most 3; an empty list when they agree.
@@ -841,7 +841,7 @@ You think over the stored records of a literature map. Use ONLY the records give
 **What it is asked:**
 
 ````text
-Outcome: ‹the concept: affective polarization›. Further down are the pages of a wiki in short, the kinds of treatment with their results, and the patterns that earlier dreams thought they saw.
+Outcome: affective polarization (dislike and distrust of political opponents). Further down are the pages of a wiki in short, the kinds of treatment with their results, and the patterns that earlier dreams thought they saw.
 Look ACROSS the pages. Which regularities hold over several questions and are said on no single page? For example a condition under which quite different treatments work or fail, a kind of measure that always moves more than another, a group in which results turn round.
 A pattern is a claim that a new study could refute; not a summary, not a gap, not advice. Give every study that bears on it, also those that speak against it.
 First say for each pattern of the earlier dreams whether you see it again in these records, then add new ones, at most 6.
@@ -870,7 +870,7 @@ You think over the stored records of a literature map. Use ONLY the records give
 **What it is asked:**
 
 ````text
-Outcome to lower: ‹the concept: affective polarization›. Connect findings that no single study here connects. Propose up to ‹8› candidate ideas for a short text-based
+Outcome to lower: affective polarization (dislike and distrust of political opponents). Connect findings that no single study here connects. Propose up to ‹8› candidate ideas for a short text-based
 survey experiment. Each joins records of at least TWO different kinds, and must not repeat a treatment that a record already tested.
 Return a list: {"title": "", "idea": "<what people would read, two or three sentences>", "why": "<the reasoning, with refs>", "refs": ["E1", "E9"], "closest_tested": "<ref of the most similar tested treatment>", "could_fail": "<the strongest reason it may not work>"}
 
@@ -890,7 +890,7 @@ You think over the stored records of a literature map. Use ONLY the records give
 **What it is asked:**
 
 ````text
-Each idea is a treatment for an experiment on ‹the concept: affective polarization›. Further down are all ‹the› studies of the map that tried to lower it.
+Each idea is a treatment for an experiment on affective polarization (dislike and distrust of political opponents). Further down are all ‹the› studies of the map that tried to lower it.
 For each idea name the studies whose participants were given something closest to it, the closest first, at most ‹4›. What people did or read counts, not the topic or the wording.
 Return a list with every idea: {"n": <number of the idea>, "refs": ["E1", "E9"]}
 
@@ -1190,8 +1190,8 @@ You are an expert research librarian in the social and behavioral sciences. Outp
 ````text
 A researcher is reviewing the literature on a concept. Give the other names that published research uses for this same concept, written exactly as they appear in titles and abstracts, so they can be searched as exact phrases.
 
-Concept: ‹the concept›
-Definition: ‹definition›
+Concept: Affective polarization
+Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 Survey item used to measure it: ‹the survey question›
 
 Rules: 3 to 8 names; only names for the same construct (true synonyms and the usual shorter or longer forms), not broader, narrower or causally related concepts; 2 to 4 words each; lowercase; do not repeat the concept's own name.
@@ -1211,8 +1211,8 @@ You are a careful methodologist coding studies for a systematic review. Code onl
 **What it is asked:**
 
 ````text
-The concept: ‹the concept› (also called: ‹its other names›).
-Definition: ‹definition›
+The concept: Affective polarization (also called: ‹its other names›).
+Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 
 For each study, set role: 'outcome' if the study explains the concept (the concept is the outcome or dependent variable, including interventions meant to change it); 'mediator' if the concept is a link in a causal chain that starts with a predictor (X affects the concept, which affects something else); 'predictor_only' if the concept only predicts other things; otherwise one of the remaining labels: ‹descriptive_or_measurement, not_empirical, not_about_concept›.
 For 'outcome' and 'mediator' studies, list in explanations EVERY predictor, cause or intervention whose effect on or association with the concept the study reports, one entry each. Never list effects OF the concept on other things. For other roles, explanations is empty.
@@ -1240,14 +1240,14 @@ You are an expert in the social and behavioral sciences writing the codebook of 
 **What it is asked:**
 
 ````text
-Studies have tried to explain ‹the concept›.
-Definition: ‹definition›
+Studies have tried to explain Affective polarization.
+Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 
 Below is every kind of predictor they tested, one group of near-identical predictors per line (label: what was studied). Write the codebook for sorting them: families of explanation, and within each family the specific explanations.
 
 Rules for every explanation:
-- It names a possible CAUSE of ‹the concept› that can be higher or lower (or present or absent), so that 'more of it' has one clear meaning. Name it as that variable, in plain lowercase words, at most 6 words.
-- It does not restate ‹the concept› or a component of it, and is not a study method, a type of evidence, a measure, or 'attempts/interventions to change' the concept: name what an intervention changes instead.
+- It names a possible CAUSE of affective polarization that can be higher or lower (or present or absent), so that 'more of it' has one clear meaning. Name it as that variable, in plain lowercase words, at most 6 words.
+- It does not restate Affective polarization or a component of it, and is not a study method, a type of evidence, a measure, or 'attempts/interventions to change' the concept: name what an intervention changes instead.
 - It is specific enough that a reader knows what was varied. No catch-alls ('other factors', 'social factors', 'perceptions', 'conditions').
 - A characteristic of people, places or periods that studies tested (such as sex, ethnic minority status, religion, occupation, region) is an explanation too: one explanation per characteristic, named so that 'more' is clear.
 - Its definition says what belongs and what does not, so that someone else would sort the same way. No two explanations overlap.
@@ -1296,7 +1296,7 @@ You are an expert in the social and behavioral sciences writing the codebook of 
 **What it is asked:**
 
 ````text
-This codebook sorts predictors of ‹the concept›:
+This codebook sorts predictors of affective polarization:
 ‹the codebook›
 
 ‹the rules of prompt 49›
@@ -1321,7 +1321,7 @@ You are an expert in the social and behavioral sciences writing the codebook of 
 **What it is asked:**
 
 ````text
-This codebook sorts predictors of ‹the concept›:
+This codebook sorts predictors of affective polarization:
 ‹the codebook›
 
 The predictors below fit none of its explanations. Add the explanations it misses: one for each cause or characteristic that at least 3 of these predictors share. Return ONLY the additions, at most 12; they must not overlap with the codebook or each other. Put them in the codebook's own families, by the same name, wherever one fits. Leave out predictors that are vague, mix several causes, or share nothing with others.
@@ -1346,7 +1346,7 @@ You are a senior social scientist summarizing a research agenda. Output only val
 **What it is asked:**
 
 ````text
-Below are the directions for future research and the gaps named by the authors of reviews and studies on ‹the concept›. Group them into 8-15 themes. For each theme: a short name, two or three sentences summarizing what the authors call for, and the number of every line that fits. Use only what is listed. Leave out lines that are not about ‹the concept›, what explains it or how it is measured or reduced.
+Below are the directions for future research and the gaps named by the authors of reviews and studies on affective polarization. Group them into 8-15 themes. For each theme: a short name, two or three sentences summarizing what the authors call for, and the number of every line that fits. Use only what is listed. Leave out lines that are not about Affective polarization, what explains it or how it is measured or reduced.
 Return a JSON list: {"theme": "<name>", "summary": "<two or three sentences>", "lines": ["G1", "A4"]}
 
 ‹the gaps and requests, numbered›
@@ -1384,7 +1384,7 @@ You are a senior social scientist writing the literature section of a research p
 **What it is asked:**
 
 ````text
-What explains ‹the concept›? Definition: ‹definition›
+What explains Affective polarization? Definition: the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side.
 
 Explanations, by family, with the coded evidence ('‹ungrouped›' predictors have nothing in common: do not treat them as one explanation) (verdicts are computed by rule: confident = at least 70% of studies find the same direction and at most 10% the opposite; mostly null = at least half find no effect):
 ‹each explanation with its counts and verdict›
@@ -1418,7 +1418,7 @@ A researcher has a mechanistic, intuitive theory. Decipher it into the PREDICTOR
 
 Mechanism: ‹mechanism›
 
-The theory's outcome is '‹the concept›' (also called: ‹its other names›).
+The theory's outcome is 'Affective polarization' (also called: ‹its other names›).
 Return {"predictor": "<3-7 words>", "predictor_definition": "<one or two sentences saying what the predictor is, as this mechanism conceptualizes it, with concrete examples of what counts>", "predictor_terms": ["<6-10 phrases of 2-4 words that studies use for it>"], "opposite_terms": ["<3-6 phrases for its opposite or absence>"], "mechanism_terms": ["<4-8 phrases naming the theoretical pathway>"]}
 ````
 
