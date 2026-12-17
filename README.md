@@ -34,17 +34,19 @@ continued the other's runs without a single new model call and with identical st
 then `main` has merged the TK models through Bifrost and one model call per silicon respondent
 (#1), a literature review on the dependent variable (#4), report writing (#5) and Michelle's
 treatment prompts and treatment review (#3). On this branch (`balint-integration`) Michelle's prompts
-are also copied into both packages, and her review is ported to Python. So today:
+are also copied into both packages, her review is ported to Python, and two team branches are
+merged: Alexander's idea generation (`idea-generation`: two-step generation, novelty retries, topics,
+YAML runs) and Yujin's pairwise Bradley-Terry check (`Yujin_branch`). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 28 of 28, including the
-  test in which Python continues an R run through the treatment review; R 30 of 30. Both
-  examples run end to end. On `main` itself, before this branch, `test_prompts_in_sync` fails and
-  R's treatment review stops with "prompt needs {{treatment}}".
+- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 59 of 59, including the
+  test in which Python continues an R run through the treatment review; R 44 of 44, including one
+  in a C locale. Both examples run end to end. On `main` itself, before this branch,
+  `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
 
 The plan for putting the team's other branches together is in
 [`docs/integration/`](docs/integration/README.md) (see [Integration plan](#integration-plan)). The
@@ -320,6 +322,35 @@ The original prompts are from the Zeus R scripts
 - The control and treatment prompts are identical except for the stimulus block. In the 2025
   script only the control offered "not sure". A test checks this.
 
+## Checking the idea reviewers (Python)
+
+Two tools by Yujin, in `zeus.idea_scoring.pairwise`, check whether LLM reviewers tell good ideas
+from bad ones:
+
+- **Pairwise Bradley-Terry check** (`bt_ideas_md`). Three judge families compare every pair of the
+  idea team's 20-idea test set (intended quality 1 to 10, which the judges never see) in both
+  orders. A penalized Bradley-Terry model with a position term per judge ranks the ideas, and the
+  ranking is compared with the answer key, with bootstrap intervals and checks such as leave one
+  judge out. `--sim` replaces the judges by simulated ones with a known ranking, to check the
+  estimation without model calls. A real run makes about 1,140 calls to GenAI4Science
+  (`GENAI4SCI_BASE_URL` and `GENAI4SCI_API_KEY` in `.env`); its call log is reused on reruns. The
+  test set comes with step 1.3 of the integration plan; until then, pass a copy with `--ideas`.
+
+  ```bash
+  python -m zeus.idea_scoring.pairwise.bt_ideas_md . --sim --ideas path/to/ideas.md
+  ```
+
+- **Review reliability** (`review_reliability`). Reads a run's `idea_reviews.csv` (scores per
+  idea, reviewer and replicate) and reports the spread of the scores, agreement between reviewers
+  (Krippendorff's alpha), the share of score variance due to the ideas themselves, and
+  accept/reject agreement. It writes `idea_reviews_reliability.csv` and `.md` next to the table.
+  (`treatment_reviews.csv` now holds pairwise verdicts, not scores, so there is nothing to read
+  there.)
+
+  ```bash
+  python -m zeus.idea_scoring.pairwise.review_reliability runs/<run>/idea_reviews.csv
+  ```
+
 ## Files of a run
 
 | file | one row per | main columns |
@@ -347,10 +378,13 @@ A failed answer is never guessed: it gets `status = failed` and is left out of t
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           study file, synthetic population, run_r.R, run_python.py
+examples/           topics (<topic>/study.yaml), synthetic population, run_r.R, run_python.py
+configs/            YAML run configurations for tools/run_zeus.py
 r/                  R package (R/, tests/testthat/)
-python/             Python package (src/zeus/, tests/; src/zeus/templates/: the report template)
-tools/              sync_prompts.py, make_synthetic_population.py
+python/             Python package (src/zeus/, tests/; src/zeus/templates/: the report template;
+                    src/zeus/idea_scoring/pairwise/: Yujin's Bradley-Terry check and review reliability)
+tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_hygiene.py,
+                    make_synthetic_population.py
 docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration
 REPORT_WRITING.md   how step 7 works and what it still lacks

@@ -61,8 +61,10 @@ from scipy import optimize, special
 from scipy import stats as st
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from review_reliability import krippendorff_interval  # noqa: E402
+if __package__:
+    from .review_reliability import krippendorff_interval
+else:
+    from review_reliability import krippendorff_interval
 
 REQUIRED_ENV = ("GENAI4SCI_BASE_URL", "GENAI4SCI_API_KEY")
 IDEAS_CANDIDATES = ("tests/idea_test_set/affective_polarization/ideas.md", "examples/ideas.md")

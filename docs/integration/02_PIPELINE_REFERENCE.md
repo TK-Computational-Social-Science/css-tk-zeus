@@ -233,7 +233,7 @@ list) next to the human-readable version.
 | `prescreen` | `idea_scoring/ethical_prescreening/prescreen.py` | - | ideas_review | S4 |
 | `run_idea_review` | `idea_scoring/evidence_based/run_idea_review.py` | - | ideas_review, ricsi | S4 |
 | `score_ideas`, `neighbors` | `idea_scoring/embedding_novelty/*.py` | - | ideas_review | S4 |
-| `bt_ideas_md` | `tools/bt_idea_review/` | - | Yujin_branch, ricsi | S4 |
+| `bt_ideas_md` | `tools/bt_idea_review/` (on `balint-integration`: `idea_scoring/pairwise/`, as in ricsi) | - | Yujin_branch, ricsi | S4 |
 | `grade_ideas` | `idea_grader.py` | - | Gena_branch | S4 |
 | `iterate_ideas` | `steps.py` | `steps.R` | main | S4b |
 | `generate_treatments` | `steps.py` | `steps.R` | main | S5 |
