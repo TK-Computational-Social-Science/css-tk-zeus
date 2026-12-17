@@ -11,7 +11,8 @@ from zeus.llm import BudgetExceeded, cache_key
 from .conftest import ROOT
 
 # Shared with r/tests/testthat/test-zeus.R: R and Python must compute the same key.
-KEY_UTF8 = "119c3e274e70b8cbe60e8a3088e81a193c8f5776216ca09aa197dcba9959cf5f"
+# A SHA-256 cache key, not a secret (the comment tells gitleaks in CI).
+KEY_UTF8 = "119c3e274e70b8cbe60e8a3088e81a193c8f5776216ca09aa197dcba9959cf5f"  # gitleaks:allow
 
 
 def small_run(tmp_path, study_path, population_path, models_path, design="within"):
