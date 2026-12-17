@@ -267,3 +267,5 @@ script); all three steps then retrieve from the map. What the map lacks is fetch
 | 3.3 comparison | the same codings; with effect sizes in `workflow/step3_link/` |
 
 `rebuild.py <map>` turns the papers of the pool that the map has no record of into studies of the map.
+
+Every prompt, word for word and by component: [PROMPTS.md](PROMPTS.md).
