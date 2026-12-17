@@ -1,7 +1,8 @@
 # step2_predictor.R -- STEP 2: literature review on the predictor in the mechanism.
 # Reviews which studies use the predictor, how (designs), and what effects they
 # report -- on ANY outcome. It deliberately does not link the predictor to the
-# step-1 concept; that is step 3.
+# step-1 concept; that is step 3. Studies that name the concept are left out: step 1
+# has already collected and coded them, and step 3 takes them from there.
 #
 # Input:   inputs/step2_mechanism.json        ({"mechanism": "..."})
 #          output/step1_concept/result.json   (from step 1)
@@ -14,10 +15,12 @@
 
 source("R/semantic_scholar_lit_review.R")
 source("R/llm.R")
+source("R/studies.R")
 
 IN    <- "inputs/step2_mechanism.json"
-STEP1 <- "output/step1_concept/result.json"
-OUT   <- "output/step2_predictor"
+ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
+STEP1 <- file.path(ROOT, "step1_concept", "result.json")
+OUT   <- file.path(ROOT, "step2_predictor")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 if (!file.exists(STEP1)) stop("Run step 1 first: ", STEP1, " not found", call. = FALSE)
 
@@ -105,6 +108,12 @@ free_only <- map_lgl(srcs, ~ all(.x %in% c("definition", "mechanism_text")))
 pool <- pool[!free_only | (grepl(to_rx(gen$domain_words), txt, ignore.case = TRUE, perl = TRUE) &
                             grepl(paste(gen$free_text_fields, collapse = "|"), pool$fields)), ]
 
+# Studies that name the step-1 concept belong to step 1 (collected and coded there).
+in_step1 <- has_name(paste(pool$title, coalesce(pool$abstract, "")), step1$names_all)
+n_in_step1 <- sum(in_step1)
+pool <- pool[!in_step1, ]
+message(sprintf("  %d studies naming '%s' left to step 1", n_in_step1, outcome))
+
 # ---- 2. Tags from abstracts: design, findings, null results
 message("\n[4/5] Tagging designs and findings")
 txt <- paste(pool$title, ifelse(is.na(pool$abstract), "", pool$abstract))
@@ -161,6 +170,9 @@ seeds_pred <- pool %>% filter(group != "mechanism") %>% arrange(desc(citations))
 seeds_mech <- pool %>% filter(group == "mechanism") %>% arrange(desc(citations)) %>% head(100)
 found_pred <- foundational_works(seeds_pred$paperId, top = 30)
 found_mech <- foundational_works(seeds_mech$paperId, top = 30)
+not_step1 <- function(d) if (nrow(d)) d[!has_name(coalesce(d$title, ""), step1$names_all), ] else d
+n_lists <- c(attr(found_pred, "n_lists"), attr(found_mech, "n_lists"))
+found_pred <- not_step1(found_pred); found_mech <- not_step1(found_mech)
 
 pool <- pool %>% arrange(desc(relevance)) %>%
   relocate(title, year, citations, group, found_by, design, null_result, relevance, n_markers,
@@ -235,7 +247,7 @@ report <- c(
   "**Searched as the predictor:** ", paste(gen$predictor_terms, collapse = "; "), "",
   "**Searched as the mechanism:** ", paste(gen$mechanism_terms, collapse = "; "), "",
   "**Searched as the opposite:** ", paste(gen$opposite_terms, collapse = "; "), "",
-  sprintf("_This review is not restricted to effects on %s; linking the two is step 3._", outcome), "",
+  sprintf("_This review covers effects on any outcome except %s: %d studies naming it were left out here, because step 1 covers them and step 3 links the two._", outcome, n_in_step1), "",
   "## 1. Study designs",
   "_Classified from abstracts by keywords; check before relying on it._", "", design_md, "",
   "## 2. Studies closest to the predictor as conceptualized",
@@ -258,9 +270,9 @@ report <- c(
   "### Reviews and meta-analyses", cite_md(sec$mech_review), "",
   "### Closest to the mechanism as described", cite_md(sec$mech_close, fnd(sec$mech_close)), "",
   "## 9. Foundational works",
-  sprintf("### Predictor and opposite _(from %d reference lists)_", attr(found_pred, "n_lists")),
+  sprintf("### Predictor and opposite _(from %d reference lists)_", n_lists[1]),
   cite_md(sec$found_pred, if (nrow(sec$found_pred)) sprintf("cited by %d", sec$found_pred$cited_by_n)), "",
-  sprintf("### Mechanism _(from %d reference lists)_", attr(found_mech, "n_lists")),
+  sprintf("### Mechanism _(from %d reference lists)_", n_lists[2]),
   cite_md(sec$found_mech, if (nrow(sec$found_mech)) sprintf("cited by %d", sec$found_mech$cited_by_n)), "",
   "## 10. Growth of the predictor literature", "", "```", year_bars(c(pred$year, oppo_d$year)), "```", "",
   "---",
@@ -274,7 +286,7 @@ save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
 
 # ---- Result for the next steps
 write_json(list(step = 2, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
-                inputs = inp, step1 = STEP1, generated = gen, n_papers = nrow(pool),
+                inputs = inp, step1 = STEP1, generated = gen, n_papers = nrow(pool), n_left_to_step1 = n_in_step1,
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 

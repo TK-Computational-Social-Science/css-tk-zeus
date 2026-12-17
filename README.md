@@ -202,7 +202,7 @@ Each step writes to `output/stepN_*/` (git-ignored; regenerate by running the wo
 | `all_papers.csv` / `coded_studies.csv`, `candidates.csv` | All papers found, with scores and tags (step 3: the model's coding of each study) |
 | `key_papers.bib` | BibTeX for the papers in the report |
 | `coded_papers.json`, `synthesis.json` | Step 3 only: the model's coding (cached per study) and its discussion |
-| `search_meta.json` | Step 3 only: records the searches behind `candidates.csv`; delete it to search again |
+| `search_meta.json` | Step 3 only: records the searches behind `searches.csv`; delete it to search again |
 
 Step 1 has two parts. Part 1 (report sections 1-9) reviews the concept: most-cited and foundational
 works, reviews, definitions, measurement, synonyms, works found only in OpenAlex. Part 2 (sections
@@ -249,10 +249,17 @@ predictor: verify key claims against the papers. The report names the model behi
 **A new concept** in `inputs/step1_concept.json` moves the previous concept's step 1 results to
 `output/archive/`. Steps 2 and 3 are not archived.
 
-Step 3 with ~150 candidates takes about 35 minutes on `glm-5.3` the first time. After that it reuses
-its searches and codings: a re-run with unchanged inputs takes seconds. If the coding instructions
-change (`CODING_VERSION` in `R/step3_link.R`), only relevant studies whose labels fail the consistency
-checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
+Step 3 takes at most 150 candidates and caches its searches, comparisons and codings: a re-run with
+unchanged inputs takes seconds. If the coding instructions change (`CODING_VERSION` in
+`R/step3_link.R`), only relevant studies whose labels fail the consistency checks are re-coded.
+Changing the step 1 or 2 inputs re-codes everything.
+
+**How the steps divide the work.** Step 1 collects and codes every study of the concept. Step 2 reviews
+the predictor's effects on any *other* outcome and leaves out studies naming the concept. Step 3 takes
+the studies of the concept closest to the predictor from step 1 and reuses step 1's coding (finding,
+direction, design); the model only compares them with your conceptualization (`compared_papers.json`).
+Step 3 searches only for the predictor with adjacent outcomes and for full-text passages
+(`searches.csv`), and codes only studies step 1 has not coded.
 
 ## Code
 
@@ -265,6 +272,7 @@ checks are re-coded. Changing the step 1 or 2 inputs re-codes everything.
 | `R/studies.R` | Choosing studies (duplicates, types, shares) and checking the model's codings |
 | `R/codebook.R` | Sorts predictors into explanations with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
+| `tests/test_steps23.R` | Toy diagnostic for steps 2 and 3 (seconds): they run, and repeat nothing step 1 does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
 | `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |

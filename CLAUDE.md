@@ -15,6 +15,7 @@ All scripts run from the project root (`run_workflow.R` and `tests/test_offline.
 Rscript run_workflow.R                    # steps 1-3
 Rscript run_workflow.R 1 --tier fast      # one step; tiers: fast (default) | middle | slow
 Rscript tests/test_offline.R              # offline check: unit checks + full fast-tier step 1 with mock answers
+Rscript tests/test_steps23.R              # toy diagnostic for steps 2-3 (seconds, made-up step 1 data, stubbed services)
 Rscript check_setup.R                     # checks every API key without printing it
 ```
 
@@ -45,6 +46,10 @@ Rscript check_setup.R                     # checks every API key without printin
   from abstracts; middle at most 1,500 and reads database full texts (CORE, Europe PMC,
   S2 snippets) several per request; slow codes all, adds PDFs, and recodes explanatory studies
   from full text (`explanations_coded_fulltext.json`, replaces the abstract coding). Caches are shared across tiers.
+- **Division of work:** step 1 owns every study naming the concept (search and coding). Step 2 drops those
+  studies; step 3 reads them from step 1 (`all_papers.csv`, `search_cache/explanations.csv`,
+  `explanations_coded.json`), reuses step 1's coding and only asks the model to compare (`compared_papers.json`).
+  Don't add concept searches or re-coding to steps 2-3; `tests/test_steps23.R` fails if they reappear.
 - **Everything is cached and resumable.** Step 1 searches: `search_cache/` + `meta.json`; codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.
