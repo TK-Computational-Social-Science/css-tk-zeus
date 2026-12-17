@@ -269,3 +269,9 @@ script); all three steps then retrieve from the map. What the map lacks is fetch
 `rebuild.py <map>` turns the papers of the pool that the map has no record of into studies of the map.
 
 Every prompt, word for word and by component: [PROMPTS.md](PROMPTS.md).
+
+### The concept
+
+`concept.json` in the work folder says what the map is about: the workflow's `inputs/step1_concept.json`, unchanged (ours is in `concepts/`). Run `concept_names.py` first: a language model gives the
+concept's other names, with the workflow's own question, and every search and every prompt uses them. Because the file, the names and the coding instructions are the same on both sides, the workflow
+takes the map's names and codings instead of asking for them again. Without `concept.json` the concept comes from `study.yaml`.

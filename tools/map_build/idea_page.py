@@ -160,7 +160,7 @@ def page(M, idea):
     ans, model, cited, unknown = write_page(M, idea, recs)
     rnd = [r for k, (r, _c, _z) in recs.items() if k[0] == "F" and r["causal_identification"] == "randomized" and r["outcome_match"] in ("same", "close")]
     head = (f"# {idea.get('idea_id') or ''} {idea.get('title')}\n\n"
-            f"*Literature note written from the map of {DV}, not from a new search. The map holds {cover} to this idea "
+            f"*Literature note written from the map of {DS.CONCEPT}, not from a new search. The map holds {cover} to this idea "
             f"(nearest treatment {zt} and nearest finding {zf} standard deviations above the map's average closeness). "
             f"Among the 14 nearest findings, {len(rnd)} are randomized studies of the outcome: "
             f"{dict(Counter(r['direction'] for r in rnd))}. Text by {model}; records picked by embeddings.*\n")

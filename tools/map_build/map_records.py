@@ -474,7 +474,7 @@ def stage_cards():
                           "papers": c["papers"], "n_papers": len(c["papers"]), "n_findings": len(fs), "n_randomized": len(rnd),
                           "directions_randomized": dict(Counter(f["direction"] for f in rnd)),
                           "countries": dict(Counter(on[p]["where"] for p in c["papers"] if p in on).most_common(4))})
-    rsave("grid.json", {"concept": DV, "syntheses": len(revs), "papers_on_concept": len(on), "sides": sides, "cards": cards,
+    rsave("grid.json", {"concept": DS.CONCEPT, "syntheses": len(revs), "papers_on_concept": len(on), "sides": sides, "cards": cards,
                         "conclusions": DS.merged_propositions(revs),
                         "gaps_named_by_reviews": [dict(g, review=r["key"]) for r in revs for g in r["gaps"]]})
     log(f"cards: {len(cards)} cards ({sum(1 for c in cards if c['named_by_reviews'])} named by the syntheses, "

@@ -61,7 +61,7 @@ print("RESULT", json.dumps({"coded": json.loads(text("step1_concept/explanations
 
 
 def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
-    shutil.copy(ROOT / "tools" / "map_build" / "explain.py", folder)
+    [shutil.copy(ROOT / "tools" / "map_build" / f, folder) for f in ("explain.py", "concept_names.py")]
     (folder / "study.yaml").write_text("dv_name: partisan animosity\nconcept_definition: dislike of the other party\nsurvey_question: How warm?\nresponse_options: [Cold, Warm]\n")
     d = run(folder, DRIVER.replace("\\\\", "\\"))
     # a study read the other way round than the map, and a label that names nothing, are asked again

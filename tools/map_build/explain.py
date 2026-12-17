@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 import requests
 
+import concept_names
 import derive_structure as DS
 import lit_search as LS
 import wiki as W
@@ -64,12 +65,10 @@ def read_json(path, default=None):
 
 
 class Review:
-    def __init__(self, where, direction="decrease"):
+    def __init__(self, where):
         self.w = W.Wiki(where); self.map = self.w.map
         self.dir = self.map / "workflow" / "step1_concept"; self.dir.mkdir(parents=True, exist_ok=True)
-        s = DS.STUDY
-        self.inputs = {"concept": DS.DV, "definition": DS.DEFINITION, "desired_direction": s.get("goal") or direction,
-                       "survey_item": {"question": one(s["survey_question"]), "response_options": [{"label": o, "score": n} for n, o in enumerate(s["response_options"], 1)]}}
+        self.inputs = DS.INPUTS
         self.studies = {r: e for r, e in self.w.studies.items() if r not in self.w.twin}
         self.names = self.name_it(); self.add_pool(); self.meta = self.papers()
 
@@ -114,22 +113,9 @@ class Review:
         return one(f"{e['finding']} \"{e.get('quote') or ''}\"")
 
     def name_it(self):
-        """Other names of the concept (the workflow's step 1.1), asked once and kept in generated.json, where they can be edited."""
-        f, i = self.dir / "generated.json", self.inputs; old = read_json(f)
-        if not old or old["based_on"]["definition"] != i["definition"]:
-            o, _ = DS.ask_obj("You are an expert research librarian in the social and behavioral sciences. Output only valid JSON.", f"""A researcher is reviewing the literature on a concept. Give the other names that published research uses for this same concept, written exactly as they appear in titles and abstracts, so they can be searched as exact phrases.
-
-Concept: {i['concept']}
-Definition: {i['definition']}
-Survey item used to measure it: {i['survey_item']['question']}
-
-Rules: 3 to 8 names; only names for the same construct (true synonyms and the usual shorter or longer forms), not broader, narrower or causally related concepts; 2 to 4 words each; lowercase; do not repeat the concept's own name.
-Return {{"synonyms": ["<name>"]}}""", "explain_names", 9000)
-            if not o:
-                raise SystemExit("no names for the concept: the model gave no answer")
-            old = {"note": "Other names of the concept, by a language model; edit them if you like, they are kept until the definition changes.", "based_on": {k: i[k] for k in ("concept", "definition")}, "generated": o}
-            write_json(f, old)
-        return list(dict.fromkeys(n.lower() for n in [i["concept"], *old["generated"]["synonyms"]]))
+        """Other names of the concept (the workflow's step 1.1). The file is the workflow's own, so that it takes these names and does not ask for others."""
+        write_json(self.dir / "generated.json", concept_names.get())
+        return list(dict.fromkeys(n.lower() for n in [self.inputs["concept"], *DS.read_names()]))
 
     def named(self, text):
         rx = "|".join(re.sub(r"[ -]+", r"[\\s-]*", re.sub(r"i[sz](ation|e|ed|ing)\b", r"i[sz]\1", re.escape(n).replace("\\ ", " ").replace("\\-", "-"))) for n in self.names)
@@ -673,7 +659,7 @@ def bib(m):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("map"); ap.add_argument("what", choices=("code", "full", "write", "link")); ap.add_argument("mechanism", nargs="?")
-    ap.add_argument("--name"); ap.add_argument("--direction", default="decrease", choices=("increase", "decrease")); ap.add_argument("--abstracts", action="store_true"); a = ap.parse_args()
-    r = Review(a.map, a.direction)
+    ap.add_argument("--name"); ap.add_argument("--abstracts", action="store_true"); a = ap.parse_args()
+    r = Review(a.map)
     r.code() if a.what == "code" else r.read_full() if a.what == "full" else r.write(a.abstracts) if a.what == "write" else r.link(a.mechanism, a.name)
     sys.exit(0)

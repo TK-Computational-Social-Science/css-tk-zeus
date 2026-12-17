@@ -39,7 +39,7 @@ except ImportError:                       # in a work folder the two files lie n
     import map_search
     import memory_map
 
-DV = "affective polarization (dislike and distrust of political opponents)"
+DV = DS.DV
 LISTS = ("index.md", "log.md", "SCHEMA.md")
 HOSTILITY = ("less", "more", "none", "mixed", "other")
 DIRECTION = {"less": "reduces outcome", "more": "increases outcome", "none": "null", "mixed": "mixed/conditional", "other": "not applicable"}

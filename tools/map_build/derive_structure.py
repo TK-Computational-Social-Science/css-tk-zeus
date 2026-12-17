@@ -43,7 +43,26 @@ def short_definition(study):
     return re.sub(rf"^(?:the )?{re.escape(study['dv_name'])} (?:is|means|refers to) ", "", t, flags=re.I)
 
 
-DV, DEFINITION = STUDY["dv_name"], short_definition(STUDY)
+def read_inputs():
+    """What the map is about, in the input file of the literature-review workflow (concept, definition, desired_direction, survey_item). With the same file on both sides, its
+    steps and the map work on one concept. Without concept.json it is made from study.yaml."""
+    f = LS.WS / "concept.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    ask, opts = STUDY.get("survey_question"), STUDY.get("response_options") or []
+    return {"concept": STUDY["dv_name"], "definition": short_definition(STUDY), "desired_direction": STUDY.get("goal") or "decrease",
+            "survey_item": {"question": " ".join(str(ask or "").split()), "response_options": [{"label": o, "score": n} for n, o in enumerate(opts, 1)]}}
+
+
+def read_names():
+    """The other names of the concept that a language model gave (concept_names.py), or none when it has not been asked for these inputs."""
+    f = LS.WS / "concept_names.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return old["generated"]["synonyms"] if old.get("based_on") == {k: v for k, v in INPUTS.items() if k != "desired_direction"} else []
+
+
+INPUTS = read_inputs()
+CONCEPT, DEFINITION, OTHER_NAMES = INPUTS["concept"], INPUTS["definition"], read_names()
+DV = CONCEPT + (f" (also called: {', '.join(OTHER_NAMES)})" if OTHER_NAMES else "")          # how every prompt names it
 DESIGNS = ["survey experiment", "field or lab experiment", "natural or quasi-experiment", "panel", "cross-sectional survey",
            "cross-national comparison", "measurement validation", "meta-analysis", "review or theory", "text or behavioural data",
            "qualitative", "other"]
@@ -135,7 +154,7 @@ def search_terms():
                       f"Concept: {DV}.\nDefinition: {DEFINITION}\n\nList 8 short search phrases (2 to 4 words) under which reviews and "
                       "meta-analyses of research on this concept are indexed, including the common synonyms and the neighbouring "
                       "terms the definition itself names. Return a JSON list of objects {\"phrase\": \"...\"}.", "terms", 6000)
-    out = [DV.lower()] + [str(o.get("phrase", "")).strip().lower() for o in got]
+    out = [CONCEPT.lower(), *OTHER_NAMES] + [str(o.get("phrase", "")).strip().lower() for o in got]
     return list(dict.fromkeys(p for p in out if 3 < len(p) < 60))[:9]
 
 
@@ -885,7 +904,7 @@ def stage_induce():
                 c["experiments"] += v["design"] in ("survey experiment", "field or lab experiment", "natural or quasi-experiment")
     other = Counter(t.get("of") for r in reviews for t in ((r.get("scheme") or {}).get("typologies") or []))
     rows = len(sides["treatments"]["categories"]) + len(sides["causes"]["categories"])
-    save("structure.json", {"concept": DV, "definition": DEFINITION, "papers_coded": len(codes), "papers_on_concept": len(on),
+    save("structure.json", {"concept": CONCEPT, "definition": DEFINITION, "papers_coded": len(codes), "papers_on_concept": len(on),
                             "reviews": len(reviews), "reviews_read_in_full": sum(1 for r in reviews if r.get("read") not in (None, "abstract")),
                             "reviews_how_read": dict(Counter(r.get("read") or "nothing to read" for r in reviews)),
                             "review_schemes_by_kind": dict(other), "sides": sides, "cells": cell, "propositions": merged_propositions(reviews),
