@@ -37,7 +37,8 @@ models_yaml: null
 extra_body: null
 
 # --- Comparative evaluation (optional) ---
-compare_csv: ../embedding_novelty/reports/idea_neighbor_abstracts_by_novelty.csv
+# Set this to a neighbor export when using comparative review.
+compare_csv: null
 compare_one_by_one: false
 
 # --- Theoretical context (optional, off by default) ---

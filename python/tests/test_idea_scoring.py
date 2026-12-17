@@ -449,7 +449,7 @@ def test_config_yaml_loading_cli_overrides_and_example_config(tmp_path, models_p
     example_cfg = ROOT / "python" / "src" / "zeus" / "idea_scoring" / "evidence_based" / "example_config.yaml"
     ex_loaded = load_run_config(example_cfg)
     assert ex_loaded.get("models")
-    assert Path(ex_loaded["compare_csv"]).name == "idea_neighbor_abstracts_by_novelty.csv"
+    assert ex_loaded["compare_csv"] is None
     fixture = tmp_path / "neighbor_abstracts.csv"
     with fixture.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)

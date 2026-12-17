@@ -21,6 +21,8 @@ keep working. This lets several teams work on different steps at the same time.
 
 ## Files here
 
+The [unified pipeline contract](examples/unified_pipeline.contract.yaml) covers the active Parquet handoffs. The [pipeline handoff](PIPELINE_HANDOFF.md) records the source revisions and run behavior.
+
 | Contract | Branch and pinned commit | Coverage |
 |---|---|---|
 | [setup](examples/setup.contract.yaml) | idea-generation `5c73d64` | Caller and normalized study, named topics and literature |

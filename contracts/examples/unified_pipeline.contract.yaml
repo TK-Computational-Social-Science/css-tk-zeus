@@ -1,5 +1,5 @@
 contract: unified_pipeline
-version: "1.1"
+version: "2.0"
 status: implemented
 step: "setup through registered-report drafts"
 purpose: Describe the common handoffs of the Python-led Zeus pipeline.
@@ -113,3 +113,5 @@ rules:
     text: "After prescreening, eligibility follows the upstream idea-review aggregate and requires at least one valid review, a strict majority of valid keep votes and zero valid ethics failures."
   - id: U4
     text: "The manifest lists per-idea TeX drafts with plain author–year citations. A complete report links the selected revision, design, dependent-variable literature, and model call."
+  - id: U5
+    text: "Idea descriptions use Intuition, Plan, and Ideal outcome in that order. Initial-generation typicality and the ideation audit are recorded in the model call log."

@@ -25,10 +25,9 @@ The files are the same in R and Python, so you can start in Python and continue 
 other way round), open any file in Excel, or edit one by hand (for example `design.csv`, to
 choose the arms yourself) and continue.
 
-Status: v0.2, 2026-12-12. Both languages run end to end with offline mock models, and each one
-continues the other's runs without a single new model call and with identical statistics. Not
-yet run with real models in this version. The formal contracts and validator of v0.1 are in
-[`deprecated/`](deprecated/DEPRECATED.md), kept for later integration.
+The CSV workflow runs end to end with offline mock models. R uses pairwise treatment review and Python uses a per-text rubric. The shared idea and respondent calls can be reused across languages, and both can analyze the recorded responses.
+
+For study setup through registered-report drafts, use the [unified Python-led pipeline](python/README.md#unified-pipeline). It calls team-owned Python and R stages and publishes Parquet handoffs. The earlier formal contracts and validator are available under [deprecated](deprecated/DEPRECATED.md).
 
 ## Install
 
