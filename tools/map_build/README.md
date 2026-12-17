@@ -253,3 +253,18 @@ Other scripts: `dream_ideas.py` gives a dream to the prompts of Zeus's idea step
 already did an idea; both write to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
 the measure rose, and warmth is a measure too). `check_findings.py` lets a second model compare every stored finding with its abstract: the model that read the
 abstracts had turned one result round, and stood by it when asked again. `map_search.py` and `memory_map.py` must be importable (`python/src/zeus/`, or copied next to these scripts).
+
+## The literature-review workflow on top of the map (`search_service.py`)
+
+`search_service.py <map>` answers like Semantic Scholar, from the map. In `R/semantic_scholar_lit_review.R` two lines read the address from `S2_GRAPH` and `S2_REC` (they are at the top of the
+script); all three steps then retrieve from the map. What the map lacks is fetched once and kept. OpenAlex is still asked directly. A first run can be slow while Semantic Scholar limits requests.
+
+| Step of the workflow | What it gets from the map |
+|---|---|
+| 1.2 search, 1.3 the concept | every paper that names the concept (`pool.csv`), reference lists, recommendations |
+| 1.4 what explains it | `workflow/step1_concept/explanations_coded.json`, under Semantic Scholar's ids and the workflow's own instructions, so that it is taken as already coded |
+| 1.4 future directions | `gaps.json`: number, year, theme, later studies that worked on it |
+| 2.2 search for the predictor | the same service |
+| 3.3 comparison | the same codings; with effect sizes in `workflow/step3_link/` |
+
+`rebuild.py <map>` turns the papers of the pool that the map has no record of into studies of the map.

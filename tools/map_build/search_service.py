@@ -216,7 +216,10 @@ def serve(pool, port):
             except Exception as e:                                                                        # noqa: BLE001
                 d, code = {"error": f"{type(e).__name__}: {e}"}, 400
             out = json.dumps(d if d is not None else {"error": "not found"}, ensure_ascii=False).encode()
-            self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out)
+            try:
+                self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out)
+            except BrokenPipeError:                                                                       # the caller did not wait; the answer is kept for its next try
+                pass
 
         def do_GET(self):
             self.reply()
