@@ -459,6 +459,9 @@ def honest(o, text):
     return bad
 
 
+GIVEN = ("title", "year", "venue", "doi", "citations", "authors", "short", "ref", "abstract", "text")      # what is known of a paper; notes that name it otherwise do not change it
+
+
 def read(p):
     """The notes on one paper, or None when there is nothing to read or nothing could be proved."""
     text, how = fetch(p)
@@ -476,7 +479,7 @@ def read(p):
         honest(fixed, text)
         if len(fixed["findings"]) >= min(2, len(o["findings"])):
             o = {**fixed, **{k: fixed[k] or o[k] for k in ("answer", "who", "how", "outcome", "topic")}}
-    return {**p, **o, "read": how, "words": len(text.split()), "body": text} if o["findings"] else None
+    return {**p, **{k: v for k, v in o.items() if k not in GIVEN}, "read": how, "words": len(text.split()), "body": text} if o["findings"] else None
 
 
 def card(p):
@@ -658,7 +661,7 @@ def take_in(w, papers, why="take in", found=False, together=1):
     in the order given, so that each paper meets the page as the one before left it. Nothing is written before all is done; a paper that was taken in before is left
     out. found = the dream found the papers itself: one without a passage about dislike between people of different politics stays out.
     together = how many papers a page takes in one change: more than one when very many papers come at once. Returns what happened, per paper."""
-    papers = [p for p in papers if not (w.known(p) and (w.dir / "sources" / f"{w.known(p)['ref']}.md").exists())]
+    papers = [p for p in papers if (p.get("ref") or str(p.get("title") or "").strip()) and not (w.known(p) and (w.dir / "sources" / f"{w.known(p)['ref']}.md").exists())]
     for p in papers:
         if p.get("ref"):
             p.update({k: v for k, v in w.studies[p["ref"]].items() if k in ("title", "year", "venue", "doi", "citations", "short") and not p.get(k)})
