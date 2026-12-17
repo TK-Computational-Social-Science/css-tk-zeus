@@ -53,10 +53,12 @@ def from_url(url: str) -> bytes | None:
         return None
 
 
-def main(argv: list[str] | None = None) -> int:
-    m = json.loads(MANIFEST.read_text(encoding="utf-8"))
+def main(argv: list[str] | None = None, manifest: Path = MANIFEST, description: str | None = __doc__) -> int:
+    """Fetch the files of a manifest (by default the idea-scoring data; tools/fetch_memory_map_data.py
+    passes its own)."""
+    m = json.loads(manifest.read_text(encoding="utf-8"))
     groups = sorted({f["group"] for f in m["files"]})
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("groups", nargs="*", help=f"some of {', '.join(groups)} (default: all)")
     ap.add_argument("--check", action="store_true", help="only report, write nothing")
     ap.add_argument("--base-url", help="a data store with the same paths, instead of GitHub")

@@ -1,0 +1,730 @@
+{
+ "about": "Written by tools/literature_parity.py; read by the tests. Do not edit by hand.",
+ "tokens": {
+  "text": "Voters' misperceptions of out-party supporters: polarizing emotions, parties, biases, taxes, strongly funded studies.",
+  "stems": [
+   "voter",
+   "misper",
+   "party",
+   "suppor",
+   "polari",
+   "emotio",
+   "party",
+   "bias",
+   "tax",
+   "strong",
+   "fund"
+  ]
+ },
+ "cases": [
+  {
+   "name": "question",
+   "args": {
+    "question": "Does correcting misperceptions about supporters of the other party reduce partisan animosity?"
+   },
+   "expect": {
+    "status": "digest",
+    "kind": "question",
+    "coverage": 1.0,
+    "covered": "covered",
+    "parts": [
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question"
+    ],
+    "refs": [
+     "E75",
+     "E184",
+     "E257",
+     "E98",
+     "E21",
+     "E36",
+     "E234",
+     "E239",
+     "E308",
+     "E33",
+     "E348",
+     "E76",
+     "E294",
+     "E260",
+     "E236",
+     "E66",
+     "E9",
+     "E117",
+     "E16",
+     "E304",
+     "E159",
+     "E267",
+     "E290",
+     "E150",
+     "E68",
+     "E12",
+     "E165",
+     "E27",
+     "E70",
+     "E22",
+     "E31",
+     "E155"
+    ],
+    "scores": [
+     9.425307,
+     9.239525,
+     7.412067,
+     7.369603,
+     7.290201,
+     7.182442,
+     6.382995,
+     6.016056,
+     5.927496,
+     4.813662,
+     4.382221,
+     3.429905,
+     3.066735,
+     2.37479,
+     1.820373,
+     1.78232,
+     1.68239,
+     1.651756,
+     1.604615,
+     1.503142,
+     1.474635,
+     1.458533,
+     1.441464,
+     1.440395,
+     1.400993,
+     1.131753,
+     1.032923,
+     0.557711,
+     0.52791,
+     0.504271,
+     0.504242,
+     0.481084
+    ],
+    "cited": [
+     "E9",
+     "E12",
+     "E16",
+     "E21",
+     "E22",
+     "E27",
+     "E31",
+     "E33",
+     "E36",
+     "E66",
+     "E68",
+     "E70",
+     "E75",
+     "E76",
+     "E98",
+     "E117",
+     "E150",
+     "E155",
+     "E159",
+     "E165",
+     "E184",
+     "E234",
+     "E236",
+     "E239",
+     "E257",
+     "E260",
+     "E267",
+     "E290",
+     "E294",
+     "E304",
+     "E308",
+     "E348"
+    ],
+    "checks": {
+     "rows_given": 32,
+     "parts_fallback": [],
+     "unknown_citations": [],
+     "uncited_paragraphs": [],
+     "unsupported_numbers": [],
+     "dropped_reference_list": false
+    },
+    "prompts_sha256": [],
+    "text_sha256": "3007303469e228eb155c95e6d299e0fd6291ed8daebc21ddd54649d62dd1dd97"
+   }
+  },
+  {
+   "name": "idea",
+   "args": {
+    "study": {
+     "dv_name": "Affective polarization",
+     "goal": "decrease",
+     "concept_definition": "Affective polarization is the gap between how warmly people feel about supporters of their own party and how coldly they feel about supporters of opposing parties.",
+     "survey_question": "How warm or cold do you feel towards people who vote for the party you like the least?"
+    },
+    "idea": "Title: Seeing the other side's real views\nMechanism: People overestimate how extreme the other party's voters are; an accurate picture lowers the sense of threat and with it the dislike.\nDesign: A survey experiment. The treatment group reads the true distribution of opinions among the other party's voters on three issues; the control group reads a text of the same length about the weather.",
+    "max_rows": 12
+   },
+   "expect": {
+    "status": "digest",
+    "kind": "idea",
+    "coverage": 1.0,
+    "covered": "covered",
+    "parts": [
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea",
+     "idea"
+    ],
+    "refs": [
+     "E348",
+     "E236",
+     "E239",
+     "E21",
+     "E308",
+     "E75",
+     "E184",
+     "E290",
+     "E76",
+     "E98",
+     "E294",
+     "E12"
+    ],
+    "scores": [
+     19.15314,
+     18.513216,
+     15.306578,
+     15.105603,
+     14.600294,
+     12.958033,
+     12.47871,
+     12.405043,
+     12.227074,
+     11.399235,
+     11.390811,
+     10.994412
+    ],
+    "cited": [
+     "E12",
+     "E21",
+     "E75",
+     "E76",
+     "E98",
+     "E184",
+     "E236",
+     "E239",
+     "E290",
+     "E294",
+     "E308",
+     "E348"
+    ],
+    "checks": {
+     "rows_given": 12,
+     "parts_fallback": [],
+     "unknown_citations": [],
+     "uncited_paragraphs": [],
+     "unsupported_numbers": [],
+     "dropped_reference_list": false
+    },
+    "prompts_sha256": [],
+    "text_sha256": "51e99b3731ba9d6bdbf0b9ce0540b67c6ad5477c8d0a4a0ba05b167f45081155"
+   }
+  },
+  {
+   "name": "depvar",
+   "args": {
+    "study": {
+     "dv_name": "Affective polarization",
+     "goal": "decrease",
+     "concept_definition": "Affective polarization is the gap between how warmly people feel about supporters of their own party and how coldly they feel about supporters of opposing parties.",
+     "survey_question": "How warm or cold do you feel towards people who vote for the party you like the least?"
+    },
+    "max_rows": 10,
+    "rows_per_claim": 4
+   },
+   "expect": {
+    "status": "digest",
+    "kind": "depvar",
+    "coverage": 1.0,
+    "covered": "covered",
+    "parts": [
+     "tested",
+     "tested",
+     "tested",
+     "tested",
+     "tested",
+     "tested",
+     "tested",
+     "tested",
+     "tested",
+     "tested",
+     "C1",
+     "C1",
+     "C1",
+     "C1",
+     "C2",
+     "C2",
+     "C2",
+     "C2",
+     "C3",
+     "C3",
+     "C3",
+     "C3",
+     "C4",
+     "C4",
+     "C4",
+     "C4",
+     "C5",
+     "C5",
+     "C6",
+     "C6",
+     "C6",
+     "C6",
+     "C7",
+     "C7"
+    ],
+    "refs": [
+     "E21",
+     "E236",
+     "E75",
+     "E76",
+     "E117",
+     "E348",
+     "E308",
+     "E165",
+     "E294",
+     "E257",
+     "E22",
+     "E27",
+     "E70",
+     "E9",
+     "E236",
+     "E159",
+     "E290",
+     "E68",
+     "E75",
+     "E234",
+     "E184",
+     "E155",
+     "E304",
+     "E267",
+     "E165",
+     "E12",
+     "E165",
+     "E150",
+     "E75",
+     "E36",
+     "E76",
+     "E21",
+     "E260",
+     "E208"
+    ],
+    "scores": [
+     10.062214,
+     10.051143,
+     8.098937,
+     8.072324,
+     8.07195,
+     7.361562,
+     6.480741,
+     6.419914,
+     5.952015,
+     4.345792,
+     2.195211,
+     3.717468,
+     1.008473,
+     1.007939,
+     10.051143,
+     0.907209,
+     3.876831,
+     4.04338,
+     8.098937,
+     0.845841,
+     4.28024,
+     0.411621,
+     0.422788,
+     2.103805,
+     6.419914,
+     1.252773,
+     6.419914,
+     0.396297,
+     8.098937,
+     3.39311,
+     8.072324,
+     10.062214,
+     3.132056,
+     0.174871
+    ],
+    "cited": [
+     "E9",
+     "E12",
+     "E21",
+     "E22",
+     "E27",
+     "E36",
+     "E68",
+     "E70",
+     "E75",
+     "E76",
+     "E117",
+     "E150",
+     "E155",
+     "E159",
+     "E165",
+     "E184",
+     "E208",
+     "E234",
+     "E236",
+     "E257",
+     "E260",
+     "E267",
+     "E290",
+     "E294",
+     "E304",
+     "E308",
+     "E348"
+    ],
+    "checks": {
+     "rows_given": 34,
+     "parts_fallback": [],
+     "unknown_citations": [],
+     "uncited_paragraphs": [],
+     "unsupported_numbers": [],
+     "dropped_reference_list": false
+    },
+    "prompts_sha256": [],
+    "text_sha256": "bcd8ef372f445722488a369f7c9bd230c05e2a396c92fdc8c720be88bcd7d4b8"
+   }
+  },
+  {
+   "name": "not_covered",
+   "args": {
+    "question": "How do carbon taxes affect household energy consumption?"
+   },
+   "expect": {
+    "status": "not_covered",
+    "kind": "question",
+    "coverage": 0.1582,
+    "covered": "not covered",
+    "parts": [
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question"
+    ],
+    "refs": [
+     "E304",
+     "E27",
+     "E155",
+     "E208",
+     "E21",
+     "E260",
+     "E184",
+     "E75",
+     "E159",
+     "E22",
+     "E76",
+     "E36",
+     "E9",
+     "E12",
+     "E134",
+     "E70",
+     "E68",
+     "E308",
+     "E239",
+     "E165",
+     "E150",
+     "E117",
+     "E66",
+     "E98",
+     "E236",
+     "E31",
+     "E33",
+     "E257",
+     "E16",
+     "E348",
+     "E234",
+     "E294",
+     "E267"
+    ],
+    "scores": [
+     3.433173,
+     0.089398,
+     0.087686,
+     0.087436,
+     0.087299,
+     0.086178,
+     0.085071,
+     0.085052,
+     0.084946,
+     0.084348,
+     0.084289,
+     0.083531,
+     0.083372,
+     0.082576,
+     0.08234,
+     0.081257,
+     0.081235,
+     0.081178,
+     0.081028,
+     0.080637,
+     0.079758,
+     0.079745,
+     0.079319,
+     0.07908,
+     0.078526,
+     0.07669,
+     0.076609,
+     0.072416,
+     0.06294,
+     0.06294,
+     0.061859,
+     0.059192,
+     0.044426
+    ],
+    "cited": [],
+    "checks": {
+     "rows_given": 33,
+     "parts_fallback": [],
+     "unknown_citations": [],
+     "uncited_paragraphs": [],
+     "unsupported_numbers": [],
+     "dropped_reference_list": false
+    },
+    "prompts_sha256": [],
+    "text_sha256": "ec215d43cc824328d89b81a45c2aca671a4d1e3a8d40346b23aed71b19eda5b5"
+   }
+  },
+  {
+   "name": "written",
+   "args": {
+    "question": "Does correcting misperceptions about supporters of the other party reduce partisan animosity?",
+    "max_rows": 8
+   },
+   "model_text": "# A review\n\n## Summary\nCorrecting misperceptions lowers animosity in several experiments [E184, E75], by up to 6.66 percentage points in one of them (E184) and by 41 percent in another [E75; E999].\n\n## What is established\nPartisans misjudge who the other side is, and about 35% of perceived polarization stems from misperception [E234] [E239].\n\nThis paragraph makes a long claim about the literature as a whole and names no entry at all.\n\n## References\n[E184] Somebody (2026) A made-up reference.\n",
+   "expect": {
+    "status": "ok",
+    "kind": "question",
+    "coverage": 1.0,
+    "covered": "covered",
+    "parts": [
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question",
+     "question"
+    ],
+    "refs": [
+     "E75",
+     "E184",
+     "E257",
+     "E98",
+     "E21",
+     "E36",
+     "E234",
+     "E239"
+    ],
+    "scores": [
+     9.425307,
+     9.239525,
+     7.412067,
+     7.369603,
+     7.290201,
+     7.182442,
+     6.382995,
+     6.016056
+    ],
+    "cited": [
+     "E75",
+     "E184",
+     "E234",
+     "E239"
+    ],
+    "checks": {
+     "rows_given": 8,
+     "parts_fallback": [],
+     "unknown_citations": [
+      "E999"
+     ],
+     "uncited_paragraphs": [
+      "This paragraph makes a long claim about the literature as a whole and names no entry at all."
+     ],
+     "unsupported_numbers": [
+      "41"
+     ],
+     "dropped_reference_list": true
+    },
+    "prompts_sha256": [
+     "5ae8e765e4f722335f1c42c4b80903a10a7201d1d8ab7f1ad890a08c38e649d1"
+    ],
+    "text_sha256": "d86b7491212888f21d7cd8867744fd6b225f33a13d51b84d39ed540597d97e8a"
+   }
+  }
+ ],
+ "memory": {
+  "rows": [
+   {
+    "title": "A made-up test paper on correcting misperceptions of out-party voters",
+    "finding": "Showing voters the real views of the other party's supporters lowered partisan animosity.",
+    "design": "survey experiment",
+    "year": 2026,
+    "doi": "10.0000/zeus.test.1",
+    "role": "threat",
+    "claims": [
+     "C3"
+    ]
+   },
+   {
+    "title": "Another title for a paper that is in the map",
+    "finding": "x",
+    "doi": "https://doi.org/10.1038/S41562-022-01466-9"
+   },
+   {
+    "title": "(Mis)estimating affective polarization!",
+    "finding": "x"
+   }
+  ],
+  "notes": [
+   {
+    "kind": "idea",
+    "text": "Show voters the true distribution of opinions among the other party's supporters.",
+    "source": "idea_review",
+    "fields": {
+     "study_id": "affective_polarization",
+     "grade": 2,
+     "refs": [
+      "E184",
+      "E75"
+     ]
+    }
+   },
+   {
+    "kind": "idea",
+    "text": "Ask voters to read a text about the evolutionary biology of cephalopods.",
+    "source": "idea_review",
+    "fields": {
+     "study_id": "affective_polarization",
+     "grade": 0
+    }
+   },
+   {
+    "kind": "result",
+    "text": "Correcting misperceptions of the other party's supporters: no effect on warmth.",
+    "source": "analysis",
+    "fields": {
+     "study_id": "affective_polarization",
+     "effect": -0.02
+    }
+   }
+  ],
+  "query": "correcting misperceptions about supporters of the other party",
+  "expect": {
+   "papers_before": 34,
+   "papers_after": 35,
+   "added": [
+    "E349"
+   ],
+   "skipped": [
+    "Another title for a paper that is in the map",
+    "(Mis)estimating affective polarization!"
+   ],
+   "added_again": [],
+   "found": [
+    "E349",
+    "E184",
+    "E21",
+    "E75",
+    "E239"
+   ],
+   "found_scores": [
+    8.352905,
+    6.525565,
+    6.237426,
+    6.181469,
+    4.917768
+   ],
+   "recall": [
+    "N3",
+    "N1"
+   ],
+   "recall_scores": [
+    3.113983,
+    0.940007
+   ],
+   "newest_ideas": [
+    "N2",
+    "N1"
+   ],
+   "bad_ideas": [
+    "N2"
+   ],
+   "which": {
+    "map": "map_excerpt",
+    "coverage": 1.0,
+    "covered": "covered"
+   }
+  }
+ }
+}

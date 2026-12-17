@@ -44,16 +44,19 @@ state their predicted effect, `check_room()` runs before the sample and `analyze
 factors (see [Dienes 2019](#what-does-an-idea-predict-dienes-2019-python)). Ricsi's unified runner
 `zeus-run` is merged too: one command from the study to registered-report drafts, with resumable
 stages and typed Parquet tables between them; it calls the merged modules, not copies of them (see
-[The unified runner](#the-unified-runner-zeus-run-python)). So today:
+[The unified runner](#the-unified-runner-zeus-run-python)). Gena's memory maps are in as code: the
+map store, the literature review written from a map, the search over it and the tools that build a
+map; the maps themselves are data and are fetched (see [Memory maps](#memory-maps-and-the-literature-review-from-a-map-python)). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 92 of 92, including the
-  test in which Python continues an R run through the treatment review and complete `zeus-run` mock
-  runs (3 more need a checkout of Levente's literature workflow and skip without one); R 44 of 44,
+- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 145 of 145, including the
+  test in which Python continues an R run through the treatment review, complete `zeus-run` mock
+  runs and Gena's 53 tests of the memory maps (5 more skip: 3 need a checkout of Levente's literature
+  workflow, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
   including one in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
 
@@ -231,6 +234,58 @@ dependent variable of the example study. In Python,
 `literature_review_dependent_variable.md`; it always copies this one file, whatever the study.
 Report writing (step 7) puts it into its prompt. R reads a `literature_review*.md` file from the
 run folder, or a `literature_review:` field in the study file, but no shared prompt uses it yet.
+
+## Memory maps and the literature review from a map (Python)
+
+Gena's modules (from `Gena_memory_maps`) stand apart from the steps: no step imports or calls them,
+they touch no file of a run, and a test keeps it so. Call them when you want them.
+
+**Memory map** (`zeus.memory_map`): a store of checked literature, one folder per research area in
+`memory_maps/`, with one checked row per published paper. Any module can read it (`which_map`,
+`find_evidence`, `recall`) and write to it (`add_evidence` for papers, `remember` for notes such as
+an idea and its grade or a result). `zeus.map_search` searches a map by embeddings, and
+`zeus.idea_evidence` turns the papers closest to a study into a block for the idea prompts (the
+option `run_zeus(..., memory_map=...)` that uses it is on `Gena_branch`, not here). The format and
+the limits: [`memory_maps/README.md`](memory_maps/README.md). How a map is built, and how to build
+one for a new research area: [`tools/map_build/README.md`](tools/map_build/README.md).
+
+**Literature review from a map** (`zeus.map_review.literature_review()`):
+
+```python
+from zeus.map_review import literature_review
+
+rev = literature_review(study="examples/affective_polarization/study.yaml")           # the dependent variable
+rev = literature_review(study="examples/affective_polarization/study.yaml", idea=idea)  # one idea
+rev = literature_review("Does contact with the other side reduce partisan animosity?")  # a question
+print(rev["text"])
+```
+
+| you give | you get |
+|---|---|
+| a study | the full review of its dependent variable: the treatments tested on it, then one part per claim of the map |
+| a study and an idea | the short review of that idea: its predictor (concepts, definitions), how it moves the dependent variable, the experiments so far |
+| a question | the entries closest to the question, as a short review |
+
+Without a model the answer is the evidence digest: the papers' own findings, grouped, each with
+its id. With `model = "tk-gemma"` (any name from `models.yaml`) the model writes the prose from
+the chosen rows only. Every id and number it uses is checked against the map, and the reference
+list always comes from the map. If the map does not cover the topic, the answer says so and no
+review is written. Its prompts are `prompts/literature_*.txt` (Python only).
+
+**The maps are data, not in git.** Only `memory_maps/README.md` is; the one map so far (affective
+polarization, about 900 studies, 11 MB with its index, wiki and dreams) is restored, byte for
+byte, from the `Gena_memory_maps` commit `e6c9fb2` and checked against the SHA-256s in
+`tools/memory_map_data.json`:
+
+```bash
+python tools/fetch_memory_map_data.py            # the whole map, about 11 MB
+python tools/fetch_memory_map_data.py evidence   # or some groups: evidence, tables, index, wiki, notes, dreams, ideas-example
+python examples/literature_review.py             # then: reviews from the map, no model
+```
+
+The tests use a 34-row excerpt that is in git (`examples/literature_review/map_excerpt/`, with the
+expected answers in `parity.json`; `python tools/literature_parity.py --check`). Seven tests read
+the repository's map and skip without it; CI fetches `evidence` first.
 
 ## Registered reports (Python)
 
@@ -500,18 +555,23 @@ A failed answer is never guessed: it gets `status = failed` and is left out of t
 ```
 prompts/            shared prompt files
 models.yaml         model names -> providers (no keys)
-examples/           topics (<topic>/study.yaml), synthetic population, run_r.R, run_python.py
+examples/           topics (<topic>/study.yaml), synthetic population, run_r.R, run_python.py,
+                    literature_review.py, memory_map.py (+ literature_review/: the map excerpt)
+memory_maps/        literature maps (README.md in git; the maps are fetched, see Memory maps)
 configs/            YAML run configurations for tools/run_zeus.py
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/; src/zeus/templates/: the report template;
                     src/zeus/idea_scoring/: evidence-based review, ethical prescreening, embedding
                     novelty, and pairwise/: Yujin's Bradley-Terry check and review reliability;
-                    src/zeus/unified.py, artifacts.py, literature.py: the unified runner zeus-run)
+                    src/zeus/unified.py, artifacts.py, literature.py: the unified runner zeus-run;
+                    src/zeus/memory_map.py, map_review.py, map_search.py, idea_evidence.py: maps)
 tests/idea_test_set/  20 ideas of known quality (the answer key for the reviewers)
 contracts/          draft contracts of the steps: examples, template, check_contract.py
 tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_hygiene.py,
                     make_synthetic_population.py, fetch_idea_scoring_data.py (+ its manifest),
-                    render_zeus_run.py + zeus_run.html (run viewer), run_zeus_live
+                    render_zeus_run.py + zeus_run.html (run viewer), run_zeus_live,
+                    fetch_memory_map_data.py (+ its manifest), literature_parity.py, map_readme.py,
+                    map_build/ (the scripts that build a memory map, and topic files for further maps)
 docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration
 REPORT_WRITING.md   how step 7 works and what it still lacks

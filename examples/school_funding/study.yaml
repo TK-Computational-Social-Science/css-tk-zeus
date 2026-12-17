@@ -1,0 +1,75 @@
+# Step 0: research input and survey question. Same format as examples/phoneless_schools/study.yaml.
+# Intended population: adult citizens recruited online in a democracy where public schools are
+# funded mainly by national and local government.
+study_id: school_funding
+
+# A. What are you researching?
+dv_name: Support for public school funding
+
+# B. The survey question
+survey_question: >-
+  Should the government spend more or less money than it does now on the public schools near
+  where you live?
+
+# C. How is it measured? Options in order; the first one gets code 1.
+response_options:
+  - Much less
+  - Somewhat less
+  - About the same
+  - Somewhat more
+  - Much more
+# A higher code means MORE support, so the item is not reverse coded.
+reverse_coded: no
+
+# D. Conceptual definition, in three paragraphs: what the concept is; where it comes from and how it shows;
+# what it is not, and what this study measures. The sources are cited in the text.
+concept_definition: >-
+  Support for public school funding is the preference that government devote more public money to
+  public primary and secondary schools than it does now: to teachers and their salaries, support
+  staff, buildings, learning materials and help for pupils who need more of it. It is a spending
+  preference, a judgement that the current level is too low, about right or too high, and not an
+  opinion about what schools should teach or how (Plutzer and Berkman 2005; Busemeyer, Goerres and
+  Weschle 2009).
+
+  Because it is a judgement relative to the current level, it depends on what people believe schools
+  receive today: many do not know how much is spent per pupil or what teachers earn, and are less
+  sure once the amounts are named (Schueler and West 2016; Lergetporer et al. 2018). Real support
+  also includes accepting the cost. Money for schools comes from taxes or from other public
+  programmes, so the concept covers willingness to pay and not only the wish for better schools
+  (Cattaneo and Wolter 2009). Behind it lie the beliefs that public schools are a common good that
+  benefits people without children in school as well, that more resources lead to better teaching
+  and results, and that government and school authorities spend what they receive well (Rudolph and
+  Evans 2005; Habibov, Cheung and Auchynnikava 2018). Older people and people without children in
+  school tend to be somewhat less supportive (Plutzer and Berkman 2005; Busemeyer, Goerres and
+  Weschle 2009).
+
+  The attitude can refer to different levels of government, local, regional or national, and to
+  different purposes: more money for all schools, or more for schools in poorer areas. This study
+  asks about the public schools near where the respondent lives. It is distinct from satisfaction
+  with the local schools, from regard for teachers, from views on school choice, vouchers or private
+  schooling, and from general attitudes towards taxes and the size of government, although it is
+  related to all of them.
+
+# E. Goal: increase or decrease the DV
+goal: increase
+
+# Length of the treatment texts in words
+treatment_words: [80, 120]
+
+# How a sampled person is described to the respondent model (the same as in the Zeus example: it fits
+# examples/population_synthetic_us.csv).
+# columns: which columns of the population file to use (default: all except id/weight).
+# format: "list" (age: 34, ...) or "interview" (Interviewer: ... You: ..., as in the 2025 R script).
+# questions: the interviewer's question per column (only for format: interview).
+persona:
+  id_column: id
+  weight_column: weight
+  format: interview
+  questions:
+    gender: What is your gender?
+    age: What is your age in years?
+    race: What race do you consider yourself to be?
+    education: What is the highest level of education you have completed?
+    income: What was the total income of your family in the past 12 months, in dollars?
+    party: In politics today, do you consider yourself a Republican, a Democrat, or an Independent?
+    region: In which region of the United States do you live?

@@ -1,0 +1,760 @@
+{
+ "about": "Gena's memory map (affective polarization) and the example ideas made from it (Gena_memory_maps), not kept in git; restored by tools/fetch_memory_map_data.py and checked against these checksums.",
+ "source": {
+  "repository": "TK-Computational-Social-Science/css-tk-zeus",
+  "branch": "Gena_memory_maps",
+  "commit": "e6c9fb200153e2be77d825905321bc44292dfd99"
+ },
+ "files": [
+  {
+   "path": "examples/ideas_from_memory_map/affective_polarization/graded_as_in_a_run/calls.jsonl",
+   "group": "ideas-example",
+   "bytes": 5297,
+   "sha256": "8d99c47aee818669d5bcbf1104c4b423fa478bb3eb3e5c10c770e0432688f6b5"
+  },
+  {
+   "path": "examples/ideas_from_memory_map/affective_polarization/graded_as_in_a_run/idea_grades.csv",
+   "group": "ideas-example",
+   "bytes": 590,
+   "sha256": "05b2f4534d4a39dcdb760b7860bf8527430410be37ac8000fae5e4f4d9cadc54"
+  },
+  {
+   "path": "examples/ideas_from_memory_map/affective_polarization/graded_in_full/calls.jsonl",
+   "group": "ideas-example",
+   "bytes": 13851,
+   "sha256": "e5a9842a7c3738b2ad1e634ec7f2e5293045a835db2073cf076394c3c9473893"
+  },
+  {
+   "path": "examples/ideas_from_memory_map/affective_polarization/graded_in_full/idea_grades.csv",
+   "group": "ideas-example",
+   "bytes": 630,
+   "sha256": "aef377b3d4923d787f1bb9e2229f2774888c71a75eea908c762adc9ada915998"
+  },
+  {
+   "path": "examples/ideas_from_memory_map/affective_polarization/grades.csv",
+   "group": "ideas-example",
+   "bytes": 739,
+   "sha256": "bc0a7f260dd5acf8f8d79c61b3b8a31580bc30acb145b00fa5ddf3f8b32bfa2b"
+  },
+  {
+   "path": "examples/ideas_from_memory_map/affective_polarization/ideas.csv",
+   "group": "ideas-example",
+   "bytes": 21176,
+   "sha256": "3939443dd94ccd4723f6c07a1df7770d6da35572ed049f62ecee76d187ea8bd4"
+  },
+  {
+   "path": "examples/ideas_from_memory_map/affective_polarization/ideas.md",
+   "group": "ideas-example",
+   "bytes": 23816,
+   "sha256": "04008b6b1072dcb5cb75302720db8f70ae63a5cbce58981eaa26c61fb41a9959"
+  },
+  {
+   "path": "memory_maps/polarization_affect/MAP.md",
+   "group": "tables",
+   "bytes": 50944,
+   "sha256": "c46c997121e00463dcd3fa1b679c8585c42df4bedec7ecd4351cb2a3b9f17cc4"
+  },
+  {
+   "path": "memory_maps/polarization_affect/added.jsonl",
+   "group": "evidence",
+   "bytes": 45746,
+   "sha256": "7edf186595e5171da4a93a2a719001c0d4efd0908a38079b392d533b338c831c"
+  },
+  {
+   "path": "memory_maps/polarization_affect/benchmarks.csv",
+   "group": "tables",
+   "bytes": 143656,
+   "sha256": "f7407147bddc6ca2dc4157b49bc49c7789f2a52febe69d21fcb7071bb4f7a788"
+  },
+  {
+   "path": "memory_maps/polarization_affect/cards.yaml",
+   "group": "tables",
+   "bytes": 58662,
+   "sha256": "8c3f0dfb7aeaabc11260765e7f153a02df203d66d58d5d859627656e9f90bb81"
+  },
+  {
+   "path": "memory_maps/polarization_affect/conclusions.json",
+   "group": "tables",
+   "bytes": 345103,
+   "sha256": "a0e4b897289c093d9d059f3f2c281b633a43f7ccad68a369efc726ec07073821"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2050-glm-5.3/DREAM.md",
+   "group": "dreams",
+   "bytes": 85569,
+   "sha256": "e324b79f9b83d47dfe8dfab1c4dca444c0e7365fdbe81cffd9399d26bfb230da"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2050-glm-5.3/dream.json",
+   "group": "dreams",
+   "bytes": 256742,
+   "sha256": "ea05d141febf3b8d112035a634ae774e0be5732928f513995e2994a2af614cd0"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2142-glm-5.3/DREAM.md",
+   "group": "dreams",
+   "bytes": 90324,
+   "sha256": "66fc8042cbe48086ff078da623b4732d9ad60e671372b16ad406aceb653af267"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2142-glm-5.3/dream.json",
+   "group": "dreams",
+   "bytes": 228855,
+   "sha256": "165db93f6aab55af24a15b93946a0f1cac74c33743d57cf50cfd5a6eb598265e"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-codex/DREAM.md",
+   "group": "dreams",
+   "bytes": 30709,
+   "sha256": "446460871c7e67a0e21bf2bc25e5df2dd3d784b0c6fb6843a9a1dbe1427dd0ea"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-codex/dream.json",
+   "group": "dreams",
+   "bytes": 51739,
+   "sha256": "743b6aab9bf34fd973a7d3b6a8b3a34262eae94967f94914cdac9a7e75cbd0ad"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md",
+   "group": "dreams",
+   "bytes": 25879,
+   "sha256": "72bb26883ec089d88f78524c2f257e6faa0341ce5c3653aa5a315ea3be5887d9"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/dream.json",
+   "group": "dreams",
+   "bytes": 44135,
+   "sha256": "2c6f762ffebffa654d742f50a347d06ed467f10b0e1e266504b7f3952b8e7ba4"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-glm-5.3/DREAM.md",
+   "group": "dreams",
+   "bytes": 56765,
+   "sha256": "e8d1f43292a7033f76292865fb08c3cd415e57d722a64da00124786d232a505e"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-16-glm-5.3/dream.json",
+   "group": "dreams",
+   "bytes": 72067,
+   "sha256": "b7e56bf8b2bc1583283b9aadebda1a2a2762c44dd668ff99e41251057219edb8"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-17-1839-gemma-4-26b-a4b-nvfp4/DREAM.md",
+   "group": "dreams",
+   "bytes": 73462,
+   "sha256": "0fac134e87d1837587d6d714acc5266f341dc28c8a8e95cef08b321a6ec96460"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-17-1839-gemma-4-26b-a4b-nvfp4/dream.json",
+   "group": "dreams",
+   "bytes": 268611,
+   "sha256": "9a2cb11b045b1c727d55f9da98f12481aab1960d8312d5f0be5fa7640fb45069"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-17-1902-gemma-4-26b-a4b-nvfp4/DREAM.md",
+   "group": "dreams",
+   "bytes": 74963,
+   "sha256": "10e8dde7587b465eaa11096e568751b6f3bf7b920dcd7ca6ad9e668fdd6c6ab6"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-17-1902-gemma-4-26b-a4b-nvfp4/dream.json",
+   "group": "dreams",
+   "bytes": 231994,
+   "sha256": "c2bb0d6db180fa47fb85a85c1bb2ebb09b3ae62515a45d84a68373a08c46c8e1"
+  },
+  {
+   "path": "memory_maps/polarization_affect/evidence.json",
+   "group": "evidence",
+   "bytes": 1168449,
+   "sha256": "00e32e0ba723cfa6e9848c39ab18156aab06bc39ecef75bc1ac1397088987682"
+  },
+  {
+   "path": "memory_maps/polarization_affect/findings.csv",
+   "group": "tables",
+   "bytes": 716375,
+   "sha256": "858650f0f6697ab1a2b64345de2a2ea0350842f05e69f2142c5aac9ddd290cfc"
+  },
+  {
+   "path": "memory_maps/polarization_affect/gaps.json",
+   "group": "tables",
+   "bytes": 216685,
+   "sha256": "cbf78bdbdca2111d2b989f4feca34c46b54630ba78e67db8ad7b7cac53bdb98e"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I01.md",
+   "group": "notes",
+   "bytes": 6245,
+   "sha256": "541c035f56abe3a86ae156c9fc6452c17da5d09f751bb00fa0ce09dacdfc49ab"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I02.md",
+   "group": "notes",
+   "bytes": 6151,
+   "sha256": "9cef883043b0b92bfca0da46b431ed9bcbcaba7aad6856334c433cdc9f58f5a6"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I03.md",
+   "group": "notes",
+   "bytes": 6194,
+   "sha256": "4ce272c0501dbc52752c33678216b7ee4125eec68d996eac93f57d0966d190ce"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I04.md",
+   "group": "notes",
+   "bytes": 5075,
+   "sha256": "5240b5b7bb8d353c8461f54e45cab989084a530e068cd1788f06901a9fc0cc51"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I05.md",
+   "group": "notes",
+   "bytes": 6104,
+   "sha256": "4eb4bd8ac76ce36b35e4419851f36c4ebced72dc7173e0285a5344a22d49abd0"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I06.md",
+   "group": "notes",
+   "bytes": 6599,
+   "sha256": "60777c57c4ef8c4f4c83b1057ad957c8cabf2ff271ac60396b727b97af2cdd1f"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I07.md",
+   "group": "notes",
+   "bytes": 5381,
+   "sha256": "b4298823b34b3861858b6d020b5f3c6b40983e44b538e1a7c163f7f2392ac1e0"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I08.md",
+   "group": "notes",
+   "bytes": 6486,
+   "sha256": "999de97369a4caadffdd7d18f5bf2b59b91eb88bd5c772a6b93531eeb511e3b7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I09.md",
+   "group": "notes",
+   "bytes": 7451,
+   "sha256": "564876123d19409026a0a7aaf3430729bae4011eeecd3d7ebff25054c5e7e8e7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I10.md",
+   "group": "notes",
+   "bytes": 5936,
+   "sha256": "ed1de6841f287fa27a335739bc7c06c8a4e7408d0c815eef50b6bfa4dca13050"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I11.md",
+   "group": "notes",
+   "bytes": 5995,
+   "sha256": "f7439c323c6890421c0ef488633971174a8557301fa56007107468166e6d7564"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I12.md",
+   "group": "notes",
+   "bytes": 6969,
+   "sha256": "c2d989c017c46df73842af6ace565d1662947ece6d3ab5e301df2b93fe20e277"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I13.md",
+   "group": "notes",
+   "bytes": 7487,
+   "sha256": "1719fcaa1471977b35e91be82b5113b5b744c963e957c82ec726a341999765fd"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I14.md",
+   "group": "notes",
+   "bytes": 5626,
+   "sha256": "46b36dda237008fdf13d3001e4e379d9319b1bfff19f396ea12d6174f555a4b0"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I15.md",
+   "group": "notes",
+   "bytes": 6545,
+   "sha256": "61eef3f8f8372aa604aff259c6451c4267bd073334eb017d79858c1484d29dbc"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I16.md",
+   "group": "notes",
+   "bytes": 5895,
+   "sha256": "c6a2c5be073330dcfa899354122cec48455843b6111f3e1e695a828705b4dee0"
+  },
+  {
+   "path": "memory_maps/polarization_affect/idea_notes/I17.md",
+   "group": "notes",
+   "bytes": 5675,
+   "sha256": "1cc38e7c58e856c3bfa9fe69ac063609486ed97a6eceff00e25ef117b88d260f"
+  },
+  {
+   "path": "memory_maps/polarization_affect/ideas/2026-12-16-gemma-4-26b-a4b-nvfp4/IDEAS.md",
+   "group": "notes",
+   "bytes": 5414,
+   "sha256": "9eaea98c03acc6b06c526c3f5a18c0caf4e7024246a426c2641fa948e3f05988"
+  },
+  {
+   "path": "memory_maps/polarization_affect/ideas/2026-12-16-gemma-4-26b-a4b-nvfp4/TWINS_old.md",
+   "group": "notes",
+   "bytes": 31434,
+   "sha256": "bc1b444e41761d71838e98974fbe4c7f4c04f36038b2cdcef04b48e98b3b83bb"
+  },
+  {
+   "path": "memory_maps/polarization_affect/index/entries.json",
+   "group": "index",
+   "bytes": 1015954,
+   "sha256": "d66223ff59b5d530e84e5b35234842589c18acee2f8c26015abfef394e8fd7b3"
+  },
+  {
+   "path": "memory_maps/polarization_affect/index/vectors.npy",
+   "group": "index",
+   "bytes": 3720320,
+   "sha256": "0c571129861dec07d79ac58f8736dd04be2a5e892a0b6f945078c119cc1dce1b"
+  },
+  {
+   "path": "memory_maps/polarization_affect/measures.jsonl",
+   "group": "tables",
+   "bytes": 63529,
+   "sha256": "1ff4d30c7cb2c47468d064f567823f293f77f3ddb3621013435d5410ff457379"
+  },
+  {
+   "path": "memory_maps/polarization_affect/reviews.csv",
+   "group": "tables",
+   "bytes": 93433,
+   "sha256": "9c5af2a2d8729c20d60c2d37d8e34ae3859793ed93e2d344fa4608e8178b7fb7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/reviews/individual_depolarization/glm_first_draft.md",
+   "group": "notes",
+   "bytes": 41146,
+   "sha256": "c1b5cf79065855518a50b331367b48a4affd4d9d91476b44c7b2d605100ce1cd"
+  },
+  {
+   "path": "memory_maps/polarization_affect/reviews/individual_depolarization/literature_review.md",
+   "group": "notes",
+   "bytes": 25204,
+   "sha256": "e2722e81361d7a26eac17c28d5213beec301911aa2df7e3374c343c82ec67353"
+  },
+  {
+   "path": "memory_maps/polarization_affect/reviews/individual_depolarization/literature_review.pdf",
+   "group": "notes",
+   "bytes": 96645,
+   "sha256": "942772ebf3bce8d2e3b66a63d80e85584c8a4f0a280dbe0440108f9aabab5ab6"
+  },
+  {
+   "path": "memory_maps/polarization_affect/reviews/individual_depolarization/literature_review.tex",
+   "group": "notes",
+   "bytes": 13111,
+   "sha256": "3eb6e77362bfcde097e16a23ca41947565a7d273c10bc0b1263f622217bc3533"
+  },
+  {
+   "path": "memory_maps/polarization_affect/reviews/individual_depolarization/references.bib",
+   "group": "notes",
+   "bytes": 19042,
+   "sha256": "26ec5ee92dd48952bde932e3f800a8de32994c53c4966d9bfb4bd35312108f91"
+  },
+  {
+   "path": "memory_maps/polarization_affect/stats.json",
+   "group": "tables",
+   "bytes": 997,
+   "sha256": "ed5e3e4016943c10b13d4e4fcc67b167b8f8f7a2fd1fcf8bf71666e17c95cec5"
+  },
+  {
+   "path": "memory_maps/polarization_affect/treatments.jsonl",
+   "group": "tables",
+   "bytes": 384113,
+   "sha256": "c6238f58f2193ee6866fc54db7ba10d0f427dceff19869db393fe2ae68100219"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/SCHEMA.md",
+   "group": "wiki",
+   "bytes": 1543,
+   "sha256": "bb1ec2125eb56b9f5e6fe7d7dcd7cb2c2a1cd2dd26ae06490a08e07bab9b83d0"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/answers/does-talking-to-political-opponents-reduce-hostility-and-for.md",
+   "group": "wiki",
+   "bytes": 7264,
+   "sha256": "e0f9d30f20c6053cdcc7dbaa3b4d9ee990760021cadc5ffecb18f1054b87d8ae"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/answers/does-what-works-in-the-united-states-also-work-in-multiparty.md",
+   "group": "wiki",
+   "bytes": 3394,
+   "sha256": "975a837f5cc31fd13c7ef1909f82ea5e9b907ad0e3f31090b271e78ab1283803"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/answers/how-long-do-the-effects-of-depolarization-treatments-last.md",
+   "group": "wiki",
+   "bytes": 3476,
+   "sha256": "476e24c0c55eac7babdf3d0aa630c23eecfcb12e61b463df78e58214533caf54"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/can-affective-polarization-be-reduced.md",
+   "group": "wiki",
+   "bytes": 14756,
+   "sha256": "766451d0d2cd9f214d85bd29b6ef4e1a27953b5c0dd9342271fbeb12281419f5"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/change-how-information-is-presented.md",
+   "group": "wiki",
+   "bytes": 9526,
+   "sha256": "5840a22f6c2e9774f3c3564ba6513a8ed5614a4a3da111cb6908105bf485fe3f"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/connect-people-through-shared-identities.md",
+   "group": "wiki",
+   "bytes": 7672,
+   "sha256": "00e48ff769ed0579b0296a01902ec368918b13a83e2afdf376a10e032bac2027"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/correct-what-people-believe-about-the-other-side.md",
+   "group": "wiki",
+   "bytes": 8730,
+   "sha256": "12a7d3b3c6b8ee37f2a99d656c2a84d0c6a1954e6625abc238297b5ce46312da"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/do-conversations-and-contact-reduce-polarization.md",
+   "group": "wiki",
+   "bytes": 12801,
+   "sha256": "06184cac7bb49d0fcd3bf417a6ba36002a1376020a9f08d4dd180cea5760c299"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/does-depolarization-reduce-anti-democratic-behavior.md",
+   "group": "wiki",
+   "bytes": 11089,
+   "sha256": "6b29c2521e1a3d6970b2a401c01f4163ab33e4b8faa69d278dcacb5f3bbfad17"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/does-polarization-fuel-violence-and-corruption.md",
+   "group": "wiki",
+   "bytes": 7761,
+   "sha256": "5cbdfc2d0dc3f9e8ab0deca8fdd3ab9c1fdde8b1b5f79135ce1ea395d737e37d"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/does-polarization-rise-during-election-campaigns.md",
+   "group": "wiki",
+   "bytes": 18094,
+   "sha256": "a320360888a2d5c1f0efd5fb863c7f16465a612f3c5f57baecdb2ee5d9c6fbd5"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/encourage-people-to-see-from-another-view.md",
+   "group": "wiki",
+   "bytes": 6420,
+   "sha256": "e88ef7b7a9e72c881cba5cf6d81792a0fd1db7a3f1244834dcd21da5e860f356"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/highlight-similarities-between-groups.md",
+   "group": "wiki",
+   "bytes": 4647,
+   "sha256": "993a62f1b3b47338a2d29f50989fe90434e3b9b53026e794598de23a3fb6f6b9"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-do-algorithms-and-online-interactions-affect.md",
+   "group": "wiki",
+   "bytes": 11877,
+   "sha256": "46297b65e36f156cac25a2f137462fce14db85d81b025538e34053bc6582bfae"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-do-different-countries-differ.md",
+   "group": "wiki",
+   "bytes": 19248,
+   "sha256": "8a40c6e29ebdb1c205241002f0ea76d1d0798276de6b6aa9d79b3b7658122659"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-do-elites-influence-polarization.md",
+   "group": "wiki",
+   "bytes": 20677,
+   "sha256": "3706d2a1bcb125a116ba182e4677154204319d010f3d10f87fae0b07f22b2961"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-do-threats-blame-and-messages-fuel-polarization.md",
+   "group": "wiki",
+   "bytes": 8138,
+   "sha256": "c595649ed00a67d67a4ed1942bae3f919fe01695be732db1fceb5ff101a87cf8"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-does-media-coverage-impact-polarization.md",
+   "group": "wiki",
+   "bytes": 20844,
+   "sha256": "6007f31b47dda5deb51e079a15b7cabd70515affb51ad55cb8e4794ac4b82ad8"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-does-polarization-affect-discrimination.md",
+   "group": "wiki",
+   "bytes": 10206,
+   "sha256": "df796b11b3d1327e254b30d278e05dca53e9b2e78d3f5c332861ace3c15a8577"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-does-polarization-affect-mental-health.md",
+   "group": "wiki",
+   "bytes": 7061,
+   "sha256": "82d8ae643c818cd4a4066f9947c10012ebd6faafa19fc87be7c932c3aa67eb6b"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-does-polarization-affect-social-interaction.md",
+   "group": "wiki",
+   "bytes": 13513,
+   "sha256": "cb15cbe5c569762cfc98f842356936f8cbd0fb5db6733d4cfb608a8a77b4a60f"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-does-populism-drive-polarization.md",
+   "group": "wiki",
+   "bytes": 12897,
+   "sha256": "165cc71070af1a71b2292fce3f64a555512ce75711fae5fc45a5ce7fdf4d6725"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-does-social-media-affect-polarization.md",
+   "group": "wiki",
+   "bytes": 13847,
+   "sha256": "34c0d8e1996273058273b3505db604698d17f3029f184a045e1fb3e27e034820"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-is-affective-polarization-measured.md",
+   "group": "wiki",
+   "bytes": 11402,
+   "sha256": "279fa1b387ec5d8f6acec9a9f302ab13c0ef2289cb9a9addc08d05c414b28e48"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/how-long-do-depolarization-effects-last.md",
+   "group": "wiki",
+   "bytes": 11414,
+   "sha256": "085b129c0aa87b865b1c3b8b7e41a3e4001dd885f98d3ed2e8430d73a8684ace"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/index.md",
+   "group": "wiki",
+   "bytes": 21333,
+   "sha256": "54418a725bde29d9c66cccd80a51b66265762cbc788183af35dafe04fdc66386"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/log.md",
+   "group": "wiki",
+   "bytes": 51716,
+   "sha256": "3187a2ea8cee45d4228b8f8faa205477806bee79b36566d7245054cf2f50471c"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/make-people-talk-to-the-other-side.md",
+   "group": "wiki",
+   "bytes": 8682,
+   "sha256": "68500223f0c2c2c87ea8bc44c539d3dda9f27994e36a2fd3eba21b45bea2a1f6"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/model-good-behavior-by-leaders.md",
+   "group": "wiki",
+   "bytes": 4542,
+   "sha256": "53ead6bd15e71e30c0f4be5b67e234ab01a0ab09e8a3f8430a7ac75f2d780051"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/show-people-the-other-side.md",
+   "group": "wiki",
+   "bytes": 5439,
+   "sha256": "b1f16aed645c35560dcd0328114c08f8543a7a543f744fa26bf77c2bc3600c24"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E164.md",
+   "group": "wiki",
+   "bytes": 6695,
+   "sha256": "741136515ef77d2b8f2aaea8039c30b0a08d0f106b4790dd8b83cff095bd280b"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E395.md",
+   "group": "wiki",
+   "bytes": 7899,
+   "sha256": "6e4f8e3c7c6ae652d852d00cea8be525c24947e46a5f2675b5114b866c801dcf"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E400.md",
+   "group": "wiki",
+   "bytes": 5454,
+   "sha256": "e6cf01d794d6a274accb810b240a92a41e559fdc9eda0616f987ff803bb5d675"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E880.md",
+   "group": "wiki",
+   "bytes": 7041,
+   "sha256": "7106927337e68543c6ee4fd485ed866b231637579c6b233461671c8fc5e78e1b"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E881.md",
+   "group": "wiki",
+   "bytes": 3721,
+   "sha256": "d2939d8cdee3e15f8fd9d135d5dbc7d0fe69bb939ac221f646f509c120d55681"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E882.md",
+   "group": "wiki",
+   "bytes": 2750,
+   "sha256": "e38d0e759fddc68b05f4ba5aa4603aa405687778b95cb0e75d6bb7b18e122e14"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E883.md",
+   "group": "wiki",
+   "bytes": 3746,
+   "sha256": "4f5b8f009849f52b53e4c7d02412594ba502ac6ebf2dcf8a6795c8096be57ad7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E884.md",
+   "group": "wiki",
+   "bytes": 6082,
+   "sha256": "c37ce349ff70e6f54b3f9944aa1059e17673f817bea7ecfbcafdf1b3d42081cd"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E885.md",
+   "group": "wiki",
+   "bytes": 3286,
+   "sha256": "57d63db7ef1f7496e483dad3a506d58ced1a7da4acfe04d2698496aa40b1447b"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E886.md",
+   "group": "wiki",
+   "bytes": 6375,
+   "sha256": "6c4f832bb85e93549c64a65b19f3e0247c8afe77626d5ac32abca8b35cb59f7d"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E887.md",
+   "group": "wiki",
+   "bytes": 4384,
+   "sha256": "368f94ed9e38d2e124719b94af602c0781927c6e378def06513b6327e12bad77"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E888.md",
+   "group": "wiki",
+   "bytes": 5427,
+   "sha256": "8850332a8d0a5b3be40e7e226e7012ac550f04ecbe33beef37232dc51fae5105"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E889.md",
+   "group": "wiki",
+   "bytes": 6690,
+   "sha256": "771beadab4a62dab4c27d08ec7059c8d9ff780f796900c6fc7bddaa4f1d8fec6"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E890.md",
+   "group": "wiki",
+   "bytes": 3813,
+   "sha256": "2eb99f24493aea288eb12a7740ce624ed0560f9072e8fb6d91bef3db80de1f01"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E891.md",
+   "group": "wiki",
+   "bytes": 6199,
+   "sha256": "3d6029fdb362ac6d262830eb04d63c8e02c780bdcb7a673926e0a8600affb4a3"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E892.md",
+   "group": "wiki",
+   "bytes": 6703,
+   "sha256": "6ec917d00fea79ef3e2fa65c4e3a618ecf6015d3befee2da3e69c194bc0d62c1"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E893.md",
+   "group": "wiki",
+   "bytes": 6483,
+   "sha256": "fa1db430f6deb6ff3a542e56edf23e2afd06a1123b024631ed0872b6aabd6ac3"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E894.md",
+   "group": "wiki",
+   "bytes": 6836,
+   "sha256": "b121f5fecfc206fb43fc963522ef5dea1ca2dfe3e2c65c5fcd286f870828ef97"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E895.md",
+   "group": "wiki",
+   "bytes": 3182,
+   "sha256": "0d088831c08923dc79f526213a63c91e3e77cb0a83994b2ae067264e642d247a"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E896.md",
+   "group": "wiki",
+   "bytes": 7514,
+   "sha256": "369d1c9a7a17e73687fcdf0300160fd0f5561b40d6548c51070a7a93ee80d8b6"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E897.md",
+   "group": "wiki",
+   "bytes": 8295,
+   "sha256": "94594143c49e65c0f4c63188831bd46bc7aace396eb3c968b1e525614ad11cf8"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E898.md",
+   "group": "wiki",
+   "bytes": 7242,
+   "sha256": "803639e9889a95b2bfe9605cb4f4aceb4c49f9c816334b39edd3a4b6e35a8876"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E899.md",
+   "group": "wiki",
+   "bytes": 6243,
+   "sha256": "692489bd4b1ecddcca8329eb4aef8cf3c68659dce9097dc166d45bc389a0eb89"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/sources/E900.md",
+   "group": "wiki",
+   "bytes": 6648,
+   "sha256": "6720ca8717bbdc0508c653f8a0468e10616dbb485ffa2590b1c81d3ef92c3807"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/train-people-to-think-differently.md",
+   "group": "wiki",
+   "bytes": 7862,
+   "sha256": "475da0454a3168bd21f2dcd6ed2d1e9ff6025132082d23c01e8ea862d0b42146"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/use-technology-to-balance-views.md",
+   "group": "wiki",
+   "bytes": 4302,
+   "sha256": "56d5cdb4449bf46b718b06b9246cd90589fd603a12b487a407601b816c1cb042"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/what-are-the-consequences-for-democracy.md",
+   "group": "wiki",
+   "bytes": 18107,
+   "sha256": "6e72c223de1909992f31f121853a69a679926d4cbc511500ad39e432a222a0f8"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/what-are-the-economic-drivers-of-polarization.md",
+   "group": "wiki",
+   "bytes": 5789,
+   "sha256": "1f7d5312d3a2e949a18855246478a5c948c054d6cf3ca689404b66d189dd5799"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/what-are-the-effects-on-political-behavior.md",
+   "group": "wiki",
+   "bytes": 15660,
+   "sha256": "c30019ee6e14bea07d82757c442480f05beb06cf203dea2f6c143e0890a87b45"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/what-causes-affective-polarization.md",
+   "group": "wiki",
+   "bytes": 13925,
+   "sha256": "2cb893bd0a1fa083dbed5bea6ed778f0899d27b009794d10a00dfe19021084ca"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/what-is-the-role-of-misinformation.md",
+   "group": "wiki",
+   "bytes": 8825,
+   "sha256": "8f6b5ac1a30c9eca394c762336bd9ffc110347cfe5b9ef9ad092625762b1df9d"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/what-role-do-emotions-play-in-polarization.md",
+   "group": "wiki",
+   "bytes": 14657,
+   "sha256": "d46e1814d57538d203669980daec0ffd9e2fa77a78507058ce32175e45458137"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/what-role-does-identity-play.md",
+   "group": "wiki",
+   "bytes": 17773,
+   "sha256": "93a241879ac5aca05c9d211387dd8ec19c03a6af91ea8d6a8284c3f239c63130"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/which-identities-polarize-beyond-partisanship.md",
+   "group": "wiki",
+   "bytes": 12702,
+   "sha256": "9fb7c8e3afc1943ccc99c226a07e886d0d6d29641182829e6c6ad63c5979f8c7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/wiki/who-is-most-polarized.md",
+   "group": "wiki",
+   "bytes": 17948,
+   "sha256": "bc9ad97f21e65d59857c1011ffd1253cc84db3345d335fc50a10ef046ec0e996"
+  }
+ ]
+}

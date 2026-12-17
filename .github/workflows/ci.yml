@@ -71,6 +71,8 @@ jobs:
       - run: pip install -e "python[dev]"
       - name: Novelty reports for the idea-review tests (data, not in git; checked by SHA-256)
         run: python tools/fetch_idea_scoring_data.py reports
+      - name: Gena's memory map for the map tests (data, not in git; checked by SHA-256)
+        run: python tools/fetch_memory_map_data.py evidence
       - run: pytest -q python/tests
 
   r-tests:

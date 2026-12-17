@@ -15,6 +15,12 @@ TARGETS = [ROOT / "python" / "src" / "zeus", ROOT / "r" / "inst"]
 TOPICS = ["phoneless_schools", "affective_polarization", "prejudice_immigrants"]
 
 
+def python_only(rel: Path) -> bool:
+    """Prompts that R does not get: report_writing.txt (a Jinja template of the Python report
+    writer) and the literature_*.txt prompts of the memory map's literature review (Python only)."""
+    return rel.parent == Path("prompts") and (rel.name == "report_writing.txt" or rel.name.startswith("literature_"))
+
+
 def main() -> int:
     check = "--check" in sys.argv
     files = [(p, Path("prompts") / p.name) for p in sorted((ROOT / "prompts").glob("*.txt"))]
@@ -26,9 +32,8 @@ def main() -> int:
                 files.append((src, Path("studies") / topic / name))
     bad = []
     for t in TARGETS:
-        for src, rel in files:
-            if rel.name == "report_writing.txt" and t == ROOT / "r" / "inst":
-                continue  # Jinja template used by the Python report writer.
+        mine = [(s, r) for s, r in files if not (t == ROOT / "r" / "inst" and python_only(r))]
+        for src, rel in mine:
             dst = t / rel
             if check:
                 if not dst.exists() or not filecmp.cmp(src, dst, shallow=False):
@@ -37,7 +42,7 @@ def main() -> int:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dst)
         if check and (t / "prompts").exists():
-            extra = {p.name for p in (t / "prompts").glob("*.txt")} - {s.name for s, _ in files}
+            extra = {p.name for p in (t / "prompts").glob("*.txt")} - {r.name for _, r in mine if r.parent == Path("prompts")}
             bad += [str((t / "prompts" / e).relative_to(ROOT)) for e in extra]
     if bad:
         print("out of sync (run python tools/sync_prompts.py):\n  " + "\n  ".join(bad))

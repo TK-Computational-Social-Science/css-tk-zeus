@@ -8,6 +8,11 @@ proposed mechanism more faithfully, and which excludes other mechanisms better. 
 One exception to the format: `report_writing.txt` (Python, step 7) is a Jinja template, not a
 SYSTEM / USER prompt.
 
+The three `literature_*.txt` files do not belong to a step. They are the prompts of the separate
+literature component (`literature_review()`, see `memory_maps/README.md`): one for a question,
+one for a part of the full review of a dependent variable, one for the review of an idea. Like
+`report_writing.txt`, they are copied to the Python package only.
+
 Edit the prompts here, then run `python tools/sync_prompts.py` so the R and Python packages get
 the same copy. (A test fails if the copies differ.) You can also point a run at your own folder:
 `start_run(..., prompts_dir = "my_prompts")`.

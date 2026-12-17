@@ -23,3 +23,11 @@ python/src/zeus/idea_scoring/embedding_novelty/draft.pdf
 tests/idea_test_set/*/*/calls.jsonl
 # a personal run configuration of the evidence-based review (keys stay in .env)
 python/src/zeus/idea_scoring/evidence_based/config.yaml
+
+# Memory maps (Gena_memory_maps): only memory_maps/README.md is in git. The maps are data, restored
+# and checksummed by tools/fetch_memory_map_data.py (manifest: tools/memory_map_data.json), as are
+# the example ideas made from a map
+memory_maps/*/
+examples/ideas_from_memory_map/
+# work folders of tools/map_build/build.sh (caches, downloaded papers)
+map_builds/
