@@ -34,6 +34,10 @@ python/src/zeus/idea_scoring/
 │   └── prompts/
 │       ├── prescreen_system.txt
 │       └── prescreen_user.txt
+├── pairwise_bt/                            # Two-stage pairwise (Bradley-Terry) review: screen, then per-element finals
+│   ├── README.md                           # How to run; what changed after the 2026-12-17 preliminary run
+│   ├── bt_two_stage.py                     # stage1 / stage2 / sim (reads evidence_based + embedding_novelty outputs)
+│   └── studies/affective_polarization.yaml # Study file for tests/idea_test_set/affective_polarization
 └── evidence_based/                         # LLM-based `ideas_review` scoring & comparison
     ├── run_idea_review.py                  # Main CLI and Python API (`review_ideas`, `register_remote_model`)
     ├── example_config.yaml                 # Example YAML parameter file (`--config`)
@@ -113,7 +117,12 @@ See [`embedding_novelty/README.md`](embedding_novelty/README.md) and [`embedding
 
 The model returns raw JSON ([`prompts/idea_review_user.txt`](evidence_based/prompts/idea_review_user.txt)):
 - `comparisons` *(only when `--compare-csv` is provided and matched)*: list of `{"compared_to_title", "compared_to_id", "strengths": [...], "weaknesses": [...]}` objects for every matched `arxiv_id`.
-- `strengths`, `weaknesses`: concise evidence-grounded summaries (disqualifying defects labeled `FATAL FLAW`).
+- `strengths`, `weaknesses`: JSON lists of exactly 3 evidence-grounded points each, most important first, with no
+  severity labels in the text; `weakness_severity`: `fatal` / `major` / `minor` for each weakness, in the same order.
+  *(Changed 2026-12-17 after the preliminary two-stage run: paragraphs with inline `FATAL FLAW` / `Minor notes:`
+  labels had to be split by regex downstream. `parsed_review` now keeps `strength_points`, `weakness_points`,
+  `weakness_severity` and `format_warnings`; `strengths` / `weaknesses` are the points joined with ` | `, as before.
+  Older paragraph answers are still accepted.)*
 - `theoretical_grounding`, `methodology`, `logical_consistency`: `1–5` integer scores calibrated for ~100-word survey-experiment proposals (ideas are not penalized for Zeus's fixed `"controls read nothing"` baseline, or for omitting sample size, power calculations, or citations).
 - `ethical_compliance`: boolean (`true` / `false`).
 - `decision`: `"keep"` / `"reject"` (any `FATAL FLAW`, ethical breach, or core axis score `<= 2` requires `"reject"`).
