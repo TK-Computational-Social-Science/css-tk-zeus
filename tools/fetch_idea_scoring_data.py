@@ -55,7 +55,8 @@ def from_url(url: str) -> bytes | None:
 
 def main(argv: list[str] | None = None, manifest: Path = MANIFEST, description: str | None = __doc__) -> int:
     """Fetch the files of a manifest (by default the idea-scoring data; tools/fetch_memory_map_data.py
-    passes its own)."""
+    and tools/fetch_literature_workflow.py pass their own). A manifest's optional "target" is the folder
+    the files go to (default: the repository root)."""
     m = json.loads(manifest.read_text(encoding="utf-8"))
     groups = sorted({f["group"] for f in m["files"]})
     ap = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -66,10 +67,11 @@ def main(argv: list[str] | None = None, manifest: Path = MANIFEST, description: 
     if set(a.groups) - set(groups):
         ap.error(f"unknown group {', '.join(sorted(set(a.groups) - set(groups)))}; choose from {', '.join(groups)}")
     src, want = m["source"], set(a.groups or groups)
+    target = ROOT / m.get("target", "")              # where the files go; their paths are the source's
     base = (a.base_url or f"https://raw.githubusercontent.com/{src['repository']}/{src['commit']}").rstrip("/")
     bad = 0
     for f in (f for f in m["files"] if f["group"] in want):
-        dest = ROOT / f["path"]
+        dest = target / f["path"]
         if dest.exists() and sha256(dest.read_bytes()) == f["sha256"]:
             continue
         state = "different" if dest.exists() else "missing"

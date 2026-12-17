@@ -1,0 +1,203 @@
+{
+ "about": "Levente's R literature workflow v2 (branch levente/lit-review-v2, separate history), pinned for Zeus; not kept in this branch's tree. Restored into modules/literature_workflow/ by tools/fetch_literature_workflow.py and checked against these checksums. The zeus.literature adapter runs it with Rscript (backends r and r-mock). Left out: examples/example_runs_2026-12-17.zip (11.8 MB, password-protected example runs).",
+ "source": {
+  "repository": "TK-Computational-Social-Science/css-tk-zeus",
+  "branch": "levente/lit-review-v2",
+  "commit": "792aac19a5c095dc8a790c8eaf118b768a7e0740"
+ },
+ "target": "modules/literature_workflow",
+ "files": [
+  {
+   "path": ".anthropic_key.example",
+   "group": "docs",
+   "bytes": 472,
+   "sha256": "710ae338b76e77e1cf023d0ae114b10f2cbc6d4da0f50b3d18c410f5ac48a4e5"
+  },
+  {
+   "path": ".core_key.example",
+   "group": "docs",
+   "bytes": 484,
+   "sha256": "809103e8b781d49f9e0c48c23543fb82363b42d371f2e10ee2efbe5f998ca9a6"
+  },
+  {
+   "path": ".env.example",
+   "group": "docs",
+   "bytes": 1913,
+   "sha256": "d42adc4d6df2d0227ff7cdcb0626921ae52b1df6f96d30677e3003296e27c971"
+  },
+  {
+   "path": ".gitignore",
+   "group": "docs",
+   "bytes": 244,
+   "sha256": "0edc708ba81a4599a2339125bce21cc127921944057396cfe0b54290267697ca"
+  },
+  {
+   "path": ".key.example",
+   "group": "docs",
+   "bytes": 490,
+   "sha256": "d907975be839eb4e6ea081864f6b1b5ba0842bc4f09a6fec016d9ab4d30a9b01"
+  },
+  {
+   "path": ".openalex_key.example",
+   "group": "docs",
+   "bytes": 604,
+   "sha256": "84824a311d2ccaf40d6f33201314596f19cfc9519fcbfc401771c5f12cd5b988"
+  },
+  {
+   "path": "CLAUDE.md",
+   "group": "docs",
+   "bytes": 8610,
+   "sha256": "f6bfe78f37c83fc87df1cef26b174ca62266af00103745b57c73083eb6546985"
+  },
+  {
+   "path": "R/cache.R",
+   "group": "code",
+   "bytes": 3085,
+   "sha256": "1f9bb2d9f4226a9f78530b9134c22525d957b326b27f1e604c1bb4b59cbf7dd4"
+  },
+  {
+   "path": "R/clustering.R",
+   "group": "code",
+   "bytes": 3354,
+   "sha256": "e2a97ab7e87b5815577699a9398348967084719180f5bbcdee98247b553cf3da"
+  },
+  {
+   "path": "R/codebook.R",
+   "group": "code",
+   "bytes": 21158,
+   "sha256": "a37b132b845c92e8a671e8f0f7be7e75f3947da2193626513b1ee890899f4d56"
+  },
+  {
+   "path": "R/core.R",
+   "group": "code",
+   "bytes": 2864,
+   "sha256": "9879eeb094d4cc69456ae6789b5999091cd678a3c4f585767e5640b025785291"
+  },
+  {
+   "path": "R/fulltext.R",
+   "group": "code",
+   "bytes": 9117,
+   "sha256": "71cb369cb260b1982fca1794457836379c638d88af16aa7ede60268106deb418"
+  },
+  {
+   "path": "R/llm.R",
+   "group": "code",
+   "bytes": 23899,
+   "sha256": "c1869e86f9a4609dc6a962f9ce8110453d7b60c753ea2c06d76b78b8f4b15267"
+  },
+  {
+   "path": "R/openalex.R",
+   "group": "code",
+   "bytes": 8525,
+   "sha256": "46a80f7a9ab0a572e045f5fd7d6ac153bb6747dfdb6c9d8357a66599c2362e72"
+  },
+  {
+   "path": "R/semantic_scholar_lit_review.R",
+   "group": "code",
+   "bytes": 19490,
+   "sha256": "eb62c7fda9b79e9566e8eb5563eda3d4502aaffb50c1c5885d18da85972849b9"
+  },
+  {
+   "path": "R/step1_concept.R",
+   "group": "code",
+   "bytes": 18158,
+   "sha256": "79005fa60537d1251550f4a8ed2c9098f2313452fd96e7ccff4ff25bbb86ccc7"
+  },
+  {
+   "path": "R/step1_explanations.R",
+   "group": "code",
+   "bytes": 45434,
+   "sha256": "dda21920b5f4316ab82d962f6c3ee77b1c567e46240e7b52eb71fcbe3ee2303a"
+  },
+  {
+   "path": "R/step2_predictor.R",
+   "group": "code",
+   "bytes": 23155,
+   "sha256": "c13da658c9d6445e0fcb78adfab867150f56e03d436d94ff7efe49372fab758e"
+  },
+  {
+   "path": "R/step3_link.R",
+   "group": "code",
+   "bytes": 42405,
+   "sha256": "9bccb1688c538835ca17fcc13bcfca5c0c20977b91465c0dcf48254f54939bf5"
+  },
+  {
+   "path": "R/studies.R",
+   "group": "code",
+   "bytes": 9351,
+   "sha256": "c1b901e73ecffe3beb114c35d39ef4fe24167411f912c7e4153c36c175fa6cf4"
+  },
+  {
+   "path": "README.md",
+   "group": "docs",
+   "bytes": 18988,
+   "sha256": "a73859df575f93e15d6a1eeab2e7ba1917f192a62708a107ecaa03857ba58e85"
+  },
+  {
+   "path": "WORKFLOW.md",
+   "group": "docs",
+   "bytes": 5895,
+   "sha256": "1229b59fab87f996474b654bf2c985a17d9b80ae5df9a362add71d36cf7ffca7"
+  },
+  {
+   "path": "check_setup.R",
+   "group": "code",
+   "bytes": 6381,
+   "sha256": "a1f314464ad11a5a080f72a71c725148d25aba2ce2287b638b5a2d645aea9a30"
+  },
+  {
+   "path": "examples/README.md",
+   "group": "docs",
+   "bytes": 4586,
+   "sha256": "edc399da2985ef439a9c2dcc64bfbf2ecfb6d41c1f48ba8fa988da446695d920"
+  },
+  {
+   "path": "inputs/step1_concept.json",
+   "group": "inputs",
+   "bytes": 625,
+   "sha256": "007357add447cb75ea140aa07eaf60b8f48b942277d6a57876a5455586041c97"
+  },
+  {
+   "path": "inputs/step2_mechanism.json",
+   "group": "inputs",
+   "bytes": 233,
+   "sha256": "c2e913985bfa29dbb611430b1a62e83284908155af7f5aafd9e5a54e08402a0d"
+  },
+  {
+   "path": "llm_endpoints.example.json",
+   "group": "docs",
+   "bytes": 897,
+   "sha256": "2d147c14b886973543a97db852dec9f4e50419d07f7df5b33f55ab832a9f6d7c"
+  },
+  {
+   "path": "run_workflow.R",
+   "group": "code",
+   "bytes": 3086,
+   "sha256": "1eb5d268d778a2eb356fd03d23c6d0d4d1c58ca0a4a27113df1186555bdcfde6"
+  },
+  {
+   "path": "test_key.py",
+   "group": "tests",
+   "bytes": 1645,
+   "sha256": "44179e94ba59d0c6f40f7d0e11297066ca65ff8171482246e1058c0b2d32a94a"
+  },
+  {
+   "path": "tests/record_step1.R",
+   "group": "tests",
+   "bytes": 9890,
+   "sha256": "c0ab39ddd978ca3ec8643d3c9632408fa75df8e73b77f9634ff7861ee88e5d21"
+  },
+  {
+   "path": "tests/test_offline.R",
+   "group": "tests",
+   "bytes": 17449,
+   "sha256": "c67a141423d6094c145cdca9178d260ce2e79da5f54027f4d812d755432d6d8d"
+  },
+  {
+   "path": "tests/test_steps23.R",
+   "group": "tests",
+   "bytes": 16457,
+   "sha256": "6f71dcf87f44e3bed79c0a1f838784ada0d573ffb6c6899c804a762ba1d3dd4e"
+  }
+ ]
+}

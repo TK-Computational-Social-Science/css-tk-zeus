@@ -61,7 +61,8 @@ def read_settings(path):
 
 def _settings(data, base):
     allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend",
-               "literature_source_url", "literature_source_revision", "treatment_backend"}
+               "literature_source_url", "literature_source_revision", "treatment_backend",
+               "literature_tier"}
     unknown = data.keys() - allowed
     if unknown:
         raise ValueError(f"unknown run settings: {', '.join(map(str, unknown))}")
@@ -77,6 +78,8 @@ def _settings(data, base):
         raise ValueError("invalid literature backend for run mode")
     if config["literature_backend"] == "provided" and not config.get("literature_source"):
         raise ValueError("provided literature requires literature_source")
+    if config.get("literature_tier", "fast") not in {"fast", "middle", "slow"}:
+        raise ValueError("literature_tier must be fast, middle or slow")
     config.setdefault("treatment_backend", "python")
     if config["treatment_backend"] != "python":
         # The R bridge (r_treatments.py) was not merged: R is frozen (D6), and Python has the port.
@@ -358,7 +361,8 @@ def _locked_run(config, study, models, directory, through):
                                 max_search_requests=config["max_search_requests"], max_code=config["max_code"],
                                 fingerprint=fingerprint, source=source,
                                 source_url=config.get("literature_source_url"),
-                                source_revision=config.get("literature_source_revision"))
+                                source_revision=config.get("literature_source_revision"),
+                                tier=config.get("literature_tier", "fast"))
         concept = literature.review()
         write_text(run.path(LITERATURE_FILE), concept.summary(1))
         run.add("evidence", pd.DataFrame([concept.record]), ["evidence_id"])

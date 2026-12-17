@@ -47,6 +47,8 @@ stages and typed Parquet tables between them; it calls the merged modules, not c
 [The unified runner](#the-unified-runner-zeus-run-python)). Gena's memory maps are in as code: the
 map store, the literature review written from a map, the search over it and the tools that build a
 map; the maps themselves are data and are fetched (see [Memory maps](#memory-maps-and-the-literature-review-from-a-map-python)).
+Levente's literature workflow v2 is pinned at
+a commit and run by `zeus-run`'s `r` backend, with its tiers (see [The unified runner](#the-unified-runner-zeus-run-python)).
 Gena's two trained scorers are in as clients (from `Gena_branch`): the idea grader (bad / ok / great),
 which `run_zeus(..., idea_grader="tk-idea-grader")` can let count in the order of the ideas, and the
 citation predictor for a finished paper, with the service that serves both (see
@@ -57,10 +59,10 @@ citation predictor for a finished paper, with the service that serves both (see
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 162 of 162, including the
+- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 168 of 168, including the
   test in which Python continues an R run through the treatment review, complete `zeus-run` mock
-  runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader) (5 more skip: 3 need a checkout of Levente's literature
-  workflow, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
+  runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader), and 6 of the literature workflow's adapter (6 more skip: 3 need a checkout of Ricsi's v1 literature
+  workflow, 1 needs R and the workflow's R packages, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
   including one in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
 
@@ -571,8 +573,23 @@ python tools/render_zeus_run.py runs/unified-mock-michelle   # writes results.ht
 The literature comes from one of four backends: `fixture` (synthetic, the default of mock runs),
 `provided` (a finished review file and no searches;
 [`examples/zeus_live.yaml`](examples/zeus_live.yaml) uses the affective polarization review), and
-`r` or `r-mock`, which run Levente's R workflow. That workflow is not in this repository yet (step
-1.8 of the roadmap): set `ZEUS_LITERATURE_WORKFLOW` to a checkout of it. With
+`r` or `r-mock`, which run Levente's R workflow v2 with `Rscript` (`r-mock` mocks its model answers,
+not its searches). The workflow keeps its own history on `levente/lit-review-v2`; Zeus pins one
+commit of it (`tools/literature_workflow.json`, step 1.8 of the roadmap) and restores it:
+
+```bash
+python tools/fetch_literature_workflow.py        # the pinned commit into modules/literature_workflow/
+```
+
+`ZEUS_LITERATURE_WORKFLOW` can name another checkout instead (for example Levente's own, with its
+key files). `literature_tier: fast | middle | slow` sets how much the workflow reads (fast: about 20
+minutes, middle: an hour, slow: hours; its `run_workflow.R` says what each reads). Keys: the
+workflow's own files (`.key` for Semantic Scholar, `.env` for its language model, ...) or, if it has
+none, `S2_API_KEY`, `OPENALEX_API_KEY`, `CORE_API_KEY` and `ZEUS_LITERATURE_BASE_URL`,
+`ZEUS_LITERATURE_API_KEY`, `ZEUS_LITERATURE_MODEL` from `.env`; they are put in the work folder for
+the run only. The workflow's model calls are not logged in `calls.jsonl` and do not count towards
+`max_calls`. Each evidence folder keeps the workflow's own files (codings, codebook, searches) in
+`workflow_files/` and records the workflow's commit and tier. With
 `structured_outputs: true` the treatment, ethics, pairwise and report calls send a JSON schema, and
 `calls.jsonl` records whether each answer matched it (`json_valid`).
 
@@ -627,7 +644,9 @@ tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_h
                     render_zeus_run.py + zeus_run.html (run viewer), run_zeus_live,
                     fetch_memory_map_data.py (+ its manifest), literature_parity.py, map_readme.py,
                     map_build/ (the scripts that build a memory map, and topic files for further maps),
-                    scorer_service.py + scorer_backends/ (the service of our two scorers)
+                    scorer_service.py + scorer_backends/ (the service of our two scorers),
+                    fetch_literature_workflow.py, pin_literature_workflow.py (+ literature_workflow.json)
+modules/literature_workflow/   Levente's workflow at its pinned commit (fetched, not in git)
 docs/ARCHITECTURE.md   Zeus in diagrams (Mermaid; GitHub draws them)
 docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration

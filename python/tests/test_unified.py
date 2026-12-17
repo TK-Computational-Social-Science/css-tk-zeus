@@ -195,10 +195,44 @@ def test_rejected_ideas_and_unreadable_pairs(tmp_path, monkeypatch):
     assert set(run.read("idea_scores").query("method == 'bradley_terry'")["status"]) == {"disconnected"}
 
 
+def _workflow_interface():
+    from zeus.literature import workflow_dir, workflow_interface
+    try:
+        return workflow_interface(workflow_dir())
+    except ValueError:
+        return None
+
+
+# Ricsi's fork of the first workflow (v1) speaks the ZEUS_LITERATURE_* variables; the pinned v2 does not
+# (its adapter is tested without R in test_literature_workflow.py, and its own offline test below).
 needs_workflow = pytest.mark.skipif(
-    not os.environ.get(WORKFLOW_ENV) or not shutil.which("Rscript"),
-    reason=f"{WORKFLOW_ENV} (a checkout of Levente's literature workflow) and Rscript are required",
+    not shutil.which("Rscript") or _workflow_interface() != "v1",
+    reason=f"{WORKFLOW_ENV} (a checkout of the v1 literature workflow) and Rscript are required",
 )
+needs_workflow_v2 = pytest.mark.skipif(
+    not shutil.which("Rscript") or _workflow_interface() != "v2",
+    reason="Rscript and Levente's workflow v2 (python tools/fetch_literature_workflow.py) are required",
+)
+
+
+@needs_workflow_v2
+def test_the_pinned_workflow_passes_its_own_offline_test(tmp_path):
+    """Levente's tests/test_offline.R: unit checks and a whole step 1 with mock answers and no network."""
+    from zeus.literature import workflow_dir
+    root = workflow_dir()
+    packages = subprocess.run(
+        ["Rscript", "-e", 'p <- c("httr","jsonlite","dplyr","purrr","tibble","tidyr","xml2","Matrix","curl","pdftools"); '
+         'quit(status=as.integer(!all(vapply(p, requireNamespace, logical(1), quietly=TRUE))))'],
+        capture_output=True, check=False,
+    )
+    if packages.returncode:
+        pytest.skip("the workflow's R packages are required (its README.md lists them)")
+    copy = tmp_path / "workflow"                                     # a copy: the checkout stays as it is
+    shutil.copytree(root, copy, ignore=shutil.ignore_patterns("output", ".key", ".env", "*_key"))
+    (copy / ".key").write_text("offline-test\n")                    # any key: OFFLINE=1 sends nothing
+    result = subprocess.run(["Rscript", "tests/test_offline.R"], cwd=copy, capture_output=True, text=True,
+                            timeout=600, env=dict(os.environ, LLM_MOCK="1", OFFLINE="1"))
+    assert result.returncode == 0 and "FAIL" not in result.stdout, result.stdout[-3000:] + result.stderr[-3000:]
 
 
 @needs_workflow

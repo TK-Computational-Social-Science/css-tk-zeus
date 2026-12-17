@@ -31,3 +31,7 @@ memory_maps/*/
 examples/ideas_from_memory_map/
 # work folders of tools/map_build/build.sh (caches, downloaded papers)
 map_builds/
+
+# Levente's literature workflow, pinned in tools/literature_workflow.json and restored by
+# tools/fetch_literature_workflow.py (step 1.8); its own history stays on levente/lit-review-v2
+modules/literature_workflow/

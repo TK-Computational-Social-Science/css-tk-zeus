@@ -73,7 +73,27 @@ jobs:
         run: python tools/fetch_idea_scoring_data.py reports
       - name: Gena's memory map for the map tests (data, not in git; checked by SHA-256)
         run: python tools/fetch_memory_map_data.py evidence
+      - name: Levente's literature workflow at its pinned commit (checked by SHA-256)
+        run: python tools/fetch_literature_workflow.py code
       - run: pytest -q python/tests
+
+  literature-workflow:
+    # Levente's workflow v2 at the commit Zeus pins (tools/literature_workflow.json): its own offline test,
+    # unit checks and a whole step 1 with mock model answers and no network.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: python tools/fetch_literature_workflow.py
+      - uses: r-lib/actions/setup-r@v2
+        with: {use-public-rspm: true}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: any::httr, any::jsonlite, any::dplyr, any::purrr, any::tibble, any::tidyr, any::xml2, any::Matrix, any::curl, any::pdftools
+      - run: echo offline-test > .key && Rscript tests/test_offline.R    # any key: OFFLINE=1 sends nothing
+        working-directory: modules/literature_workflow
+        env: {LLM_MOCK: "1", OFFLINE: "1"}
 
   r-tests:
     # R's own tests, the test in which Python continues an R run, and both examples end to end (mock models).

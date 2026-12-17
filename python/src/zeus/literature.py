@@ -1,9 +1,20 @@
 """Adapter for the three-stage R literature workflow and its offline fixture.
 
 Backends: `fixture` (synthetic evidence, no R), `provided` (a finished review file, no searches),
-and `r` / `r-mock`, which run Levente's workflow with Rscript. The workflow is not vendored here
-(docs/integration/08_ROADMAP.md, step 1.8 pins it): set ZEUS_LITERATURE_WORKFLOW to a checkout
-that has run_workflow.R and R/.
+and `r` / `r-mock`, which run Levente's workflow with Rscript. The workflow keeps its own history on
+`levente/lit-review-v2` (decision D5); Zeus pins one commit of it in tools/literature_workflow.json
+(step 1.8 of docs/integration/08_ROADMAP.md). `python tools/fetch_literature_workflow.py` restores that
+commit into modules/literature_workflow/, which is used unless ZEUS_LITERATURE_WORKFLOW names another
+checkout (for example Levente's own, with its keys).
+
+Two interfaces of the workflow are spoken:
+- v2 (the pinned one): run_workflow.R takes `--tier fast|middle|slow`, keys are files in its folder
+  (.key for Semantic Scholar, .env with link= and key= for the language model, .openalex_key,
+  .core_key, llm_endpoints.json), LLM_MOCK=1 gives mock model answers, and LLM_LINK, LLM_KEY_FILE,
+  LLM_MODEL choose an endpoint for one run. It keeps no log of its model calls, so they do not count
+  towards max_calls.
+- v1 (Ricsi's fork of the first workflow): the ZEUS_LITERATURE_* and ZEUS_LLM_* variables, with a
+  log and a budget of model calls.
 """
 from __future__ import annotations
 
@@ -25,16 +36,27 @@ from .llm import BudgetExceeded
 from .progress import log
 
 WORKFLOW_ENV = "ZEUS_LITERATURE_WORKFLOW"
+REPO_ROOT = Path(__file__).resolve().parents[3]          # in a clone: the repository; installed: unused
+PINNED_DIR = REPO_ROOT / "modules" / "literature_workflow"
+PIN_MANIFEST = REPO_ROOT / "tools" / "literature_workflow.json"
+TIERS = ("fast", "middle", "slow")
+# Files of the workflow's own folder that hold keys or endpoints (v2). They are copied into the
+# work folder for the run and deleted from it afterwards; they never reach the evidence.
+SECRET_FILES = (".key", ".env", ".anthropic_key", ".core_key", ".openalex_key", "llm_endpoints.json")
+# Keys from Zeus's .env, written to the v2 key file of the same service when the workflow has none.
+KEY_FROM_ENV = {".key": "S2_API_KEY", ".openalex_key": "OPENALEX_API_KEY", ".core_key": "CORE_API_KEY"}
+LLM_KEY_FILE = ".zeus_llm_key"
 
 
 def workflow_dir() -> Path:
-    """The checkout of Levente's R literature workflow named by ZEUS_LITERATURE_WORKFLOW."""
+    """The checkout of Levente's R literature workflow: ZEUS_LITERATURE_WORKFLOW, else the pinned
+    commit restored by tools/fetch_literature_workflow.py."""
     value = os.environ.get(WORKFLOW_ENV, "").strip()
-    path = Path(value).expanduser() if value else None
-    if path is None or not (path / "run_workflow.R").is_file():
-        raise ValueError(f"the r and r-mock literature backends need {WORKFLOW_ENV}: a checkout of "
-                         "Levente's literature workflow with run_workflow.R (see docs/integration, "
-                         "step 1.8); or use literature_backend: fixture or provided")
+    path = Path(value).expanduser() if value else PINNED_DIR
+    if not (path / "run_workflow.R").is_file():
+        raise ValueError(f"the r and r-mock literature backends need Levente's literature workflow: run "
+                         f"python tools/fetch_literature_workflow.py (the pinned commit), or set {WORKFLOW_ENV} "
+                         "to a checkout with run_workflow.R; or use literature_backend: fixture or provided")
     return path.resolve()
 
 
@@ -42,6 +64,21 @@ def workflow_files() -> dict[str, Path]:
     """The workflow's R files by relative name (they go into the run's fingerprint)."""
     root = workflow_dir()
     return {str(p.relative_to(root)): p for p in sorted([root / "run_workflow.R", *root.glob("R/*.R")])}
+
+
+def workflow_interface(root: Path) -> str:
+    """"v2" for Levente's workflow v2 (run_workflow.R takes --tier), else "v1"."""
+    return "v2" if "--tier" in (root / "run_workflow.R").read_text(encoding="utf-8") else "v1"
+
+
+def workflow_revision(root: Path) -> str | None:
+    """The commit of the workflow that runs: the pin for the restored folder, else the checkout's HEAD."""
+    if root == PINNED_DIR.resolve() and PIN_MANIFEST.is_file():
+        return json.loads(PIN_MANIFEST.read_text(encoding="utf-8"))["source"]["commit"]
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
 STAGES = {1: "step1_concept", 2: "step2_predictor", 3: "step3_link"}
 BIB_ENTRY = re.compile(r"(@\w+\s*\{\s*)([^,\s]+)(\s*,)")
 NUMBER_COLUMNS = {"sim_definition", "sim_item", "sim_predictor", "sim_mechanism", "relevance_score", "prescore"}
@@ -132,11 +169,14 @@ def _publish_step(source, target, step):
             parquet = csv_path.with_suffix(".parquet")
             papers = _paper_table(source / csv_path, target / parquet)
             result["files"][field] = parquet.name
-            if field == "studies":
+            if field == "studies" and "key" in papers:
                 local_keys = papers.set_index("paperId")["key"].to_dict()
 
     bib_by_key, rows = {}, []
-    citations = json.loads((source / "citation_sources.json").read_text())
+    if (source / "citation_sources.json").exists():          # v1: BibTeX per paper id
+        citations = json.loads((source / "citation_sources.json").read_text())
+    else:                                                    # v2: key_papers.bib only (see _bib_citations)
+        citations = _bib_citations(source / "key_papers.bib")
     for item in citations:
         paper_id, bibtex = item["paper_id"], item.get("bibtex") or ""
         match = BIB_ENTRY.search(bibtex)
@@ -162,11 +202,66 @@ def _publish_step(source, target, step):
     for name in ("generated.json", "coded_papers.json", "synthesis.json", "search_meta.json"):
         if (source / name).exists():
             write_text(target / name, (source / name).read_text(encoding="utf-8"))
+    _keep_workflow_files(source, target)
     return result
+
+
+def _bib_citations(path):
+    """Citation sources from a BibTeX file without paper ids (workflow v2, whose reports cite papers in
+    prose). Each entry is one source; its own key stands in for the paper id (`bib:<key>`)."""
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    starts = [m.start() for m in re.finditer(r"(?m)^\s*@\w+\s*\{", text)]
+    out = []
+    for begin, end in zip(starts, starts[1:] + [len(text)]):
+        entry = text[begin:end].strip()
+        match = BIB_ENTRY.search(entry)
+        if match:
+            doi = re.search(r"(?i)\bdoi\s*=\s*[{\"]([^}\"]+)", entry)
+            out.append(dict(paper_id="bib:" + match.group(2), bibtex=entry, doi=doi.group(1) if doi else None))
+    return out
+
+
+# What the workflow writes besides the files published above (v2: codings, codebook, explanation
+# tables, saved searches, logs). They are kept with the evidence in workflow_files/, so that step 3 can
+# be run again from step 1's folder and a reader can check the codings. Run folders hold no CSV (typed
+# Parquet only): a CSV is kept as <name>.csv.parquet with every column as text, and turned back into a
+# CSV when it is restored. Downloaded full texts are not kept.
+KEPT = "workflow_files"
+SKIP_SUFFIXES = (".pdf", ".part")
+
+
+def _keep_workflow_files(source, target):
+    for path in sorted(source.rglob("*")):
+        rel = path.relative_to(source)
+        if (not path.is_file() or rel.parts[0] == "fulltext" or path.suffix in SKIP_SUFFIXES
+                or path.name in SECRET_FILES):
+            continue
+        dest = target / KEPT / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if path.suffix == ".csv":
+            frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+            frame.to_parquet(dest.with_name(dest.name + ".parquet"), index=False)
+        else:
+            shutil.copyfile(path, dest)
+
+
+def _restore_workflow_files(kept, target):
+    for path in sorted(kept.rglob("*")):
+        if not path.is_file():
+            continue
+        dest = target / path.relative_to(kept)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if path.name.endswith(".csv.parquet"):
+            pd.read_parquet(path).to_csv(dest.with_name(path.name.removesuffix(".parquet")), index=False)
+        else:
+            shutil.copyfile(path, dest)
 
 
 def _restore_concept(evidence, target):
     directory = evidence.directory / STAGES[1]
+    if (directory / KEPT / "result.json").exists():          # the workflow's own files were kept
+        _restore_workflow_files(directory / KEPT, target)
+        return
     result = json.loads((directory / "result.json").read_text())
     parquet = directory / result["files"]["papers"]
     result["files"]["papers"] = parquet.with_suffix(".csv").name
@@ -203,8 +298,11 @@ def _recorded_fixture(workspace, steps, study, idea, max_code):
 
 class Literature:
     def __init__(self, run, *, backend, max_search_requests, max_code, fingerprint,
-                 source=None, source_url=None, source_revision=None):
+                 source=None, source_url=None, source_revision=None, tier="fast"):
+        if tier not in TIERS:
+            raise ValueError(f"literature_tier must be one of {', '.join(TIERS)}")
         self.run = run
+        self.tier = tier
         self.backend = backend
         self.max_search_requests = max_search_requests
         self.max_code = max_code
@@ -236,7 +334,9 @@ class Literature:
         workspace = self.run.dir / ".literature-work" / evidence_id
         inputs = workspace / "inputs"
         inputs.mkdir(parents=True, exist_ok=True)
+        revision = None
         if self.backend != "fixture":
+            revision = workflow_revision(workflow_dir())
             for name, path in workflow_files().items():
                 (workspace / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, workspace / name)
@@ -270,6 +370,8 @@ class Literature:
                       papers=papers, coded=coded, directory=str(target.relative_to(self.run.dir)),
                       idea_id=None if idea is None else idea["idea_id"],
                       revision=None if idea is None else idea["revision"])
+        if self.backend != "fixture":
+            record.update(workflow_revision=revision, tier=self.tier)
         write_json(marker, record)
         log(f"[file] {marker}")
         log(f"[literature] Finished {scope}: {status}")
@@ -322,6 +424,8 @@ class Literature:
         return Evidence(target, record)
 
     def _run_r(self, workspace, steps, evidence_id):
+        if workflow_interface(workflow_dir()) == "v2":
+            return self._run_r_v2(workspace, steps)
         before = _line_count(self.llm_log)
         env = dict(os.environ, ZEUS_LITERATURE_MOCK="1" if self.backend == "r-mock" else "0",
                    ZEUS_LITERATURE_MAX_CODE=str(self.max_code), ZEUS_LLM_LOG=str(self.llm_log),
@@ -351,3 +455,53 @@ class Literature:
                 message = next(line for line in tail if "ZEUS_BUDGET_EXCEEDED" in line)
                 raise BudgetExceeded(message)
             raise RuntimeError("R literature workflow failed:\n" + "\n".join(tail))
+
+    def _run_r_v2(self, workspace, steps):
+        """Levente's workflow v2: keys as files in the work folder, --tier, LLM_MOCK for r-mock."""
+        root = workflow_dir()
+        env = dict(os.environ, LLM_MOCK="1" if self.backend == "r-mock" else "0")
+        written = []
+        try:
+            for name in SECRET_FILES:                        # the workflow's own keys, if it has them
+                if (root / name).is_file():
+                    shutil.copyfile(root / name, workspace / name)
+                    written.append(workspace / name)
+            for name, variable in KEY_FROM_ENV.items():      # else the keys of Zeus's .env
+                if not (workspace / name).exists() and os.environ.get(variable, "").strip():
+                    _write_secret(workspace / name, os.environ[variable].strip())
+                    written.append(workspace / name)
+            link = os.environ.get("ZEUS_LITERATURE_BASE_URL", "").strip().rstrip("/").removesuffix("/chat/completions")
+            key = os.environ.get("ZEUS_LITERATURE_API_KEY", "").strip()
+            if link and key:                                 # an endpoint for this run (Bearer authentication)
+                _write_secret(workspace / LLM_KEY_FILE, key)
+                written.append(workspace / LLM_KEY_FILE)
+                env.update(LLM_LINK=link, LLM_KEY_FILE=LLM_KEY_FILE)
+                if os.environ.get("ZEUS_LITERATURE_MODEL", "").strip():
+                    env["LLM_MODEL"] = os.environ["ZEUS_LITERATURE_MODEL"].strip()
+            if self.run.max_calls is not None:
+                log("[literature] workflow v2 keeps no log of its model calls: they do not count towards max_calls")
+            returncode, tail = _stream(["Rscript", str(workspace / "run_workflow.R"), *map(str, steps),
+                                        "--tier", self.tier], workspace, env)
+        finally:
+            for path in written:
+                path.unlink(missing_ok=True)
+        if returncode:
+            raise RuntimeError("R literature workflow failed:\n" + "\n".join(tail))
+
+
+def _write_secret(path, value):
+    path.touch(mode=0o600, exist_ok=True)
+    path.write_text(value + "\n", encoding="utf-8")
+
+
+def _stream(command, cwd, env):
+    """Run a command, showing its output line by line; the return code and the last 15 lines."""
+    process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               text=True, bufsize=1)
+    tail = deque(maxlen=15)
+    assert process.stdout is not None
+    with process.stdout:
+        for line in process.stdout:
+            tail.append(line.rstrip())
+            log(f"[literature R] {line.rstrip()}")
+    return process.wait(), list(tail)
