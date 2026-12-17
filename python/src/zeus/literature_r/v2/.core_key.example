@@ -1,0 +1,8 @@
+# CORE API key (optional), used to get open-access full texts (step 1's future
+# research directions). Copy this file to .core_key and replace the example line
+# below with your own key. Never commit .core_key. Lines starting with # are ignored.
+#
+# Get a free key: https://core.ac.uk/services/api
+# Without a key, CORE is skipped (unregistered use returns truncated texts) and full
+# texts come only from open-access PDFs and Europe PMC.
+EXAMPLE-not-a-real-key-replace-with-your-own

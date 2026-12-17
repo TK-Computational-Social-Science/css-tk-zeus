@@ -1,0 +1,17 @@
+# Credentials -- never commit
+.key
+.env
+.anthropic_key
+
+# Generated results (regenerate with: Rscript run_workflow.R)
+output/
+
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+.openalex_key
+.core_key
+.bifrost_key
+.minimax_key
+llm_endpoints.json
