@@ -1,0 +1,59 @@
+# ===========================================================================
+# run_config.yaml — general run configuration for the embedding_novelty
+# pipeline. Consumed by run_pipeline.sh; a different file can be selected
+# with `./run_pipeline.sh --config <path>` (relative paths resolve against
+# the embedding_novelty folder). Command-line arguments override this file:
+#   ./run_pipeline.sh <stage> [...]   overrides `stages:`
+#   --force-ref / --force-anchors     override the force flags
+#   --skip-canonical-check            overrides `check_canonical: true`
+#
+# SCOPE — execution parameters ONLY (what runs, where, and the guards).
+# The METHOD is frozen and deliberately NOT configurable from here:
+#   method parameters (embedder, reference, thresholds, calibration,
+#   card gates)    -> novelty.json
+#   concept cards (the method's one lever) -> cards/*.yaml
+#   probes (fixed by the method spec)      -> probes/*.csv
+# See AGENTS.md (Rules): thresholds are never tuned; the cards are the
+# lever. Changing any of those files is a method change, not a run change.
+# Thread pinning (OMP/OPENBLAS/MKL = 4) is likewise NOT configurable: the
+# thread count is part of each run's floating-point identity — changing
+# it can change BLAS reduction order and break byte-identity with the
+# committed reports (it is pinned INSIDE each script, before numpy/torch
+# are imported).
+#
+# All paths are relative to this folder and must not contain spaces.
+# ===========================================================================
+
+# --- environment -----------------------------------------------------------
+# venv interpreter used for every stage (keep unquoted, no inline comment).
+python: ../.venv/bin/python
+
+# --- stage selection -------------------------------------------------------
+# "all" = ref validate anchors neighbors unscored abstracts — the default
+# deterministic pipeline, in dependency order (ref/anchors are skipped
+# when their outputs already exist; see the force flags). A list runs a
+# subset, always in canonical order. "probes" (the v2.2 identification
+# gate) is OPT-IN: add it to the list — it currently EXITS 1 by design.
+stages: all
+# stages: [neighbors, unscored, abstracts]     # example subset
+
+# --- heavy-stage rebuilds --------------------------------------------------
+force_ref: false       # true = rebuild index/ from the reference parquets
+force_anchors: false   # true = rebuild the frozen anchor state
+
+# --- safety guards ---------------------------------------------------------
+# After the run, fail if any of these files changed — the canonical v2.1
+# reports must never be re-scored or overwritten.
+check_canonical: true
+canonical_files:
+  - reports/novelty_scores.csv
+  - reports/novelty_summary.md
+
+# --- per-stage inputs ------------------------------------------------------
+# The abstracts stage pulls full arXiv abstracts (offline, from the local
+# reference metadata) for the neighbours listed in each of these CSVs;
+# outputs are named after the input (idea_neighbors_all.csv ->
+# idea_neighbor_abstracts.{csv,md}).
+abstracts_inputs:
+  - reports/idea_neighbors_all.csv
+  - reports/idea_neighbors_by_novelty.csv

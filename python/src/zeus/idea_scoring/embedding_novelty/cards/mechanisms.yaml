@@ -1,0 +1,668 @@
+# Mechanism concept cards for combination-novelty scoring (AnchorSAE-style).
+#
+# Each card names ONE theory-defined mechanism. Positives and near misses are
+# matched pairs (same tone, length and structure; only the mechanism differs).
+# Near misses deliberately include SIBLING mechanisms from the same domain
+# (e.g. contact's near misses include similarity-priming and information
+# effects), so the anchor direction contrasts mechanisms, not topics.
+#
+# Cards are the method's resolution lever (like K before): if a card fails a
+# validity gate, the CARD is rewritten — never the thresholds.
+
+cards:
+  - concept: moral_self_image
+    display_name: Moral self-image
+    definition: >-
+      A mechanism in which people adjust attitudes or behavior to protect or
+      restore their moral self-image: moral norms are made salient, guilt or
+      anticipated hypocrisy is induced, and the person changes to stay
+      consistent with the shared standard of decency they claim to hold.
+    include: >-
+      Moral-norm salience; anticipated guilt; moral self-consistency; hypocrisy
+      induction; appeals to decency, fairness or kindness as personal virtues;
+      self-sanction after moral lapses.
+    exclude: >-
+      Social desirability of answers and demand characteristics
+      (impression_management); party-following consistency; descriptive norms
+      without moral content; fear of punishment or material incentives.
+    hold_constant: >-
+      Whether a norm or standard is invoked at all; rate only the moral
+      self-image mechanism (guilt/self-consistency).
+    positives:
+      - "Reminding people that contempt for other groups violates norms of decency should soften their attitudes."
+      - "Voters who see themselves as fair feel guilt when confronted with their own prejudiced reactions."
+      - "The message frames warmth toward opponents as a matter of moral character, activating self-sanction."
+      - "Anticipated guilt over hypocrisy leads smokers to quit after signing a commitment card."
+      - "People restore their moral self-image by apologizing after acting unfairly toward a colleague."
+      - "The appeal asks readers to live up to their own standard of kindness toward strangers."
+      - "Moral self-consistency drives donors to give again after being labeled generous."
+      - "Confronting readers with their past indifference triggers self-directed guilt and attitude change."
+    near_misses:
+      - "Telling people that most visitors stay on marked trails keeps hikers from trampling the meadow."
+      - "Voters who learn their party's position on the bill update their opinion to stay consistent with the party."
+      - "The message frames turnout as a way to support the local economy, activating civic habit."
+      - "Anticipated savings on insurance lead smokers to quit after seeing a cost calculator."
+      - "People restore their standing at work by excelling on the next project after a failure."
+      - "The appeal asks readers to follow the instructions on the form carefully."
+      - "Tax deductions drive donors to give again after the annual statement arrives."
+      - "Confronting readers with the statistics of the problem triggers surprise and information seeking."
+
+  - concept: reactance
+    display_name: Psychological reactance
+    definition: >-
+      A mechanism in which a perceived threat to freedom of choice or thought
+      produces counter-motivation: people push back against pressure, do the
+      opposite of what is demanded, or harden the attitude being attacked in
+      order to reassert autonomy.
+    include: >-
+      Boomerang effects of commanding language; freedom threat; autonomy
+      reassertion; counter-arguing paternalistic messages; backlash against
+      being told what to think.
+    exclude: >-
+      Information effects of the same messages; mere failures to persuade;
+      fatigue or fade-out; reactance in circuits or chemistry.
+    hold_constant: >-
+      Whether the message pressures the audience; rate only the
+      freedom-threat/counter-motivation mechanism.
+    positives:
+      - "Warning labels that command behavior can backfire as readers reassert their freedom."
+      - "Heavy-handed moral appeals harden attitudes among audiences who resent being pressured."
+      - "When the message tells teens what to think, many do the opposite to protect their autonomy."
+      - "Restricting a choice makes it more attractive to people who value their independence."
+      - "The imposed norm triggers resistance because it threatens the reader's sense of agency."
+      - "Citizens counter-argue paternalistic policies to restore their perceived freedom."
+      - "Being ordered to help lowers helping among people who feel their freedom is at stake."
+      - "The study finds boomerang effects when the campaign uses commanding language."
+    near_misses:
+      - "Warning labels that explain the risks inform readers and shift their choices."
+      - "Heavy-handed moral appeals fail among audiences who lack interest in the topic."
+      - "When the message gives teens the facts about vaping, many update their beliefs."
+      - "Advertising a choice widely makes it more familiar to people browsing the market."
+      - "The imposed norm triggers confusion because it conflicts with the reader's habits."
+      - "Citizens counter-argue expensive policies to protect their household budgets."
+      - "Being reminded someone is watching raises helping among people who care about reputation."
+      - "The study finds fade-out effects when the campaign ends after one month."
+
+  - concept: mood_as_information
+    display_name: Mood as information
+    definition: >-
+      A mechanism in which incidental affect — mood produced by something
+      unrelated to the judgment at hand — is misread as a reaction to the
+      target and used as input, so transient feelings spill over into
+      evaluations of unrelated objects, people or groups.
+    include: >-
+      Incidental affect spillover; misattribution of mood; affect-as-information
+      in judgment; ambient stimuli (weather, music, finding money) shifting
+      unrelated evaluations.
+    exclude: >-
+      Directed emotion about the target itself; semantic priming of shared
+      content; arousal without valence; mood congruent memory.
+    hold_constant: >-
+      Whether an unrelated affective state precedes the judgment; rate only
+      the spillover/misattribution mechanism.
+    positives:
+      - "Good weather on polling day nudges voters toward more positive evaluations of the incumbent."
+      - "People rate their life satisfaction higher after finding a coin in the phone booth."
+      - "Incidental positive affect from an unrelated story spills over into judgments of a stranger."
+      - "Participants in a pleasantly decorated room judge the same product more favorably."
+      - "Misattributed mood serves as information when forming opinions about the target person."
+      - "A comedy clip before the survey raises reported goodwill toward neutral objects."
+      - "The effect relies on affect-as-information rather than any content shared between tasks."
+      - "Sunny days lift ratings of well-being even though nothing in the person's life has changed."
+    near_misses:
+      - "Good weather on polling day nudges turnout upward among voters who enjoy the walk."
+      - "People rate their life satisfaction higher after listing three things that went well this year."
+      - "Incidental positive affect from an unrelated story dissipates within a few minutes."
+      - "Participants in a pleasantly decorated room stay longer in the experiment."
+      - "Remembered facts serve as information when forming opinions about the target person."
+      - "A comedy clip before the survey raises self-reported alertness on the manipulation check."
+      - "The effect relies on semantic priming of words shared between the two tasks."
+      - "Pay raises lift ratings of well-being because the household's income has changed."
+
+  - concept: impression_management
+    display_name: Impression management
+    definition: >-
+      A mechanism in which self-reports shift because of self-presentation:
+      respondents infer which answer is valued, socially desirable or expected
+      by the researcher, and comply without any change in the underlying
+      attitude or feeling.
+    include: >-
+      Social desirability bias; demand characteristics; overreporting valued
+      behavior; anonymity effects on honest answering; experimenter demand.
+    exclude: >-
+      Genuine attitude change; moral guilt (moral_self_image); memory error;
+      question-order priming effects on retrieval.
+    hold_constant: >-
+      Whether the response is a self-report; rate only self-presentation and
+      demand, not real attitude change.
+    positives:
+      - "Respondents inflate their charitable giving when an interviewer asks face to face."
+      - "The framing tells participants which answer is desirable, so self-reports shift without attitude change."
+      - "Demand characteristics explain the movement: participants infer the hypothesis and comply."
+      - "People overreport voting because casting a ballot is a socially valued act."
+      - "Anonymity raises honest reporting of prejudiced attitudes in surveys."
+      - "The warmth question follows a passage praising tolerance, inviting socially desirable answers."
+      - "Impression-management motives lead job applicants to claim rare virtues."
+      - "The observed shift reflects self-presentation rather than a change in underlying affect."
+    near_misses:
+      - "Respondents report charitable giving accurately when records are available to check."
+      - "The framing explains the study's purpose, so dropout falls among confused participants."
+      - "Carryover between tasks explains the movement: the earlier items prime the later responses."
+      - "People overreport voting because they forget the date of the off-year election."
+      - "Anonymity raises reporting of sensitive behaviors in diary studies."
+      - "The warmth question follows a passage about weather patterns, leaving answers unchanged."
+      - "Employment motives lead job applicants to negotiate higher salaries."
+      - "The observed shift reflects measurement error rather than a change in underlying affect."
+
+  - concept: warmth_spread
+    display_name: Category warmth spread
+    definition: >-
+      A mechanism in which positive affect attached to one category spreads
+      to a superordinate or linked category that includes the outgroup, or in
+      which the outgroup is judged colder by contrast with a warmed ingroup —
+      evaluative transfer along category lines rather than through contact,
+      information or recategorization.
+    include: >-
+      Affect transfer between nested or linked categories; contrast effects in
+      intergroup evaluation; ingroup warmth raising outgroup warmth through a
+      shared superordinate category.
+    exclude: >-
+      Superordinate identity salience and recategorization
+      (superordinate_identity); contact-induced liking (intergroup_contact);
+      information updating about the outgroup.
+    hold_constant: >-
+      Whether groups are evaluated; rate only evaluative spread/contrast
+      between categories.
+    positives:
+      - "Celebrating the kindness of one's own party's voters warms judgments of voters in general."
+      - "Affection for the home team spills over to warmth for the league's fans as a whole."
+      - "The intervention raises warmth toward the ingroup, expecting the glow to carry over to the outgroup in the same category."
+      - "Contrast with a warm ingroup can make the outgroup feel colder by comparison."
+      - "Because voters of both parties belong to the category of ordinary citizens, warmth for one's own side's voters can transfer to the other side's."
+      - "The model predicts affect transfer along category lines rather than through contact or information."
+      - "Hearing one's own region praised as welcoming softens views of the neighboring regions' residents."
+      - "Ingroup favorability biases outgroup judgments whenever the two are rated in the same frame."
+    near_misses:
+      - "Celebrating the kindness of one's own party's voters strengthens loyalty to the party itself."
+      - "Affection for the home team spills over to merchandise sales for the club."
+      - "The intervention makes the shared national identity salient, recategorizing the outgroup as fellow members."
+      - "Contrast with a tall building makes the neighboring tower look shorter by comparison."
+      - "Because voters of both parties receive the same mailers, campaigns can address them with one template."
+      - "The model predicts attitude change through information updating rather than through affect."
+      - "Hearing one's own region praised as welcoming increases tourism within the region."
+      - "Question order biases the ratings whenever sensitive items precede neutral ones."
+
+  - concept: perceived_disagreement_correction
+    display_name: Perceived disagreement correction
+    definition: >-
+      A mechanism targeting overestimated opinion distance: people learn how
+      much the two sides' voters actually agree on issues, the inflated
+      estimate of divergence is replaced by accurate figures, and the outgroup
+      seems less alien as a result.
+    include: >-
+      False polarization; overestimated issue distance; correcting
+      perceptions of the outparty's policy positions; pluralistic ignorance
+      about opinion distributions.
+    exclude: >-
+      Correcting beliefs about the outparty's feelings
+      (metaperception_correction); persuasion about the issues themselves;
+      factual learning unrelated to opinion distance.
+    hold_constant: >-
+      Whether an opinion estimate is corrected; rate only corrections of
+      perceived policy/issue distance between voter groups.
+    positives:
+      - "Correcting exaggerated perceptions of policy distance makes the other side seem less alien."
+      - "Partisans overestimate how far the opposing party's voters stand from them on the issues."
+      - "Showing the true distribution of shared preferences reduces perceived threat from the outparty."
+      - "The treatment replaces an inflated estimate of disagreement with accurate figures."
+      - "Perceived opinion gap, not the actual gap, drives coldness between the sides."
+      - "The intervention targets misperceptions of the other side's views; the views themselves are unchanged."
+      - "Learning that majorities of both parties' voters agree on infrastructure spending surprises respondents."
+      - "The effect works through updated estimates of where the other side's voters stand."
+    near_misses:
+      - "Correcting factual misunderstandings about the budget makes the other side seem better informed."
+      - "Partisans underestimate how many opposing voters live in their own neighborhood."
+      - "Showing the true count of swing states reduces confusion about the electoral map."
+      - "The treatment replaces an inflated estimate of crowd size with accurate counts."
+      - "Actual policy conflict, not rhetoric, drives negotiation delays between the parties."
+      - "The intervention persuades people about the issues; the other side's views are what change."
+      - "Learning that both parties' platforms run to hundreds of pages bores respondents."
+      - "The effect works through updated estimates of the other side's feelings."
+
+  - concept: superordinate_identity
+    display_name: Superordinate identity
+    definition: >-
+      A mechanism in which a shared, superordinate identity is made salient
+      so that former outgroup members are recategorized as members of a common
+      ingroup (one nation, one team, one organization), transferring ingroup
+      favoritism to them.
+    include: >-
+      Common ingroup identity; recategorization at a higher level of
+      categorization; shared national/team/organizational identity appeals;
+      dual identity frames.
+    exclude: >-
+      Warmth spreading from an unchanged ingroup (warmth_spread); contact
+      itself (intergroup_contact); administrative consolidation without
+      identity change.
+    hold_constant: >-
+      Whether groups are present; rate only recategorization into a common
+      ingroup.
+    positives:
+      - "Reminding rival groups that they belong to one nation recategorizes them as teammates."
+      - "A shared identity as coworkers overrides departmental rivalry in the firm."
+      - "The passage stresses that both parties' voters are first of all Americans."
+      - "Recategorization at the superordinate level transfers ingroup favoritism to former outgroup members."
+      - "Common ingroup identity reduces bias more than mere acquaintance in the meta-analysis."
+      - "Framing the two schools as one district raises warmth between their students."
+      - "Superordinate categorization as fellow citizens softens the boundary between the parties."
+      - "Wearing the same jersey recategorizes players from rival clubs into one team."
+    near_misses:
+      - "Reminding rival groups that they belong to one market recategorizes them as competitors."
+      - "A shared schedule across departments overrides individual calendars in the firm."
+      - "The passage stresses that both parties' voters first of all read the same news sites."
+      - "Reorganization at the corporate level transfers budgets to the former divisions."
+      - "Common training reduces errors more than mere experience in the meta-analysis."
+      - "Framing the two schools as one district lowers busing costs for the town."
+      - "Redrawing the boundary as one county softens the rivalry between the towns' maps."
+      - "Wearing the same jersey replaces the club crests on the players' kits."
+
+  - concept: intergroup_contact
+    display_name: Intergroup contact
+    definition: >-
+      A mechanism in which knowing, meeting or cooperating with outgroup
+      members — friendships, family ties, shared tasks — personalizes the
+      outgroup and reduces prejudice toward the group as a whole.
+    include: >-
+      Cross-group friendship and family ties; direct and extended contact;
+      cooperation under shared goals; personalization of outgroup members;
+      prevalence of cross-group ties.
+    exclude: >-
+      Information about the outgroup without interaction
+      (deliberation_information); similarity or consensus feedback;
+      imagined contact (perspective_taking).
+    hold_constant: >-
+      Whether an outgroup is evaluated; rate only interpersonal contact or
+      ties as the operating mechanism.
+    positives:
+      - "Knowing people from the other group personally reduces prejudice toward the group as a whole."
+      - "Cross-party friendships are among the strongest predictors of warm outparty feelings."
+      - "Face-to-face cooperation on a shared task lowers intergroup hostility."
+      - "Learning that a third of voters have close family across party lines makes the outparty concrete."
+      - "Personalized stories about individual outgroup members outperform statistics in reducing animus."
+      - "Contact reduces prejudice under conditions of equal status and shared goals."
+      - "The passage humanizes outparty voters by naming people the reader might already know."
+      - "Interpersonal ties across the divide carry warmth from known individuals to the category."
+    near_misses:
+      - "Knowing facts about the other group's history reduces ignorance about the group's past."
+      - "Cross-party advertising buys are among the strongest predictors of competitive districts."
+      - "Face-to-face meetings on a shared calendar lower scheduling conflicts."
+      - "Learning that a third of voters skip local elections makes the electorate seem indifferent."
+      - "Aggregate statistics about outgroup members outperform anecdotes in informing forecasts."
+      - "Trade reduces conflict under conditions of open borders and shared currencies."
+      - "The passage describes outparty voters by counting them in each region."
+      - "Interpersonal ties across the divide carry gossip from one network to the other."
+
+  - concept: metaperception_correction
+    display_name: Metaperception correction
+    definition: >-
+      A mechanism targeting beliefs about the OUTGROUP'S FEELINGS toward
+      oneself: people learn how warm (not hostile) the other side's voters
+      actually are toward their side, and reciprocal coldness — returned
+      hostility — relaxes once the perceived incoming threat shrinks.
+    include: >-
+      Correcting overestimated outparty hostility or animosity; metaperceptions
+      of the outgroup's feelings; reciprocal/defensive hostility decreasing
+      after accurate feedback about the other side's warmth.
+    exclude: >-
+      Correcting perceived policy distance
+      (perceived_disagreement_correction); threat manipulation itself
+      (outgroup_threat); size or turnout estimates.
+    hold_constant: >-
+      Whether beliefs about the other side are corrected; rate only
+      corrections of the outgroup's feelings toward one's own side.
+    positives:
+      - "Telling partisans how warm the outparty actually feels toward them relaxes their defensive coldness."
+      - "Each side overestimates the hostility the other side directs at it."
+      - "Correcting metaperceptions of the outparty's animosity lowers reciprocal animosity."
+      - "The intervention reports the true warmth outparty voters express toward the reader's party."
+      - "Perceived outgroup hostility is a direct input into the hostility people return."
+      - "The design corrects what the other side feels, not what it believes."
+      - "Defensive coldness melts when the threat from the other side is revealed to be smaller than assumed."
+      - "The treatment updates expectations of how the outparty would return warmth."
+    near_misses:
+      - "Telling partisans how large the outparty actually is corrects their size estimates."
+      - "Each side overestimates the spending the other side devotes to campaigns."
+      - "Correcting memories of the outparty's insults lowers their salience in recall."
+      - "The intervention reports the true turnout outparty voters managed in the last election."
+      - "Perceived outgroup size is a direct input into expecting election losses."
+      - "The design corrects what the other side believes, not what it feels."
+      - "Defensive driving relaxes when the rain stops and the road dries."
+      - "The treatment updates forecasts of the outparty's turnout."
+
+  - concept: interdependence
+    display_name: Interdependence
+    definition: >-
+      A mechanism in which the outgroup's cooperation or goodwill is made
+      materially valuable to the reader: mutual dependence, exchange of
+      essential goods, shared fate and cooperation on common tasks raise the
+      cost of the outgroup's ill will, reducing derogation.
+    include: >-
+      Mutual dependence between groups; shared outcomes and common fate;
+      cooperation for mutual benefit; realistic conflict theory's cooperation
+      side; tracing goods and services across group lines.
+    exclude: >-
+      Contact or friendship ties (intergroup_contact); superordinate identity
+      framing (superordinate_identity); economic analysis of trade without
+      intergroup affect.
+    hold_constant: >-
+      Whether two groups are related; rate only material interdependence and
+      shared outcomes as the mechanism.
+    positives:
+      - "Making mutual dependence concrete — food, power, hospital staffing — raises the value of the outgroup's goodwill."
+      - "Regions that exchange essential goods hold warmer views of each other's residents."
+      - "Cooperation on shared survival tasks reduces derogation of the partner group."
+      - "Perceived interdependence raises the cost of the outgroup's ill will."
+      - "When outcomes are linked, derogating the partner group hurts one's own prospects."
+      - "Shared-fate framing makes the outgroup's welfare matter to the reader's own."
+      - "The passage traces everyday goods to the regions that vote the other way."
+      - "Interdependence interventions reduce derogation where contact interventions reduce unfamiliarity."
+    near_misses:
+      - "Making mutual dependence concrete raises the cost of supply-chain delays."
+      - "Regions that exchange essential goods report faster delivery times."
+      - "Cooperation on shared survival tasks improves the group's odds of rescue."
+      - "Perceived interdependence raises the price of the partner region's exports."
+      - "When outcomes are linked, monitoring the partner improves one's own forecasts."
+      - "Shared-calendar framing makes the partner's schedule matter to the planner's own."
+      - "The passage traces everyday goods to the countries that produce them cheaply."
+      - "Interdependence interventions reduce costs where contact interventions reduce delays."
+
+  - concept: attribution_reframing
+    display_name: Attribution reframing
+    definition: >-
+      A mechanism in which the explanation of outgroup behavior shifts from
+      disposition to circumstance — choices attributed to character are
+      reframed as products of upbringing, geography or situation — removing
+      the grounds for blame and contempt.
+    include: >-
+      Dispositional-to-situational attribution shifts; explaining outgroup
+      choices as accidents of birth or circumstance; counterfactual
+      attribution ("had you grown up there"); blame removal via reattribution.
+    exclude: >-
+      Information about consequences of behavior; forecasting; empathy
+      instructions (perspective_taking); excuses that deny the behavior
+      happened.
+    hold_constant: >-
+      Whether an outgroup behavior is explained; rate only the shift in the
+      attribution of its cause.
+    positives:
+      - "Explaining outparty votes as inherited from parents and hometown removes the moral charge."
+      - "Shifting attribution from character to circumstance lowers contempt for the other side's voters."
+      - "Once party loyalty is seen as an accident of birth, blame loses its footing."
+      - "The text reframes the outparty's choices as circumstances rather than character."
+      - "Attribution shifts from disposition to situation reduce punitive attitudes toward offenders."
+      - "Readers who learn how little deliberation goes into party choice forgive the other side's voters."
+      - "The counterfactual — had you grown up in the other county — relocates the cause of the vote."
+      - "Attributional reframing targets the meaning of the vote, not its consequences."
+    near_misses:
+      - "Explaining outparty votes as calculated policy preferences sharpens the debate between the sides."
+      - "Reporting the training loads of the athletes explains their performance differences."
+      - "Once the delay is seen as an accident of weather, complaints lose their footing."
+      - "The text reframes the region's poverty as circumstances rather than policy failures."
+      - "Truth-in-sentencing laws reduce punitive attitudes toward offenders."
+      - "Readers who learn how little deliberation goes into jury verdicts distrust the courts."
+      - "The forecast — had the storm turned at the other county — relocates the path of the damage."
+      - "Electoral forecasting targets the count of the vote, not its meaning."
+
+  - concept: perspective_taking
+    display_name: Perspective taking
+    definition: >-
+      A mechanism in which people actively imagine the outgroup member's
+      viewpoint — writing in their voice, role reversal, adopting their
+      perspective — which raises empathic understanding and softens judgments
+      of the group.
+    include: >-
+      Perspective-taking exercises and instructions; empathic accuracy toward
+      rivals; role reversal; imagining how the other side sees things.
+    exclude: >-
+      Being exposed to the other side's content (cross_cutting_exposure);
+      learning facts about them (deliberation_information); imagining contact
+      without perspective adoption.
+    hold_constant: >-
+      Whether an outgroup is the object; rate only deliberate adoption of the
+      other's viewpoint.
+    positives:
+      - "Writing a paragraph in the outgroup member's voice raises empathy toward the group."
+      - "Perspective-taking exercises reduce bias more than stereotype-negation training."
+      - "Imagining how the other side sees the election softens hostile judgments."
+      - "The task asks respondents to adopt the viewpoint of an outparty voter."
+      - "Empathy induced by role reversal carries over to the outgroup as a whole."
+      - "Walking in the opponents' shoes reveals the shared concerns behind the conflict."
+      - "Perspective-taking lowers aggressive responses even where disagreement remains."
+      - "The intervention builds empathic accuracy toward people who hold rival views."
+    near_misses:
+      - "Writing a paragraph about the outgroup member's history raises knowledge of the group."
+      - "Perspective-taking exercises take longer than stereotype-negation training."
+      - "Imagining how the other side will vote sharpens campaign strategy."
+      - "The task asks respondents to recall the platform of an outparty voter."
+      - "Skills induced by role reversal carry over to the new job."
+      - "Mapping the opponents' district reveals the shared utilities behind the fences."
+      - "Perspective-taking lowers response times even where complexity remains."
+      - "The intervention builds predictive accuracy about people who hold rival views."
+
+  - concept: partisan_identity_salience
+    display_name: Partisan identity salience
+    definition: >-
+      A mechanism in which the strength or salience of the party category
+      itself drives affect: making us-versus-them boundaries prominent raises
+      outgroup coldness, and diluting or lowering the salience of the partisan
+      category softens it.
+    include: >-
+      Identity salience manipulations; strength of partisan identification;
+      us-vers-them framing; cross-cutting identity complexity; category
+      activation of party lines.
+    exclude: >-
+      Recategorization into a superordinate identity
+      (superordinate_identity); threat content (outgroup_threat); campaign
+      mechanics without identity claims.
+    hold_constant: >-
+      Whether party categories are invoked; rate only the salience/strength of
+      the categorical boundary as the operating variable.
+    positives:
+      - "Making party identity salient sharpens the boundary between us and them."
+      - "Issue frames that cue the party divide raise outgroup coldness."
+      - "When the party category is most salient, hostility toward the outparty peaks."
+      - "Cross-cutting identities dilute the us-versus-them pull of partisanship."
+      - "Identity threat motivates defensive favoritism toward the ingroup."
+      - "The strength of partisan identification predicts cold feelings toward the other side."
+      - "Campaigns heighten categorical thinking about ordinary voters."
+      - "Depolarizing frames lower the salience of the party divide itself."
+    near_misses:
+      - "Making party identity salient reminds respondents of their registration deadline."
+      - "Issue frames that cue technical detail raise reading time."
+      - "When the election is closest, attention to the news peaks."
+      - "Cross-cutting subscriptions dilute the monopoly of the local newspaper."
+      - "Budget threat motivates defensive spending by the agency."
+      - "The strength of partisan identification predicts primary-election turnout."
+      - "Campaigns heighten advertising spending in the swing states."
+      - "Depolarizing filters lower the glare of the stage lights."
+
+  - concept: outgroup_threat
+    display_name: Outgroup threat
+    definition: >-
+      A mechanism in which the outgroup is appraised as dangerous — to one's
+      safety, values, group or country — and hostility follows as a defensive
+      response; reducing perceived threat lowers outgroup coldness.
+    include: >-
+      Threat appraisals and threat manipulations; perceived danger from the
+      outparty; safety framing; fear appeals about the other side.
+    exclude: >-
+      Realistic/material competition without danger (interdependence);
+      metaperceptions of the outparty's feelings
+      (metaperception_correction); general negativity without threat.
+    hold_constant: >-
+      Whether an outgroup is described; rate only danger/appraisal-of-threat
+      content as the mechanism.
+    positives:
+      - "Perceptions that the outparty endangers the country's future drive animosity toward its voters."
+      - "Threat imagery in the coverage raises hostility toward immigrants."
+      - "Feeling endangered by the other side's supporters predicts avoiding them."
+      - "The manipulation heightens perceived threat from the outgroup before affect is measured."
+      - "Security framing of the outparty increases support for restricting its members."
+      - "Threat appraisal of the outgroup precedes coldness in the model."
+      - "De-escalating threat perceptions lowers outgroup hostility."
+      - "The study manipulates how threatening the outparty's voters seem."
+    near_misses:
+      - "Perceptions that the outparty will win the election drive donations to the other side."
+      - "Threat imagery in the coverage raises viewership during the ratings sweeps."
+      - "Feeling outnumbered by the other side's supporters predicts moving away."
+      - "The manipulation heightens ambient noise in the lab before recall is measured."
+      - "Security framing of the outparty increases attention to crime news."
+      - "Statistical modeling of the outgroup precedes forecasting in the pipeline."
+      - "De-escalating border tensions lowers military spending on both sides."
+      - "The study measures how threatening the outparty's campaign ads seem."
+
+  - concept: dehumanization
+    display_name: Dehumanization
+    definition: >-
+      A mechanism in which the outgroup is denied full humanness — likened to
+      animals, machines or savages, or denied secondary emotions — and
+      coldness or willingness to harm follows; humanizing portrayals restore
+      the outgroup's humanity.
+    include: >-
+      Explicit dehumanization scales and metaphors; denial of human
+      attributes or emotions to the outparty; humanization interventions and
+      everyday-life portrayals of outgroup members.
+    exclude: >-
+      Mere negativity or disagreement; inframetization (seeing the outgroup as
+      childish) without humanness denial; criminalization without
+      dehumanization.
+    hold_constant: >-
+      Whether an outgroup is described; rate only humanness denial or
+      restoration.
+    positives:
+      - "Rating the outparty's voters as less human than one's own predicts coldness toward them."
+      - "Humanizing portraits of individual adversaries reduce dehumanization of their group."
+      - "The scale asks how evolved, cultured or refined the other side's voters seem."
+      - "Attributing secondary emotions to outgroups marks them as human; its absence marks dehumanization."
+      - "Machine and animal metaphors are the classic markers of dehumanizing rhetoric."
+      - "Humanization training lowers the refusal of help to outgroup members."
+      - "The intervention presents outgroup members' everyday joys and griefs."
+      - "Dehumanization mediates the link between moral disgust and support for harm."
+    near_misses:
+      - "Rating the outparty's voters as less informed than one's own predicts condescension toward them."
+      - "Verified portraits of individual adversaries reduce misidentification of their group."
+      - "The scale asks how loyal, active or local the other side's voters seem."
+      - "Attributing policy positions to outgroups marks them as partisan; its absence marks independence."
+      - "Numbers and colors are the classic markers of polling-day rhetoric."
+      - "Etiquette training lowers the frequency of interruptions in meetings."
+      - "The intervention presents outgroup members' quarterly earnings and losses."
+      - "Turnout mediates the link between campaign spending and election wins."
+
+  - concept: partisan_media_cues
+    display_name: Partisan media and elite cues
+    definition: >-
+      A mechanism in which elites, partisan media and influencer rhetoric
+      shape mass outgroup affect: attacks modeled by politicians or hosts,
+      source cues, and selective media environments move followers' feelings
+      about the other side's voters.
+    include: >-
+      Elite cue effects on mass affect; partisan media and talk-radio
+      hostility; source-cue experiments; selective exposure to like-minded
+      outlets; leader rhetoric effects on followers.
+    exclude: >-
+      Algorithmic feed composition (cross_cutting_exposure); interpersonal
+      contact (intergroup_contact); issue framing without group affect.
+    hold_constant: >-
+      Whether media or elites are involved; rate only cue-driven transfer of
+      affect to the mass audience.
+    positives:
+      - "Outparty politicians' attacks on cable news raise hostility between the voter blocs."
+      - "Selective exposure to partisan outlets deepens animosity toward the other side."
+      - "Elite cues signal which groups to distrust, and followers update accordingly."
+      - "Framing immigrants as invaders in partisan media shifts affect toward immigrants."
+      - "When leaders soften their rhetoric, followers' outgroup affect follows."
+      - "The experiment varies the source cue while holding the message constant."
+      - "Partisan talk-radio hosts model disdain for the other side's voters."
+      - "Media diets rich in cross-cutting content buffer against cue-driven polarization."
+    near_misses:
+      - "Outparty politicians' appearances on cable news raise their name recognition."
+      - "Selective exposure to partisan outlets narrows the range of policy information."
+      - "Elite cues signal which policies to expect, and markets update accordingly."
+      - "Featuring immigrants in partisan media shifts attention toward immigration."
+      - "When leaders soften their budgets, followers' taxes follow."
+      - "The experiment varies the font size while holding the text constant."
+      - "Partisan talk-radio hosts interview callers from the other side."
+      - "Media diets rich in cross-cutting content raise advertising reach across segments."
+
+  - concept: deliberation_information
+    display_name: Deliberation and information
+    definition: >-
+      A mechanism in which structured discussion, civic education or balanced
+      information changes minds through reasons: citizens deliberate across
+      divides, learn how institutions and platforms work, and update
+      understanding before attitudes are measured.
+    include: >-
+      Deliberative forums and structured dialogue; civic education; balanced
+      briefs and fact sheets; teaching the mechanics behind contested issues.
+    exclude: >-
+      Correcting specific misperceptions of the outgroup's views or feelings
+      (perceived_disagreement_correction, metaperception_correction);
+      perspective-taking exercises (perspective_taking).
+    hold_constant: >-
+      Whether an intervention precedes measurement; rate only
+      reasoning/knowledge-building as the mechanism.
+    positives:
+      - "Deliberative forums where citizens discuss issues across divides lower reported hostility."
+      - "Teaching the mechanics of the other side's policy proposals raises understanding of the tradeoffs."
+      - "Structured dialogue gives adversaries practice in responding to disagreement."
+      - "Knowledge of politics buffers against hostile misattributions of the outgroup."
+      - "The deliberation is moderated between advocates before attitudes are measured."
+      - "Information interventions succeed where appeals fail because reasons change minds."
+      - "Reading balanced briefs on both parties' positions precedes the warmth ratings."
+      - "The course teaches how party systems work before outgroup affect is measured."
+    near_misses:
+      - "Deliberative forums where citizens discuss issues across town raise attendance records."
+      - "Teaching the mechanics of the other side's campaign ads raises recognition of their themes."
+      - "Structured dialogue gives adversaries a schedule for future meetings."
+      - "Knowledge of politics predicts correct answers on the civics quiz."
+      - "The deliberation is timed by the moderator before attitudes are measured."
+      - "Monetary incentives succeed where appeals fail because payments change behavior."
+      - "Reading balanced briefs on both parties' positions precedes the trivia quiz."
+      - "The course teaches how party systems work before certifying the poll workers."
+
+  - concept: cross_cutting_exposure
+    display_name: Cross-cutting exposure
+    definition: >-
+      A mechanism in which encountering the other side's ordinary, everyday
+      content — feeds, timelines, recommended posts — makes the outgroup
+      familiar rather than feared: algorithmic diversification, following
+      outparty accounts, swapped feeds.
+    include: >-
+      Exposure to counter-attitudinal or outgroup-generated content; feed
+      diversification and feed swaps; following outparty accounts; incidental
+      outgroup content in timelines.
+    exclude: >-
+      Interacting with outgroup people (intergroup_contact); elite/media
+      rhetoric (partisan_media_cues); perspective-taking instructions
+      (perspective_taking).
+    hold_constant: >-
+      Whether content from the other side is consumed; rate only the exposure
+      and familiarity mechanism.
+    positives:
+      - "Feeds that mix in counter-attitudinal posts reduce animosity toward the other side."
+      - "Exposure to the other camp's ordinary content — not its elites — softens views of its voters."
+      - "Algorithmic diversification of news diets lowers outgroup hostility over time."
+      - "Seeing the outparty's hobbies and recipes precedes warmer ratings of its voters."
+      - "Cross-cutting exposure works by making the other side familiar rather than feared."
+      - "Users randomly assigned to follow outparty accounts report less animus."
+      - "The browser swap replaces the partisan feed with the rival side's feed."
+      - "Counter-stereotypical exposure in the timeline lowers defensive posting."
+    near_misses:
+      - "Feeds that mix in counter-attitudinal posts increase time spent on the platform."
+      - "Exposure to the other camp's elite content sharpens policy disagreement with its voters."
+      - "Algorithmic diversification of news diets lowers advertising concentration over time."
+      - "Seeing the outparty's hobbies and recipes precedes longer sessions on the app."
+      - "Cross-cutting exposure works by filling slow news days with filler content."
+      - "Users randomly assigned to follow outparty accounts report more unfollows."
+      - "The browser swap replaces the partisan feed with a neutral weather feed."
+      - "Counter-stereotypical exposure in the timeline lowers click-through rates."

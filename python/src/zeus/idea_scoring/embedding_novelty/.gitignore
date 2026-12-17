@@ -1,0 +1,9 @@
+# Heavy local data — re-derivable, never commit (see AGENTS.md, "Reference
+# and embedding"): the whole-arXiv gte reference, its raw parquets and the
+# 5.9G embedding memmap are rebuilt with `score_ideas.py ref` from the
+# parquets; everything else in index/ is committed.
+index/ref_embeddings.npy
+index/ref_meta.jsonl
+index/ref_offsets.npy
+index/ref_raw/
+index/ref_raw_gte/

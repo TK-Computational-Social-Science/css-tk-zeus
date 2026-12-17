@@ -1,0 +1,214 @@
+{
+  "embedder": "gte-base-en-v1.5:cpu:st6.3.0",
+  "ref_source": "bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5",
+  "method": "combination-novelty-v2.1",
+  "text_columns": [
+    "probe_text"
+  ],
+  "rows": [
+    {
+      "mechanism": "perspective_taking",
+      "mechanism_display": "Perspective taking",
+      "z_mech": 3.0137438477595495,
+      "z_mech_margin": 0.3064627599375185,
+      "z_outcome": 3.874419390751491,
+      "top_mass_mech": 1292,
+      "bestmin": 6.155715465545654,
+      "novelty": 0.0,
+      "verdict": "INCREMENTAL",
+      "nearest_works": [
+        {
+          "paper": "2110.05596",
+          "title": "Perspective-taking to Reduce Affective Polarization on Social Media",
+          "min_t": 6.155715465545654
+        },
+        {
+          "paper": "2205.12698",
+          "title": "Empathic Conversations: A Multi-level Dataset of Contextualized   Conversations",
+          "min_t": 6.074254035949707
+        },
+        {
+          "paper": "2010.01454",
+          "title": "MIME: MIMicking Emotions for Empathetic Response Generation",
+          "min_t": 5.958224773406982
+        }
+      ],
+      "z_profile": {
+        "moral_self_image": 1.3546384525949806,
+        "reactance": 0.6669049415707569,
+        "mood_as_information": 1.3449283752104269,
+        "impression_management": 2.1197807936277338,
+        "warmth_spread": 2.3589583472480014,
+        "perceived_disagreement_correction": 1.7180696420530401,
+        "superordinate_identity": 2.033260564165274,
+        "intergroup_contact": 1.5080157978097652,
+        "metaperception_correction": 1.5459043610675598,
+        "interdependence": 2.547303883482955,
+        "attribution_reframing": 1.5424611360004759,
+        "perspective_taking": 3.0137438477595495,
+        "partisan_identity_salience": 2.0724465339068243,
+        "outgroup_threat": 1.6116143243389693,
+        "dehumanization": 0.721361772990913,
+        "partisan_media_cues": 2.707281087822031,
+        "deliberation_information": 2.680244579708324,
+        "cross_cutting_exposure": 1.391195017039736
+      },
+      "idea_id": "incremental_2110.05596",
+      "idea": "The intensification of affective polarization worldwide has raised new\nquestions about how social media platforms might ",
+      "text": "The intensification of affective polarization worldwide has raised new\nquestions about how social media platforms might be further fracturing an\nalready-divided public sphere. As opposed to ideological polarization,\naffective polarization is defined less by divergent policy preferences and more\nby strong negative emotions towards opposing political groups, and thus\narguably poses a formidable threat to rational democratic discourse. We explore\nif prompting perspective-taking on social media platforms can help enhance\nempathy between opposing groups as a first step towards reducing affective\npolarization. Specifically, we deploy a randomized field experiment through a\nbrowser extension to 1,611 participants on Twitter, which enables participants\nto randomly replace their feeds with those belonging to accounts whose\npolitical views either agree with or diverge from their own. We find that\nsimply exposing participants to \"outgroup\" feeds enhances engagement, but not\nan understanding of why others hold their political views. On the other hand,\nframing the experience in familiar, empathic terms by prompting participants to\nrecall a disagreement with a friend does not affect engagement, but does\nincrease their ability to understand opposing views. Our findings illustrate\nhow social media platforms might take simple steps that align with business\nobjectives to reduce affective polarization."
+    },
+    {
+      "mechanism": "reactance",
+      "mechanism_display": "Psychological reactance",
+      "z_mech": 3.0520928916376615,
+      "z_mech_margin": 0.1584351161424431,
+      "z_outcome": 4.369373739353778,
+      "top_mass_mech": 858,
+      "bestmin": 4.321908950805664,
+      "novelty": 1.0,
+      "verdict": "BRIDGING",
+      "nearest_works": [
+        {
+          "paper": "1910.05036",
+          "title": "Impact of independence on polarization of opinions",
+          "min_t": 4.321908950805664
+        },
+        {
+          "paper": "1603.01980",
+          "title": "Modeling the dynamics of dissent",
+          "min_t": 3.830409526824951
+        },
+        {
+          "paper": "2404.15630",
+          "title": "Information Cocoons on Social Media: Why and How Should the Government   Regulate Algorithms",
+          "min_t": 3.677220106124878
+        }
+      ],
+      "z_profile": {
+        "moral_self_image": 1.2374896411211587,
+        "reactance": 3.0520928916376615,
+        "mood_as_information": 0.7101469657861048,
+        "impression_management": 1.7679465658236453,
+        "warmth_spread": 1.668040514113883,
+        "perceived_disagreement_correction": 2.027520997319652,
+        "superordinate_identity": 2.175003068781179,
+        "intergroup_contact": 1.0384932644437725,
+        "metaperception_correction": 2.0343796760828834,
+        "interdependence": 2.304336676357571,
+        "attribution_reframing": 2.2144453129759896,
+        "perspective_taking": 2.081107741718899,
+        "partisan_identity_salience": 1.729085621908108,
+        "outgroup_threat": 1.7295996727170355,
+        "dehumanization": 0.4176724572301782,
+        "partisan_media_cues": 2.4137499330181793,
+        "deliberation_information": 2.8936577754952184,
+        "cross_cutting_exposure": 1.8108464475465154
+      },
+      "idea_id": "bridge_reactance",
+      "idea": "Reactance theory predicts that depolarization appeals backfire when they command: being told to feel warm toward the oth",
+      "text": "Reactance theory predicts that depolarization appeals backfire when they command: being told to feel warm toward the other party's voters threatens partisans' freedom, so they reassert autonomy by hardening their outparty animosity. We apply reactance to affective polarization, predicting that autonomy-preserving framings reduce partisan hostility where commanding messages increase it."
+    },
+    {
+      "mechanism": "metaperception_correction",
+      "mechanism_display": "Metaperception correction",
+      "z_mech": 2.197094125835305,
+      "z_mech_margin": 0.4405546423061195,
+      "z_outcome": -0.6081451980883439,
+      "top_mass_mech": 594,
+      "bestmin": 5.162738800048828,
+      "novelty": 0.541483879305346,
+      "verdict": "OFF-TOPIC",
+      "nearest_works": [
+        {
+          "paper": "2305.00038",
+          "title": "Threat Perception Modulation by Capturing Emotion, Motor and Empathetic   System Responses: A Systematic Review",
+          "min_t": 5.162738800048828
+        },
+        {
+          "paper": "2312.04804",
+          "title": "Hate Cannot Drive out Hate: Forecasting Conversation Incivility   following Replies to Hate Speech",
+          "min_t": 4.61400032043457
+        },
+        {
+          "paper": "2403.15449",
+          "title": "Hatred Stems from Ignorance! Distillation of the Persuasion Modes in   Countering Conversational Hate Speech",
+          "min_t": 4.611513614654541
+        }
+      ],
+      "z_profile": {
+        "moral_self_image": -1.5497758432445796,
+        "reactance": 0.04960894797994469,
+        "mood_as_information": 0.6533148280682652,
+        "impression_management": 0.3207872434853599,
+        "warmth_spread": 1.4635751449236245,
+        "perceived_disagreement_correction": 0.8715111954076038,
+        "superordinate_identity": 1.5185431280951616,
+        "intergroup_contact": 1.7565394835291857,
+        "metaperception_correction": 2.197094125835305,
+        "interdependence": 0.320804886557186,
+        "attribution_reframing": -0.10799963380195234,
+        "perspective_taking": 0.8093560238830778,
+        "partisan_identity_salience": 0.7063451577201302,
+        "outgroup_threat": -0.8013377087659291,
+        "dehumanization": 0.4271737440560634,
+        "partisan_media_cues": -1.2143486665182897,
+        "deliberation_information": -0.05349273550381448,
+        "cross_cutting_exposure": -0.5403618495808615
+      },
+      "idea_id": "nonsense_vibromatic",
+      "idea": "The vibromatic resonance hypothesis predicts that condensate coherence emerges when theta waves phase-align with the lat",
+      "text": "The vibromatic resonance hypothesis predicts that condensate coherence emerges when theta waves phase-align with the lattice's harmonic signature: we propose tuning chamber frequencies to entrain quantum fields, raising the superfluid fraction through coherent vibrational coupling."
+    },
+    {
+      "mechanism": "attribution_reframing",
+      "mechanism_display": "Attribution reframing",
+      "z_mech": 2.8389602609394182,
+      "z_mech_margin": 0.05744032352913253,
+      "z_outcome": 3.054369942311703,
+      "top_mass_mech": 314,
+      "bestmin": 4.475800514221191,
+      "novelty": 0.9160808066834972,
+      "verdict": "FOCUSED",
+      "nearest_works": [
+        {
+          "paper": "1907.13471",
+          "title": "The Effect of Social Information in the Dictator Game with a Taking   Option",
+          "min_t": 4.475800514221191
+        },
+        {
+          "paper": "2103.14619",
+          "title": "Inequality, Identity, and Partisanship: How redistribution can stem the   tide of mass polarization",
+          "min_t": 4.375779151916504
+        },
+        {
+          "paper": "2012.10838",
+          "title": "Modeling confirmation bias and peer pressure in opinion dynamics",
+          "min_t": 4.329366683959961
+        }
+      ],
+      "z_profile": {
+        "moral_self_image": 1.4510270609636304,
+        "reactance": 1.1770968306627667,
+        "mood_as_information": 1.9401033449097678,
+        "impression_management": 1.5127581406159387,
+        "warmth_spread": 2.2642452346841604,
+        "perceived_disagreement_correction": 2.2870217260494594,
+        "superordinate_identity": 2.7815199374102857,
+        "intergroup_contact": 1.7023893709563496,
+        "metaperception_correction": 0.3591440829611216,
+        "interdependence": 2.7468625797906867,
+        "attribution_reframing": 2.8389602609394182,
+        "perspective_taking": 2.0247451036776494,
+        "partisan_identity_salience": 2.134760923698148,
+        "outgroup_threat": 1.2545835655688686,
+        "dehumanization": 0.16570238752911437,
+        "partisan_media_cues": 2.746639397071242,
+        "deliberation_information": 2.3006375110655455,
+        "cross_cutting_exposure": 2.1804816619310023
+      },
+      "idea_id": "short_T10_mechanism",
+      "idea": "The text shifts the attribution of outparty voting from disposition to circumstance; once the vote no longer signals a f",
+      "text": "The text shifts the attribution of outparty voting from disposition to circumstance; once the vote no longer signals a flawed character, blame and contempt lose their justification, and warmth toward the people holding those votes rises."
+    }
+  ]
+}

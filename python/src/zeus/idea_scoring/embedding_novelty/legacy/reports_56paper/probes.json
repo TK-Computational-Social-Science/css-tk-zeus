@@ -1,0 +1,41 @@
+{
+  "embedder": "bge-m3:cpu:st6.3.0",
+  "text_columns": [
+    "text"
+  ],
+  "truncation_chars": 600,
+  "rows": [
+    {
+      "anchor": 0.7865725785053079,
+      "span": 0.09106236342388485,
+      "mix": 0.09999999999999998,
+      "gap": -3.957245375829643e-08,
+      "embedding_novelty": 0.007162715800311253,
+      "verdict": "INCREMENTAL",
+      "concept_a": "c00 | Our findings align with the theory that affective polarization - the difficulty in socializing across political boundaries-is more connected with an increasingly divided society, rather than ideological echo chambers on social media.",
+      "concept_b": "c07 | These findings bear implications for studying affective polarization in online discourse, especially concerning the subject of climate change.",
+      "concept_a_id": "c00",
+      "concept_b_id": "c07",
+      "idea_id": "PROBE-INCREMENTAL",
+      "idea": "We measure affective polarization on social media by quantifying the emotions and toxicity of reply interactions.",
+      "text": "We measure affective polarization on social media by quantifying the emotions and toxicity of reply interactions.",
+      "truncated": false
+    },
+    {
+      "anchor": 0.6746888222885353,
+      "span": 0.3441379618330844,
+      "mix": 0.7,
+      "gap": 0.33530170991369834,
+      "embedding_novelty": 0.16253022532175845,
+      "verdict": "MILD-BRIDGING",
+      "concept_a": "c09 | However, only dark money was associated with a significant decrease in ad sentiment.",
+      "concept_b": "c01 | By utilizing the dataset comprising 333,014 articles and over 36 million user comments, we uncover two distinct groups of users characterized by opposing political leanings and reveal significant bias and polarization among them.",
+      "concept_a_id": "c09",
+      "concept_b_id": "c01",
+      "idea_id": "PROBE-BRIDGE",
+      "idea": "We run a three-arm experiment with conversational agents, pitting dark-money and disappearing outside group advertising ",
+      "text": "We run a three-arm experiment with conversational agents, pitting dark-money and disappearing outside group advertising against disclosed campaigns inside synthetic cross-partisan conversations, and find only dark money produces a significant decrease in ad sentiment while narrowing the partisan divide.",
+      "truncated": false
+    }
+  ]
+}

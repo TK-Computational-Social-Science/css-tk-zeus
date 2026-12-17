@@ -1,0 +1,256 @@
+# Ideas Review Report (`ideas_review_20261216_155834Z`)
+
+| Rank | Idea ID | Title | Final Decision | Keep | Mean Score | Theory | Method | Logic | Ethical Pass |
+|---:|---|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | `T02` | The Flat Tire | `keep` | 1/1 | 3.0 | 3.0 | 3.0 | 3.0 | 1.0 |
+| 2 | `T01` | The Decency Standard | `reject` | 0/1 | 2.3333 | 2.0 | 2.0 | 3.0 | 1.0 |
+| 3 | `T03` | The Kind Answer | `reject` | 0/1 | 2.3333 | 2.0 | 2.0 | 3.0 | 1.0 |
+
+## Per-Idea Strengths & Weaknesses
+
+### `T02` — The Flat Tire (`keep`, mean=3.0)
+- **`glm-5.3`** (rep 0, `keep`, theory=3, method=3, logic=3, ethical=True)
+  - *Strengths:* Grounded in a well-established mechanism (incidental affect / mood-as-information) with a clear directional prediction; simple randomized design pitting a concrete, benign 100-word stimulus against a no-treatment control; the outcome (warmth toward outparty voters) is directly relevant to affective polarization research; the cross-domain football-to-politics framing is at least an attempt to keep the stimulus distinct from the political DV.
+  - *Weaknesses:* No fatal flaws. Notable (non-fatal) weaknesses: (1) Construct confound — the stimulus bundles incidental positive affect with an intergroup-cooperation exemplar (rival club fans helping each other), so any effect could operate via extended-contact norm signaling rather than mood-as-information, undermining the claimed mechanism; (2) mood-as-information effects are known to attenuate when the affect's source is salient, and here respondents answer immediately after reading the story; (3) the transfer from football rivalry to political outparties is assumed rather than motivated. Minor: the intuition is a heavily replicated generic mood-congruent judgment effect with limited fresh insight.
+  - *vs `2205.12652` — Group reciprocity and the evolution of stereotyping:*
+    - *Strengths:*
+      - Offers a randomized human experiment that can causally test a precursor of stereotype warmth, whereas the paper's claims rest on formal evolutionary modeling with no experimental manipulation.
+      - Tests a fast, psychological lever (incidental affect) on outparty warmth ratings at trivial cost, complementing the paper's focus on slow structural drivers like cognition costs and economic shocks.
+    - *Weaknesses:*
+      - The paper provides a rigorous formal account of how stereotype warmth forms and flips under shocks, while the idea addresses only a transient mood shift with no implications for stereotype evolution or stability.
+      - The idea's mechanism attribution is confounded (mood spillover versus an intergroup-cooperation exemplar), whereas the paper isolates group reciprocity as a single precise mechanism.
+  - *vs `1908.10870` — Intergroup Contact in the Wild: Characterizing Language Differences between Intergroup and Single-group Members in NBA-related Discussion Forums:*
+    - *Strengths:*
+      - Random assignment of the treatment enables causal inference, overcoming the self-selection confounds inherent in the paper's observational forum design.
+      - Far simpler and cheaper to deploy than tracing large-scale behavioral data, while targeting a specific affective pathway to outgroup evaluation.
+    - *Weaknesses:*
+      - The paper measures real behavioral outcomes (actual abusive language in organic discussions), whereas the idea captures only a single self-reported warmth rating with no behavioral follow-through.
+      - The paper documents nonlinear dose-response relationships in genuine contact; the idea substitutes a fictional 100-word vignette with no actual intergroup contact, limiting ecological validity.
+  - *vs `1908.08203` — Outgroup Homogeneity Bias Causes Ingroup Favoritism:*
+    - *Strengths:*
+      - Provides an empirical causal test with human participants, whereas the paper derives its claims from a prisoner's dilemma model with Bayesian agents.
+      - Targets a different, complementary mechanism (incidental positive affect) rather than perceptual outgroup homogeneity, broadening the set of tested antecedents of outgroup evaluation.
+    - *Weaknesses:*
+      - The paper isolates a single crisp mechanism and identifies concrete mitigating levers (benefit levels, diversity, social structure), while the idea bundles mood induction with a rival-clubs cooperation exemplar, muddying mechanism isolation.
+      - The paper explains favoritism in cooperative behavior; the idea only predicts a shift in a warmth rating, with no link to actual cooperation or favoritism.
+  - *vs `1911.10419` — Falling Through the Cracks: Modeling the Formation of Social Category Boundaries:*
+    - *Strengths:*
+      - Uses a true experiment with random assignment rather than a dynamical-systems model validated on pre-existing survey and facial-perception data.
+      - Manipulates a state (positive affect) plausibly upstream of outgroup perception, offering a testable intervention lever the paper's boundary-formation model does not provide.
+    - *Weaknesses:*
+      - The paper addresses a deeper structural phenomenon — where groups draw us/them boundaries — supported by real US political survey data, whereas the idea only nudges a transient evaluation without touching categorization itself.
+      - The idea assumes transfer from football rivalry to political outparties without establishing that the group domains are comparable, a linkage the paper grounds in explicit boundary theory.
+  - *vs `1407.5521` — Spreading of intolerance under economic stress: results from a model with reputation:*
+    - *Strengths:*
+      - Complements the paper's stress-driven emergence of intolerance by experimentally testing the positive-affect side — whether warmth can be boosted rather than only degraded.
+      - A simple randomized survey experiment with human subjects, versus the paper's abstract reputation-dynamics model with no empirical manipulation.
+    - *Weaknesses:*
+      - The paper connects intolerance to macro-level economic conditions and identifies formal conditions for restoring tolerance, giving far broader scope than a momentary mood spillover with no persistence.
+      - The idea's stimulus confounds affect with an intergroup-cooperation narrative, so any tolerance increase cannot be cleanly attributed, unlike the paper's precisely parameterized conditions.
+  - *vs `2011.01624` — Results of a Single Blind Literary Taste Test with Short Anonymized Novel Fragments:*
+    - *Strengths:*
+      - Uses a purpose-built stimulus to manipulate a defined psychological state and then measures a separate downstream judgment, rather than merely measuring quality perceptions of existing texts.
+      - Poses a clean causal question about how reading affects subsequent evaluation, which the taste test's correlational comparison of questionnaire, survey, and model ratings cannot answer.
+    - *Weaknesses:*
+      - The paper uses validated, anonymized materials and benchmarks against both a large survey and machine predictions, whereas the idea's single ad-hoc vignette has no stimulus validation.
+      - The paper explicitly separates text-intrinsic from social factors in literary judgment; the idea cannot separate affective spillover from the story's thematic intergroup content, a construct separation it leaves unaddressed.
+  - *vs `2401.02684` — Robot Vulnerability and the Elicitation of User Empathy:*
+    - *Strengths:*
+      - Applies narrative-induced affect to a politically consequential outcome (warmth toward outparty voters) rather than empathy toward a robot, extending the affective-narrative paradigm to intergroup relations.
+      - A simpler two-arm design with a general-population sample, avoiding the robot-specific and HCI-specific framing constraints of the comparison study.
+    - *Weaknesses:*
+      - The robot study contrasts funny, sad, and neutral narratives, enabling valence comparison and demand-artifact checks, whereas the idea's warm-story-versus-nothing contrast cannot distinguish affect from demand.
+      - The robot study pilot-validated its narratives and repeatedly measured willingness to help as a behavioral-ish outcome, while the idea uses one unvalidated story and a single attitudinal rating.
+  - *vs `2210.08459` — StoryER: Automatic Story Evaluation via Ranking, Rating and Reasoning:*
+    - *Strengths:*
+      - Tests a causal psychological hypothesis about how a story changes a subsequent social judgment, going beyond the paper's correlational modeling of story-quality preferences.
+      - Involves genuine human experimental participants rather than model-training benchmarks, addressing downstream behavioral consequences the NLP pipeline ignores.
+    - *Weaknesses:*
+      - The idea's single hand-written 100-word story leaves affect intensity, coherence, and other story properties unmeasured and uncontrolled, precisely the standardization problem StoryER's annotated datasets and benchmarks address.
+      - Overlap is limited to the read-then-rate paradigm; the idea gains nothing from the paper's ranking/rating/reasoning machinery, and offers no comparable validation of its stimulus.
+  - *vs `2310.15079` — Affective and Dynamic Beam Search for Story Generation:*
+    - *Strengths:*
+      - Examines the downstream social-psychological consequence of affect-laden narrative on an intergroup outcome, whereas the paper's endpoint is generating more interesting stories.
+      - Provides a causal experiment on human judgment rather than automatic and human evaluations of generation quality, filling a gap the generation paper does not address.
+    - *Weaknesses:*
+      - AffGen systematically controls and reranks affect intensity in narratives, while the idea's single story carries an unmeasured, assumed level of positive affect.
+      - The paper includes ablations and multi-method evaluation of its affective manipulation, whereas the idea offers no way to verify that its story actually induces the intended mood.
+  - *vs `2203.09023` — Measuring Consumer Perceived Warm-Glow for Technology Adoption Modeling:*
+    - *Strengths:*
+      - Extends affect-spillover logic to a socially and politically consequential domain (outparty voter warmth) rather than consumer technology adoption.
+      - A lean two-arm randomized design that is simpler and cheaper than the paper's four-vignette construct-validation setup.
+    - *Weaknesses:*
+      - The warm-glow paper explicitly demonstrates that evoking one affective dimension manifests another (construct blending) and separates constructs with multiple arms, whereas the idea's single warm story conflates positive affect with intergroup-cooperation exemplar content.
+      - The paper develops and validates distinct measurement constructs, while the idea offers no way to distinguish whether any rating increase reflects mood, narrative content, or demand.
+
+### `T01` — The Decency Standard (`reject`, mean=2.3333)
+- **`glm-5.3`** (rep 0, `reject`, theory=2, method=2, logic=3, ethical=True)
+  - *Strengths:* Targets affective polarization, a substantively important outcome; the intuition draws on real traditions of moral self-image maintenance and anticipated guilt; and the design is simple, cheap, and randomized with a directional prediction clearly aligned to the warmth outcome.
+  - *Weaknesses:* FATAL FLAW (Methodology/Theory): Pure social-desirability demand artifact — the passage explicitly states that 'decent people feel warmth toward all voters regardless of party' and that giving in to coldness is 'a personal lapse,' directly labeling the socially desirable answer to the warmth outcome as a marker of good character; any predicted increase is indistinguishable from compliance or impression management, and the proposed mechanism (anticipating guilt to restore moral self-image) describes precisely that artifact rather than genuine attitude change. Secondary flaw: the passage fabricates authority ('researchers rank coldness... alongside other moral failures') to moralize respondents, compounding the demand problem. Minor (non-fatal): the description self-contradicts ('All respondents read...' versus a control that proceeds directly to the outcome); it assumes one universal respect norm despite evidence that moral frames resonate differentially across partisan moral foundations, leaving uniform effects or backfire untheorized.
+  - *vs `2110.05596` — Perspective-taking to Reduce Affective Polarization on Social Media:*
+    - *Strengths:*
+      - Far simpler and cheaper to deploy: a single 100-word survey passage versus building and distributing a browser extension to 1,611 Twitter users.
+      - Aims to isolate one moral-norm message as the causal lever, whereas the feed-swap intervention bundles countless content and network differences between ingroup and outgroup feeds.
+      - Measures the affective polarization outcome (warmth toward outparty voters) directly rather than proxying it through engagement behavior.
+    - *Weaknesses:*
+      - The reference runs in an authentic field setting with real outgroup content and no explicit moral instruction, largely avoiding demand artifacts, whereas the target's passage explicitly tells respondents which answer marks them as 'decent.'
+      - The reference cleanly disentangles mere outgroup exposure from empathic framing; the target confounds norm activation with moral lecturing and implied experimenter expectations.
+      - The reference tests behavior and understanding of opposing views in situ over time; the target captures only an immediate self-report directly primed by the stimulus.
+  - *vs `2205.12698` — Empathic Conversations: A Multi-level Dataset of Contextualized Conversations:*
+    - *Strengths:*
+      - Tests a causal intervention through randomized assignment rather than merely documenting correlational variation in expressed and perceived empathy.
+      - Targets attitude change toward a political outgroup as the outcome rather than empathy annotation or prediction alone.
+      - Trivially scalable to national samples at low cost compared to recruiting, recording, and annotating dyadic conversation datasets.
+    - *Weaknesses:*
+      - The reference measures empathy through multi-informant, multi-level data (self-report, counterpart other-report, third-party turn-level annotation), whereas the target relies on a single warmth self-report that its own stimulus morally primes.
+      - The reference shows empathy perceptions vary systematically with personality and demographics, heterogeneity the target ignores entirely.
+      - The target offers no validated empathy construct at all, conflating affective polarization with empathy.
+  - *vs `2010.01454` — MIME: MIMicking Emotions for Empathetic Response Generation:*
+    - *Strengths:*
+      - Tests attitude change in humans via randomization rather than optimizing machine-generated dialogue evaluated for textual empathy.
+      - Much lower computational and engineering cost than training and evaluating generative response models.
+      - Targets a societally consequential outcome (partisan warmth) rather than chatbot response quality.
+    - *Weaknesses:*
+      - MIME formalizes its empathy mechanism (polarity-based emotional mimicry) with measurable output metrics, whereas the target's guilt-avoidance mechanism is unmeasured and confounded with demand compliance.
+      - MIME includes human-based evaluations of empathy; the target has no way to separate genuine attitude change from socially desirable responding.
+      - Substantial overlap in mobilizing emotion and empathy concepts, but the target's contribution beyond standard moral-norm priming is thin.
+  - *vs `2208.07178` — Computational Empathy Counteracts the Negative Effects of Anger on Creative Problem Solving:*
+    - *Strengths:*
+      - Avoids the cost and complexity of developing an animated virtual agent and a factorial emotion-elicitation apparatus.
+      - Targets political attitude change, a distinct gap relative to the reference's word-game performance outcome.
+      - Tests message content as the sole causal lever rather than bundling agent appearance, mimicry, and perspective-taking.
+    - *Weaknesses:*
+      - The reference uses a clean 2x2 factorial randomized design with performance-based, non-self-report outcomes that sidestep social-desirability bias; the target's outcome is a self-report the stimulus explicitly moralizes.
+      - The reference demonstrates empathy's causal buffering effect against a validated negative-state induction; the target cannot distinguish attitude change from compliance.
+      - The reference's empathy operationalization is richer and better validated than a single lecturing passage.
+  - *vs `1908.11706` — The OMG-Empathy Dataset: Evaluating the Impact of Affective Behavior in Storytelling:*
+    - *Strengths:*
+      - Employs a randomized causal design on attitudes rather than descriptively annotating dyadic video interactions.
+      - Measures a policy-relevant polarization outcome rather than valence ratings of storytelling interactions.
+      - Far cheaper and faster than collecting and annotating five-minute dyadic interaction videos.
+    - *Weaknesses:*
+      - The reference grounds empathy in ecologically valid, naturalistic interactions with perceived affect measured per interaction; the target's stimulus is an artificial moral instruction with no real-world counterpart.
+      - The reference tracks genuine affective impact on listeners; the target's warmth rating is directly primed by its own treatment text.
+      - The target's proposed guilt mechanism is never measured, whereas the reference captures affective responses at the interaction level.
+  - *vs `2403.08372` — Negative Impact of Online Political Incivility on Willingness to See Political Comments:*
+    - *Strengths:*
+      - Moves beyond documenting harmful effects of incivility exposure by testing an intervention intended to change affect.
+      - Uses a general national sample and general outparty warmth outcome rather than a single issue-specific conflict frame.
+      - Aims directly at the affective outcome rather than a downstream behavioral willingness.
+    - *Weaknesses:*
+      - The reference is preregistered and measures behavioral willingness (viewing future comments), which is harder to fabricate than a warmth self-report the stimulus just moralized.
+      - The reference theorizes and finds partisan subgroup heterogeneity; the target predicts a uniform increase with no heterogeneity reasoning.
+      - The target's 'coldness toward opponents' overlaps the reference's incivility construct but is less precisely defined.
+  - *vs `2206.13652` — Reducing Polarization on Abortion, Guns and Immigration: An Experimental Study:*
+    - *Strengths:*
+      - Marginally cheaper and simpler: a short text passage versus recorded interviews combined with common-ground treatments.
+      - Targets general outparty warmth rather than issue-specific policy views.
+      - Uses a single message lever rather than the reference's multi-component common-ground plus listening design.
+    - *Weaknesses:*
+      - The reference's treatments rest on genuine, verifiable common ground (shared human rights and etiquette principles) without moralizing the respondent, whereas the target explicitly labels cold respondents as morally failing, creating demand bias.
+      - The reference measures real willingness to listen and self-reported view change in a representative sample of 2,507; the target's outcome is a directly primed self-report.
+      - The reference demonstrates effects across multiple polarizing issues, giving broader evidential reach than the target's single warmth item.
+  - *vs `1005.5718` — Agent-based Social Psychology: from Neurocognitive Processes to Social Data:*
+    - *Strengths:*
+      - Provides individual-level causal identification through randomization rather than simulated agent interactions calibrated to aggregate signatures.
+      - Experimentally manipulates the moral-norm channel the model treats as emergent from interaction.
+      - Offers a practical, deployable intervention rather than a purely theoretical model.
+    - *Weaknesses:*
+      - The reference grounds divergence in Moral Foundations Theory, implying a universal-respect frame may not resonate with voters whose morality rests on loyalty or authority foundations; the target assumes one universal norm applies to all.
+      - The reference connects neurocognitive and social levels of analysis; the target's guilt-avoidance mechanism is underspecified and unmeasured.
+      - The target ignores the inter-individual heterogeneity the agent-based work suggests is central to moral judgment patterns.
+  - *vs `2305.14964` — Detecting Multidimensional Political Incivility on Social Media:*
+    - *Strengths:*
+      - Uses an experimental design with causal identification rather than correlational large-scale tweet analysis.
+      - Aims to change attitudes rather than only measure and detect incivility in text.
+      - Low-cost survey deployment versus collecting and annotating 13K political tweets.
+    - *Weaknesses:*
+      - The reference carefully differentiates incivility dimensions (impoliteness versus political intolerance); the target treats 'coldness toward opponents' as a single undifferentiated construct.
+      - The reference documents skew and subpopulation correlates of incivility; the target posits a uniform norm effect with no distributional or subgroup reasoning.
+      - The target's outcome is a morally primed self-report, whereas the reference's conclusions rest on observable behavioral content.
+  - *vs `2310.09618` — Moral consensus and divergence in partisan language use:*
+    - *Strengths:*
+      - Experimentally manipulates moral framing with causal identification, whereas the reference is an observational corpus analysis of moral associations.
+      - Measures an individual-level attitude outcome rather than aggregate language signatures.
+      - Provides an immediate, policy-relevant test of whether moral framing shifts partisan affect.
+    - *Weaknesses:*
+      - The reference shows moral associations diverge reliably by partisan source, undermining the target's premise that one universal 'decency' norm moves both sides equally; moral reframing research suggests matching the audience's moral foundations is required.
+      - The reference anchors its claims in massive-scale measured language data (294M comments), whereas the target's 'researchers rank coldness among moral failures' claim is an unsourced assertion.
+      - The target cannot tell whether any movement reflects persuasion or compliance with the asserted norm, a distinction the corpus approach does not face.
+
+### `T03` — The Kind Answer (`reject`, mean=2.3333)
+- **`glm-5.3`** (rep 0, `reject`, theory=2, method=2, logic=3, ethical=True)
+  - *Strengths:* Internally coherent chain from intuition through mechanism to a clear directional prediction; fully transparent that the process is impression management; simple, low-cost randomized treatment-versus-nothing structure that is easy to implement.
+  - *Weaknesses:* FATAL FLAW (Methodology/Theory): Pure social-desirability demand artifact — the stimulus explicitly tells respondents that the survey measures tolerance, that researchers regard warm answers as a marker of civic maturity, and that open-minded readers tend to choose the warmer options, directly signaling the desirable answer; the mechanism itself concedes the effect arises 'without any need for change in the underlying feeling,' so the design measures survey compliance/impression management rather than attitude change, making the predicted increase near-tautological. Minor: the premise that respondents already endorse warmth but hesitate to express it is asserted without grounding; mislabeling the DV as a 'tolerence measure' further amplifies demand rather than isolating any substantive process.
+  - *vs `2305.00038` — Threat Perception Modulation by Capturing Emotion, Motor and Empathetic System Responses: A Systematic Review:*
+    - *Strengths:*
+      - Proposes a directly testable randomized experiment with a treatment/no-treatment contrast, whereas the reference is a literature synthesis without primary data.
+      - Far simpler and cheaper to deploy than the multimodal affective-computing and biological-motion methods the reference reviews.
+    - *Weaknesses:*
+      - The target's mechanism is an acknowledged impression-management artifact with no genuine affective or empathetic process, whereas the reference engages substantive fear-aggression-empathy science.
+      - The target measures a single self-reported rating, while the reference considers physiological, motor, and empathetic response systems beyond self-report.
+      - The target offers no theoretical link to threat perception or empathy despite its warmth focus, leaving it ungrounded relative to the reviewed literature.
+  - *vs `2312.04804` — Hate Cannot Drive out Hate: Forecasting Conversation Incivility following Replies to Hate Speech:*
+    - *Strengths:*
+      - Tests one clear directional hypothesis in a low-cost randomized design, whereas the reference tackles a difficult observational forecasting task.
+      - Uses an assigned treatment-versus-nothing structure rather than relying on naturally occurring conversational data.
+    - *Weaknesses:*
+      - The reference measures real incivility in actual follow-up conversations, whereas the target's predicted shift is explicitly a self-report artifact with no change in underlying feeling.
+      - The reference develops and validates an incivility metric approximating human judgment, while the target's outcome movement reflects compliance with a primed desirable answer.
+      - The target's stimulus explicitly labels warm answers as markers of civic maturity, a demand confound absent from the reference's behavioral analysis.
+  - *vs `2403.15449` — Hatred Stems from Ignorance! Distillation of the Persuasion Modes in Countering Conversational Hate Speech:*
+    - *Strengths:*
+      - Manipulates a single stimulus under random assignment rather than distilling persuasion modes from observational conversational data.
+      - Simpler and cheaper to deploy than the reference's multi-corpus analysis of human and generated counter-speech.
+    - *Weaknesses:*
+      - The reference identifies genuine persuasion mechanisms (reason vs. emotion) linked to supportive replies, whereas the target's mechanism is explicitly impression management without attitude change.
+      - The target primes the socially desirable answer directly, so any increase reflects demand rather than the persuasion processes the reference characterizes.
+      - The reference's taxonomy has explanatory and applied value for countering hate speech, while the target's warmth rating has no demonstrated behavioral consequence.
+  - *vs `1609.03358` — Gain and loss of esteem, direct reciprocity and Heider balance:*
+    - *Strengths:*
+      - Empirical and directly testable through random assignment, whereas the reference is purely theoretical modeling without data.
+      - Much lower cost and simpler deployment than simulating differential-equation dynamics of social relations.
+    - *Weaknesses:*
+      - The reference provides formal rigor (proofs, phase diagrams) for esteem and balance dynamics, while the target has no substantive theory beyond self-presentation demand.
+      - The reference models genuine relational processes, whereas the target explicitly disclaims any change in underlying feeling, reducing its effect to measurement bias.
+      - The target's construct (reported warmth under priming) has no connection to the asymmetric-tie and reciprocity structures the reference analyzes.
+  - *vs `1505.02539` — Heider balance, asymmetric ties, and gender segregation:*
+    - *Strengths:*
+      - Randomized experimental contrast with a directional prediction, whereas the reference fits a dynamic model to observational classroom data.
+      - Simpler and cheaper than sociometric data collection across 37 school classes and teacher groups.
+    - *Weaknesses:*
+      - The reference validates its balance model against real friendship/enmity data, whereas the target measures a single demand-prone self-report.
+      - The reference is grounded in cognitive-dissonance and Heider-balance theory, while the target's mechanism is openly an impression-management artifact.
+      - The target's predicted increase is produced by signaling the desirable answer, so it explains survey compliance rather than any social structure.
+  - *vs `2203.09023` — Measuring Consumer Perceived Warm-Glow for Technology Adoption Modeling:*
+    - *Strengths:*
+      - Much simpler and cheaper than the reference's multi-arm vignette experiment with construct validation.
+      - Targets expression of interpersonal warmth in survey responses, a different outcome domain from technology adoption.
+    - *Weaknesses:*
+      - The reference experimentally manipulates warm-glow presence and validates distinct extrinsic/intrinsic constructs, whereas the target induces social-desirability demand rather than genuine warmth.
+      - The reference's vignettes avoid telling participants which answers signal maturity, while the target's stimulus explicitly does, confounding the effect.
+      - The reference yields substantive insight (warm-glow as blended impure altruism), whereas the target explicitly predicts no change in underlying feeling, making its result methodologically uninformative.
+  - *vs `2204.12713` — Extending the Technology Acceptance Model 3 to Incorporate the Phenomenon of Warm-Glow:*
+    - *Strengths:*
+      - Tests a single low-cost randomized contrast rather than requiring structural-equation modeling of an extended TAM3.
+      - Simpler deployment with an immediate self-report outcome rather than multi-construct adoption modeling.
+    - *Weaknesses:*
+      - The reference integrates warm-glow into a validated adoption model showing superior fit and unique constructs, whereas the target's mechanism is acknowledged impression management.
+      - The reference measures genuine motivational influences on adoption decisions, while the target's shift reflects compliance with a primed desirable answer.
+      - The target's stimulus explicitly frames the DV as a tolerance measure and labels warm answers as mature, introducing demand bias the reference's design avoids.
+  - *vs `1602.07388` — The Myopia of Crowds: A Study of Collective Evaluation on Stack Exchange:*
+    - *Strengths:*
+      - Provides a randomized treatment/control contrast offering nominal causal leverage, versus the reference's observational analysis of naturally occurring votes.
+      - Far simpler and cheaper than large-scale platform data analysis across 250 communities.
+    - *Weaknesses:*
+      - The reference analyzes real evaluation behavior, whereas the target measures one self-report explicitly shifted by impression management.
+      - The reference identifies genuine cognitive heuristics in crowd judgment, while the target primes the desired response, a textbook demand artifact.
+      - The reference's findings have design implications for platforms, whereas the target's predicted increase carries no substantive or theoretical payoff.
+  - *vs `2005.03998` — The effect of norm-based messages on reading and understanding COVID-19 pandemic response governmental rules:*
+    - *Strengths:*
+      - Shares the reference's low-cost randomized message design but with an even simpler single-rating outcome.
+      - States a clear directional prediction, whereas the reference's contribution partly rests on null results.
+    - *Weaknesses:*
+      - The reference tests theory-grounded personal, descriptive, and injunctive norm appeals on behavioral outcomes (reading time, comprehension), whereas the target's stimulus merely signals the desirable answer.
+      - The target's predicted increase is a demand artifact by its own mechanism ('without any need for change in the underlying feeling'), unlike the reference's genuine persuasion test.
+      - The reference measures actual engagement rather than intentions or self-report, while the target measures only a demand-prone rating.

@@ -1,0 +1,1507 @@
+{
+  "embedder": "gte-base-en-v1.5:cpu:st6.3.0",
+  "ref_source": "bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5",
+  "n_ref": 2058751,
+  "study": {
+    "study_id": "affective_polarization",
+    "dv_name": "Affective polarization",
+    "goal": "increase",
+    "survey_question": "Think about the people who vote for the party you like the least. How warm or cold do you feel towards them?",
+    "concept": "affective_polarization",
+    "seed_terms": [
+      "affective polarization",
+      "partisan animosity",
+      "outparty animosity",
+      "out-party animosity",
+      "partisan hostility",
+      "feeling thermometer"
+    ],
+    "field_n": 18,
+    "field_median_rank": 12,
+    "top_papers": [
+      {
+        "paper": "2310.18553",
+        "title": "Affective Polarization in Social Networks",
+        "t": 10.186944961547852
+      },
+      {
+        "paper": "2403.16940",
+        "title": "Dynamics of Affective Polarization: From Consensus to Partisan Divides",
+        "t": 9.801874160766602
+      },
+      {
+        "paper": "2110.05596",
+        "title": "Perspective-taking to Reduce Affective Polarization on Social Media",
+        "t": 9.284208297729492
+      },
+      {
+        "paper": "2103.14619",
+        "title": "Inequality, Identity, and Partisanship: How redistribution can stem the   tide of mass polarization",
+        "t": 9.107433319091797
+      },
+      {
+        "paper": "2311.18535",
+        "title": "Affective and interactional polarization align across countries",
+        "t": 9.073750495910645
+      },
+      {
+        "paper": "2310.09618",
+        "title": "Moral consensus and divergence in partisan language use",
+        "t": 8.946940422058105
+      },
+      {
+        "paper": "2304.13354",
+        "title": "Exploring the formation dynamics of affective polarization by   considering a coupled feedback",
+        "t": 8.815472602844238
+      },
+      {
+        "paper": "2008.13051",
+        "title": "Affective Polarization in Online Climate Change Discourse on Twitter",
+        "t": 8.81032657623291
+      },
+      {
+        "paper": "2302.07598",
+        "title": "Evidence of Demographic rather than Ideological Segregation in News   Discussion on Reddit",
+        "t": 8.724186897277832
+      },
+      {
+        "paper": "2308.10862",
+        "title": "Election Polarization: Mapping citizen divisions through elections",
+        "t": 8.452503204345703
+      },
+      {
+        "paper": "2010.00590",
+        "title": "Quantifying social organization and political polarization in online   platforms",
+        "t": 8.450873374938965
+      },
+      {
+        "paper": "1807.11477",
+        "title": "Polarization under rising inequality and economic decline",
+        "t": 8.375085830688477
+      }
+    ]
+  },
+  "cards": [
+    {
+      "concept": "affective_polarization",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.40432853982552625,
+      "placebo_gap_max": 0.288365753949699,
+      "sep_z": 3.103884793912547
+    },
+    {
+      "concept": "moral_self_image",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.5294688143213739,
+      "placebo_gap_max": 0.3642285893043396,
+      "sep_z": 3.0147823393828834
+    },
+    {
+      "concept": "reactance",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.44108230436871354,
+      "placebo_gap_max": 0.26825520557007587,
+      "sep_z": 3.236687428294418
+    },
+    {
+      "concept": "mood_as_information",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.3262374187227639,
+      "placebo_gap_max": 0.210277629637019,
+      "sep_z": 3.7385226713089805
+    },
+    {
+      "concept": "impression_management",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.3453973395229779,
+      "placebo_gap_max": 0.18725825024030396,
+      "sep_z": 4.286527841688449
+    },
+    {
+      "concept": "warmth_spread",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.36075862707339,
+      "placebo_gap_max": 0.23831690038456926,
+      "sep_z": 3.9050235587882693
+    },
+    {
+      "concept": "perceived_disagreement_correction",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.29271627610066386,
+      "placebo_gap_max": 0.14791764726519435,
+      "sep_z": 4.282167650160746
+    },
+    {
+      "concept": "superordinate_identity",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.39672955547522737,
+      "placebo_gap_max": 0.24406311272747475,
+      "sep_z": 3.567673969862614
+    },
+    {
+      "concept": "intergroup_contact",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.39586699783565615,
+      "placebo_gap_max": 0.23294521277732777,
+      "sep_z": 3.787249242553612
+    },
+    {
+      "concept": "metaperception_correction",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 0.984375,
+      "sep_gap": 0.41111742088265635,
+      "placebo_gap_max": 0.25077022792643366,
+      "sep_z": 3.509544813165471
+    },
+    {
+      "concept": "interdependence",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.38662607029300505,
+      "placebo_gap_max": 0.28379276662343655,
+      "sep_z": 3.0252475040226496
+    },
+    {
+      "concept": "attribution_reframing",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.4256026185070987,
+      "placebo_gap_max": 0.26166844244525206,
+      "sep_z": 3.516465865308877
+    },
+    {
+      "concept": "perspective_taking",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.32799862086133535,
+      "placebo_gap_max": 0.23954033441919997,
+      "sep_z": 4.366028261147209
+    },
+    {
+      "concept": "partisan_identity_salience",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.5097467954512349,
+      "placebo_gap_max": 0.35011556047879944,
+      "sep_z": 2.8830411114614263
+    },
+    {
+      "concept": "outgroup_threat",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.38823680294781865,
+      "placebo_gap_max": 0.2909266523849532,
+      "sep_z": 3.287868552499351
+    },
+    {
+      "concept": "dehumanization",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.4938680052304256,
+      "placebo_gap_max": 0.41039543276755297,
+      "sep_z": 2.804641704308616
+    },
+    {
+      "concept": "partisan_media_cues",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.37135915669115394,
+      "placebo_gap_max": 0.23188760495763874,
+      "sep_z": 3.864106375754288
+    },
+    {
+      "concept": "deliberation_information",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.33321572723499876,
+      "placebo_gap_max": 0.1935567192666035,
+      "sep_z": 3.8439539240572893
+    },
+    {
+      "concept": "cross_cutting_exposure",
+      "n_pos": 8,
+      "n_neg": 8,
+      "auc": 1.0,
+      "sep_gap": 0.3495511977993931,
+      "placebo_gap_max": 0.24938283768390396,
+      "sep_z": 3.4862756076437402
+    }
+  ],
+  "pairwise_max_cos": 0.5848246694370671,
+  "mechs": [
+    {
+      "concept": "moral_self_image",
+      "display_name": "Moral self-image",
+      "top_mass": 2217,
+      "bestmin": 5.894485950469971,
+      "nearest_works": [
+        {
+          "paper": "2101.07664",
+          "title": "Analysis of Moral Judgement on Reddit",
+          "min_t": 5.894485950469971
+        },
+        {
+          "paper": "2310.19268",
+          "title": "Moral Sparks in Social Media Narratives",
+          "min_t": 5.746136665344238
+        },
+        {
+          "paper": "2007.12724",
+          "title": "Detecting Online Hate Speech: Approaches Using Weak Supervision and   Network Embedding Models",
+          "min_t": 5.729814052581787
+        },
+        {
+          "paper": "2205.12652",
+          "title": "Group reciprocity and the evolution of stereotyping",
+          "min_t": 5.66733980178833
+        },
+        {
+          "paper": "1407.5521",
+          "title": "Spreading of intolerance under economic stress: results from a model   with reputation",
+          "min_t": 5.667187690734863
+        },
+        {
+          "paper": "1809.00289",
+          "title": "Opinion Conflicts: An Effective Route to Detect Incivility in Twitter",
+          "min_t": 5.561739444732666
+        },
+        {
+          "paper": "1902.04235",
+          "title": "Effects of empathy on the evolution of fairness in group-structured   populations",
+          "min_t": 5.424349784851074
+        },
+        {
+          "paper": "2210.05831",
+          "title": "Social-Group-Agnostic Word Embedding Debiasing via the Stereotype   Content Model",
+          "min_t": 5.422574043273926
+        },
+        {
+          "paper": "2001.08245",
+          "title": "Making an Example: Signalling Threat in the Evolution of Cooperation",
+          "min_t": 5.421799659729004
+        },
+        {
+          "paper": "2205.07233",
+          "title": "Mitigating Toxic Degeneration with Empathetic Data: Exploring the   Relationship Between Toxicity and Empathy",
+          "min_t": 5.383195400238037
+        },
+        {
+          "paper": "1911.03891",
+          "title": "Social Bias Frames: Reasoning about Social and Power Implications of   Language",
+          "min_t": 5.347825050354004
+        },
+        {
+          "paper": "2207.01017",
+          "title": "\"Y'all are just too sensitive\": A computational ethics approach to   understanding how prejudice against marginalized communities becomes   epistemic belief",
+          "min_t": 5.345147609710693
+        }
+      ]
+    },
+    {
+      "concept": "reactance",
+      "display_name": "Psychological reactance",
+      "top_mass": 858,
+      "bestmin": 4.321908950805664,
+      "nearest_works": [
+        {
+          "paper": "1910.05036",
+          "title": "Impact of independence on polarization of opinions",
+          "min_t": 4.321908950805664
+        },
+        {
+          "paper": "1603.01980",
+          "title": "Modeling the dynamics of dissent",
+          "min_t": 3.830409526824951
+        },
+        {
+          "paper": "2404.15630",
+          "title": "Information Cocoons on Social Media: Why and How Should the Government   Regulate Algorithms",
+          "min_t": 3.677220106124878
+        },
+        {
+          "paper": "1806.11066",
+          "title": "Can justice be fair when it is blind? How social network structures can   promote or prevent the evolution of despotism",
+          "min_t": 3.671699285507202
+        },
+        {
+          "paper": "2310.13798",
+          "title": "Specific versus General Principles for Constitutional AI",
+          "min_t": 3.576352596282959
+        },
+        {
+          "paper": "2310.04623",
+          "title": "Deconstructing Cooperation and Ostracism via Multi-Agent Reinforcement   Learning",
+          "min_t": 3.5713844299316406
+        },
+        {
+          "paper": "2304.03279",
+          "title": "Do the Rewards Justify the Means? Measuring Trade-Offs Between Rewards   and Ethical Behavior in the MACHIAVELLI Benchmark",
+          "min_t": 3.5440287590026855
+        },
+        {
+          "paper": "1806.01387",
+          "title": "New And Surprising Ways to Be Mean. Adversarial NPCs with Coupled   Empowerment Minimisation",
+          "min_t": 3.503920555114746
+        },
+        {
+          "paper": "2404.05990",
+          "title": "Automatic Authorities: Power and AI",
+          "min_t": 3.502319097518921
+        },
+        {
+          "paper": "2002.05648",
+          "title": "Politics of Adversarial Machine Learning",
+          "min_t": 3.4940483570098877
+        },
+        {
+          "paper": "2402.12590",
+          "title": "Evolving AI Collectives to Enhance Human Diversity and Enable   Self-Regulation",
+          "min_t": 3.4823358058929443
+        },
+        {
+          "paper": "2402.10151",
+          "title": "ControlLM: Crafting Diverse Personalities for Language Models",
+          "min_t": 3.478551149368286
+        }
+      ]
+    },
+    {
+      "concept": "mood_as_information",
+      "display_name": "Mood as information",
+      "top_mass": 789,
+      "bestmin": 5.391716003417969,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 5.391716003417969
+        },
+        {
+          "paper": "1901.10927",
+          "title": "Three-state opinion dynamics in modular networks",
+          "min_t": 5.161090850830078
+        },
+        {
+          "paper": "2110.04476",
+          "title": "Label quality in AffectNet: results of crowd-based re-annotation",
+          "min_t": 4.810516357421875
+        },
+        {
+          "paper": "1703.10404",
+          "title": "Negative response to an excessive bias by a mixed population of voters",
+          "min_t": 4.7139434814453125
+        },
+        {
+          "paper": "1601.04460",
+          "title": "Consequences of nonconformist behaviors in a continuous opinion model",
+          "min_t": 4.535640239715576
+        },
+        {
+          "paper": "1908.07577",
+          "title": "Challenges of Designing HCI for Negative Emotions",
+          "min_t": 4.480661869049072
+        },
+        {
+          "paper": "0808.0522",
+          "title": "Diversity-induced resonance in a model for opinion formation",
+          "min_t": 4.439387321472168
+        },
+        {
+          "paper": "2211.13196",
+          "title": "SeedBERT: Recovering Annotator Rating Distributions from an Aggregated   Label",
+          "min_t": 4.433966159820557
+        },
+        {
+          "paper": "2301.09011",
+          "title": "My Actions Speak Louder Than Your Words: When User Behavior Predicts   Their Beliefs about Agents' Attributes",
+          "min_t": 4.429301738739014
+        },
+        {
+          "paper": "1706.04217",
+          "title": "Opinion formation in a locally interacting community with recommender",
+          "min_t": 4.413906097412109
+        },
+        {
+          "paper": "2402.12862",
+          "title": "Handling Ambiguity in Emotion: From Out-of-Domain Detection to   Distribution Estimation",
+          "min_t": 4.358952045440674
+        },
+        {
+          "paper": "2212.10983",
+          "title": "Computer says \"No\": The Case Against Empathetic Conversational AI",
+          "min_t": 4.352509021759033
+        }
+      ]
+    },
+    {
+      "concept": "impression_management",
+      "display_name": "Impression management",
+      "top_mass": 1968,
+      "bestmin": 5.865878582000732,
+      "nearest_works": [
+        {
+          "paper": "1903.04786",
+          "title": "Statistical Physics Of Opinion Formation: is it a SPOOF?",
+          "min_t": 5.865878582000732
+        },
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 5.846492290496826
+        },
+        {
+          "paper": "2304.13354",
+          "title": "Exploring the formation dynamics of affective polarization by   considering a coupled feedback",
+          "min_t": 5.579418659210205
+        },
+        {
+          "paper": "1907.13471",
+          "title": "The Effect of Social Information in the Dictator Game with a Taking   Option",
+          "min_t": 5.5623860359191895
+        },
+        {
+          "paper": "1308.0237",
+          "title": "Leadership without Leaders? Starters and Followers in Online Collective   Action",
+          "min_t": 5.52856969833374
+        },
+        {
+          "paper": "2201.13448",
+          "title": "Warmth and competence in human-agent cooperation",
+          "min_t": 5.493575096130371
+        },
+        {
+          "paper": "1403.3011",
+          "title": "The influence of persuasion in opinion formation and polarization",
+          "min_t": 5.462169170379639
+        },
+        {
+          "paper": "1608.06435",
+          "title": "Paradox of integration -- a computational model",
+          "min_t": 5.433485507965088
+        },
+        {
+          "paper": "2301.03042",
+          "title": "Exploring the foundation of social diversity and coherence with a novel   attraction-repulsion model framework",
+          "min_t": 5.4321088790893555
+        },
+        {
+          "paper": "1305.4677",
+          "title": "What is a leader of opinion formation in bounded confidence models?",
+          "min_t": 5.430495738983154
+        },
+        {
+          "paper": "2206.13652",
+          "title": "Reducing Polarization on Abortion, Guns and Immigration: An Experimental   Study",
+          "min_t": 5.421152591705322
+        },
+        {
+          "paper": "2301.03303",
+          "title": "How effective are covid-19 vaccine health messages in reducing vaccine   skepticism? Heterogeneity in messages effectiveness by just world beliefs",
+          "min_t": 5.374306678771973
+        }
+      ]
+    },
+    {
+      "concept": "warmth_spread",
+      "display_name": "Category warmth spread",
+      "top_mass": 1265,
+      "bestmin": 6.004560947418213,
+      "nearest_works": [
+        {
+          "paper": "2205.12652",
+          "title": "Group reciprocity and the evolution of stereotyping",
+          "min_t": 6.004560947418213
+        },
+        {
+          "paper": "1908.10870",
+          "title": "Intergroup Contact in the Wild: Characterizing Language Differences   between Intergroup and Single-group Members in NBA-related Discussion Forums",
+          "min_t": 5.905849456787109
+        },
+        {
+          "paper": "1908.08203",
+          "title": "Outgroup Homogeneity Bias Causes Ingroup Favoritism",
+          "min_t": 5.850257396697998
+        },
+        {
+          "paper": "1911.10419",
+          "title": "Falling Through the Cracks: Modeling the Formation of Social Category   Boundaries",
+          "min_t": 5.492356777191162
+        },
+        {
+          "paper": "1407.5521",
+          "title": "Spreading of intolerance under economic stress: results from a model   with reputation",
+          "min_t": 5.2134928703308105
+        },
+        {
+          "paper": "1905.05270",
+          "title": "When Do People Trust Their Social Groups?",
+          "min_t": 5.148442268371582
+        },
+        {
+          "paper": "1205.2825",
+          "title": "Ingroup favoritism and intergroup cooperation under indirect reciprocity   based on group reputation",
+          "min_t": 5.143093585968018
+        },
+        {
+          "paper": "2201.13448",
+          "title": "Warmth and competence in human-agent cooperation",
+          "min_t": 5.13389253616333
+        },
+        {
+          "paper": "2111.13782",
+          "title": "Empathosphere: Promoting Constructive Communication in Ad-hoc Virtual   Teams through Perspective-taking Spaces",
+          "min_t": 5.103451251983643
+        },
+        {
+          "paper": "1612.04369",
+          "title": "Dynamics of two-group conflicts: A statistical physics model",
+          "min_t": 5.102519512176514
+        },
+        {
+          "paper": "1608.06435",
+          "title": "Paradox of integration -- a computational model",
+          "min_t": 5.01685094833374
+        },
+        {
+          "paper": "2203.09023",
+          "title": "Measuring Consumer Perceived Warm-Glow for Technology Adoption Modeling",
+          "min_t": 5.01018762588501
+        }
+      ]
+    },
+    {
+      "concept": "perceived_disagreement_correction",
+      "display_name": "Perceived disagreement correction",
+      "top_mass": 1304,
+      "bestmin": 5.845948696136475,
+      "nearest_works": [
+        {
+          "paper": "1911.10419",
+          "title": "Falling Through the Cracks: Modeling the Formation of Social Category   Boundaries",
+          "min_t": 5.845948696136475
+        },
+        {
+          "paper": "2303.02113",
+          "title": "Polarized opinion states in static networks driven by limited   information horizons",
+          "min_t": 5.7160964012146
+        },
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 5.509208679199219
+        },
+        {
+          "paper": "2205.12652",
+          "title": "Group reciprocity and the evolution of stereotyping",
+          "min_t": 5.2624735832214355
+        },
+        {
+          "paper": "1909.08497",
+          "title": "Overconfidence and Prejudice",
+          "min_t": 5.099706172943115
+        },
+        {
+          "paper": "2302.02437",
+          "title": "Relative opinion similarity leads to the emergence of large clusters in   opinion formation models",
+          "min_t": 5.071533203125
+        },
+        {
+          "paper": "2210.16599",
+          "title": "Polarization in the three-state $q$-voter model with anticonformity and   bounded confidence",
+          "min_t": 5.026932716369629
+        },
+        {
+          "paper": "1704.01381",
+          "title": "Reach and speed of judgment propagation in the laboratory",
+          "min_t": 4.932216167449951
+        },
+        {
+          "paper": "2401.07873",
+          "title": "Inequality leads to the evolution of intolerance in reputation-based   populations",
+          "min_t": 4.920487880706787
+        },
+        {
+          "paper": "0803.3879",
+          "title": "Can extremism guarantee pluralism?",
+          "min_t": 4.890293598175049
+        },
+        {
+          "paper": "1903.03443",
+          "title": "Egocentric Bias and Doubt in Cognitive Agents",
+          "min_t": 4.840726852416992
+        },
+        {
+          "paper": "1808.04170",
+          "title": "Impact of perception models on friendship paradox and opinion formation",
+          "min_t": 4.827766418457031
+        }
+      ]
+    },
+    {
+      "concept": "superordinate_identity",
+      "display_name": "Superordinate identity",
+      "top_mass": 2458,
+      "bestmin": 7.289698600769043,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 7.289698600769043
+        },
+        {
+          "paper": "2404.02338",
+          "title": "Why do people think liberals drink lattes? How social media afforded   self-presentation can shape subjective social sorting",
+          "min_t": 7.161890506744385
+        },
+        {
+          "paper": "1908.10870",
+          "title": "Intergroup Contact in the Wild: Characterizing Language Differences   between Intergroup and Single-group Members in NBA-related Discussion Forums",
+          "min_t": 6.171040058135986
+        },
+        {
+          "paper": "1911.10419",
+          "title": "Falling Through the Cracks: Modeling the Formation of Social Category   Boundaries",
+          "min_t": 5.985785007476807
+        },
+        {
+          "paper": "1908.08203",
+          "title": "Outgroup Homogeneity Bias Causes Ingroup Favoritism",
+          "min_t": 5.873836994171143
+        },
+        {
+          "paper": "1108.1065",
+          "title": "Onset of coherent attitude layers in a population of sports fans",
+          "min_t": 5.806761264801025
+        },
+        {
+          "paper": "2311.01519",
+          "title": "Discussion of the Effect of Inter-group Sub-groups Using a Consensus   Model Incorporating External Effective or Immobile Magnetic Fields",
+          "min_t": 5.764359951019287
+        },
+        {
+          "paper": "1608.06435",
+          "title": "Paradox of integration -- a computational model",
+          "min_t": 5.763453960418701
+        },
+        {
+          "paper": "1905.05270",
+          "title": "When Do People Trust Their Social Groups?",
+          "min_t": 5.733170986175537
+        },
+        {
+          "paper": "2302.07598",
+          "title": "Evidence of Demographic rather than Ideological Segregation in News   Discussion on Reddit",
+          "min_t": 5.713291645050049
+        },
+        {
+          "paper": "1807.11477",
+          "title": "Polarization under rising inequality and economic decline",
+          "min_t": 5.659615516662598
+        },
+        {
+          "paper": "2402.11895",
+          "title": "Bridging or Breaking: Impact of Intergroup Interactions on Religious   Polarization",
+          "min_t": 5.624970436096191
+        }
+      ]
+    },
+    {
+      "concept": "intergroup_contact",
+      "display_name": "Intergroup contact",
+      "top_mass": 1280,
+      "bestmin": 5.307227611541748,
+      "nearest_works": [
+        {
+          "paper": "2308.09270",
+          "title": "Profile Update: The Effects of Identity Disclosure on Network   Connections and Language",
+          "min_t": 5.307227611541748
+        },
+        {
+          "paper": "1804.10159",
+          "title": "AbuSniff: Automatic Detection and Defenses Against Abusive Facebook   Friends",
+          "min_t": 5.218042850494385
+        },
+        {
+          "paper": "2208.09176",
+          "title": "Measuring Friendship Closeness: A Perspective of Social Identity Theory",
+          "min_t": 5.145357131958008
+        },
+        {
+          "paper": "1505.02539",
+          "title": "Heider balance, asymmetric ties, and gender segregation",
+          "min_t": 5.049444198608398
+        },
+        {
+          "paper": "2306.16633",
+          "title": "Modeling Group Dynamics for Personalized Robot-Mediated Interactions",
+          "min_t": 5.034652233123779
+        },
+        {
+          "paper": "1610.05358",
+          "title": "Psycho-Demographic Analysis of the Facebook Rainbow Campaign",
+          "min_t": 4.998210906982422
+        },
+        {
+          "paper": "2205.12652",
+          "title": "Group reciprocity and the evolution of stereotyping",
+          "min_t": 4.9251203536987305
+        },
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 4.924680233001709
+        },
+        {
+          "paper": "2304.07195",
+          "title": "Divergences in Following Patterns between Influential Twitter Users and   Their Audiences across Dimensions of Identity",
+          "min_t": 4.920753002166748
+        },
+        {
+          "paper": "2311.00161",
+          "title": "Beyond Denouncing Hate: Strategies for Countering Implied Biases and   Stereotypes in Language",
+          "min_t": 4.889039993286133
+        },
+        {
+          "paper": "2201.13448",
+          "title": "Warmth and competence in human-agent cooperation",
+          "min_t": 4.884343147277832
+        },
+        {
+          "paper": "2003.03014",
+          "title": "A Framework for the Computational Linguistic Analysis of Dehumanization",
+          "min_t": 4.88080358505249
+        }
+      ]
+    },
+    {
+      "concept": "metaperception_correction",
+      "display_name": "Metaperception correction",
+      "top_mass": 594,
+      "bestmin": 5.162738800048828,
+      "nearest_works": [
+        {
+          "paper": "2305.00038",
+          "title": "Threat Perception Modulation by Capturing Emotion, Motor and Empathetic   System Responses: A Systematic Review",
+          "min_t": 5.162738800048828
+        },
+        {
+          "paper": "2312.04804",
+          "title": "Hate Cannot Drive out Hate: Forecasting Conversation Incivility   following Replies to Hate Speech",
+          "min_t": 4.61400032043457
+        },
+        {
+          "paper": "2403.15449",
+          "title": "Hatred Stems from Ignorance! Distillation of the Persuasion Modes in   Countering Conversational Hate Speech",
+          "min_t": 4.611513614654541
+        },
+        {
+          "paper": "1609.03358",
+          "title": "Gain and loss of esteem, direct reciprocity and Heider balance",
+          "min_t": 4.50899076461792
+        },
+        {
+          "paper": "1505.02539",
+          "title": "Heider balance, asymmetric ties, and gender segregation",
+          "min_t": 4.427806377410889
+        },
+        {
+          "paper": "1407.5521",
+          "title": "Spreading of intolerance under economic stress: results from a model   with reputation",
+          "min_t": 4.370158672332764
+        },
+        {
+          "paper": "2002.05936",
+          "title": "Human Perception of Intrinsically Motivated Autonomy in Human-Robot   Interaction",
+          "min_t": 4.310276508331299
+        },
+        {
+          "paper": "1612.04369",
+          "title": "Dynamics of two-group conflicts: A statistical physics model",
+          "min_t": 4.310121059417725
+        },
+        {
+          "paper": "1809.06530",
+          "title": "Identity, Kinship, and the Evolution of Cooperation",
+          "min_t": 4.207181453704834
+        },
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 4.15875244140625
+        },
+        {
+          "paper": "2011.03588",
+          "title": "Hostility Detection Dataset in Hindi",
+          "min_t": 4.128814220428467
+        },
+        {
+          "paper": "2205.12652",
+          "title": "Group reciprocity and the evolution of stereotyping",
+          "min_t": 4.0946044921875
+        }
+      ]
+    },
+    {
+      "concept": "interdependence",
+      "display_name": "Interdependence",
+      "top_mass": 899,
+      "bestmin": 5.700537204742432,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 5.700537204742432
+        },
+        {
+          "paper": "1911.10419",
+          "title": "Falling Through the Cracks: Modeling the Formation of Social Category   Boundaries",
+          "min_t": 5.289786338806152
+        },
+        {
+          "paper": "2106.15896",
+          "title": "Whose Opinions Matter? Perspective-aware Models to Identify Opinions of   Hate Speech Victims in Abusive Language Detection",
+          "min_t": 5.2771806716918945
+        },
+        {
+          "paper": "2311.01519",
+          "title": "Discussion of the Effect of Inter-group Sub-groups Using a Consensus   Model Incorporating External Effective or Immobile Magnetic Fields",
+          "min_t": 5.197817325592041
+        },
+        {
+          "paper": "2401.14608",
+          "title": "Deliberate Exposure to Opposing Views and its Association with Behavior   and Rewards on Political Communities",
+          "min_t": 5.176571369171143
+        },
+        {
+          "paper": "1205.2825",
+          "title": "Ingroup favoritism and intergroup cooperation under indirect reciprocity   based on group reputation",
+          "min_t": 5.143093585968018
+        },
+        {
+          "paper": "1608.06435",
+          "title": "Paradox of integration -- a computational model",
+          "min_t": 4.973883628845215
+        },
+        {
+          "paper": "1908.08203",
+          "title": "Outgroup Homogeneity Bias Causes Ingroup Favoritism",
+          "min_t": 4.924718379974365
+        },
+        {
+          "paper": "2103.14619",
+          "title": "Inequality, Identity, and Partisanship: How redistribution can stem the   tide of mass polarization",
+          "min_t": 4.91852331161499
+        },
+        {
+          "paper": "1909.08497",
+          "title": "Overconfidence and Prejudice",
+          "min_t": 4.840508460998535
+        },
+        {
+          "paper": "2110.07226",
+          "title": "Group Identity, Social Learning and Opinion Dynamics",
+          "min_t": 4.834456443786621
+        },
+        {
+          "paper": "2204.10811",
+          "title": "Evolution of social norms for moral judgment",
+          "min_t": 4.804435729980469
+        }
+      ]
+    },
+    {
+      "concept": "attribution_reframing",
+      "display_name": "Attribution reframing",
+      "top_mass": 314,
+      "bestmin": 4.475800514221191,
+      "nearest_works": [
+        {
+          "paper": "1907.13471",
+          "title": "The Effect of Social Information in the Dictator Game with a Taking   Option",
+          "min_t": 4.475800514221191
+        },
+        {
+          "paper": "2103.14619",
+          "title": "Inequality, Identity, and Partisanship: How redistribution can stem the   tide of mass polarization",
+          "min_t": 4.375779151916504
+        },
+        {
+          "paper": "2012.10838",
+          "title": "Modeling confirmation bias and peer pressure in opinion dynamics",
+          "min_t": 4.329366683959961
+        },
+        {
+          "paper": "2002.12464",
+          "title": "\"Do the Right Thing\" for Whom? An Experiment on Ingroup Favouritism,   Group Assorting and Moral Suasion",
+          "min_t": 4.259540557861328
+        },
+        {
+          "paper": "1304.0965",
+          "title": "The effect of quenched disorder in neutral theories",
+          "min_t": 4.2059173583984375
+        },
+        {
+          "paper": "1008.1501",
+          "title": "Dodgson's Rule Approximations and Absurdity",
+          "min_t": 4.134289264678955
+        },
+        {
+          "paper": "2103.12847",
+          "title": "Polarization, Abstention, and the Median Voter Theorem",
+          "min_t": 4.1142096519470215
+        },
+        {
+          "paper": "2402.10436",
+          "title": "I Am Not Them: Fluid Identities and Persistent Out-group Bias in Large   Language Models",
+          "min_t": 4.104389190673828
+        },
+        {
+          "paper": "2404.02338",
+          "title": "Why do people think liberals drink lattes? How social media afforded   self-presentation can shape subjective social sorting",
+          "min_t": 4.103666305541992
+        },
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 4.07375431060791
+        },
+        {
+          "paper": "1807.11477",
+          "title": "Polarization under rising inequality and economic decline",
+          "min_t": 3.9698939323425293
+        },
+        {
+          "paper": "1805.02903",
+          "title": "Doing good vs. avoiding bad in prosocial choice: A refined test and   extension of the morality preference hypothesis",
+          "min_t": 3.91579008102417
+        }
+      ]
+    },
+    {
+      "concept": "perspective_taking",
+      "display_name": "Perspective taking",
+      "top_mass": 1292,
+      "bestmin": 6.155715465545654,
+      "nearest_works": [
+        {
+          "paper": "2110.05596",
+          "title": "Perspective-taking to Reduce Affective Polarization on Social Media",
+          "min_t": 6.155715465545654
+        },
+        {
+          "paper": "2205.12698",
+          "title": "Empathic Conversations: A Multi-level Dataset of Contextualized   Conversations",
+          "min_t": 6.074254035949707
+        },
+        {
+          "paper": "2010.01454",
+          "title": "MIME: MIMicking Emotions for Empathetic Response Generation",
+          "min_t": 5.958224773406982
+        },
+        {
+          "paper": "2208.07178",
+          "title": "Computational Empathy Counteracts the Negative Effects of Anger on   Creative Problem Solving",
+          "min_t": 5.55349588394165
+        },
+        {
+          "paper": "1908.11706",
+          "title": "The OMG-Empathy Dataset: Evaluating the Impact of Affective Behavior in   Storytelling",
+          "min_t": 5.4708943367004395
+        },
+        {
+          "paper": "1702.05355",
+          "title": "How Much Does Users' Psychology Matter in Engineering Mean-Field-Type   Games",
+          "min_t": 5.4417572021484375
+        },
+        {
+          "paper": "2305.00038",
+          "title": "Threat Perception Modulation by Capturing Emotion, Motor and Empathetic   System Responses: A Systematic Review",
+          "min_t": 5.43752384185791
+        },
+        {
+          "paper": "1902.04235",
+          "title": "Effects of empathy on the evolution of fairness in group-structured   populations",
+          "min_t": 5.424349784851074
+        },
+        {
+          "paper": "2205.07233",
+          "title": "Mitigating Toxic Degeneration with Empathetic Data: Exploring the   Relationship Between Toxicity and Empathy",
+          "min_t": 5.383195400238037
+        },
+        {
+          "paper": "2403.03121",
+          "title": "Angry Men, Sad Women: Large Language Models Reflect Gendered Stereotypes   in Emotion Attribution",
+          "min_t": 5.261988639831543
+        },
+        {
+          "paper": "2111.13782",
+          "title": "Empathosphere: Promoting Constructive Communication in Ad-hoc Virtual   Teams through Perspective-taking Spaces",
+          "min_t": 5.24534273147583
+        },
+        {
+          "paper": "2304.13354",
+          "title": "Exploring the formation dynamics of affective polarization by   considering a coupled feedback",
+          "min_t": 5.240572929382324
+        }
+      ]
+    },
+    {
+      "concept": "partisan_identity_salience",
+      "display_name": "Partisan identity salience",
+      "top_mass": 1145,
+      "bestmin": 7.178805828094482,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 7.178805828094482
+        },
+        {
+          "paper": "2203.10870",
+          "title": "Multipolar social systems: Measuring polarization beyond dichotomous   contexts",
+          "min_t": 5.988177299499512
+        },
+        {
+          "paper": "1911.10419",
+          "title": "Falling Through the Cracks: Modeling the Formation of Social Category   Boundaries",
+          "min_t": 5.985785007476807
+        },
+        {
+          "paper": "2304.12559",
+          "title": "Attraction by pairwise coherence explains the emergence of ideological   sorting",
+          "min_t": 5.951351165771484
+        },
+        {
+          "paper": "1908.08203",
+          "title": "Outgroup Homogeneity Bias Causes Ingroup Favoritism",
+          "min_t": 5.862209796905518
+        },
+        {
+          "paper": "0803.3879",
+          "title": "Can extremism guarantee pluralism?",
+          "min_t": 5.821160316467285
+        },
+        {
+          "paper": "2404.02338",
+          "title": "Why do people think liberals drink lattes? How social media afforded   self-presentation can shape subjective social sorting",
+          "min_t": 5.7838850021362305
+        },
+        {
+          "paper": "2311.01519",
+          "title": "Discussion of the Effect of Inter-group Sub-groups Using a Consensus   Model Incorporating External Effective or Immobile Magnetic Fields",
+          "min_t": 5.751468658447266
+        },
+        {
+          "paper": "2306.14335",
+          "title": "Unanimity, Coexistence and Rigidity: Three Sides of Polarization",
+          "min_t": 5.736626625061035
+        },
+        {
+          "paper": "1807.11477",
+          "title": "Polarization under rising inequality and economic decline",
+          "min_t": 5.718512058258057
+        },
+        {
+          "paper": "2302.07598",
+          "title": "Evidence of Demographic rather than Ideological Segregation in News   Discussion on Reddit",
+          "min_t": 5.687259674072266
+        },
+        {
+          "paper": "2211.14388",
+          "title": "Non-Polar Opposites: Analyzing the Relationship Between Echo Chambers   and Hostile Intergroup Interactions on Reddit",
+          "min_t": 5.671814441680908
+        }
+      ]
+    },
+    {
+      "concept": "outgroup_threat",
+      "display_name": "Outgroup threat",
+      "top_mass": 1495,
+      "bestmin": 6.483664512634277,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 6.483664512634277
+        },
+        {
+          "paper": "2310.07779",
+          "title": "Social Approval and Network Homophily as Motivators of Online Toxicity",
+          "min_t": 6.028481960296631
+        },
+        {
+          "paper": "1407.5521",
+          "title": "Spreading of intolerance under economic stress: results from a model   with reputation",
+          "min_t": 5.667187690734863
+        },
+        {
+          "paper": "1805.10109",
+          "title": "Resisting hostility generated by terror: An agent-based study",
+          "min_t": 5.575685977935791
+        },
+        {
+          "paper": "2211.15262",
+          "title": "HERDPhobia: A Dataset for Hate Speech against Fulani in Nigeria",
+          "min_t": 5.466098785400391
+        },
+        {
+          "paper": "2302.08057",
+          "title": "\"There's so much responsibility on users right now:\" Expert Advice for   Staying Safer From Hate and Harassment",
+          "min_t": 5.426480293273926
+        },
+        {
+          "paper": "0803.3879",
+          "title": "Can extremism guarantee pluralism?",
+          "min_t": 5.421814441680908
+        },
+        {
+          "paper": "1910.05794",
+          "title": "Islamophobes are not all the same! A study of far right actors on   Twitter",
+          "min_t": 5.389140605926514
+        },
+        {
+          "paper": "2106.15896",
+          "title": "Whose Opinions Matter? Perspective-aware Models to Identify Opinions of   Hate Speech Victims in Abusive Language Detection",
+          "min_t": 5.386414051055908
+        },
+        {
+          "paper": "2004.04367",
+          "title": "Network Analysis of Attitudes towards Immigrants in Asia",
+          "min_t": 5.342034339904785
+        },
+        {
+          "paper": "1305.4677",
+          "title": "What is a leader of opinion formation in bounded confidence models?",
+          "min_t": 5.3337202072143555
+        },
+        {
+          "paper": "1804.04257",
+          "title": "Hate Lingo: A Target-based Linguistic Analysis of Hate Speech in Social   Media",
+          "min_t": 5.316098690032959
+        }
+      ]
+    },
+    {
+      "concept": "dehumanization",
+      "display_name": "Dehumanization",
+      "top_mass": 1291,
+      "bestmin": 5.621367454528809,
+      "nearest_works": [
+        {
+          "paper": "2404.07036",
+          "title": "A Computational Analysis of the Dehumanisation of Migrants from Syria   and Ukraine in Slovene News Media",
+          "min_t": 5.621367454528809
+        },
+        {
+          "paper": "2003.03014",
+          "title": "A Framework for the Computational Linguistic Analysis of Dehumanization",
+          "min_t": 5.487903118133545
+        },
+        {
+          "paper": "1711.00561",
+          "title": "This robot stinks! Differences between perceived mistreatment of robot   and computer partners",
+          "min_t": 5.324580669403076
+        },
+        {
+          "paper": "1808.01076",
+          "title": "Verbal Disinhibition towards Robots is Associated with General   Antisociality",
+          "min_t": 5.060107231140137
+        },
+        {
+          "paper": "2306.16633",
+          "title": "Modeling Group Dynamics for Personalized Robot-Mediated Interactions",
+          "min_t": 5.053473949432373
+        },
+        {
+          "paper": "1908.07577",
+          "title": "Challenges of Designing HCI for Negative Emotions",
+          "min_t": 4.94342041015625
+        },
+        {
+          "paper": "1807.00948",
+          "title": "Does Removing Stereotype Priming Remove Bias? A Pilot Human-Robot   Interaction Study",
+          "min_t": 4.870326042175293
+        },
+        {
+          "paper": "2205.07233",
+          "title": "Mitigating Toxic Degeneration with Empathetic Data: Exploring the   Relationship Between Toxicity and Empathy",
+          "min_t": 4.721652507781982
+        },
+        {
+          "paper": "2105.06829",
+          "title": "Empathetic Dialog Generation with Fine-Grained Intents",
+          "min_t": 4.693556308746338
+        },
+        {
+          "paper": "2312.06861",
+          "title": "Disentangling Perceptions of Offensiveness: Cultural and Moral   Correlates",
+          "min_t": 4.685351371765137
+        },
+        {
+          "paper": "2110.03949",
+          "title": "CheerBots: Chatbots toward Empathy and Emotionusing Reinforcement   Learning",
+          "min_t": 4.663727760314941
+        },
+        {
+          "paper": "1808.03977",
+          "title": "Conceptualization and Validation of a Novel Protocol for Investigating   the Uncanny Valley",
+          "min_t": 4.646266937255859
+        }
+      ]
+    },
+    {
+      "concept": "partisan_media_cues",
+      "display_name": "Partisan media and elite cues",
+      "top_mass": 6784,
+      "bestmin": 8.124565124511719,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 8.124565124511719
+        },
+        {
+          "paper": "2008.13051",
+          "title": "Affective Polarization in Online Climate Change Discourse on Twitter",
+          "min_t": 8.017518043518066
+        },
+        {
+          "paper": "1908.10870",
+          "title": "Intergroup Contact in the Wild: Characterizing Language Differences   between Intergroup and Single-group Members in NBA-related Discussion Forums",
+          "min_t": 7.90179967880249
+        },
+        {
+          "paper": "2403.16940",
+          "title": "Dynamics of Affective Polarization: From Consensus to Partisan Divides",
+          "min_t": 7.673384189605713
+        },
+        {
+          "paper": "2310.07779",
+          "title": "Social Approval and Network Homophily as Motivators of Online Toxicity",
+          "min_t": 7.545706748962402
+        },
+        {
+          "paper": "2405.00459",
+          "title": "U.S. Election Hardens Hate Universe",
+          "min_t": 7.498642444610596
+        },
+        {
+          "paper": "2211.14388",
+          "title": "Non-Polar Opposites: Analyzing the Relationship Between Echo Chambers   and Hostile Intergroup Interactions on Reddit",
+          "min_t": 7.454763889312744
+        },
+        {
+          "paper": "2310.18553",
+          "title": "Affective Polarization in Social Networks",
+          "min_t": 7.352455139160156
+        },
+        {
+          "paper": "2110.05596",
+          "title": "Perspective-taking to Reduce Affective Polarization on Social Media",
+          "min_t": 7.320892333984375
+        },
+        {
+          "paper": "2212.10117",
+          "title": "Biased processing and opinion polarization: experimental refinement of   argument communication theory in the context of the energy debate",
+          "min_t": 7.251396179199219
+        },
+        {
+          "paper": "2008.00049",
+          "title": "Mitigating the Backfire Effect Using Pacing and Leading",
+          "min_t": 7.211755275726318
+        },
+        {
+          "paper": "2402.11895",
+          "title": "Bridging or Breaking: Impact of Intergroup Interactions on Religious   Polarization",
+          "min_t": 6.998979091644287
+        }
+      ]
+    },
+    {
+      "concept": "deliberation_information",
+      "display_name": "Deliberation and information",
+      "top_mass": 871,
+      "bestmin": 6.249944686889648,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 6.249944686889648
+        },
+        {
+          "paper": "2212.10117",
+          "title": "Biased processing and opinion polarization: experimental refinement of   argument communication theory in the context of the energy debate",
+          "min_t": 5.313717365264893
+        },
+        {
+          "paper": "0803.3879",
+          "title": "Can extremism guarantee pluralism?",
+          "min_t": 5.300709247589111
+        },
+        {
+          "paper": "2401.07178",
+          "title": "Utilitarian Beliefs in Social Networks: Explaining the Emergence of   Hatred",
+          "min_t": 5.244674205780029
+        },
+        {
+          "paper": "1306.3134",
+          "title": "Opinion dynamics and wisdom under out-group discrimination",
+          "min_t": 5.174956321716309
+        },
+        {
+          "paper": "2311.01519",
+          "title": "Discussion of the Effect of Inter-group Sub-groups Using a Consensus   Model Incorporating External Effective or Immobile Magnetic Fields",
+          "min_t": 5.062416076660156
+        },
+        {
+          "paper": "2211.04183",
+          "title": "Vanishing opinions in Latan\\'e model of opinion formation",
+          "min_t": 5.0359601974487305
+        },
+        {
+          "paper": "1612.04369",
+          "title": "Dynamics of two-group conflicts: A statistical physics model",
+          "min_t": 5.026917457580566
+        },
+        {
+          "paper": "2101.11415",
+          "title": "A Two-Functional-Network Framework of Opinion Dynamics",
+          "min_t": 4.915647983551025
+        },
+        {
+          "paper": "2403.16940",
+          "title": "Dynamics of Affective Polarization: From Consensus to Partisan Divides",
+          "min_t": 4.884946823120117
+        },
+        {
+          "paper": "2103.06492",
+          "title": "Preventing Extreme Polarization of Political Attitudes",
+          "min_t": 4.872252941131592
+        },
+        {
+          "paper": "2110.05596",
+          "title": "Perspective-taking to Reduce Affective Polarization on Social Media",
+          "min_t": 4.865773677825928
+        }
+      ]
+    },
+    {
+      "concept": "cross_cutting_exposure",
+      "display_name": "Cross-cutting exposure",
+      "top_mass": 884,
+      "bestmin": 5.101751804351807,
+      "nearest_works": [
+        {
+          "paper": "1708.03917",
+          "title": "About renegades and outgroup-haters: Modelling the link between social   influence and intergroup attitudes",
+          "min_t": 5.101751804351807
+        },
+        {
+          "paper": "1407.5521",
+          "title": "Spreading of intolerance under economic stress: results from a model   with reputation",
+          "min_t": 4.944268703460693
+        },
+        {
+          "paper": "1805.10109",
+          "title": "Resisting hostility generated by terror: An agent-based study",
+          "min_t": 4.694792747497559
+        },
+        {
+          "paper": "2206.13652",
+          "title": "Reducing Polarization on Abortion, Guns and Immigration: An Experimental   Study",
+          "min_t": 4.684427738189697
+        },
+        {
+          "paper": "1612.04369",
+          "title": "Dynamics of two-group conflicts: A statistical physics model",
+          "min_t": 4.657608509063721
+        },
+        {
+          "paper": "2207.01017",
+          "title": "\"Y'all are just too sensitive\": A computational ethics approach to   understanding how prejudice against marginalized communities becomes   epistemic belief",
+          "min_t": 4.596653461456299
+        },
+        {
+          "paper": "2304.14826",
+          "title": "We both think you did wrong -- How agreement shapes and is shaped by   indirect reciprocity",
+          "min_t": 4.574437618255615
+        },
+        {
+          "paper": "2205.08353",
+          "title": "A General Framework for a Class of Quarrels: The Quarrelling Paradox   Revisited",
+          "min_t": 4.567187786102295
+        },
+        {
+          "paper": "1809.06530",
+          "title": "Identity, Kinship, and the Evolution of Cooperation",
+          "min_t": 4.559150695800781
+        },
+        {
+          "paper": "2205.12652",
+          "title": "Group reciprocity and the evolution of stereotyping",
+          "min_t": 4.556224346160889
+        },
+        {
+          "paper": "1611.02419",
+          "title": "Lightweight Interactions for Reciprocal Cooperation in a Social Network   Game",
+          "min_t": 4.528515815734863
+        },
+        {
+          "paper": "1205.2825",
+          "title": "Ingroup favoritism and intergroup cooperation under indirect reciprocity   based on group reputation",
+          "min_t": 4.4379353523254395
+        }
+      ]
+    }
+  ],
+  "calibration": {
+    "incremental_mech": "perspective_taking",
+    "z_hi": 6.155715465545654,
+    "bridge_mech": "reactance",
+    "z_lo": 4.321908950805664
+  },
+  "params": {
+    "placebo_n": 100,
+    "topmass_tau": 3.5,
+    "n_cards": 19
+  },
+  "gates": {
+    "z_mech_min": 2.0,
+    "z_outcome_min": 1.0,
+    "novelty_bridging": 0.5,
+    "card_auc_min": 0.8,
+    "card_pair_cos_max": 0.85,
+    "field_min_papers": 10,
+    "field_max_median_rank": 500,
+    "topmass_tau": 3.5,
+    "focus_min_topmass": 500,
+    "incremental_mech": "perspective_taking"
+  }
+}

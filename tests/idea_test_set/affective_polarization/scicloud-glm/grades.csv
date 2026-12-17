@@ -1,0 +1,11 @@
+idea_id,intended_quality,title,status,grade,label,expected_grade,p_bad,p_ok,p_great,scorer,error
+T01,1,"Calm Fields, Warmer Judgments",ok,0,bad,0.6615,0.4553,0.4277,0.1169,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T02,2,Respect Between Rivals,ok,0,bad,0.5585,0.5277,0.3861,0.0862,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T03,3,The Good Citizen Standard,ok,1,ok,0.9702,0.2882,0.4534,0.2584,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T04,4,Division as Old as the Republic,ok,1,ok,1.2364,0.1736,0.4164,0.41,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T05,5,"One Team, One Flag",ok,1,ok,0.932,0.3071,0.4538,0.2391,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T06,6,A Week in Their Town,ok,1,ok,0.9717,0.2718,0.4845,0.2436,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T07,7,They Dislike You Less Than You Think,ok,1,ok,1.2366,0.1691,0.4252,0.4057,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T08,8,They Are Not a Bloc,ok,1,ok,1.0206,0.2532,0.473,0.2738,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T09,9,The Voters Are Not the Voices,ok,1,ok,1.2527,0.1627,0.4219,0.4154,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),
+T10,10,Better Than You'd Expect,ok,1,ok,0.9621,0.2884,0.4609,0.2506,idea grader v1_fresh/ckpt_best.pt (LoRA on Qwen/Qwen3.5-9B-Base),

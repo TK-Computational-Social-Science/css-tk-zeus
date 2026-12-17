@@ -1,0 +1,28 @@
+{
+  "n_samples": 18,
+  "sample_rows": [
+    100,
+    42428,
+    101343,
+    165389,
+    235514,
+    312088,
+    396691,
+    489332,
+    586849,
+    692129,
+    805509,
+    929032,
+    1069648,
+    1225514,
+    1403843,
+    1585473,
+    1771165,
+    1979657
+  ],
+  "instruction": "",
+  "encoder": "instructor_embed.InstructorXL: faithful re-implementation of xlang-ai/instructor-embedding (instruction tokens excluded from mean pooling)",
+  "mean_cos": 0.9999933242797852,
+  "min_cos": 0.9999575614929199,
+  "pass": true
+}

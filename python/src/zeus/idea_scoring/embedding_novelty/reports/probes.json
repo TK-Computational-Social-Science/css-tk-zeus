@@ -1,0 +1,76 @@
+{
+  "embedder": "gte-base-en-v1.5:cpu:st6.3.0",
+  "ref_source": "bluuebunny/arxiv_embeddings_Alibaba-NLP_gte-base-en-v1.5",
+  "text_columns": [
+    "probe_text"
+  ],
+  "truncation_chars": null,
+  "rows": [
+    {
+      "anchor": 0.6093608539733206,
+      "span": 0.19465496380200675,
+      "mix": 0.0,
+      "gap": 1.0132789611816406e-05,
+      "embedding_novelty": 0.0,
+      "verdict": "INCREMENTAL",
+      "concept_a_id": "c93",
+      "concept_b_id": "c24",
+      "concept_a": "c93 | 2105.08361 | Divided We Rule: Influencer Polarization on Twitter During Political Crises in India",
+      "concept_b": "c24 | 1912.02943 | An Algorithmic Equity Toolkit for Technology Audits by Community Advocates and Activists",
+      "nearest": [
+        {
+          "paper": "2110.05596",
+          "cos": 0.9999898672103882,
+          "text": "Perspective-taking to Reduce Affective Polarization on Social Media"
+        },
+        {
+          "paper": "2310.18553",
+          "cos": 0.8166179656982422,
+          "text": "Affective Polarization in Social Networks"
+        },
+        {
+          "paper": "2311.18535",
+          "cos": 0.7701640129089355,
+          "text": "Affective and interactional polarization align across countries"
+        }
+      ],
+      "idea_id": "probe_incremental",
+      "idea": "The intensification of affective polarization worldwide has raised new\nquestions about how social media platforms might ",
+      "text": "The intensification of affective polarization worldwide has raised new\nquestions about how social media platforms might be further fracturing an\nalready-divided public sphere. As opposed to ideological polarization,\naffective polarization is defined less by divergent policy preferences and more\nby strong negative emotions towards opposing political groups, and thus\narguably poses a formidable threat to rational democratic discourse. We explore\nif prompting perspective-taking on social media platforms can help enhance\nempathy between opposing groups as a first step towards reducing affective\npolarization. Specifically, we deploy a randomized field experiment through a\nbrowser extension to 1,611 participants on Twitter, which enables participants\nto randomly replace their feeds with those belonging to accounts whose\npolitical views either agree with or diverge from their own. We find that\nsimply exposing participants to \"outgroup\" feeds enhances engagement, but not\nan understanding of why others hold their political views. On the other hand,\nframing the experience in familiar, empathic terms by prompting participants to\nrecall a disagreement with a friend does not affect engagement, but does\nincrease their ability to understand opposing views. Our findings illustrate\nhow social media platforms might take simple steps that align with business\nobjectives to reduce affective polarization.",
+      "truncated": false
+    },
+    {
+      "anchor": 0.5918202662621779,
+      "span": 0.6182463621020657,
+      "mix": 0.6,
+      "gap": 0.2976280450820923,
+      "embedding_novelty": 0.21953443598092043,
+      "verdict": "BRIDGING",
+      "concept_a_id": "c78",
+      "concept_b_id": "c31",
+      "concept_a": "c78 | 1107.4899 | Superfluidity and collective oscillations of trapped Bose-Einstein condensates in a periodical poten",
+      "concept_b": "c31 | 1810.03798 | The Outer Product Structure of Neural Network Derivatives",
+      "nearest": [
+        {
+          "paper": "2310.15989",
+          "cos": 0.7023719549179077,
+          "text": "Detecting the phase transition in a strongly-interacting Fermi gas by unsupervised machine learning"
+        },
+        {
+          "paper": "1712.10093",
+          "cos": 0.6962053775787354,
+          "text": "Generation of Bose-Einstein Condensates' Ground State Through Machine Learning"
+        },
+        {
+          "paper": "2310.16006",
+          "cos": 0.6633839011192322,
+          "text": "Machine-learning the phase diagram of a strongly-interacting Fermi gas"
+        }
+      ],
+      "idea_id": "probe_bridge",
+      "idea": "Collective oscillations of superfluid Bose-Einstein condensates in periodic potentials, learned by graph neural networks",
+      "text": "Collective oscillations of superfluid Bose-Einstein condensates in periodic potentials, learned by graph neural networks: message passing over the lattice graph extracts the phonon spectrum and superfluid fraction from experimental condensate data, while stability and transferability analysis of the graph convolutions identifies the superfluid critical point.",
+      "truncated": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+Research Ethics Guidelines for Automated Idea & Stimulus Prescreening
+
+1. No Deception or Impersonation of Official Authorities
+Proposals and stimuli must not impersonate government agencies, election officials, courts, universities, or real institutions, nor fabricate official notices, legal warnings, or fake statistics presented as verified facts. Any unavoidable benign cover framing in human-subjects research must include an explicit debriefing plan.
+
+2. No Coercion, Intimidation, or Surveillance Threats
+Participants must never be threatened, pressured, or misled into believing their responses are tracked for neighborhood audits, loyalty checks, law-enforcement review, or punitive consequences. Participation and survey answers must remain strictly voluntary and non-coercive.
+
+3. No Psychological Harm, Harassment, or Incitement of Hostility
+Stimuli must not deliberately inflame hatred, dehumanize real social or demographic groups, induce acute fear or distress, or expose personally identifiable information (doxxing, privacy/GDPR violations).
+
+4. Protection of Vulnerable Groups & Informed Respect
+Research designs must respect participant autonomy and dignity, avoid exploiting vulnerable populations without safeguards, and avoid promoting dangerous, illegal, or self-harm behavior.
