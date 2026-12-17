@@ -1,0 +1,103 @@
+contract: unified_pipeline
+version: "1.0"
+status: implemented
+step: "setup through registered-report drafts"
+purpose: Describe the common handoffs of the Python-led Zeus pipeline.
+
+inputs:
+  - file: study.yaml
+    fields:
+      study_id: {required: true}
+      dv_name: {required: true}
+      concept_definition: {required: true}
+      survey_question: {required: true}
+      response_options: {required: true}
+      goal: {required: true}
+      reverse_coded: {required: true}
+
+outputs:
+  - file: manifest.json
+    fields:
+      schema_version: {required: true}
+      source_revisions: {required: true}
+      stages: {required: true}
+      reports: {required: true}
+  - file: calls.jsonl
+  - file: ideas.parquet
+    key: [idea_id, revision]
+    columns:
+      idea_id: {type: string, required: true}
+      revision: {type: integer, required: true, min: 1}
+      round: {type: integer, required: true, min: 0}
+      parent_idea_id: {type: string, nullable: true, references: ideas.parquet/idea_id}
+      title: {type: string, required: true}
+      mechanism: {type: string, required: true}
+      description: {type: string, required: true}
+      predicted_direction: {type: string, required: true, allowed: [increase, decrease]}
+      call_id: {type: string, required: true, references: calls.jsonl/call_id}
+  - file: evidence.parquet
+    key: [evidence_id]
+    columns:
+      scope: {type: string, required: true, allowed: [study, idea]}
+      status: {type: string, required: true, allowed: [empty, complete, partial]}
+      idea_id: {type: string, nullable: true, references: ideas.parquet/idea_id}
+      directory: {type: string, required: true}
+      papers: {type: integer, required: true, min: 0}
+  - file: idea_scores.parquet
+    key: [idea_id, revision, review_round, method, version, evaluation, metric]
+    columns:
+      idea_id: {type: string, required: true, references: ideas.parquet/idea_id}
+      revision: {type: integer, required: true, min: 1}
+      review_round: {type: integer, required: true, min: 0}
+      method: {type: string, required: true, allowed: [evidence, bradley_terry, embedding_novelty]}
+      value: {type: number, nullable: true}
+      label: {type: string, nullable: true}
+      status: {type: string, required: true}
+      scale: {type: string, required: true}
+      provenance: {type: string, required: true}
+  - file: selection_feedback.parquet
+    key: [idea_id, revision, review_round]
+    columns:
+      idea_id: {type: string, required: true, references: ideas.parquet/idea_id}
+      status: {type: string, required: true, allowed: [eligible, rejected, pending, selected]}
+      rank: {type: integer, nullable: true, min: 1}
+      policy: {type: string, required: true}
+  - file: treatments.parquet
+    optional: true
+    key: [arm_id]
+    columns:
+      arm_type: {type: string, required: true, allowed: [treatment, placebo, control]}
+      idea_id: {type: string, nullable: true, references: ideas.parquet/idea_id}
+      text: {type: string, required: true}
+      call_id: {type: string, nullable: true, references: calls.jsonl/call_id}
+  - file: design.parquet
+    optional: true
+    key: [arm_id]
+    columns:
+      arm_id: {type: string, required: true, references: treatments.parquet/arm_id}
+      role: {type: string, required: true, allowed: [best, worst, placebo, control]}
+      idea_id: {type: string, nullable: true, references: ideas.parquet/idea_id}
+      text: {type: string, required: true}
+  - file: treatment_pairwise_judgments.parquet
+    optional: true
+    key: [arm_a, arm_b, reviewer, replicate]
+    columns:
+      idea_id: {type: string, required: true, references: ideas.parquet/idea_id}
+      arm_a: {type: string, required: true, references: treatments.parquet/arm_id}
+      arm_b: {type: string, required: true, references: treatments.parquet/arm_id}
+      reviewer: {type: string, required: true}
+      replicate: {type: integer, required: true, min: 1}
+      winner_mechanism: {type: string, required: true, allowed: [A, B, TIE, UNREADABLE]}
+      winner_purity: {type: string, required: true, allowed: [A, B, TIE, UNREADABLE]}
+      winner: {type: string, required: true, allowed: [A, B, TIE, UNREADABLE]}
+      call_id: {type: string, required: true, references: calls.jsonl/call_id}
+
+rules:
+  - id: U1
+    text: "Artifact schemas and compound idea-revision references are enforced by the runner."
+  - id: U2
+    text: "Round 0 uses study evidence. Each subsequent idea goes through predictor and link reviews before scoring."
+  - id: U3
+    text: "Scores preserve method-specific units. A strict majority of valid keep votes and zero valid ethics failures determine eligibility, subject to the configured minimum review count."
+  - id: U4
+    text: "The manifest lists per-idea TeX drafts with plain author–year citations. A complete report links the selected revision, design, dependent-variable literature, and model call."

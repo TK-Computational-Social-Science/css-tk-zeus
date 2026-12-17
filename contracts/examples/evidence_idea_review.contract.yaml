@@ -1,0 +1,39 @@
+contract: evidence_idea_review
+version: '0.1'
+status: implemented standalone
+source_revision: {branch: ideas_review, commit: d44b024519baf33d0db8e2e83f3636d3001e22e0}
+implemented_by: python/src/zeus/idea_scoring/evidence_based/run_idea_review.py
+purpose: Review ideas with optional literature; distinct from the rubric reviewer and its ranking.
+inputs:
+  - file: ideas.csv
+    note: "Also accepts JSON list/object or JSONL. Content fields title, intuition, mechanism, description, predicted_direction default to empty; idea_id or id defaults to positional idea_NNN. These defaults are not stable identities."
+  - source: "Optional literature_review text or CLI file; absent means none; mock text only when explicitly requested."
+parameters:
+  models: {required: true, type: string or list}
+  replicates: {default: 1, type: integer, note: clamped to at least 1}
+  blind_ids: {default: false, type: boolean}
+  seed: {default: 42, type: integer}
+  retry_errors: {default: false, type: boolean}
+  output_dir: {default: ideas_review, type: path}
+  temperature: {default: null, nullable: true}
+outputs:
+  - file: ideas_review/reviews_raw.jsonl
+    key: [idea_id, model_key, repeat_idx]
+    note: "Append-only attempts, so key is not unique across retries. Includes original_idea_id, idea_title, provider, model_name, temperature, literature_mode, timestamp_utc, latency_sec, call_id, raw_response_text, thinking_trace, parsed_review, schema_valid, validation_errors, mean_score and error. Call ID, parsed content, score, trace, error and latency can be null. call_id refers to run calls.jsonl where present."
+  - file: ideas_review/reviews.csv
+    key: [idea_id, model_key, repeat_idx]
+    note: "Latest attempt, flattened: schema_valid, theoretical_grounding, methodology, logical_consistency, mean_score, ethical_compliance, decision, confidence axes, strengths, weaknesses, latency_sec and error; invalid values may be empty."
+  - file: ideas_review/idea_summary.csv
+    key: [idea_id]
+    note: "Per-idea idea_id, idea_title, n_reviews, n_valid, n_keep, keep_rate, ethical_pass_rate, mean_<axis>, mean_score, mean_conf_<element>, final_decision. Keep requires at least one valid review, strict keep majority and zero ethical failures; otherwise reject. Rates are 0 when no valid reviews; means may be null."
+  - file: ideas_review/report.md
+    note: "Readable per-idea summaries, strengths and weaknesses. run_meta.json records input, model, replicate, blinding and literature mode."
+rules:
+  - id: E1
+    text: "Valid reviews require three 1–5 scores, boolean ethical compliance, keep/reject, strengths, weaknesses and per-element confidence; mean_score averages the three numeric dimensions. Invalid and failed records are retained, not treated as valid judgments."
+  - id: E2
+    text: "Resume skips recorded (idea_id, model_key, repeat_idx), including schema-invalid responses; retry_errors retries records with an error only. Latest attempt wins aggregation. Changed content, evidence, prompts or blinding under the same identity can reuse stale judgments."
+  - id: E3
+    text: "No ideas or no models raises; all transport failures can raise. Prior appended records remain. Dry run writes metadata and prompt preview but no reviews."
+open_questions:
+  - "How should valid decisions map to shared selection and feedback? Who assigns persistent IDs and revisions before blinding?"

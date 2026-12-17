@@ -1,0 +1,479 @@
+"""Run Zeus from study setup through registered-report drafts."""
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+from .artifacts import TABLES, UnifiedRun, digest, validate_handoffs, write_json, write_text
+from .config import LITERATURE_FILE, PACKAGE_DIR, TOPICS, load_dotenv, load_models, load_study, resolve_study
+from .idea_scoring.unified_review import Novelty, evidence_reviews, pairwise_reviews
+from .literature import Literature, _line_count, workflow_files
+from .llm import BudgetExceeded, chat, resolve_model
+from .parsing import extract_json
+from .progress import log, timestamp
+from .report_writing import generate_report
+from .run import start_run
+from .steps import (
+    _base, _idea_row, _messages, _novel_mechanisms, generate_ideas, generate_treatments, idea_text,
+    review_treatments, run_literature_review_dependent_variable, select_design,
+)
+
+# The branch commits whose code this runner calls, as merged on balint-integration (steps 1.1-1.5
+# of docs/integration/08_ROADMAP.md). Written into each run's manifest.json.
+SOURCES = {
+    "main": "17635400ebb0568f176e5e05a873c5986416c349",
+    "idea-generation": "6085a4369b0c1cf633f7bba225423c9aa7a1958c",
+    "ideas_review": "d2ddc18cb1e345bd514f2eb45bac582ae3d9dec1",
+    "Yujin_branch": "3a9f471db067c168490c51f6ab1513d2f21b4dbe",
+    "report-writing": "753e77fd00f3891c53d864187b30fc30a1c891e6",
+    "michelle": "aed8145f4a4b8376c0be76514fc1de51964d1221",
+    "balint/dienes-predictions": "ce476eaccd5166551588d1ba688d470a4880d8cf",
+    "ricsi/contract-examples": "ba444964851c1e9525d023d2065697e57e5f0882",
+}
+STAGES = ("setup", "concept", "ideas", "review", "treatments", "reports")
+DEFAULTS = {
+    "mode": "mock", "n_ideas": 2, "batches": 1, "review_replicates": 1, "min_valid_reviews": 1,
+    "iteration_rounds": 1, "eligible_target": 0, "top_k": 2, "n_per_idea": 2, "placebo": True,
+    "max_calls": 100, "max_search_requests": 1500, "max_code": 150,
+    "max_pair_judgments": 60, "pair_bootstrap": 30, "workers": 4,
+    "idea_prompts": ["propose_mechanisms", "design_experiments"],
+    "idea_novelty_attempts": 0, "structured_outputs": False,
+}
+PATHS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model", "literature_source")
+MODEL_LISTS = ("generators", "reviewers", "pairwise_judges")
+
+
+def read_settings(path):
+    path = Path(path).resolve()
+    data = yaml.safe_load(path.read_text())
+    if not isinstance(data, dict):
+        raise ValueError("config must be a YAML mapping")
+    return _settings(data, path.parent)
+
+
+def _settings(data, base):
+    allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend",
+               "literature_source_url", "literature_source_revision", "treatment_backend"}
+    unknown = data.keys() - allowed
+    if unknown:
+        raise ValueError(f"unknown run settings: {', '.join(map(str, unknown))}")
+    config = {**DEFAULTS, **data}
+    mode = config["mode"]
+    if mode not in {"mock", "live"}:
+        raise ValueError("mode must be mock or live")
+    config.setdefault("study", "affective_polarization")
+    config.setdefault("root", "runs")
+    config.setdefault("env_file", Path.cwd() / ".env")
+    config.setdefault("literature_backend", "fixture" if mode == "mock" else "r")
+    if config["literature_backend"] not in ({"fixture", "r-mock", "provided"} if mode == "mock" else {"r", "provided"}):
+        raise ValueError("invalid literature backend for run mode")
+    if config["literature_backend"] == "provided" and not config.get("literature_source"):
+        raise ValueError("provided literature requires literature_source")
+    config.setdefault("treatment_backend", "python")
+    if config["treatment_backend"] != "python":
+        # The R bridge (r_treatments.py) was not merged: R is frozen (D6), and Python has the port.
+        raise ValueError("treatment_backend must be python")
+    for key in MODEL_LISTS:
+        if mode == "mock":
+            config.setdefault(key, ["mock-a"])
+        values = config.get(key)
+        if not isinstance(values, list) or not values or not all(isinstance(v, str) and v for v in values):
+            raise ValueError(f"{key} must contain one or more model names")
+        if len(set(values)) != len(values):
+            raise ValueError(f"{key} contains duplicate model names")
+    config.setdefault("report_model", config["generators"][0])
+    if not isinstance(config["report_model"], str) or not config["report_model"].strip():
+        raise ValueError("report_model must be a model name")
+    for key, default in DEFAULTS.items():
+        if type(default) is int:
+            minimum = 0 if key in {"iteration_rounds", "eligible_target", "pair_bootstrap", "max_search_requests",
+                                   "max_calls", "max_pair_judgments", "idea_novelty_attempts"} else 1
+            if type(config[key]) is not int or config[key] < minimum:
+                raise ValueError(f"{key} must be an integer >= {minimum}")
+    if not isinstance(config["placebo"], bool):
+        raise ValueError("placebo must be true or false")
+    if not isinstance(config["structured_outputs"], bool):
+        raise ValueError("structured_outputs must be true or false")
+    if config["min_valid_reviews"] > len(config["reviewers"]) * config["review_replicates"]:
+        raise ValueError("min_valid_reviews exceeds the number of scheduled reviews")
+    prompts = config["idea_prompts"]
+    if prompts is not None and (not isinstance(prompts, list) or not prompts
+                                or not all(isinstance(name, str) and name.isidentifier() for name in prompts)
+                                or len(set(prompts)) != len(prompts)):
+        raise ValueError("idea_prompts must be null or a list of unique prompt names")
+    if config["idea_novelty_attempts"] and "propose_mechanisms" not in (prompts or [])[:-1]:
+        raise ValueError("idea novelty requires 'propose_mechanisms' before the final prompt")
+    for key in PATHS:
+        if key in config:
+            config[key] = str((base / Path(config[key]).expanduser()).resolve())
+    study = config["study"]
+    if isinstance(study, str) and study not in TOPICS:
+        config["study"] = str((base / Path(study).expanduser()).resolve())
+    return config
+
+
+def _validate_study(path_or_topic):
+    study = load_study(resolve_study(path_or_topic))
+    for name in ("study_id", "dv_name", "concept_definition", "survey_question"):
+        if not isinstance(study[name], str) or not study[name].strip():
+            raise ValueError(f"study field {name} must be nonempty text")
+    if any(not label.strip() for label in study["response_options"]):
+        raise ValueError("response option labels must be nonempty")
+    low, high = study["treatment_words"]
+    if low < 1 or high < low:
+        raise ValueError("treatment_words must contain increasing positive bounds")
+    return study
+
+
+def _source_fingerprint(config, study, models):
+    prompts = Path(config.get("prompts_dir", PACKAGE_DIR / "prompts"))
+    prompt_source = {p.name: p.read_text() for p in sorted(prompts.glob("*.txt"))}
+    settings = {name: value for name, value in config.items()
+                if name not in {"root", "run_id", "max_calls", "max_search_requests", "workers", "env_file"}}
+    implementation = [
+        *PACKAGE_DIR.glob("*.py"), *PACKAGE_DIR.glob("idea_scoring/**/*.py"),
+        *PACKAGE_DIR.glob("idea_scoring/**/prompts/*.txt"), *PACKAGE_DIR.glob("templates/*.template"),
+    ]
+    code = {str(path.relative_to(PACKAGE_DIR)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(implementation)}
+    if config["literature_backend"] in {"r", "r-mock"}:
+        code.update({f"literature/{name}": hashlib.sha256(path.read_bytes()).hexdigest()
+                     for name, path in workflow_files().items()})
+    providers = {
+        provider.get("base_url_env"): os.getenv(provider["base_url_env"], "")
+        for provider in models["providers"].values() if provider.get("base_url_env")
+    }
+    endpoints = [providers, os.getenv("ZEUS_LITERATURE_BASE_URL"), os.getenv("ZEUS_LITERATURE_MODEL")]
+    source = config.get("literature_source")
+    provided_hash = hashlib.sha256(Path(source).read_bytes()).hexdigest() if source else None
+    indices = config.get("novelty_index")
+    instrument = {}
+    if indices:
+        instrument = {
+            name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for name in ("zeus_novelty.json", "anchors.json", "anchors_dir.npy", "anchors_placebo.npy")
+            if (path := Path(indices) / name).is_file()
+        }
+    return digest([SOURCES, study, settings, models, prompt_source, code, endpoints, instrument, provided_hash])
+
+
+def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
+    parents = sorted(feedback, key=lambda row: (row["rank"] is None, row["rank"] or 0, row["idea_id"]))
+    ideas = {row["idea_id"]: row for row in run.read("ideas").to_dict("records")}
+    accepted, other = [], []
+    for row in parents:
+        text = f"{idea_text(ideas[row['idea_id']])}\nReview feedback: {row['feedback']}"
+        detail = evidence[row["idea_id"]]
+        text += f"\nLiterature coverage: {detail.record['status']}.\n"
+        text += detail.summary(3)[:1500]
+        (accepted if row["status"] == "eligible" else other).append(text)
+    system, user = _messages(
+        run, "idea_iteration", accepted_ideas="\n\n".join(accepted) or "No eligible ideas",
+        rejected_ideas="\n\n".join(other) or "No rejected or pending ideas", **_base(run),
+    )
+    user["content"] += "\n\nConcept literature:\n" + run.path(LITERATURE_FILE).read_text(encoding="utf-8")
+    user["content"] += "\n\nUse the labels Intuition:, Plan:, and Ideal outcome: in description."
+    known = [row["mechanism"] for row in ideas.values()]
+    for attempt in range(max(novelty_attempts, 1)):
+        replicate = rnd if not novelty_attempts else (rnd - 1) * novelty_attempts + attempt
+        result = chat(run, generator, [system, user], "unified_iteration", replicate=replicate,
+                      hint={"goal": run.study["goal"], "words": run.study["treatment_words"]})
+        response = extract_json(result["output"])
+        if not isinstance(response, dict) or not all(
+            isinstance(response.get(field), str) and response[field].strip()
+            for field in ("title", "mechanism", "description", "predicted_direction")
+        ) or response["predicted_direction"].strip().lower() not in ("increase", "decrease"):
+            raise ValueError(f"iteration {rnd} did not return a complete idea; see call {result['call_id']}")
+        if not novelty_attempts:
+            break
+        keep, notes = _novel_mechanisms(run, generator, [response["mechanism"]], known, replicate, None)
+        if keep:
+            break
+        user["content"] += "\n\nAvoid these earlier rejected proposals:\n" + "\n".join(notes)
+    else:
+        return False
+    parent = parents[0]
+    row = _idea_row(response, f"{generator}_r{rnd}_1", rnd, generator, result["call_id"])
+    row.update(parent_idea_id=parent["idea_id"], parent_revision=parent["revision"], revision=1)
+    run.add("ideas", pd.DataFrame([row]), ["idea_id", "revision"])
+    return True
+
+
+def _round_reviews(run, ideas, concept, evidence, novelty, config, rnd):
+    log(f"[review] Round {rnd}: evidence reviews for {len(ideas)} idea(s)")
+    reviews, scores, decisions = evidence_reviews(
+        run, ideas, concept, evidence, config["reviewers"], config["review_replicates"], rnd,
+        config["min_valid_reviews"],
+    )
+    log(f"[review] Round {rnd}: pairwise comparisons")
+    observations, bt_scores = pairwise_reviews(
+        run, ideas, config["pairwise_judges"], rnd, config["max_pair_judgments"], config["pair_bootstrap"],
+    )
+    log(f"[review] Round {rnd}: novelty scoring and selection")
+    for name, rows in (
+        ("idea_reviews", reviews), ("pairwise_judgments", observations),
+        ("idea_scores", [*scores, *bt_scores, *novelty.scores(ideas, rnd, run.study["goal"])]),
+        ("selection_feedback", decisions),
+    ):
+        run.add(name, pd.DataFrame(rows).reindex(columns=TABLES[name][0].names), list(TABLES[name][1]))
+    return decisions
+
+
+def _reports(run, config, selected, evidence, concept, manifest, save, show_files):
+    designed = set(run.read("design")["idea_id"].dropna())
+    for selected_idea in selected:
+        iid = selected_idea["idea_id"]
+        source = evidence[iid]
+        provenance = dict(idea_id=iid, revision=selected_idea["revision"],
+                          evidence_id=source.record["evidence_id"], evidence_status=source.record["status"],
+                          concept_evidence_id=concept.record["evidence_id"])
+        if iid in designed:
+            log(f"[reports] Preparing report for {iid}")
+            generate_report(
+                run, iid, config["report_model"], concept_literature=concept.summary(1),
+                output_id="idea-" + digest([iid, selected_idea["revision"]])[:20],
+                provenance=provenance,
+            )
+            provenance["status"] = "complete"
+        else:
+            provenance.update(status="missing_design", reason="No usable reviewed treatment arm")
+            log(f"[reports] Skipping {iid}: no usable reviewed treatment arm")
+        manifest["reports"][iid] = provenance
+        save()
+        show_files()
+
+
+def run_unified(study=None, *, through="reports", **settings):
+    """Run or replay the unified pipeline. A fixed run_id enables resume."""
+    if study is not None:
+        settings["study"] = study
+    return _execute(_settings(settings, Path.cwd()), through)
+
+
+def _execute(config, through):
+    if through not in STAGES:
+        raise ValueError(f"unknown stage: {through}")
+    study = _validate_study(config["study"])
+    load_dotenv(config["env_file"])
+    models = load_models(config.get("models"))
+    selected_models = {*config["generators"], *config["reviewers"],
+                       *config["pairwise_judges"], config["report_model"]}
+    for name in selected_models:
+        _, provider = resolve_model(models, name)
+        if bool(provider.get("mock")) != (config["mode"] == "mock"):
+            raise ValueError("mock and live provider settings cannot be mixed in a run")
+    root = Path(config["root"])
+    rid = config.get("run_id")
+    if rid is None:
+        from datetime import datetime
+        rid = "zeus_" + datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    if not isinstance(rid, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", rid):
+        raise ValueError("run_id must be a simple directory name")
+
+    directory = root / rid
+    log(f"Run directory: {directory.resolve()}")
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / ".lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError(f"another process is running Zeus in {directory}") from None
+        return _locked_run(config, study, models, directory, through)
+
+
+def _locked_run(config, study, models, directory, through):
+    log("[setup] Starting")
+    seen_files = {}
+
+    def show_files():
+        for path in sorted(directory.rglob('*')):
+            if not path.is_file() or path.name == '.lock' or any(
+                part in {'.literature-work', 'evidence'} for part in path.relative_to(directory).parts
+            ):
+                continue
+            stat = path.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+            if seen_files.get(path) != signature:
+                log(f"[file] {path}")
+                seen_files[path] = signature
+
+    # Existing artifacts on resume are only reported when they change.
+    for path in directory.rglob('*'):
+        if path.is_file():
+            stat = path.stat()
+            seen_files[path] = (stat.st_mtime_ns, stat.st_size)
+    manifest_path = directory / "manifest.json"
+    fingerprint = _source_fingerprint(config, study, models)
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        if manifest["fingerprint"] != fingerprint:
+            raise ValueError("run settings or study changed; use a new run_id")
+    else:
+        if any(path.name != ".lock" for path in directory.iterdir()):
+            raise ValueError("run folder already contains data without a unified run manifest")
+        manifest = dict(schema_version=1, study_id=study["study_id"], run_id=directory.name,
+                        fingerprint=fingerprint, source_revisions=dict(SOURCES), stages={}, reports={})
+        write_json(manifest_path, manifest)
+    base = start_run(
+        study, root=directory.parent, run_id=directory.name, models=models,
+        prompts_dir=config.get("prompts_dir"), workers=config["workers"], max_calls=config["max_calls"],
+        env_file=config["env_file"],
+    )
+    run = UnifiedRun(base.dir, base.study, base.models, base.prompts_dir, base.max_calls, base.workers)
+    run.log_progress = True
+    run.structured_outputs = config["structured_outputs"]
+    run.new_calls = _line_count(run.path("calls.jsonl")) + _line_count(run.path("literature_llm_requests.jsonl"))
+    write_json(run.path("run_settings.json"), config)
+
+    def save():
+        manifest["model_calls"] = run.new_calls
+        write_json(manifest_path, manifest)
+
+    def checkpoint(stage, status="complete"):
+        manifest["stages"][stage] = status
+        save()
+        show_files()
+        log(f"[{stage}] {status}")
+        return through == stage
+
+    active = "setup"
+    manifest.pop("last_error", None)
+    try:
+        if checkpoint(active):
+            return run
+        active = "concept"
+        log("[concept] Starting concept literature handoff")
+        source = config.get("literature_source")
+        if config["literature_backend"] == "provided":
+            source = run_literature_review_dependent_variable(run, source)
+        literature = Literature(run, backend=config["literature_backend"],
+                                max_search_requests=config["max_search_requests"], max_code=config["max_code"],
+                                fingerprint=fingerprint, source=source,
+                                source_url=config.get("literature_source_url"),
+                                source_revision=config.get("literature_source_revision"))
+        concept = literature.review()
+        write_text(run.path(LITERATURE_FILE), concept.summary(1))
+        run.add("evidence", pd.DataFrame([concept.record]), ["evidence_id"])
+        if checkpoint(active):
+            return run
+        active = "ideas"
+        log("[ideas] Starting idea generation")
+        initial = run.read("ideas")
+        if initial.empty:
+            generated = generate_ideas(run, config["generators"], n=config["n_ideas"],
+                                       batches=config["batches"], idea_prompts=config["idea_prompts"],
+                                       idea_novelty_attempts=config["idea_novelty_attempts"])
+            if generated.empty:
+                raise ValueError("the generator returned no usable ideas")
+        initial = run.read("ideas")
+        intended = config["n_ideas"] * config["batches"] * len(config["generators"])
+        validate_handoffs(run, active)
+        if checkpoint(active, "complete" if (initial["round"] == 0).sum() == intended else "partial"):
+            return run
+
+        active = "review"
+        log("[review] Starting idea literature and review")
+        novelty = Novelty(config["mode"], run.study, config.get("novelty_index"), config.get("novelty_model"))
+        evidence = {}
+        for rnd in range(config["iteration_rounds"] + 1):
+            table = run.read("ideas")
+            if rnd and not (table["round"] == rnd).any():
+                log(f"[review] Generating feedback-round idea {rnd}")
+                if not _new_idea(run, rnd, decisions, evidence, config["generators"][0],
+                                 config["idea_novelty_attempts"]):
+                    manifest["iteration_stop"] = "novelty_shortfall"
+                    break
+                table = run.read("ideas")
+            ideas = table.loc[table["round"] <= rnd].to_dict("records")
+            for idea in ideas:
+                if idea["idea_id"] not in evidence:
+                    source = literature.review(concept=concept, idea=idea)
+                    evidence[idea["idea_id"]] = source
+                    run.add("evidence", pd.DataFrame([source.record]), ["evidence_id"])
+                    show_files()
+            decisions = _round_reviews(run, ideas, concept, evidence, novelty, config, rnd)
+            manifest["review_round"] = rnd
+            save()
+            eligible = sorted((row for row in decisions if row["status"] == "eligible"), key=lambda row: row["rank"])
+            if config["eligible_target"] and len(eligible) >= config["eligible_target"]:
+                manifest["iteration_stop"] = "eligible_target"
+                break
+        else:
+            manifest["iteration_stop"] = "round_cap"
+
+        selected = eligible[:config["top_k"]]
+        for row in selected:
+            row["status"] = "selected"
+        run.add("selection_feedback", pd.DataFrame(decisions), list(TABLES["selection_feedback"][1]))
+        manifest["selected_ideas"] = [row["idea_id"] for row in selected]
+        validate_handoffs(run, active)
+        if checkpoint(active):
+            return run
+        if not selected:
+            checkpoint("treatments", "no_eligible_ideas")
+            if through == "reports":
+                checkpoint("reports", "no_eligible_ideas")
+            return run
+
+        active = "treatments"
+        log("[treatments] Starting treatment and placebo generation")
+        arms = generate_treatments(
+            run, config["generators"][0], ideas=manifest["selected_ideas"],
+            n_per_idea=config["n_per_idea"], placebo=config["placebo"],
+        )
+        if (arms["arm_type"] == "treatment").any():
+            show_files()
+            log("[treatments] Starting treatment reviews (ethics check, then pairwise comparison)")
+            ranking = review_treatments(run, config["reviewers"], replicates=config["review_replicates"])
+            if not ranking.empty:
+                show_files()
+                log("[treatments] Selecting experiment design")
+                select_design(run, placebo=config["placebo"])
+        designs = set(run.read("design")["idea_id"].dropna())
+        validate_handoffs(run, active)
+        if checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial"):
+            return run
+
+        active = "reports"
+        log("[reports] Starting report writing")
+        _reports(run, config, selected, evidence, concept, manifest, save, show_files)
+        checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial")
+        manifest.pop("last_error", None)
+        save()
+        return run
+    except BudgetExceeded as err:
+        manifest["last_error"] = str(err)
+        checkpoint(active, "budget_exhausted")
+        return run
+    except Exception as err:
+        manifest["last_error"] = str(err)
+        checkpoint(active, "failed")
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path)
+    parser.add_argument("--through", choices=STAGES, default="reports")
+    args = parser.parse_args()
+    try:
+        run = _execute(read_settings(args.config), args.through)
+        manifest = json.loads(run.path("manifest.json").read_text())
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError, yaml.YAMLError) as exc:
+        parser.exit(1, timestamp(f"Zeus: {exc}") + "\n")
+    log(f"Run directory: {run.dir}")
+    status = manifest["stages"].get(args.through)
+    log(f"{args.through}: {status or 'pending'}")
+    return 0 if status in {"complete", "no_eligible_ideas"} else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

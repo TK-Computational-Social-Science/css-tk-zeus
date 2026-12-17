@@ -1,0 +1,7 @@
+idea_id,n_reviews,n_accept,mean_score,mean_overall,ethics_flags,rank,status
+mock-b_r0_3,4,3,21.75,5.5,0,1,accepted
+mock-a_r0_3,4,3,20.5,6.5,0,2,accepted
+mock-a_r0_1,4,3,13.5,4.75,0,3,accepted
+mock-b_r0_1,4,2,18.5,5.0,0,4,rejected
+mock-a_r0_2,4,2,15.75,5.25,0,5,rejected
+mock-b_r0_2,4,1,11.25,4.25,0,6,rejected

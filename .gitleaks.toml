@@ -1,0 +1,14 @@
+# gitleaks settings for CI (.github/workflows/ci.yml, job "secrets"): the default rules plus one
+# exception. Model-call logs (calls.jsonl, e.g. contracts/example_run/) carry a "cache_key", the
+# SHA-256 hash of a request, which the generic-api-key rule reads as a key. Exempt is only a match
+# that starts at "key" (as in "cache_key"; "api_key" or "secret_key" start earlier and stay
+# flagged) and is exactly 64 hexadecimal characters. Anything else on the same line is still scanned.
+title = "css-tk-zeus"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "SHA-256 cache keys of model calls"
+regexTarget = "match"
+regexes = ['''^key": "[0-9a-f]{64}"$''']

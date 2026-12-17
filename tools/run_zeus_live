@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+local_env="$repo_root/python/.venv"
+export R_LIBS_USER="$local_env/r-library${R_LIBS_USER:+:$R_LIBS_USER}"
+exec "$local_env/bin/zeus-run" "$repo_root/examples/zeus_live.yaml" "$@"

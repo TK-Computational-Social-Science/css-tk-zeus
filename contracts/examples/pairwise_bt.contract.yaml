@@ -1,0 +1,38 @@
+contract: pairwise_bt
+version: '0.2'
+status: standalone benchmark implemented; Zeus handoff proposed
+source_revision: {branch: Yujin_branch, commit: 3a9f471db067c168490c51f6ab1513d2f21b4dbe}
+implemented_by: tools/bt_idea_review/bt_ideas_md.py
+inputs:
+  - file: tests/idea_test_set/affective_polarization/ideas.md
+    note: "Fixture is from ideas_review d44b024 (pass --ideas when absent on this branch); fixed 20-idea fixture parsed into anonymous item IDs; benchmark hides generator and answer-key labels, normalizes direction, and uses an answer key for evaluation. This is not ideas.csv."
+parameters:
+  pairs: {default: full round robin in both orders, note: 190 unordered pairs for 20 items}
+  judges: {type: list, note: benchmark uses three judges}
+  alpha: {default: 0.25, note: ridge penalty on log strengths}
+  bootstrap: {default: 1000, unit: unordered pair resamples}
+outputs:
+  - file: items_with_answer_key.csv
+    key: [item]
+    note: "Anonymous item-to-fixture and answer-key mapping; do not show answer key to judges."
+  - file: results/bt_judgments.csv
+    key: [judge, first, second]
+    note: "pair is the sorted unordered IDs joined by |; first and second are presentation order. picked is A or B, y_first_wins is 1 or 0, null if unreadable; attempts and last call_id record retries. No tie choice."
+  - file: results/bt_scores.csv
+    key: [item]
+    note: "Pooled log strength s, rank, bootstrap strength and rank intervals and bottom probability, win rate, opponent count, alternative fits and separate per-judge and leave-one-judge-out columns. Intervals reflect bootstrap uncertainty, not guaranteed coverage."
+  - file: results/bt_judges.csv
+    key: [judge]
+    note: "Counts, unreadable and re-asked, first-position bias, order consistency, judge effect and rank correlations; diagnostics can be null."
+  - file: results/bt_summary.md
+    note: "Fit settings, uncertainty, order effects, reliability including split-half and scale separation, agreement and fixture-label comparisons."
+rules:
+  - id: P1
+    text: "Each unordered pair is presented in both orders per judge. Forced choice A/B; unreadable answers stay missing and are excluded from fitting, not guessed."
+  - id: P2
+    text: "Unreadable responses are re-asked up to twice (three total attempts) with new attempt identity; final judgment retains latest call_id and attempts. Matching cached calls can be reused on rerun; output tables are rewritten. Calls are logged by Zeus; partial failures can leave incomplete pair graphs."
+  - id: P3
+    text: "Pooled ridge Bradley–Terry fit includes judge position effects; cluster bootstrap resamples unordered pairs. Scores are benchmark estimates, not an acceptance decision."
+proposed_zeus_interface: "Adapter must take study.yaml and ideas.csv with stable idea revision IDs, make anonymous roster and reverse mapping, retain order and calls, then publish selection and feedback as integration_handoffs.contract.yaml. No such pipeline adapter exists."
+open_questions:
+  - "Select ranking/acceptance policy, tie handling, connectivity and no-comparison behavior, judge weighting, uncertainty threshold and treatment eligibility."

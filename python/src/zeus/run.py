@@ -5,6 +5,7 @@ import datetime as _dt
 import json
 import threading
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import pandas as pd
 import yaml
@@ -52,7 +53,14 @@ class Run:
         return pd.read_csv(p, keep_default_na=True, na_values=[""], dtype={"call_id": str})
 
     def write(self, name: str, df: pd.DataFrame) -> pd.DataFrame:
-        df.to_csv(self.path(name), index=False)
+        path = self.path(name)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            temp = Path(handle.name)
+        try:
+            df.to_csv(temp, index=False)
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
         return df
 
     def add(self, name: str, new: pd.DataFrame, key: list[str]) -> pd.DataFrame:

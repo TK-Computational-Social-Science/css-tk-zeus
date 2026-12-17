@@ -41,16 +41,20 @@ runs; Yujin's pairwise Bradley-Terry check, `Yujin_branch`), and the code of `id
 (Attila's evidence-based review and ethical prescreening, Bendegúz's embedding novelty; see
 [Idea scoring](#idea-scoring-python)). Bálint's Dienes predictions are merged in Python only: ideas
 state their predicted effect, `check_room()` runs before the sample and `analyze()` adds Bayes
-factors (see [Dienes 2019](#what-does-an-idea-predict-dienes-2019-python)). So today:
+factors (see [Dienes 2019](#what-does-an-idea-predict-dienes-2019-python)). Ricsi's unified runner
+`zeus-run` is merged too: one command from the study to registered-report drafts, with resumable
+stages and typed Parquet tables between them; it calls the merged modules, not copies of them (see
+[The unified runner](#the-unified-runner-zeus-run-python)). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 84 of 84, including the
-  test in which Python continues an R run through the treatment review; R 44 of 44, including one
-  in a C locale. Both examples run end to end. On `main` itself, before this branch,
+- **Tests pass** (17 December, Python 3.13 and R 4.3, offline): Python 92 of 92, including the
+  test in which Python continues an R run through the treatment review and complete `zeus-run` mock
+  runs (3 more need a checkout of Levente's literature workflow and skip without one); R 44 of 44,
+  including one in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
 
 The plan for putting the team's other branches together is in
@@ -438,6 +442,36 @@ from bad ones:
   python -m zeus.idea_scoring.pairwise.review_reliability runs/<run>/idea_reviews.csv
   ```
 
+## The unified runner (`zeus-run`, Python)
+
+Ricsi's `zeus.unified` runs a study from setup to registered-report drafts in one command, from a
+YAML file, and resumes a run where it stopped. Its stages are setup, concept (the literature on the
+outcome), ideas, review, treatments and reports, and they call the modules above: the two-step idea
+generation, a literature review per idea, Attila's evidence-based review, Yujin's pairwise
+Bradley-Terry ranking, the embedding novelty score (when a v2.1 instrument is configured),
+Michelle's treatment review and Max's report writer. Between stages it writes typed Parquet tables
+(`ideas.parquet`, `idea_scores.parquet`, `treatment_reviews.parquet`, ...; schemas in
+`zeus/artifacts.py`) and checks that every id in them points at a row that exists. `manifest.json`
+holds the status of each stage, a fingerprint of the settings, prompts and code (a changed setting
+needs a new `run_id`) and the commits of the merged branches.
+
+```bash
+zeus-run examples/zeus_mock.yaml --through ideas   # mock models, offline; stops after the ideas
+zeus-run examples/zeus_mock.yaml                   # continues the same run to the reports
+python tools/render_zeus_run.py runs/unified-mock-michelle   # writes results.html into the run
+```
+
+The literature comes from one of four backends: `fixture` (synthetic, the default of mock runs),
+`provided` (a finished review file and no searches;
+[`examples/zeus_live.yaml`](examples/zeus_live.yaml) uses the affective polarization review), and
+`r` or `r-mock`, which run Levente's R workflow. That workflow is not in this repository yet (step
+1.8 of the roadmap): set `ZEUS_LITERATURE_WORKFLOW` to a checkout of it. With
+`structured_outputs: true` the treatment, ethics, pairwise and report calls send a JSON schema, and
+`calls.jsonl` records whether each answer matched it (`json_valid`).
+
+The contracts of the steps are in [`contracts/`](contracts/README.md): what each stage reads and
+writes, and `check_contract.py`, which checks a run folder against a contract.
+
 ## Files of a run
 
 | file | one row per | main columns |
@@ -471,10 +505,13 @@ configs/            YAML run configurations for tools/run_zeus.py
 r/                  R package (R/, tests/testthat/)
 python/             Python package (src/zeus/, tests/; src/zeus/templates/: the report template;
                     src/zeus/idea_scoring/: evidence-based review, ethical prescreening, embedding
-                    novelty, and pairwise/: Yujin's Bradley-Terry check and review reliability)
+                    novelty, and pairwise/: Yujin's Bradley-Terry check and review reliability;
+                    src/zeus/unified.py, artifacts.py, literature.py: the unified runner zeus-run)
 tests/idea_test_set/  20 ideas of known quality (the answer key for the reviewers)
+contracts/          draft contracts of the steps: examples, template, check_contract.py
 tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_hygiene.py,
-                    make_synthetic_population.py, fetch_idea_scoring_data.py (+ its manifest)
+                    make_synthetic_population.py, fetch_idea_scoring_data.py (+ its manifest),
+                    render_zeus_run.py + zeus_run.html (run viewer), run_zeus_live
 docs/integration/   the integration plan (see below)
 deprecated/         v0.1 contracts + validator, for later integration
 REPORT_WRITING.md   how step 7 works and what it still lacks

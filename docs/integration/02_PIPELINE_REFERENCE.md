@@ -49,7 +49,7 @@ S10-S12. Nothing runs S0 to S12 in one go yet, and S13 does not exist.
 |---|---|---|
 | `study.yaml` | the user, copied by `start_run()` | The research target. Fields: `study_id`, `dv_name`, `survey_question`, `response_options`, `reverse_coded`, `concept_definition`, `goal` (increase / decrease), `treatment_words`, `persona` |
 | `calls.jsonl` | `zeus.llm` (Python and R) | One line per model call: `call_id`, `cache_key`, `time` (end, UTC), `stage`, `model`, `model_id`, `temperature`, `max_tokens`, messages, output, `status`, `error`, `latency_s`, `prompt_tokens`, `completion_tokens`. **Also the cache**: a call with the same `cache_key` is never sent twice, in either language |
-| `manifest.json` | `zeus.unified` | Run fingerprint, source revisions of the copied code, stage status (`complete`, `partial`, `failed`, `budget_exhausted`, `no_eligible_ideas`), model call count, last error |
+| `manifest.json` | `zeus.unified` | Run fingerprint, source revisions of the merged code, stage status (`complete`, `partial`, `failed`, `budget_exhausted`, `no_eligible_ideas`), model call count, last error |
 | `run_settings.json` | `zeus.unified` | The resolved run configuration |
 | `literature_llm_requests.jsonl` | `zeus.literature` (R backend) | Model calls of the R literature workflow, logged apart from `calls.jsonl` |
 
@@ -76,7 +76,7 @@ Three implementations. The unified pipeline selects one with `literature_backend
 
 | Implementation | Branch | Function | Input | Output | Cost |
 |---|---|---|---|---|---|
-| Levente's R workflow, step 1 | `levente/lit-review-v2` (v2), vendored v1 in `ricsi/contract-examples` (`zeus/literature_r/`) | `Rscript run_workflow.R 1 --tier fast\|middle\|slow` | `inputs/step1_concept.json` (concept, definition, desired direction, survey item) | `output/step1_concept/`: `report.md` (16 sections), `result.json`, `generated.json`, `all_papers.csv`, `key_papers.bib`, `explanations_coded.json`, `explanation_findings.csv`, `explanation_clusters.csv`, `predictor_clusters.json`, `future_directions.json`, `explanations_synthesis.json`, `directions_themes.json`, `search_cache/`, `output/fulltext/` | 30 min (fast, capped) to many hours (slow); see [03](03_LITERATURE_PERFORMANCE.md) |
+| Levente's R workflow, step 1 | `levente/lit-review-v2` (v2), vendored v1 in `ricsi/contract-examples` (`zeus/literature_r/`; not merged in 1.5: the unified runner finds the workflow through `ZEUS_LITERATURE_WORKFLOW`) | `Rscript run_workflow.R 1 --tier fast\|middle\|slow` | `inputs/step1_concept.json` (concept, definition, desired direction, survey item) | `output/step1_concept/`: `report.md` (16 sections), `result.json`, `generated.json`, `all_papers.csv`, `key_papers.bib`, `explanations_coded.json`, `explanation_findings.csv`, `explanation_clusters.csv`, `predictor_clusters.json`, `future_directions.json`, `explanations_synthesis.json`, `directions_themes.json`, `search_cache/`, `output/fulltext/` | 30 min (fast, capped) to many hours (slow); see [03](03_LITERATURE_PERFORMANCE.md) |
 | A finished review, provided | **main** (PR #4) | `run_literature_review_dependent_variable(run, source)` | `literature_review_affective_polarization.md` | `literature_review_dependent_variable.md` in the run | none |
 | Gena's memory map | `Gena_memory_maps` | `zeus.map_review.literature_review(memory_map, study=...)` | `memory_maps/<map>/` | `literature_review.md`, `literature_rows.csv`, `literature_review.json`; `status`, `coverage`, `checks` | seconds without a model (evidence digest), one model call with `model=` |
 
@@ -101,7 +101,7 @@ concept summary file.
 | Levente step 2 (predictor, any outcome) | `levente/lit-review-v2` | `Rscript run_workflow.R 2` with `inputs/step2_mechanism.json` | `output/step2_predictor/`: `generated.json`, `result.json`, `report.md`, `all_papers.csv`, `key_papers.bib` |
 | Levente step 3 (predictor → concept) | same | `Rscript run_workflow.R 3` | `output/step3_link/`: `report.md`, `result.json`, `generated.json`, `coded_studies.csv`, `candidates.csv`, `key_papers.bib`, `coded_papers.json`, `synthesis.json`, `search_meta.json` |
 | Gena's map, short review per idea | `Gena_memory_maps` | `literature_review(memory_map, study=..., idea=...)`; idea notes `idea_notes/I*.md` | as in S1 |
-| Unified | `ricsi/contract-examples` | `literature.review(concept=concept, idea=idea)` per idea and review round | `evidence` table rows (`evidence_id`, scope idea) |
+| Unified | `ricsi/contract-examples`, on `balint-integration` since 1.5 | `literature.review(concept=concept, idea=idea)` per idea and review round | `evidence` table rows (`evidence_id`, scope idea) |
 
 **Where the literature text goes** (the "?" on the sketch): today into the idea review in the unified
 pipeline (`unified_review.evidence_reviews` receives it). It should also go into S8 (the registered report's
@@ -143,7 +143,7 @@ evidence store's corpus (OpenAlex / Semantic Scholar abstracts of the field) wou
 | | |
 |---|---|
 | Function | `generate_treatments(run, model, top_k, n_per_idea, ideas, placebo)` (**main**, both languages; R prompts updated by Michelle) |
-| Unified | `treatment_backend: r` calls R through `r_treatments.py` → `r/unified_treatments.R` |
+| Unified | on `ricsi/contract-examples`, `treatment_backend: r` called R through `r_treatments.py` → `r/unified_treatments.R`; on `balint-integration` (1.5) the unified runner calls Python's `generate_treatments()`, `review_treatments()` (the port of Michelle's review) and `select_design()`; the R bridge was not merged (D6) |
 | Input | selected ideas, `study.yaml` (`treatment_words`) |
 | Output | `treatments.csv`: `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words`, `model`, `call_id` |
 | Prompts | `treatment_generation.txt`, `placebo_generation.txt` (no invented facts; plain language for the general population) |
@@ -225,9 +225,9 @@ list) next to the human-readable version.
 |---|---|---|---|---|
 | `start_run`, `open_run` | `run.py` | `run.R` | main | S0 |
 | `run_zeus` | `pipeline.py` | `pipeline.R` | main | S2-S12 |
-| `run_unified`, `zeus-run` | `unified.py` | - | ricsi | S0-S8 |
+| `run_unified`, `zeus-run` | `unified.py` (on `balint-integration` since 1.5) | - | ricsi | S0-S8 |
 | `run_literature_review_dependent_variable` | `steps.py` | - | main | S1 |
-| `Literature.review` | `literature.py` | (calls R) | ricsi | S1, S3 |
+| `Literature.review` | `literature.py` (on `balint-integration` since 1.5; the R workflow from `ZEUS_LITERATURE_WORKFLOW`) | (calls R) | ricsi | S1, S3 |
 | `literature_review`, `which_map`, `find_evidence`, `add_evidence`, `remember`, `recall` | `map_review.py`, `memory_map.py` | - | Gena_memory_maps | S1, S3, evidence store |
 | `run_workflow.R` steps 1-3 | - | `R/step1_concept.R`, `R/step1_explanations.R`, `R/step2_predictor.R`, `R/step3_link.R` | levente/lit-review-v2 | S1, S3 |
 | `generate_ideas` | `steps.py` | `steps.R` | main, idea-generation | S2 |

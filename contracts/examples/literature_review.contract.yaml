@@ -1,0 +1,169 @@
+# Draft contract for the literature-review workflow on
+# origin/levente/lit-review-workflow at commit 4139457.
+# Paths below are relative to that branch's project root, not a Zeus run folder.
+# This records the observed interface and proposed integration questions; it
+# does not claim that the branch has been validated against every rule.
+
+contract: literature_review
+version: "0.1"
+step: "literature review for idea review (proposed integration)"
+owner: TBD
+status: draft
+implemented_by:
+  r: "Rscript run_workflow.R (separate branch; three internal steps)"
+
+purpose: >-
+  Find and describe research on an outcome concept, the predictor in an idea's
+  mechanism, and studies linking that predictor to the outcome. Supply reviews,
+  paper data and bibliographies that could inform an idea novelty assessment and
+  later report writing. The current workflow does not score or rank ideas.
+
+inputs:
+  - file: inputs/step1_concept.json
+    from_step: "hand-written; possible future mapping from Setup study.yaml"
+    format: JSON object
+    fields:
+      concept: {type: string, required: true, note: "Name of the outcome concept."}
+      definition: {type: string, required: true, note: "Definition of the outcome."}
+      desired_direction: {type: string, required: true, allowed: [increase, decrease], note: "Validated and passed through, but not used in searches."}
+      survey_item:
+        type: object
+        required: true
+        fields:
+          question: {type: string, required: true}
+          response_options:
+            type: array
+            required: true
+            items:
+              type: object
+              fields:
+                label: {type: string, required: true}
+                score: {type: number, required: true}
+
+  - file: inputs/step2_mechanism.json
+    from_step: "hand-written; possible future mapping from an idea's mechanism"
+    format: JSON object
+    fields:
+      mechanism: {type: string, required: true, note: "Plain-language account of how a predictor is expected to move the outcome."}
+
+  - source: "Semantic Scholar and language-model service"
+    note: >-
+      Requires a Semantic Scholar API key in .key and a configured model via
+      .env or .anthropic_key. Credentials are execution configuration, not
+      research inputs or contract outputs. The OpenAI-compatible endpoint must
+      support JSON-schema output.
+
+parameters:
+  steps: {type: "list of internal step numbers", default: [1, 2, 3], note: "Rscript run_workflow.R runs all steps by default; individual steps require earlier outputs."}
+  search_and_coding_limits: {type: "implementation settings", note: "Search limits, including step 3's 150-candidate coding cap, are currently set in the R scripts rather than exposed as workflow parameters."}
+
+# Step 1 and step 2 each write a result.json consumed by later steps. Step 3
+# additionally reads the paper files named by those results. All outputs below
+# describe a full run; a single-step run writes only that step's outputs.
+outputs:
+  - file: output/step1_concept/report.md
+    note: "Markdown review of the outcome concept, its measurement and related literature."
+  - file: output/step1_concept/key_papers.bib
+    note: "Available BibTeX entries for papers selected for the concept report."
+  - file: output/step1_concept/all_papers.csv
+    note: "Papers found by the concept searches, with search sources, similarity scores and tags."
+  - file: output/step1_concept/generated.json
+    note: "Editable cache of model-generated concept synonyms, with the input basis and model metadata."
+  - file: output/step1_concept/result.json
+    note: "Step 1 inputs, generated content, names searched, paper count and output filenames; consumed by steps 2 and 3."
+
+  - file: output/step2_predictor/report.md
+    note: "Markdown review of the predictor and its effects on outcomes."
+  - file: output/step2_predictor/key_papers.bib
+    note: "Available BibTeX entries for papers selected for the predictor report."
+  - file: output/step2_predictor/all_papers.csv
+    note: "Papers found by the predictor searches, with search sources, scores and tags."
+  - file: output/step2_predictor/generated.json
+    note: "Editable cache of the model-generated predictor, definition and search terms."
+  - file: output/step2_predictor/result.json
+    note: "Step 2 inputs, step 1 reference, generated content, paper count and output filenames; consumed by step 3."
+
+  - file: output/step3_link/report.md
+    note: "Markdown discussion and tables about the predictor–outcome relationship, adjacent evidence and study designs."
+  - file: output/step3_link/key_papers.bib
+    note: "Available BibTeX entries for the relevant studies in the link review."
+  - file: output/step3_link/candidates.csv
+    note: "Candidate papers found and prefiltered for coding."
+  - file: output/step3_link/coded_studies.csv
+    note: "Relevant coded studies, including identifiers, relevance, design, finding and match information; not every candidate is necessarily coded."
+  - file: output/step3_link/generated.json
+    note: "Editable cache of search terms for the link review."
+  - file: output/step3_link/coded_papers.json
+    note: "Cached model codings and their conceptualization/coding-version basis."
+  - file: output/step3_link/synthesis.json
+    note: "Editable cache of the generated Markdown discussion and its input basis."
+  - file: output/step3_link/search_meta.json
+    note: "Search basis used for candidates.csv."
+  - file: output/step3_link/result.json
+    note: "Earlier result paths, generated terms, counts and output filenames."
+
+rules:
+  - id: L1
+    text: "A full run processes the concept, predictor and link reviews in order; the predictor review needs step 1's result, and the link review needs steps 1 and 2's results and paper data."
+  - id: L2
+    text: "Step 1 accepts desired_direction increase or decrease and preserves it in its result; it does not use it to select search terms or search the literature."
+  - id: L3
+    text: "Each review writes its report, bibliography and result in its own output directory; filenames in each result's files mapping are relative to that directory."
+  - id: L4
+    text: "Generated caches are reused when their recorded basis matches the current basis; the generated content is editable. Cache invalidation and recoding follow the branch's per-file logic."
+  - id: L5
+    text: "The link review reports its numbers of candidates, coded studies and relevant studies; studies not successfully coded after the branch's retries are omitted, not assigned a guessed coding."
+  - id: L6
+    text: "Link-review claims and codings are based on available titles, abstracts and short passages rather than full-paper review; the report records caveats and flags identified coding inconsistencies."
+
+checks:
+  automatic: >-
+    The generic check_contract.py does not validate JSON, Markdown, BibTeX or
+    these cross-file rules; it cannot establish that this contract holds.
+    Dedicated automated checks for the branch are needed.
+  tests: >-
+    To be written with mocked model and search responses: validate both input
+    structures, the three result handoffs and output paths; check an invalid
+    direction, missing prior output, uncoded studies, cache reuse and changed
+    inputs. Check that reported studies have traceable identifiers and detect
+    unavailable BibTeX entries. Verify claims against source papers separately.
+
+open_questions:
+  - "How are study.yaml and the selected idea converted into the two input JSON files, and how is idea_id carried through?"
+  - "How will per-idea output directories and cache reuse work for multiple ideas and later iterations? The branch currently uses fixed output paths."
+  - "How will evidence be turned into an idea score, ranking and actionable feedback compatible with idea review and iteration? The branch does not implement a ranker."
+  - "How will model prompts, answers and manually edited caches be traced in Zeus's calls.jsonl? The branch currently does not implement that convention."
+  - "Should missing BibTeX entries be reported as incomplete, and how are Markdown citation identifiers mapped to BibTeX keys for report writing?"
+  - "Who produces the literature_reviews.csv manifest proposed by the report-writing contract, and how are study-wide versus idea-specific reviews identified?"
+  - "What failure and completeness guarantees should apply when searches, model requests or study coding are incomplete?"
+
+# These are the hand-written examples committed on the branch.
+example_inputs:
+  step1_concept.json: |
+    {
+      "concept": "affective political polarization",
+      "definition": "Affective political polarization is a development of hatred towards people who support parties one dislikes.",
+      "desired_direction": "decrease",
+      "survey_item": {
+        "question": "I believe that people who support political parties I dislike are a threat to the country.",
+        "response_options": [
+          { "label": "Strongly disagree", "score": 1 },
+          { "label": "Disagree", "score": 2 },
+          { "label": "Neither agree nor disagree", "score": 3 },
+          { "label": "Agree", "score": 4 },
+          { "label": "Strongly agree", "score": 5 }
+        ]
+      }
+    }
+  step2_mechanism.json: |
+    {
+      "mechanism": "Citizens take cues from party leaders. Seeing leaders from both sides treat each other warmly signals that the out-party is acceptable, works like vicarious intergroup contact, and shifts the norm toward warmth."
+    }
+
+source_revision: {branch: levente/lit-review-workflow, commit: 413945750f52d41ecbf22f46e84437122060b116}
+result_handoffs:
+  step1: "result.json records concept, definition, direction, survey item, generated synonyms, search names, counts and files; step2 reads inputs.concept and names_all."
+  step2: "result.json records mechanism, inferred predictor/definition and search terms, step1 reference, counts and files; step3 reads inputs.mechanism, generated.predictor, predictor_definition, search terms and prior paper files; it also reads step1 inputs.definition, survey_item and names_all."
+  step3: "Reads both prior results and the referenced papers; output counts distinguish candidates, coded and relevant. References in files are relative to each fixed step directory."
+  partial_and_rerun: "Failures can leave earlier artifacts and edited caches; absent search hits, uncoded candidates and unavailable BibTeX are not proof of completeness. Fixed paths can overwrite another idea; cache reuse depends on each file's basis, including coding version. Isolate runs and preserve original inputs and cache edits."
+proposed_handoff: "See integration_handoffs.contract.yaml: scope study or idea revision, status, manifest paths and source-to-citation-key provenance. A Zeus adapter must write this; no calls.jsonl parity is implied."

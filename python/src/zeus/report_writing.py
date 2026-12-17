@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-# import re
+import re
+
 # import warnings
 from pathlib import Path
 
@@ -40,6 +41,8 @@ def query_report_fields(
     temperature: float | None = None,
     max_tokens: int | None = None,
     max_retries: int = 2,
+    *,
+    call_ids: list[str] | None = None,
 ) -> dict[str, str]:
     """Ask the model for the text fields of a report, retrying on malformed answers.
 
@@ -60,6 +63,8 @@ def query_report_fields(
     max_retries : int, default 2
         How many times to ask again when the answer is not a JSON object with the
         required string fields. 0 means a single attempt.
+    call_ids : list of str, optional
+        If given, the call_id of the accepted answer is appended to it.
 
     Returns
     -------
@@ -90,12 +95,15 @@ def query_report_fields(
                 f"report writing failed for '{research_idea_id}': {model_call['error']}"
             )
 
-        answer = extract_json(model_call["output"])
+        # json_valid is False only when structured outputs are on and the answer broke the schema.
+        answer = extract_json(model_call["output"]) if model_call.get("json_valid", True) else None
         is_valid = isinstance(answer, dict) and all(
             isinstance(answer.get(field), str) for field in FIELDS
         )
 
         if is_valid:
+            if call_ids is not None:
+                call_ids.append(model_call["call_id"])
             return {field: answer[field].strip() for field in FIELDS}
 
     raise ValueError(
@@ -196,6 +204,10 @@ def generate_report(
     max_retries: int = 2,
     max_document_length: int = 1500,
     # bib_files: list[str] | None = None,
+    *,
+    concept_literature: str | None = None,
+    output_id: str | None = None,
+    provenance: dict | None = None,
 ) -> str:
     """Generate a registered report from template for a research idea.
 
@@ -218,6 +230,13 @@ def generate_report(
     max_document_length : int, default 1500
         Maximum number of words the model is asked to write. The limit is stated in the
         prompt and not checked afterwards.
+    concept_literature : str, optional
+        The literature review to use when the run has no literature_review_dependent_variable.md
+        (the unified runner passes its concept review).
+    output_id : str, optional
+        File stem of the report (a simple name); defaults to the idea id.
+    provenance : dict, optional
+        If given, the call_id of the report and the path of the .tex file are added to it.
 
     Returns
     -------
@@ -245,8 +264,12 @@ def generate_report(
     # Inputs for the prompt.
     review_path = run.path(DV_LIT_REVIEW_FILE)
     dv_lit_review = (
-        review_path.read_text(encoding="utf-8") if review_path.exists() else PLACEHOLDER
+        review_path.read_text(encoding="utf-8") if review_path.exists()
+        else concept_literature or PLACEHOLDER
     )
+    stem = output_id or research_idea_id
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", stem):
+        raise ValueError(f"report file name must be a simple name, not '{stem}'")
 
     prompt_inputs = {
         "idea_text": idea_text(idea),
@@ -262,10 +285,12 @@ def generate_report(
     )
 
     # Ask the model for the text fields.
+    call_ids: list[str] = []
     template_data = query_report_fields(
-        run, research_idea_id, model, prompt, temperature, max_tokens, max_retries
+        run, research_idea_id, model, prompt, temperature, max_tokens, max_retries,
+        call_ids=call_ids,
     )
-    template_data["research_idea_id"] = research_idea_id
+    template_data["research_idea_id"] = stem
 
     # Fill the LaTeX template.
     report_template = (PACKAGE_DIR / REPORT_TEMPLATE).read_text(encoding="utf-8")
@@ -279,8 +304,10 @@ def generate_report(
     reports_dir = run.path("reports")
     reports_dir.mkdir(exist_ok=True)
 
-    tex_path = reports_dir / f"{research_idea_id}.tex"
+    tex_path = reports_dir / f"{stem}.tex"
     tex_path.write_text(report_tex, encoding="utf-8")
+    if provenance is not None:
+        provenance.update(call_id=call_ids[-1], tex=f"reports/{tex_path.name}")
 
     # # Write the bibliography.
     # # TODO: Take the bib files from the literature reviews once they exist.

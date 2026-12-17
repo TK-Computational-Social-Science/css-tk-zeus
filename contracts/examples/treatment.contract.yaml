@@ -1,0 +1,67 @@
+# Placeholder: baseline artifacts and integration questions for later review.
+contract: treatment
+version: '0.1'
+step: '3, 4, 4b'
+owner: TBD
+status: placeholder
+source_revision:
+  branch: main
+  commit: 1415b08157b9e750de73299ff2394f1d32aa290f
+implemented_by:
+  python: 'zeus.generate_treatments(), zeus.review_treatments(), zeus.select_design()'
+  r: 'generate_treatments(), review_treatments(), select_design()'
+purpose: >-
+  Record the existing treatment generation, review and design-selection
+  artifacts while their complete schemas and integration requirements are
+  worked out. This is not yet a verified cross-branch interface.
+inputs:
+  - file: study.yaml
+    note: 'Study context and treatment_words range in words.'
+  - file: ideas.csv
+    key: [idea_id]
+    note: 'Idea content used to generate and review treatment texts.'
+  - file: idea_ranking.csv
+    key: [idea_id]
+    note: 'Used to choose ideas when the caller does not supply idea IDs explicitly.'
+parameters:
+  top_k: {type: integer, default: 3, note: 'Number of ranked ideas requested.'}
+  n_per_idea: {type: integer, default: 3, note: 'Number of treatments requested per idea.'}
+  ideas: {type: 'list of idea IDs', default: null, nullable: true}
+  placebo: {type: boolean, default: true, note: 'Optional generation and selection of a placebo.'}
+  reviewers: {type: 'model name or list', required: true, note: 'For treatment review.'}
+  replicates: {type: integer, default: 5}
+  accept_share: {type: number, default: 0.5}
+  worst: {type: boolean, default: true, note: 'Select a worst treatment per idea when available.'}
+  temperature: {type: number, default: null, nullable: true}
+outputs:
+  - file: treatments.csv
+    key: [arm_id]
+    columns:
+      arm_id: {type: string, required: true}
+      arm_type: {type: string, required: true, allowed: [treatment, placebo, control]}
+      idea_id: {type: string, required: true, nullable: true, references: ideas.csv/idea_id}
+      text: {type: string, required: true, nullable: true, note: 'Control text is empty.'}
+      n_words: {type: integer, required: true, unit: words}
+      model: {type: string, required: true, nullable: true}
+      call_id: {type: string, required: true, nullable: true, references: calls.jsonl/call_id}
+  - file: treatment_reviews.csv
+    key: [arm_id, reviewer, replicate]
+    note: 'Reviews of treatment arms; exact columns and failure rules require review.'
+  - file: treatment_ranking.csv
+    key: [arm_id]
+    note: 'Aggregated reviews and idea_id used by design selection; exact schema requires review.'
+  - file: design.csv
+    key: [arm_id]
+    note: 'Selected arm_id, role, idea_id and text for simulation; can be edited by hand.'
+  - file: calls.jsonl
+    note: 'Call log for model-generated treatments and reviews, where available.'
+observed_baseline:
+  selection: 'Without explicit idea IDs, generation takes the first top_k ranked rows and warns if any are rejected. Treatment review excludes placebo and control. Design selection excludes ethics-flagged treatments and selects the best and optionally worst per idea, plus available placebo and control.'
+  failures: 'Unreadable treatment lists or placebo responses produce warnings and may leave partial output. Texts outside the requested word range produce a warning, not rejection. All model calls failing may abort.'
+  rerun: 'Generation upserts by arm_id; review upserts by arm_id, reviewer and replicate; design and ranking are rewritten. Old rows can remain and IDs do not identify idea revisions.'
+open_questions:
+  - 'Define complete review, ranking and design schemas, validation and cross-language behavior.'
+  - 'Resolve how evidence-based or pairwise review maps to treatment selection and stable idea revisions.'
+  - 'Agree on acceptance policy, placebo and control eligibility, failure handling and invalidation on reruns.'
+checks:
+  note: 'Placeholder only: generic CSV and cross-file checks have not been run against treatment outputs.'

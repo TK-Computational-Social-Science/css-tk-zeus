@@ -18,6 +18,7 @@ SERVED = ["vllm/good", "vllm/cut", "vllm/thinker"]
 
 class _Handler(BaseHTTPRequestHandler):
     seen_keys: list = []
+    seen_formats: list = []
 
     def log_message(self, *a):
         pass
@@ -45,6 +46,12 @@ class _Handler(BaseHTTPRequestHandler):
         if m == "vllm/thinker":
             return self._send(200, {"choices": [{"message": {"content": "", "reasoning": "hmm"},
                                                  "finish_reason": "stop"}]})
+        if response_format := body.get("response_format"):
+            _Handler.seen_formats.append(response_format)
+            winner = body["messages"][-1]["content"]
+            answer = dict(winner_mechanism="A", winner_purity="A", winner=winner, reason="Example.")
+            content = "{" if winner == "malformed" else json.dumps(answer)
+            return self._send(200, {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]})
         return self._send(200, {"choices": [{"message": {"content": "<think>x</think>\n2"}, "finish_reason": "stop"}],
                                 "usage": {"prompt_tokens": 3, "completion_tokens": 1}})
 
@@ -83,6 +90,27 @@ def test_base_url_from_env_and_optional_key(run):
     rec = _ask(run, "good")
     assert rec["status"] == "ok" and rec["output"].endswith("2")
     assert _Handler.seen_keys == [None]          # no key set: no auth header, no error
+
+
+def test_structured_json_request_validation_and_cache(run):
+    _Handler.seen_formats.clear()
+
+    def judge(content):
+        return zeus.chat(run, "good", [{"role": "user", "content": content}], stage="treatment_review")
+
+    plain = judge("A")
+    run.structured_outputs = True
+    valid = judge("A")
+    assert valid["call_id"] != plain["call_id"] and valid["json_valid"] is True
+    assert judge("A") == valid and len(_Handler.seen_formats) == 1
+    response_format, = _Handler.seen_formats
+    assert response_format["type"] == "json_schema"
+    assert response_format["json_schema"]["strict"] is True
+    assert set(response_format["json_schema"]["schema"]["required"]) == {
+        "winner_mechanism", "winner_purity", "winner", "reason",
+    }
+    assert judge("wrong enum")["json_valid"] is False
+    assert judge("malformed")["json_valid"] is False
 
 
 def test_key_is_sent_when_set(run, monkeypatch):

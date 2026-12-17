@@ -27,6 +27,8 @@ def main() -> int:
     bad = []
     for t in TARGETS:
         for src, rel in files:
+            if rel.name == "report_writing.txt" and t == ROOT / "r" / "inst":
+                continue  # Jinja template used by the Python report writer.
             dst = t / rel
             if check:
                 if not dst.exists() or not filecmp.cmp(src, dst, shallow=False):

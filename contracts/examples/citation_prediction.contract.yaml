@@ -1,0 +1,72 @@
+# Contract: the citation predictor on the paper of a run (the stages that write and judge the paper)
+#
+# Written in the form of the contract examples on the branch ricsi/contract-examples.
+
+contract: citation_prediction
+version: "0.1"
+step: "after the paper is written"
+owner: Gena
+status: implemented            # the function exists; no step writes a paper yet, so nothing calls it
+implemented_by:
+  python: zeus.citation_predictor.predict_run_citations(run, paper = None, model = "tk-paper-scorer")
+  r: none (Python only)
+
+purpose: >-
+  Our own paper model (a LoRA on Qwen 9B, trained on whole anonymised articles in sociology
+  and political science) reads the paper of the run and says how often it is likely to be cited
+  by other scholarly works within 12 months. The step that writes the paper can call it on
+  every draft.
+
+inputs:
+  - file: report.md
+    from_step: "the step that writes the paper"
+    note: "the full supplied text, including any reference list; no stripping is done by the client. By default the first of paper.md, report.md, paper.tex, report.tex, paper.txt, report.txt that exists in the run folder; or the file named in `paper`"
+
+parameters:
+  paper: {type: "file name or path", default: null}
+  model: {type: "model name", default: tk-paper-scorer, note: "a name from models.yaml (provider scorer); mock gives made-up predictions offline"}
+
+outputs:
+  - file: citation_predictions.csv
+    key: [paper_id]            # a new draft under the same file name replaces its row
+    one_row_per: paper file
+    columns:
+      paper_id:    {type: string, required: true, note: the file name}
+      status:      {type: string, required: true, allowed: [ok, failed]}
+      predicted:   {type: string, required: true, nullable: true, note: "the most likely count: 0, 1, ... 29 or 30+"}
+      p_predicted: {type: number, required: true, range: [0, 1], nullable: true}
+      expected:    {type: number, required: true, min: 0, nullable: true, unit: citations within 12 months}
+      p_cited:     {type: number, required: true, range: [0, 1], nullable: true, note: "the chance of at least one citation"}
+      words:       {type: integer, required: true, min: 1}
+      scorer:      {type: string, required: true, nullable: true, note: "which model and checkpoint answered, and which prior"}
+      error:       {type: string, required: false, nullable: true}
+      classes:     {type: string, required: true, nullable: true, note: "JSON list of the 31 classes"}
+      p:           {type: string, required: true, nullable: true, note: "JSON list: the probability of each class"}
+      call_id:     {type: string, required: true, nullable: true, references: calls.jsonl/call_id}
+
+  - file: calls.jsonl
+    note: "one line per call to the predictor, stage citation_prediction"
+
+rules:
+  - id: P1
+    text: "A prediction is never guessed: if the predictor cannot be reached or its answer is not a distribution, status = failed and the prediction is empty."
+  - id: P2
+    text: "The paper model was trained with the journal and year of each article as a prior. A new paper has no journal, so the served model uses the share of each count among its 10,425 training papers as the prior. The scorer column says so. In that form its expected count correlates with the real count at 0.61 on 3,551 test articles (0.68 with the journal)."
+  - id: P3
+    text: "A text longer than the model reads (24,576 tokens with the question) is cut at the end, as in training; the answer of the service then carries cut = true."
+  - id: P4
+    text: "Every call_id exists in calls.jsonl."
+
+checks:
+  automatic: "python check_contract.py examples/citation_prediction.contract.yaml <run folder>   (check_contract.py: branch ricsi/contract-examples)"
+  tests: "python/tests/test_scorers.py"
+
+open_questions:
+  - "Which file does the report-writing step write? The default names above are a guess."
+  - "Should a low prediction send the paper back to be rewritten, and how many times?"
+
+source_revision: {branch: Gena_branch, commit: c069d1da2ed8dad0c7a14a2444ed2d6773d7fe28}
+implementation_notes:
+  inputs: "The default is the first existing root-level paper.md, report.md, paper.tex, report.tex, paper.txt, report.txt; report-writing's reports/<idea_id>.tex requires an explicit path."
+  rerun: "Output is upserted by paper_id (filename); distinct paths with the same filename can collide, and changing content does not provide revision identity."
+  provenance: "The scorer and available call_id record the scoring request; calibration and truncation are service/model-version properties. No report writer invokes this automatically."

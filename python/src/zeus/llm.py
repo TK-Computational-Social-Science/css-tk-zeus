@@ -18,6 +18,8 @@ from typing import Any, Callable
 
 import requests
 
+from .progress import log
+
 
 class BudgetExceeded(RuntimeError):
     pass
@@ -28,6 +30,43 @@ class AllCallsFailed(RuntimeError):
 
 
 DEFAULT_TIMEOUT = 600      # seconds; Bifrost itself cuts a request off at 600 s
+
+
+def _object_schema(**properties):
+    return dict(type="object", properties=properties, required=list(properties), additionalProperties=False)
+
+
+# JSON schemas sent as response_format when run.structured_outputs is on (the unified runner's
+# structured_outputs setting). The schema is then part of the cache key, and the record says
+# whether the answer matched it (json_valid).
+_STRING = {"type": "string"}
+_WINNER = {"type": "string", "enum": ["A", "B", "TIE", "tie"]}
+_RESPONSE_SCHEMAS = {
+    "treatments": _object_schema(treatments={"type": "array", "items": _object_schema(text=_STRING)}),
+    "placebo": _object_schema(text=_STRING),
+    "treatment_ethics": _object_schema(ethics_concern={"type": "boolean"}),
+    "treatment_review": _object_schema(       # the pairwise answer of prompts/treatment_review.txt
+        winner_mechanism=_WINNER, winner_purity=_WINNER, winner=_WINNER, reason=_STRING,
+    ),
+    "report_writing": _object_schema(
+        research_idea_title=_STRING, introduction_text=_STRING, theory_text=_STRING, methods_text=_STRING,
+    ),
+}
+
+
+def _matches_response_schema(value, schema):
+    """Validate the object, array, string, boolean and enum fields used by these stages."""
+    kind = schema["type"]
+    if kind == "object":
+        properties = schema["properties"]
+        return isinstance(value, dict) and value.keys() == properties.keys() and all(
+            _matches_response_schema(value[name], field) for name, field in properties.items()
+        )
+    if kind == "array":
+        return isinstance(value, list) and all(_matches_response_schema(item, schema["items"]) for item in value)
+    if kind == "boolean":
+        return isinstance(value, bool)
+    return isinstance(value, str) and ("enum" not in schema or value in schema["enum"])
 
 
 def resolve_model(models_cfg: dict, model: str) -> tuple[dict, dict]:
@@ -93,6 +132,9 @@ def chat_many(
         k = prepared[i]["cache_key"]
         first.setdefault(k, i)
         by_key.setdefault(k, []).append(i)
+    if getattr(run, "log_progress", False) and jobs:
+        stages = ", ".join(sorted({job["stage"] for job in jobs}))
+        log(f"[model] {stages}: {len(first)} new call(s), {len(jobs) - len(todo)} cached")
     _check_reachable(run, [prepared[i] for i in first.values()])
     if run.max_calls is not None and run.new_calls + len(first) > run.max_calls:
         raise BudgetExceeded(f"this step needs {len(first)} new calls; budget left "
@@ -107,6 +149,11 @@ def chat_many(
         for fut in as_completed(fut_to_key):
             fut.result()
             k = fut_to_key[fut]
+            if getattr(run, "log_progress", False):
+                rec = run.cache.get(k) or prepared[first[k]].get("_failed")
+                if rec is not None:
+                    status = "invalid structured JSON" if rec.get("json_valid") is False else rec["status"]
+                    log(f"[model] {prepared[first[k]]['stage']}: {status} ({rec['call_id']})")
             if on_result is not None:
                 rec = run.cache.get(k) or prepared[first[k]].get("_failed")
                 if rec is not None:
@@ -162,9 +209,14 @@ def _prepare(run, model, messages, stage, replicate=0, temperature=None, max_tok
     t = temperature if temperature is not None else m.get("temperature")
     mt = max_tokens if max_tokens is not None else m.get("max_tokens")
     key = cache_key(m["provider"], str(m["model"]), t, mt, replicate, messages)
+    schema = _RESPONSE_SCHEMAS.get(stage) if getattr(run, "structured_outputs", False) else None
+    response_format = None
+    if schema:
+        response_format = dict(type="json_schema", json_schema=dict(name=stage, strict=True, schema=schema))
+        key = hashlib.sha256((key + json.dumps(response_format, sort_keys=True)).encode("utf-8")).hexdigest()
     return dict(model=model, provider=m["provider"], model_id=str(m["model"]), mcfg=m, pcfg=p,
                 messages=messages, stage=stage, replicate=int(replicate), temperature=t,
-                max_tokens=mt, hint=hint or {}, cache_key=key)
+                max_tokens=mt, hint=hint or {}, cache_key=key, response_format=response_format)
 
 
 def _execute(run, p: dict) -> None:
@@ -192,6 +244,15 @@ def _execute(run, p: dict) -> None:
         "latency_s": round(time.time() - t0, 3),
         "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens"),
     }
+    if response_format := p["response_format"]:
+        rec["response_format"] = response_format
+        if rec["status"] == "ok":
+            try:
+                obj = json.loads(output)
+            except (TypeError, json.JSONDecodeError):
+                rec["json_valid"] = False
+            else:
+                rec["json_valid"] = _matches_response_schema(obj, response_format["json_schema"]["schema"])
     with run.lock:
         run.new_calls += 1
         with open(run.path("calls.jsonl"), "a", encoding="utf-8") as f:
@@ -233,6 +294,8 @@ def _http(p: dict) -> tuple[str, dict]:
     if p["max_tokens"] is not None:
         body["max_tokens"] = p["max_tokens"]
     body.update(mc.get("extra_body") or {})
+    if p["response_format"]:
+        body["response_format"] = p["response_format"]
     url = base + "/chat/completions"
     for attempt in range(5):
         try:
@@ -342,7 +405,7 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
 
     def idea(i):
         return {"title": f"Mock idea {key[:4]}-{i}", "mechanism": _text(rng, 8, 15),
-                "description": _text(rng, 30, 50), "predicted_direction": "increase",
+                "description": _text(rng, 30, 50), "predicted_direction": hint.get("goal", "increase"),
                 "predicted_effect": round(rng.uniform(0.1, 0.6), 2), "max_effect": round(rng.uniform(0.6, 1.5), 2),
                 "effect_reasoning": _text(rng, 6, 12)}
 
@@ -350,6 +413,24 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         return dict(idea(i), typicality_prob=score,
                     description=" ".join(f"{label}: {_text(rng, 8, 15)}"
                                          for label in ("Intuition", "Plan", "Ideal outcome")))
+
+    # stages of the unified runner (zeus.unified)
+    if stage == "unified_iteration":
+        return json.dumps(dict(idea(1), predicted_direction=hint["goal"], description=
+                               "Intuition: Address the feedback. Plan: Test the alternative. "
+                               "Ideal outcome: Change the outcome."))
+    if stage == "evidence_review":
+        scores = {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 4}
+        return json.dumps(dict(scores, strengths="The mechanism is testable.",
+                               weaknesses="Clarify the comparison group.", ethical_compliance=True,
+                               decision="keep", confidence=dict(scores, ethical_compliance=4, decision=4)))
+    if stage == "pairwise_idea_review":
+        return json.dumps({"reason": "Synthetic pairwise judgment.", "winner": rng.choice(["A", "B"])})
+    if stage == "report_writing":
+        return json.dumps({"research_idea_title": "Mock registered report " + key[:8],
+                           "introduction_text": "This fictional study motivates a survey experiment.",
+                           "theory_text": "We will test the proposed mechanism.",
+                           "methods_text": "We will compare the intervention and control arms."})
 
     n = hint.get("n", 10)
     if stage in ("ideas", "ideas:propose_mechanisms"):
@@ -369,6 +450,8 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         return json.dumps({"ideas": [dict(expanded(i, score), candidate_id=i) for i, score in scores.items()]})
     if stage == "idea_iteration":
         return json.dumps(idea(1))
+    if stage == "treatment_ethics":
+        return json.dumps({"ethics_concern": False})
     if stage in ("idea_review", "treatment_review"):
         overall = rng.randint(2, 9)
         r = {"summary": _text(rng, 10, 20), "strengths": _text(rng, 5, 10),

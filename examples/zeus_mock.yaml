@@ -1,0 +1,7 @@
+study: affective_polarization
+mode: mock
+root: ../runs
+run_id: unified-mock-michelle
+n_ideas: 2
+iteration_rounds: 1
+top_k: 2
