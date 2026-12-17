@@ -461,6 +461,14 @@ IDEAS
             for n in range(1, len(ideas) + 1)]
 
 
+def shown(w, rs, n=9):
+    """The n studies of a kind that the dream sees when it has ideas: four from the front, then those that the ideas of earlier dreams used least, the newest of the map first.
+    Always the first nine meant that a study taken in later was never seen."""
+    used = Counter(x for f in (w.map / "dreams").glob("*/dream.json") for o in json.loads(f.read_text(encoding="utf-8")).get("ideas") or [] for x in o.get("refs") or [])
+    front, rest = rs[:4], rs[4:]
+    return front + sorted(rest, key=lambda r: (used[r["ref"]], -int(re.sub(r"\D", "", r["ref"]))))[:n - len(front)]
+
+
 def have_ideas(w, K, where, by):
     """Ideas that nobody is known to have tested, and those that turned out to be done: (ideas, done before, dropped). Each is compared with the closest studies
     of the map and with what Semantic Scholar finds.
@@ -468,7 +476,7 @@ def have_ideas(w, K, where, by):
     and records on 17 December 2026: told to avoid the ideas of earlier dreams it gave contrived joins; with the prompts of the idea-generation step, which show
     counts instead of records and ask for what is untypical, it gave abstract reframings without a study behind them. What cannot be fielded is sorted out later, not here."""
     E, good, done, dropped = w.studies, [], [], 0
-    table = "\n\n".join(f"KIND {K[i - 1]['kind']}\n" + "\n".join(map(line, by[i][:9])) for i in range(1, len(K) + 1) if by[i])
+    table = "\n\n".join(f"KIND {K[i - 1]['kind']}\n" + "\n".join(map(line, shown(w, by[i]))) for i in range(1, len(K) + 1) if by[i])
     got = W.ask_list(SYS, f"""Outcome to lower: {DV}. Connect findings that no single study here connects. Propose up to {IDEAS} candidate ideas for a short text-based
 survey experiment. Each joins records of at least TWO different kinds, and must not repeat a treatment that a record already tested.
 Return a list: {{"title": "", "idea": "<what people would read, two or three sentences>", "why": "<the reasoning, with refs>", "refs": ["E1", "E9"], "closest_tested": "<ref of the most similar tested treatment>", "could_fail": "<the strongest reason it may not work>"}}

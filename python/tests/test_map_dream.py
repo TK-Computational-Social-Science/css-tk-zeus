@@ -189,3 +189,14 @@ print("RESULT", json.dumps({"md": open("map/ideas/2020-01-01-x/TWINS_old.md").re
     four, nine = "[Author4 (2020)](https://doi.org/10.1/4)", "[Author9 (2020)](https://doi.org/10.1/9)"; assert got["linked"] == f"It fails ({four}, and {nine} for old people), it works {four}, {nine} and {four}; no E999."
     assert f"The ideas against the {got['low']} studies of the map" in got["md"] and "| I2. Facts, once more | 1 | 1 | 0 | 0 |" in got["md"]
     assert "- **Same treatment:** [Study number 5](https://doi.org/10.1/5) (2021), E5 in the map. \"Treatment: facts." in got["md"] and "(2025). \"Reading a letter" in got["md"]
+
+
+def test_ideas_see_studies_that_came_in_later(folder):
+    got = run(folder, '''
+import dream as D
+from wiki import Wiki
+from pathlib import Path
+d = Path("map/dreams/one"); d.mkdir(parents=True); (d / "dream.json").write_text(json.dumps({"ideas": [{"refs": ["E19", "E20"]}]}))
+print("RESULT", json.dumps([r["ref"] for r in D.shown(Wiki("map"), [{"ref": f"E{n}"} for n in range(1, 21)])]))
+''')
+    assert got == ["E1", "E2", "E3", "E4", "E18", "E17", "E16", "E15", "E14"]      # the front, then the newest that no earlier idea used
