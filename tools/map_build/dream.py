@@ -636,8 +636,9 @@ def report(w, D, last, when):
     count = lambda rows: Counter(r.get("hostility") or "unsure" for r in rows)                                        # noqa: E731
     row = lambda c: f"{c['less']} | {c['more']} | {c['none']} | {sum(c.values()) - c['less'] - c['more'] - c['none']}"   # noqa: E731
     aims = Counter(a["aim"] for r, a in A.items() if r in {x["ref"] for x in rnd})
+    read = f", and read {many(len(D['taken in']), 'new paper')}" if D["taken in"] else ""   # one level of f-string: Python 3.10 and 3.11 do not nest the same quotes
     L = [f"# A dream of the map by {NAME}, {when.day} {when:%B %Y}, {when:%H:%M}\n",
-         f"*The model went over the stored records and the wiki{f', and read {many(len(D['taken in']), 'new paper')}' if D['taken in'] else ''}. This is thinking, **not evidence**: check the linked studies before using any of it.*"
+         f"*The model went over the stored records and the wiki{read}. This is thinking, **not evidence**: check the linked studies before using any of it.*"
          + (f" *It started from the dream [{D['after']}](../{D['after']}/DREAM.md).*" if D["after"] else "") + "\n",
          f"## What the treatments were meant to do\n\nOf {len(rnd)} randomized studies, {aims['lower']} tried to lower hostility, {aims['raise']} tried to provoke it, {aims['neither']} did neither"
          f"{f', {len(rnd) - sum(aims.values())} were not sorted' if len(rnd) > sum(aims.values()) else ''}.\n\n| Meant to | Lowered it | Raised it | No effect | Mixed, unclear or another outcome |\n|---|---|---|---|---|"]
