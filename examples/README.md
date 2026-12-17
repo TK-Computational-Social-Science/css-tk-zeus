@@ -54,8 +54,11 @@ Downloaded full texts are left out for copyright reasons.
 
 ## Still open
 
+- **Many of step 2's papers are off topic.** Its phrases for the predictor also match other subjects ("elite collaboration" is an
+  optimization algorithm too), so the paper counts above overstate what is known. The code now checks what each phrase
+  finds; these runs were made before that.
 - More than a third of the slow run's predictors fit no explanation. Many are tested by one study only.
 - Some explanations are broad, such as "personality trait profile" in the slow run.
 - The change to the codebook was tried on this topic and a small made-up one, not yet on a second real topic.
-- Step 2 does not code studies with the model yet, so its tiers do not differ. Its paper counts differ because
-  the model wrote new search terms.
+- In these runs step 2 did not yet code studies with the model, so its tiers do not differ. Its paper counts differ
+  because the model wrote new search terms. The code does this since later the same day; these runs do not show it.

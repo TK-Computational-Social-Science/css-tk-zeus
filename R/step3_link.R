@@ -23,7 +23,7 @@
 # Output:  output/step3_link/
 #            generated.json     search terms the language model derived from steps 1-2 (editable)
 #            coded_papers.json  the language model's coding of each candidate study (cached per paper)
-#            compared_papers.json   the model's comparison of the studies step 1 has coded
+#            compared_papers.json   the model's comparison of the studies steps 1 and 2 have coded
 #            compared_papers_fulltext.json, coded_papers_fulltext.json   middle and slow: the same
 #                               from the full text; used instead of the abstract's in those tiers
 #            synthesis.json     the language model's discussion of the coded studies
@@ -154,6 +154,23 @@ if (!is.null(s1$explanations$files$coded_fulltext)) {
   ft1 <- read_json(file.path(d1, s1$explanations$files$coded_fulltext), simplifyVector = FALSE)$coded
   coded1[names(ft1)] <- ft1
 }
+# Step 2's codings of studies on the predictor or its opposite, in the same form. They never name the
+# outcome, so no study is in both. Those that test no effect are not coded here either.
+coded2 <- list()
+if (!is.null(s2$effects$files$coded)) {
+  d2 <- dirname(STEP2)
+  coded2 <- read_json(file.path(d2, s2$effects$files$coded), simplifyVector = FALSE)$coded
+  if (!is.null(s2$effects$files$coded_fulltext)) {
+    ft2 <- read_json(file.path(d2, s2$effects$files$coded_fulltext), simplifyVector = FALSE)$coded
+    coded2[names(ft2)] <- ft2
+  }
+  coded2 <- lapply(coded2[setdiff(names(coded2), names(coded1))], function(p) {
+    p$explanations <- lapply(p$effects, function(e) list(predictor_as_studied = e$predictor_as_studied,
+      finding = paste0("[on ", e$outcome_as_studied, "] ", e$finding), evidence = e$evidence, result = e$result))
+    p })
+}
+no_effect2 <- names(keep(coded2, ~ !.x$role %in% "tests_effects"))
+coded_before <- c(coded1, coded2)
 tier1 <- s1$explanations$tier %||% "not recorded"
 tier_note <- if (TIER != "fast" && !isTRUE(match(tier1, c("fast", "middle", "slow")) >= match(TIER, c("fast", "middle", "slow"))))
   sprintf("Step 1 was last run in a lower tier (%s) than this step (%s), so it has coded fewer studies of the outcome. Run step 1 with --tier %s, then this step again, for full coverage.", tier1, TIER, TIER)
@@ -179,7 +196,9 @@ pool <- bind_rows(from1, filter(own, !paperId %in% from1$paperId)) %>%
          snippets = own$snippets[match(paperId, own$paperId)],
          abstract = gsub("\\s+", " ", trimws(abstract)),
          across(any_of(c("year", "citations", "closeness")), as.numeric))
-pool <- dedupe_studies(pool, keep_ids = names(coded1))
+# Found by step 2 to test no effect of the predictor: only of use here if a passage says otherwise.
+pool <- filter(pool, !(paperId %in% no_effect2 & is.na(snippets)))
+pool <- dedupe_studies(pool, keep_ids = names(coded_before))
 txt <- paste(pool$title, coalesce(pool$abstract, ""), coalesce(pool$snippets, ""))
 hit <- function(w) grepl(to_rx(w), txt, ignore.case = TRUE, perl = TRUE)
 pool <- pool %>% mutate(
@@ -196,17 +215,19 @@ pool <- pool %>% mutate(
   arrange(desc(from_step1), desc(prescore))
 save_csv(pool, file.path(OUT, "candidates.csv"))
 cands <- head(pool, max_code)
-# For testing: EXPL_LIMIT=n uses only the first n.
+# For testing: EXPL_LIMIT=n uses only n, half of them from step 1, those already coded first.
 expl_limit <- suppressWarnings(as.integer(Sys.getenv("EXPL_LIMIT", "0")))
-if (!is.na(expl_limit) && expl_limit > 0) cands <- head(cands, expl_limit)
-use1  <- cands$paperId[role1(cands$paperId) %in% c("outcome", "mediator") &
-                       map_lgl(cands$paperId, ~ length(coded1[[.x]]$explanations) > 0)]
-message(sprintf("  %d candidates (%d from step 1); using %d: %d already coded in step 1, %d to code here",
-                nrow(pool), sum(pool$from_step1), nrow(cands), length(use1), nrow(cands) - length(use1)))
+if (!is.na(expl_limit) && expl_limit > 0) cands <- cands %>% arrange(!paperId %in% names(coded_before)) %>%
+  group_by(from_step1) %>% slice_head(n = ceiling(expl_limit / 2)) %>% ungroup() %>% arrange(desc(from_step1))
+use1  <- cands$paperId[map_lgl(cands$paperId, ~ (coded_before[[.x]]$role %||% "") %in% c("outcome", "mediator", "tests_effects") &&
+                                                  length(coded_before[[.x]]$explanations) > 0)]
+use2  <- intersect(use1, names(coded2))          # of those, coded in step 2
+message(sprintf("  %d candidates (%d from step 1); using %d: %d already coded in step 1, %d in step 2, %d to code here",
+                nrow(pool), sum(pool$from_step1), nrow(cands), length(use1) - length(use2), length(use2), nrow(cands) - length(use1)))
 
-# ---- 3a. Studies step 1 has coded: only compare them with the researcher's
-#          conceptualization. Predictor, finding, direction, design and context are step 1's.
-message("\n[3/6] Comparing studies coded in step 1; coding the others")
+# ---- 3a. Studies steps 1 and 2 have coded: only compare them with the researcher's
+#          conceptualization. Predictor, finding, direction, design and context are theirs.
+message("\n[3/6] Comparing studies coded in steps 1 and 2; coding the others")
 relevance_enum <- list("direct", "direct_opposite", "adjacent_outcome", "adjacent_predictor", "mechanism_only", "not_relevant")
 relevance_desc <- paste(
   "direct: tests the effect of the predictor (as conceptualized here, or a close variant) on the outcome;",
@@ -225,7 +246,7 @@ link_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(
   predictor_match = list(type = "string", enum = list("same", "close", "different", "none")),
   outcome_match = list(type = "string", enum = list("same", "close", "different", "none")),
   relevance = list(type = "string", enum = relevance_enum, description = relevance_desc))))))
-findings1 <- function(id) map_chr(coded1[[id]]$explanations, ~ sprintf("%s: %s [%s; %s]", .x$predictor_as_studied, .x$finding, .x$evidence, .x$result))
+findings1 <- function(id) map_chr(coded_before[[id]]$explanations, ~ sprintf("%s: %s [%s; %s]", .x$predictor_as_studied, .x$finding, .x$evidence, .x$result))
 link_path <- file.path(OUT, "compared_papers.json")
 links <- list()
 if (file.exists(link_path)) {
@@ -235,14 +256,18 @@ if (file.exists(link_path)) {
 }
 # With a column `text` (full-text round) the study's text is shown too.
 text_of <- function(chunk) if ("text" %in% names(chunk)) paste0("\nFull text (shortened):\n", chunk$text) else rep("", nrow(chunk))
+# Studies of step 1 and of step 2 are asked about in separate requests: step 1's findings are all on the
+# outcome, step 2's are on other outcomes, so there the outcome decides which finding is closest too.
+by_step <- function(d, size) split(d, interaction(d$paperId %in% use2, ave(seq_len(nrow(d)), d$paperId %in% use2, FUN = function(i) ceiling(seq_along(i) / size)), drop = TRUE, lex.order = TRUE))
 compare_batch <- function(chunk) {
+  from2 <- chunk$paperId[1] %in% use2
   items <- map_chr(seq_len(nrow(chunk)), function(i) { f <- findings1(chunk$paperId[i]); paste0(
     "paperId: ", chunk$paperId[i], "\nTitle: ", chunk$title[i], "\nAbstract: ", chunk$abstract[i], text_of(chunk)[i],
-    "\nFindings on the outcome:\n", paste(sprintf("%d. %s", seq_along(f), f), collapse = "\n")) })
+    if (from2) "\nFindings on the effects of its predictor:\n" else "\nFindings on the outcome:\n", paste(sprintf("%d. %s", seq_along(f), f), collapse = "\n")) })
   res <- llm_json(
     system = "You are a careful methodologist comparing studies for a systematic review. Use only what the text supports.",
     prompt = paste0("The researcher's conceptualization:\n", yardstick,
-      "\n\nThe studies below are already coded. For each, pick the listed finding closest to the researcher's predictor and ",
+      "\n\nThe studies below are already coded. For each, pick the listed finding closest to the researcher's ", if (from2) "question (both its predictor and its outcome) and " else "predictor and ",
       "compare its predictor and outcome with the researcher's. Write note first, then choose labels that agree with it. ",
       "Return one entry per study, with its paperId exactly as given.\n\n", paste(items, collapse = "\n\n---\n\n")),
     schema = link_schema, effort = "medium")
@@ -252,16 +277,16 @@ for (pass in 1:2) {
   todo <- filter(cands, paperId %in% use1, !paperId %in% names(links))
   if (!nrow(todo)) break
   message(sprintf("  comparing %d studies", nrow(todo)))
-  chunks <- split(todo, ceiling(seq_len(nrow(todo)) / batch_n))
+  chunks <- by_step(todo, batch_n)
   for (r in split(chunks, ceiling(seq_along(chunks) / (2 * LLM_PARALLEL)))) {
     for (p in unlist(unname(llm_map(r, compare_batch)), recursive = FALSE)) links[[p$paperId]] <- c(p, list(findings = as.list(findings1(p$paperId))))
-    write_json(list(note = "Comparison of studies coded in step 1 with 'based_on'. Reused while that and step 1's coding are unchanged.",
+    write_json(list(note = "Comparison of studies coded in steps 1 and 2 with 'based_on'. Reused while that and their coding are unchanged.",
                     based_on = yardstick, papers = links), link_path, pretty = TRUE, auto_unbox = TRUE)
   }
 }
-no_links <- tibble(paperId = character(), relevance = character(), predictor_match = character(), outcome_match = character())
+no_links <- tibble(paperId = character(), relevance = character(), predictor_match = character(), outcome_match = character(), coded_in = character())
 link_rows <- function(links) if (!length(links)) no_links else map_dfr(links, function(l) {
-  p <- coded1[[l$paperId]]; n <- as.integer(l$finding_no)
+  p <- coded_before[[l$paperId]]; n <- as.integer(l$finding_no)
   e <- if (n > 0) p$explanations[[n]]
   tibble(paperId = l$paperId, predictor_as_studied = e$predictor_as_studied %||% "", outcome_as_studied = l$outcome_as_studied %||% "",
          key_finding = e$finding %||% "", context = p$context %||% "", note = l$note %||% "",
@@ -272,7 +297,7 @@ link_rows <- function(links) if (!length(links)) no_links else map_dfr(links, fu
            unname() %>% coalesce("none/unclear"),
          direction = c(increases = "increases outcome", decreases = "reduces outcome", null = "null",
            "mixed/conditional" = "mixed/conditional")[e$result %||% "-"] %>% unname() %>% coalesce("not reported"),
-         coded_in = "step 1")
+         coded_in = if (l$paperId %in% names(coded2)) "step 2" else "step 1")
 })
 
 # ---- 3b. The other candidates are coded here (cached per paper)
@@ -430,7 +455,7 @@ if (TIER != "fast") {
     message(sprintf("  %d studies to read (%d already read)", nrow(todo), nrow(ft) - nrow(todo)))
     chars_of <- setNames(todo$chars, todo$paperId)
     again <- filter(todo, paperId %in% use1)
-    if (nrow(again)) in_rounds(again, compare_batch, function(res) {
+    for (x in split(again, again$paperId %in% use2)) if (nrow(x)) in_rounds(x, compare_batch, function(res) {
       for (p in unlist(res, recursive = FALSE)) links_ft[[p$paperId]] <<- c(p, list(findings = as.list(findings1(p$paperId)), chars = chars_of[[p$paperId]]))
       write_json(list(note = "Like compared_papers.json, but compared with the full text at hand (middle and slow tier). 'chars': most characters read.",
                       based_on = yardstick, papers = links_ft), full_path, pretty = TRUE, auto_unbox = TRUE)
@@ -549,13 +574,13 @@ refs <- paste0("[", studies$key, "] ", sub("^[0-9]+\\. ", "", refs),
 
 report <- c(
   paste("# Step 3 — Predictor → outcome:", g2$predictor, "→", outcome), "",
-  sprintf("_Generated %s. %d candidate papers; the top %d were compared with your conceptualization (%d using step 1's coding, %d coded here) by a language model (%s); %d are relevant._",
-          Sys.Date(), nrow(pool), n_coded, nrow(from_link), nrow(from_code), llm_models_used(), nrow(studies)), "",
+  sprintf("_Generated %s. %d candidate papers; the top %d were compared with your conceptualization (%d using step 1's coding, %d using step 2's, %d coded here) by a language model (%s); %d are relevant._",
+          Sys.Date(), nrow(pool), n_coded, sum(from_link$coded_in == "step 1"), sum(from_link$coded_in == "step 2"), nrow(from_code), llm_models_used(), nrow(studies)), "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "at most 150 candidates, abstracts and full-text passages",
             middle = "at most 500 candidates; relevant ones also read in shortened full texts available in the databases",
             slow = "all candidates; relevant ones also read in full text, including open-access PDFs")[[TIER]]), "",
-  if (TIER != "fast") c(sprintf("_%d of the relevant studies were read in full text (marked † in the tables); the others only as abstract and passages. For studies coded in step 1 the finding shown is step 1's._",
+  if (TIER != "fast") c(sprintf("_%d of the relevant studies were read in full text (marked † in the tables); the others only as abstract and passages. For studies coded in steps 1 and 2 the finding shown is theirs._",
                                 sum(studies$read_from == "full text")), ""),
   if (length(tier_note)) c(paste0("**Note:** ", tier_note), ""),
   "**Outcome:** ", outcome_def, "", "**Measured with:** ", item_txt, "",
@@ -579,7 +604,7 @@ report <- c(
   "## References", "", refs, "",
   "---",
   "_How this was made: studies of the outcome come from step 1 (the ones closest to the predictor), with",
-  "step 1's coding where it exists. This step searched only for the predictor with adjacent outcomes and for",
+  "step 1's and step 2's codings where they exist. This step searched only for the predictor with adjacent outcomes and for",
   "full-text passages. The comparisons are by a language model from titles, abstracts and passages, and from",
   "full texts for the studies marked †.",
   "Codings and the discussion can be wrong: verify against the papers._")
@@ -591,7 +616,7 @@ message("\n[6/6] Saving result")
 write_json(list(step = 3, created = format(Sys.time(), "%Y-%m-%d %H:%M"), tier = TIER, tier_step1 = tier1,
                 n_full_text = sum(studies$read_from == "full text"),
                 step1 = STEP1, step2 = STEP2, generated = gen,
-                n_candidates = nrow(pool), n_coded = n_coded, n_coded_in_step1 = nrow(from_link), n_relevant = nrow(studies),
+                n_candidates = nrow(pool), n_coded = n_coded, n_coded_in_step1 = sum(from_link$coded_in == "step 1"), n_coded_in_step2 = sum(from_link$coded_in == "step 2"), n_relevant = nrow(studies),
                 n_flagged = sum(studies$flags != ""),
                 n_by_relevance = as.list(table(studies$relevance_used)), n_causal = nrow(causal_d),
                 files = list(report = "report.md", studies = "coded_studies.csv",

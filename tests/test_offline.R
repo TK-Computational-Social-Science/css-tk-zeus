@@ -182,5 +182,14 @@ cat("2. Step 1, fast tier, 15 studies, mock model, no network\n")
   check(length(list.files(file.path(tmp, "archive"), "report.md", recursive = TRUE)) == 1 &&
         !length(list.files(file.path(tmp, "step1_concept", "search_cache"), "csv$")), "a new concept archives the old results and reuses none of its searches")
 }
+sch <- obj_schema(list(main_text = list(type = "string"), papers = list(type = "array", items = obj_schema(list(paperId = list(type = "string"),
+  effects = list(type = "array", items = obj_schema(list(as_studied = list(type = "string"), result = list(type = "string")))))))))
+fx <- fix_field_names(jsonlite::fromJSON('{"maintext":"a","papers":[{"paperId":"1","effects":[{"As studied":"x","result":"y"}]},{"paperId":"2","effects":[]}]}'), sch)
+ok1 <- jsonlite::fromJSON('{"main_text":"a","papers":[{"paperId":"1","effects":[{"as_studied":"x","result":"y"}]},{"paperId":"2","effects":[]}]}')
+check(fx$main_text == "a" && fx$papers$effects[[1]]$as_studied == "x" && identical(fix_field_names(ok1, sch), ok1), "misspelled field names are repaired, right answers left alone")
+cat("3. Step 1 when no study explains the concept (toy studies)\n")
+rec <- tempfile("none_"); st <- system2("Rscript", c("tests/record_step1.R", ".", rec, "none"), stdout = FALSE, stderr = FALSE)
+check(st == 0 && any(grepl("nothing to discuss", readLines(file.path(rec, "none", "report.md")))) &&
+        !any(grepl("senior social scientist", readLines(file.path(rec, "none", "requests.txt")))), "step 1 runs to the end and asks for no discussion")
 cat(if (fails == 0) "\nAll offline checks passed.\n" else sprintf("\n%d check(s) failed.\n", fails))
 quit(status = if (fails == 0) 0 else 1)

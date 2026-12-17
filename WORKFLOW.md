@@ -51,16 +51,26 @@ the selection, not the field.
 1. The model turns the mechanism into a predictor, a definition and search terms.
 2. Semantic Scholar is searched for the predictor, its opposite (such as elite incivility) and the
    theory behind the mechanism.
-3. The report covers study designs, the closest and most-cited studies, experiments, the outcomes that
-   have been studied, null findings and foundational works.
-4. Studies that name the concept from step 1 are left out. Linking the two is step 3.
+3. Studies that name the concept from step 1 are left out. Linking the two is step 3.
+4. **Part 1, the literature:** study designs, the closest and most-cited studies, experiments, null findings,
+   foundational works, and the theory behind the mechanism. Keyword rules tag these.
+5. **Part 2, what the predictor affects:**
+   - The model codes the studies on the predictor or its opposite: which outcomes they test, whether the
+     evidence is causal or correlational, and the result. Studies only about the mechanism are not coded.
+   - Outcomes are sorted with a codebook and judged by fixed rules, as in step 1.
+   - Every result is counted as the effect of *more* of the predictor. If incivility lowers trust, that
+     counts as civility raising trust. The tables show which results were turned round.
+   - The model writes a discussion and groups the future directions.
+
+The tiers are the same as in step 1. Many predictors have fewer than 350 studies: then every tier codes
+the same ones, and only the text read differs.
 
 ## Step 3: predictor → concept
 
 **Input:** none. It uses the results of steps 1 and 2.
 
-1. It takes the step 1 studies closest in meaning to the predictor and reuses step 1's coding
-   where there is one.
+1. It takes the step 1 studies closest in meaning to the predictor. Where step 1 or step 2 has coded a
+   study, that coding is reused.
 2. It adds two searches of its own: the predictor with neighbouring outcomes, and passages inside full
    texts.
 3. The model compares each study's predictor and outcome with yours: a direct test, an adjacent
@@ -76,25 +86,27 @@ The same three tiers set how much is read:
 | Middle | up to 500 (350 from step 1) | Relevant studies also in shortened full texts available in the databases |
 | Slow | All | Relevant studies also in full text, including downloaded open-access PDFs |
 
-For studies step 1 has coded, the full text only improves the comparison; the findings stay step 1's. Run
-step 1 in the same tier first: otherwise the report notes that step 1 has coded fewer studies.
+For studies steps 1 and 2 have coded, the full text only improves the comparison; the findings stay theirs. Run
+them in the same tier first: otherwise the report notes that step 1 has coded fewer studies.
 
 ## Who does what
 
 | Task | Done by |
 |---|---|
 | Finding papers | Semantic Scholar and OpenAlex; CORE, Europe PMC and open-access PDFs for full texts |
-| Search terms, coding, comparing, writing the codebook, sorting predictors, discussions | A language model |
+| Search terms, coding, comparing, writing the codebooks, sorting predictors and outcomes, discussions | A language model |
 | Choosing studies, merging duplicates, checks, verdicts | Fixed rules and text similarity |
 
 ## Known limits
 
-1. **Step 2 is the weakest.** It tags designs and findings with keyword rules and quotes sentences from
-   abstracts. No model codes those studies, so it does not yet show impacts the way step 1 does.
+1. **Step 2 depends on its search terms.** A predictor without an established name is hard to search for, and
+   its opposite is often studied more. In a test on the running example, 8 of the 10 studies that looked most
+   relevant turned out not to be about the predictor; the model sets such studies aside. Turning those results round assumes that the two mirror each other,
+   which need not be true.
 2. **The fast tier takes future directions from abstracts only,** and few abstracts state any.
-3. **Most coding is from abstracts,** which often leave out null results. Step 1 codes from full texts only in
+3. **Most coding is from abstracts,** which often leave out null results. Steps 1 and 2 code from full texts only in
    the slow tier; step 3 does so in middle (shortened) and slow.
-4. **Some predictors fit no explanation.** The report lists them instead of forcing them into a group. Some
+4. **Some predictors and outcomes fit no group.** The report lists them instead of forcing them into a group. Some
    explanations rest on one or two predictors; the report gives the number of studies behind each.
 5. **The desired direction is not used here.** It is passed on for other workflows.
 6. **The model can be wrong.** Check important claims against the papers.

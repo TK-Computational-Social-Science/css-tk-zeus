@@ -1,4 +1,4 @@
-# studies.R -- choosing and checking studies (used by step 1, part 2; no network, no model).
+# studies.R -- choosing and checking studies (no network, no model).
 #
 #   name_regex()        pattern for the concept's names, with spelling and hyphen variants
 #   shorter_names()     the names with one word left out (the field's usual name is often shorter)
@@ -97,20 +97,27 @@ NO_RESULT_RX <- paste0("(reports?|states?|gives?) no (result|direction|finding)|
 
 label_is_empty <- function(x) is.na(x) | nchar(trimws(x)) < 3 | grepl(EMPTY_LABEL_RX, x, ignore.case = TRUE, perl = TRUE)
 
+# What the parts of a coding are called. items: the list of findings; label: the short label that is
+# sorted; texts: what must be written out, the first standing in for the label's wording; extra: further
+# labels with permitted values; roles: the roles of studies that have findings; no_role: used when the
+# role is unusable; word, bears: for the messages. Step 2's are in R/step2_effects.R.
+STEP1_FIELDS <- list(items = "explanations", label = "predictor", texts = c("predictor_as_studied", "finding"), extra = character(),
+  roles = c("outcome", "mediator"), no_role = "not_about_concept", word = "explanation", bears = "explains the concept")
+
 # Problems in one coded study, as sentences the model can act on; character() if none.
 # `allowed`: the permitted values of role, design, evidence and result.
-coding_problems <- function(p, allowed) {
+coding_problems <- function(p, allowed, f = STEP1_FIELDS) {
   one <- function(x) if (length(x)) as.character(x)[1] else NA_character_
   out <- character()
   if (!one(p$role) %in% allowed$role) out <- c(out, "role is not one of the allowed values")
   if (!one(p$design) %in% allowed$design) out <- c(out, "design is not one of the allowed values")
-  explains <- one(p$role) %in% c("outcome", "mediator")
-  if (explains && !length(p$explanations)) out <- c(out, "role says the study explains the concept, but explanations is empty")
-  for (e in p$explanations) {
-    lab <- one(e$predictor); who <- sprintf("the explanation '%s'", substr(one(e$predictor_as_studied), 1, 80))
-    for (f in c("predictor_as_studied", "finding")) if (is.na(one(e[[f]])))
-      out <- c(out, sprintf("the explanation with predictor '%s' has no %s", lab, f))
-    if (label_is_empty(lab)) out <- c(out, paste0("in ", who, ", predictor is '", lab, "', which does not name what was studied"))
+  if (one(p$role) %in% f$roles && !length(p[[f$items]])) out <- c(out, sprintf("role says the study %s, but %s is empty", f$bears, f$items))
+  for (e in p[[f$items]]) {
+    lab <- one(e[[f$label]]); who <- sprintf("the %s '%s'", f$word, substr(one(e[[f$texts[1]]]), 1, 80))
+    for (x in f$texts) if (is.na(one(e[[x]])))
+      out <- c(out, sprintf("the %s with %s '%s' has no %s", f$word, f$label, lab, x))
+    for (x in f$extra) if (!one(e[[x]]) %in% allowed[[x]]) out <- c(out, sprintf("in %s, %s is not one of the allowed values", who, x))
+    if (label_is_empty(lab)) out <- c(out, paste0("in ", who, ", ", f$label, " is '", lab, "', which does not name what was studied"))
     if (!one(e$evidence) %in% allowed$evidence) out <- c(out, paste("in", who, "evidence is not one of the allowed values"))
     if (!one(e$result) %in% allowed$result) out <- c(out, paste("in", who, "result is not one of the allowed values"))
     if (one(e$result) %in% "null" && grepl(NO_RESULT_RX, one(e$finding), ignore.case = TRUE))
@@ -124,22 +131,23 @@ coding_problems <- function(p, allowed) {
 
 # What still cannot be used after the second try is taken out: explanations without a
 # usable label or with values outside the lists; a 'null' without a result becomes 'not reported'.
-# A missing predictor_as_studied is taken from a misnamed field, else from the label (a model once
+# A missing text (predictor_as_studied) is taken from a misnamed field, else from the label (a model once
 # wrote it under "predictor_as_studied prevalence", which stopped step 3's comparison of that study).
-clean_coding <- function(p, allowed) {
+clean_coding <- function(p, allowed, f = STEP1_FIELDS) {
   one <- function(x) if (length(x)) as.character(x)[1] else NA_character_
-  p$explanations <- unname(keep(p$explanations, function(e)
-    !label_is_empty(one(e$predictor)) && one(e$evidence) %in% allowed$evidence && one(e$result) %in% allowed$result))
-  p$explanations <- lapply(p$explanations, function(e) {
-    if (is.na(one(e$predictor_as_studied))) {
-      alt <- one(unlist(e[setdiff(grep("^predictor_as_studied", names(e), value = TRUE), "predictor_as_studied")]))
-      e$predictor_as_studied <- if (is.na(alt)) one(e$predictor) else alt
+  p[[f$items]] <- unname(keep(p[[f$items]], function(e)
+    !label_is_empty(one(e[[f$label]])) && one(e$evidence) %in% allowed$evidence && one(e$result) %in% allowed$result &&
+      all(vapply(f$extra, function(x) one(e[[x]]) %in% allowed[[x]], TRUE))))
+  p[[f$items]] <- lapply(p[[f$items]], function(e) {
+    for (x in setdiff(f$texts, "finding")) if (is.na(one(e[[x]]))) {
+      alt <- one(unlist(e[setdiff(grep(paste0("^", x), names(e), value = TRUE), x)]))
+      e[[x]] <- if (!is.na(alt)) alt else if (x == f$texts[1]) one(e[[f$label]]) else "not stated"
     }
     if (is.na(one(e$finding))) e$finding <- "not reported"
     if (e$result == "null" && grepl(NO_RESULT_RX, one(e$finding), ignore.case = TRUE)) e$result <- "not reported"
     e
   })
-  if (!one(p$role) %in% allowed$role) p$role <- "not_about_concept"
+  if (!one(p$role) %in% allowed$role) p$role <- f$no_role
   if (!one(p$design) %in% allowed$design) p$design <- "unclear"
   p
 }

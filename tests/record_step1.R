@@ -3,6 +3,7 @@
 #
 #   Rscript tests/record_step1.R <code folder> <folder for the recording>
 #   diff -r <recording of the old code> <recording of the new code>
+#   With a third argument "none", no study explains the concept and step 1 runs once (used by test_offline.R).
 #
 # Runs the real step 1 of <code folder> on 420 made-up studies with stand-ins for every service:
 # fast, then middle, then slow in one folder (caches shared, as in real use), then slow from nothing.
@@ -11,7 +12,7 @@
 # format would make existing results be coded again.
 
 a <- commandArgs(trailingOnly = TRUE)
-if (length(a) != 2) stop("Usage: Rscript tests/record_step1.R <code folder> <folder for the recording>")
+if (!length(a) %in% 2:3) stop("Usage: Rscript tests/record_step1.R <code folder> <folder for the recording>")
 dir.create(a[2], recursive = TRUE, showWarnings = FALSE); rec <- normalizePath(a[2]); setwd(a[1])
 Sys.setenv(LLM_MOCK = "1", OFFLINE = "1", LLM_PARALLEL = "1", EXPL_LIMIT = "0", REFRESH_SEARCHES = "0", LIT_INPUT = "inputs/step1_concept.json")
 suppressPackageStartupMessages({ library(dplyr); library(purrr); library(tibble); library(jsonlite) })
@@ -36,7 +37,7 @@ code_study <- function(id, again) {
     predictor = if (n %% 17 == 0 && !again$told) "correlational" else labels[k],
     evidence = c("causal: randomized", "correlational: cross-sectional", "review of other studies")[n %% 3 + 1],
     result = c("increases", "decreases", "null", "mixed/conditional", "not reported")[(n + k) %% 5 + 1])
-  role <- c("outcome", "outcome", "mediator", "predictor_only", "descriptive_or_measurement")[n %% 5 + 1]
+  role <- c("outcome", "outcome", "mediator", "predictor_only", "descriptive_or_measurement")[if (identical(a[3], "none")) 4 else n %% 5 + 1]
   list(paperId = id, role = role, explanations = if (role %in% c("outcome", "mediator")) lapply(unique(c(n %% 12, (n * 5) %% 7) + 1), e) else list(),
        design = c("survey experiment", "cross-sectional observational", "review/meta-analysis")[n %% 3 + 1], context = "US", future_directions = if (n %% 4 == 0) list(paste("Direction", n)) else list())
 }
@@ -110,4 +111,5 @@ run <- function(tier, out, name) {
   cat(sprintf("%-12s %d requests to the model, %d other calls, %d files\n", name, sum(startsWith(log, "LLM ")), sum(!startsWith(log, "LLM ")), length(list.files(to, recursive = TRUE))))
 }
 shared <- tempfile("out_"); fresh <- tempfile("out_")
+if (identical(a[3], "none")) { suppressMessages(run("fast", shared, "none")); quit(status = 0) }
 suppressMessages({ run("fast", shared, "1_fast"); run("middle", shared, "2_middle"); run("slow", shared, "3_slow"); run("slow", fresh, "4_slow_fresh") })

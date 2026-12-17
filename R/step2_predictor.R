@@ -12,18 +12,27 @@
 #            result.json     inputs + generated content, read by step 3
 #            search_cache/   the searches, reused while the terms are unchanged (see R/cache.R)
 #            report.md, all_papers.csv, key_papers.bib
+#            effects_coded.json, outcome_clusters.json, effect_findings.csv, ...   part 2: what the
+#                            predictor affects, coded by the language model (R/step2_effects.R)
+# The tiers (see run_workflow.R) differ only in part 2; the searches are the same.
 # Run from the project folder:  Rscript R/step2_predictor.R   (or via run_workflow.R)
 
 source("R/semantic_scholar_lit_review.R")
 source("R/llm.R")
 source("R/studies.R")
 source("R/cache.R")
+source("R/clustering.R")
+source("R/openalex.R")
+source("R/fulltext.R")
+source("R/codebook.R")
+source("R/coding.R")
 
 IN    <- "inputs/step2_mechanism.json"
 ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
 STEP1 <- file.path(ROOT, "step1_concept", "result.json")
 OUT   <- file.path(ROOT, "step2_predictor")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
+TIER  <- Sys.getenv("LIT_TIER", "fast")   # fast / middle / slow: see run_workflow.R
 if (!file.exists(STEP1)) stop("Run step 1 first: ", STEP1, " not found", call. = FALSE)
 
 inp   <- read_json(IN, simplifyVector = TRUE)
@@ -31,6 +40,12 @@ step1 <- read_json(STEP1, simplifyVector = TRUE)
 clean <- function(x) gsub("\\s+", " ", trimws(x))
 mechanism <- clean(inp$mechanism)
 outcome   <- step1$inputs$concept
+# A different mechanism than last time: move the previous results aside instead of overwriting them.
+prev <- if (file.exists(file.path(OUT, "result.json"))) read_json(file.path(OUT, "result.json"), simplifyVector = TRUE)
+if (length(prev) && !identical(tolower(clean(prev$inputs$mechanism)), tolower(mechanism))) {
+  arch <- archive_results(OUT, prev$generated$predictor %||% "step 2")
+  message("The mechanism changed: the results for '", prev$generated$predictor, "' are now in ", arch)
+}
 
 # ---- Generated: decipher the mechanism into a predictor and search terms
 message("\n[0/5] Deciphering the mechanism into a predictor and search terms")
@@ -83,37 +98,63 @@ gen <- generate_cached(
     free_text_fields     = str_array("Semantic Scholar fields of study"))))
 
 any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
-# Exact phrases the literature hardly uses find nothing (2026-12-17: 0 to 261 papers, depending on
-# the model's wording). When newly generated predictor terms match few papers, the model sees how
-# many each one matches and gives more usual ones, at most twice. Edited terms are kept as they are.
+# Newly generated terms are tried out before the searches. Exact phrases the literature hardly uses find
+# nothing (2026-12-17: 0 to 261 papers, depending on the model's wording), and some find other topics
+# ("elite collaboration" is also an optimization algorithm). So for the predictor and for its opposite, the model
+# sees the most-cited titles behind each phrase and drops the phrases that find something else; while
+# the rest match few papers it gives more usual ones, at most twice. Edited terms are kept as they are.
 MIN_PAPERS <- 100
-if (!gen_kept) gen <- tryCatch({
-  papers <- function(terms) search_count(paste(phrase_query(terms), "+", any_of(gen$domain_words)))
-  for (try in 1:2) {
-    total <- papers(gen$predictor_terms)
-    if (total >= MIN_PAPERS) break
-    n <- map_int(gen$predictor_terms, papers)
-    message(sprintf("  the predictor's terms match only %d papers; asking for more usual ones", total))
-    more <- llm_json(
-      system = "You are an expert research librarian in the social and behavioral sciences.",
-      prompt = paste0("A literature review on this predictor needs search phrases.\n\nPredictor: ", gen$predictor, "\nDefinition: ", gen$predictor_definition,
-        "\n\nThese exact phrases were tried; together they match only ", total, " papers:\n", paste(sprintf("- %s (%d papers)", gen$predictor_terms, n), collapse = "\n"),
-        "\n\nGive 10-16 other phrases that published studies actually use in titles and abstracts for this predictor, for what it consists of, or for its ",
-        "close variants: established names of constructs and behaviors, 2 words where possible, 3 at most, lowercase. They must still be about this kind of ",
-        "predictor. Do not use the words of this outcome, which is reviewed separately: ", outcome, "."),
-      schema = obj_schema(list(predictor_terms = str_array("Exact search phrases studies use for the predictor"))), effort = "medium")$predictor_terms
-    more <- setdiff(unique(tolower(trimws(unlist(more)))), c("", gen$predictor_terms))
+try_terms <- function(terms, subject) {
+  query  <- function(x) paste(phrase_query(x), "+", any_of(gen$domain_words))
+  librarian <- "You are an expert research librarian in the social and behavioral sciences."
+  terms <- unique(tolower(trimws(terms))); first <- terms
+  found <- list(); off <- character()
+  for (try in 1:3) {
+    new <- setdiff(terms, names(found))
+    for (x in new) found[[x]] <- search_titles(query(x))
+    n <- function(x) map_int(x, ~ found[[.x]]$total)
+    new <- new[n(new) > 0]
+    if (length(new)) {
+      ans <- llm_json(system = librarian, effort = "medium",
+        prompt = paste0("A literature review needs search phrases for this subject.\n\n", subject,
+          "\n\nBelow are phrases with the most-cited papers each one finds. List in off_topic the phrases that mostly find papers on something else: ",
+          "another field, another sense of the words, or another kind of actor than the subject is about. Judge by the titles, not by the phrase. ",
+          "A phrase is fine when most of its papers would belong in the review, even if none is an exact match.\n\n",
+          paste(map_chr(new, ~ paste0("PHRASE: ", .x, "\n", paste("  -", found[[.x]]$titles, collapse = "\n"))), collapse = "\n")),
+        schema = obj_schema(list(off_topic = str_array("Phrases from the list, exactly as given; empty if all are fine"))))
+      off <- union(off, intersect(tolower(trimws(unlist(ans$off_topic))), new))
+    }
+    terms <- setdiff(terms[n(terms) > 0], off)
+    total <- if (length(terms)) search_count(query(terms)) else 0L
+    if (total >= MIN_PAPERS || try == 3) break
+    message(sprintf("  the terms match only %d papers on the subject; asking for more usual ones", total))
+    more <- llm_json(system = librarian, effort = "medium",
+      prompt = paste0("A literature review needs search phrases for this subject.\n\n", subject,
+        "\n\nThese exact phrases were tried; the usable ones together match only ", total, " papers:\n",
+        paste(sprintf("- %s (%s)", names(found), ifelse(names(found) %in% off, "finds papers on other topics", paste(n(names(found)), "papers"))), collapse = "\n"),
+        "\n\nGive 10-16 other phrases that published studies actually use in titles and abstracts for this subject, for what it consists of, or for its ",
+        "close variants: established names of constructs and behaviors, 2 words where possible, 3 at most, lowercase. They must still be about this ",
+        "subject. Do not use the words of this outcome, which is reviewed separately: ", outcome, "."),
+      schema = obj_schema(list(terms = str_array("Exact search phrases studies use for the subject"))))$terms
+    more <- setdiff(unique(tolower(trimws(unlist(more)))), c("", names(found)))
     more <- more[!has_name(more, step1$names_all)]
-    more <- more[map_int(more, papers) > 0]
     if (!length(more)) break
-    gen$predictor_terms <- c(gen$predictor_terms[n > 0], more)
-    saved <- read_json(gen_path, simplifyVector = TRUE)
-    saved$generated$predictor_terms <- gen$predictor_terms
-    write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
-    message("  terms now: ", paste(gen$predictor_terms, collapse = "; "))
+    terms <- c(terms, more)
   }
+  if (length(off)) message("  left out, they find other topics: ", paste(off, collapse = "; "))
+  if (!length(terms)) return(first)
+  message("  terms: ", paste(terms, collapse = "; "))
+  terms
+}
+if (!gen_kept) gen <- tryCatch({
+  subject <- paste0("Subject: ", gen$predictor, "\nDefinition: ", gen$predictor_definition)
+  gen$predictor_terms <- try_terms(gen$predictor_terms, subject)
+  gen$opposite_terms <- try_terms(gen$opposite_terms, paste0("Subject: the opposite or absence of '", gen$predictor, "'\nDefinition of '", gen$predictor, "': ", gen$predictor_definition))
+  saved <- read_json(gen_path, simplifyVector = TRUE)
+  saved$generated[c("predictor_terms", "opposite_terms")] <- gen[c("predictor_terms", "opposite_terms")]
+  write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
   gen
-}, error = function(e) { message("  the predictor's terms could not be checked (", conditionMessage(e), ")"); gen })
+}, error = function(e) { message("  the search terms could not be checked (", conditionMessage(e), ")"); gen })
 
 predictor <- gen$predictor; predictor_definition <- gen$predictor_definition
 to_rx <- function(w) paste0("\\b(", paste(gsub("\\*", "\\\\w*", w), collapse = "|"), ")\\b")
@@ -258,6 +299,9 @@ outc <- head(outc[outc >= 2], 40)
 outcome_table <- if (length(outc)) c("| outcome | papers |", "|---|---|",
   sprintf("| %s | %d |", names(outc), as.integer(outc))) else "_Not enough finding sentences._"
 
+# ---- Part 2: what the predictor affects, coded by the language model
+source("R/step2_effects.R", local = TRUE)
+
 # ---- 5. Report
 fnd <- function(d) d$findings
 pred   <- pool %>% filter(group == "predictor")
@@ -294,6 +338,7 @@ report <- c(
   "**Searched as the predictor:** ", paste(gen$predictor_terms, collapse = "; "), "",
   "**Searched as the mechanism:** ", paste(gen$mechanism_terms, collapse = "; "), "",
   "**Searched as the opposite:** ", paste(gen$opposite_terms, collapse = "; "), "",
+  "# Part 1 — The literature on the predictor", "",
   sprintf("_This review covers effects on any outcome except %s: %d studies naming it were left out here, because step 1 covers them and step 3 links the two._", outcome, n_in_step1), "",
   "## 1. Study designs",
   "_Classified from abstracts by keywords; check before relying on it._", "", design_md, "",
@@ -323,9 +368,10 @@ report <- c(
   cite_md(sec$found_mech, if (nrow(sec$found_mech)) sprintf("cited by %d", sec$found_mech$cited_by_n)), "",
   "## 10. Growth of the predictor literature", "", "```", year_bars(c(pred$year, oppo_d$year)), "```", "",
   "---",
-  "_Caveats: designs, findings and null results are pulled from abstracts by keyword rules, so they",
+  "_Caveats for part 1: designs, findings and null results are pulled from abstracts by keyword rules, so they",
   "are leads, not coded results. Similarity is word overlap. Semantic Scholar covers books and",
-  "non-English work poorly, and the searches are capped at the 1000 most-cited papers each._")
+  "non-English work poorly, and the searches are capped at the 1000 most-cited papers each._", "",
+  report_effects)
 writeLines(report, file.path(OUT, "report.md"))
 
 key_ids <- unique(unlist(map(sec, "paperId")))
@@ -333,7 +379,7 @@ save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
 
 # ---- Result for the next steps
 write_json(list(step = 2, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
-                inputs = inp, step1 = STEP1, generated = gen, n_papers = nrow(pool), n_left_to_step1 = n_in_step1,
+                inputs = inp, step1 = STEP1, generated = gen, n_papers = nrow(pool), n_left_to_step1 = n_in_step1, effects = eff_result,
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 

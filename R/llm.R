@@ -215,10 +215,13 @@ if (!exists(".rate_gate")) {
     txt <- r$content
     if (prompt_mode) txt <- sub("^[^{]*", "", sub("[^}]*$", "", txt))      # drop ```json fences and chatter
     out <- tryCatch(fromJSON(txt, simplifyVector = TRUE), error = function(e) NULL)
-    if (!is.null(out)) return(out)
-    if (json_retry_used) stop("The model's answer was not valid JSON (twice).", call. = FALSE)
+    if (!is.null(out)) out <- fix_field_names(out, schema)
+    lacks <- if (!is.null(out)) setdiff(unlist(schema$required), names(out))
+    if (!is.null(out) && !length(lacks)) return(out)
+    why <- if (is.null(out)) "was not valid JSON" else paste("lacked", paste(lacks, collapse = ", "))
+    if (json_retry_used) stop("The model's answer ", why, " (asked twice).", call. = FALSE)
     json_retry_used <- TRUE; attempt <- attempt - 1
-    message("  (answer was not valid JSON; asking again)")
+    message("  (answer ", why, "; asking again)")
   }
   stop(sprintf("%s did not answer after %d attempts (busy or unreachable).", ep$model, tries), call. = FALSE)
 }
@@ -359,6 +362,31 @@ generate_cached <- function(path, based_on, prompt, schema, system = NULL, effor
                   based_on = based_on, generated = gen),
              path, pretty = TRUE, auto_unbox = TRUE)
   gen
+}
+
+# Without schema support on the server (json_mode=prompt) a model sometimes misspells a field
+# ("predictordefinition" for predictor_definition). A missing field is taken from one whose name differs
+# only in case, spaces or punctuation, at every level of the answer.
+fix_field_names <- function(x, schema) {
+  if (identical(schema$type, "array")) {
+    if (is.data.frame(x)) return(fix_field_names(x, schema$items))
+    if (is.list(x) && identical(schema$items$type, "object")) return(lapply(x, fix_field_names, schema$items))
+    return(x)
+  }
+  if (!identical(schema$type, "object") || !is.list(x) || is.null(names(x))) return(x)
+  plain <- function(n) gsub("[^a-z0-9]", "", tolower(n))
+  want <- names(schema$properties)
+  for (w in setdiff(want, names(x))) {
+    i <- which(plain(names(x)) == plain(w) & !names(x) %in% want)
+    if (length(i) == 1) names(x)[i] <- w
+  }
+  for (w in intersect(want, names(x))) if (is.list(x[[w]])) {
+    v <- schema$properties[[w]]
+    # In a data frame, a field holding an array of objects is a list with one data frame per row.
+    new <- if (is.data.frame(x) && !is.data.frame(x[[w]]) && identical(v$type, "array")) lapply(x[[w]], fix_field_names, v) else fix_field_names(x[[w]], v)
+    if (length(new)) x[[w]] <- new
+  }
+  x
 }
 
 # JSON schema helpers for structured output

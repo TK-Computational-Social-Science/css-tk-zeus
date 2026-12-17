@@ -28,6 +28,19 @@ lit <- bind_rows(
   paper("P1", "Elite civility and political trust", "An experiment shows that elite civility increases political trust among voters of both parties."),
   paper("A1", "Elite civility and social distance", "An experiment shows elite civility reduces social distance between voters of different parties."),
   paper("M1", "Extended contact theory", "Vicarious contact improves attitudes between groups of voters and parties."))
+# Studies step 2 codes (longer abstracts). What each tests: V1-V4 every combination of the predictor or its
+# opposite with trust or distrust; V5 no effect of it; V6 an outcome step 3 searches for as well; V7 fits no outcome.
+long <- function(x, w) paste(x, "among voters.", paste0("word", w, letters[1:20], collapse = " "), "We report several further analyses of the same data in detail, together with robustness checks.")
+lit <- bind_rows(lit,
+  paper("V1", "Elite civility builds trust", long("Elite civility raises trust", "va"), 70), paper("V2", "Elite incivility harms trust", long("An experiment: elite incivility lowers trust", "vb"), 60),
+  paper("V3", "Elite civility and distrust", long("Elite civility lowers distrust", "vc"), 50), paper("V4", "Elite incivility breeds distrust", long("Elite incivility raises distrust", "vd"), 40),
+  paper("V5", "Why elite civility declines", long("We explain elite civility by party competition", "ve"), 30), paper("V6", "Elite civility and distance between groups", long("Elite civility and social distance", "vf"), 20),
+  paper("V7", "Elite civility and oddities", long("Elite civility and an odd thing", "vg"), 15))
+effect <- function(tested, out, res, ev = "causal: randomized") list(predictor_as_studied = paste("leaders'", if (tested == "opposite") "incivility" else "civility"), tested = tested,
+  outcome_as_studied = paste(out, "scale"), finding = paste("STEP2 FINDING on", out), outcome = out, evidence = ev, result = res)
+effects_of <- list(V1 = list(effect("predictor", "political trust", "increases")), V2 = list(effect("opposite", "political trust", "decreases")),
+  V3 = list(effect("predictor", "political distrust", "decreases")), V4 = list(effect("opposite", "political distrust", "increases")), V5 = list(),
+  V6 = list(effect("predictor", "social distance", "decreases", "correlational: cross-sectional")), V7 = list(effect("predictor", "odd thing", "null")))
 finding <- function(lab, as, fin, ev, res) list(predictor_as_studied = as, finding = fin, predictor = lab, evidence = ev, result = res)
 coded <- list(
   C1 = list(paperId = "C1", role = "outcome", design = "survey experiment", context = "US", future_directions = list(),
@@ -47,13 +60,15 @@ write_json(list(step = 1, created = "toy", inputs = list(concept = "affective po
 before <- tools::md5sum(list.files(d1, recursive = TRUE, full.names = TRUE))
 
 # ---- Stand-ins that record requests
-searches <- character(); prompts <- character(); ft_calls <- list(); counts <- character(); n_usual <- 500L
+searches <- character(); prompts <- character(); ft_calls <- list(); counts <- character(); n_usual <- 500L; n_civil <- 300L; no_effects <- FALSE
 install_stubs <- function() {
   g <- globalenv()
   g$search_bulk <- function(query, ...) {
     searches <<- c(searches, query)
-    filter(lit, paperId %in% if (grepl("social distance", query)) "A1" else if (grepl("extended contact", query)) "M1" else c("C1", "P1", "A1")) }
-  g$search_count <- function(query) { counts <<- c(counts, query); if (grepl("elite comity", query)) 200L else if (grepl("cross-party friendship", query)) n_usual else 0L }
+    filter(lit, paperId %in% if (grepl("social distance", query)) c("A1", "V5", "V6") else if (grepl("extended contact", query)) "M1" else if (no_effects) c("C1", "P1", "A1") else c("C1", "P1", "A1", paste0("V", 1:7))) }
+  n_of <- function(query) if (grepl("elite comity|elite incivility", query)) 200L else if (grepl("cross-party friendship", query)) n_usual else if (grepl("elite collab", query)) 900L else if (grepl("elite civility", query)) n_civil else 0L
+  g$search_count <- function(query) { counts <<- c(counts, query); n_of(query) }
+  g$search_titles <- function(query, ...) { counts <<- c(counts, query); list(total = n_of(query), titles = if (grepl("elite collab", query)) "Sand cat optimization" else "Leaders and voters") }
   g$search_relevant <- function(query, ...) { searches <<- c(searches, query); filter(lit, paperId == "P1") }
   g$search_snippets <- function(query, ...) tibble(corpusId = c("1", "2"), title = "", section = "", snippet = "A passage.", score = 1, query = query)
   g$get_papers <- function(ids, fields = NULL, raw = FALSE) if (raw)
@@ -64,7 +79,7 @@ install_stubs <- function() {
   g$ft_get <- function(d, pdf = TRUE) {
     ft_calls <<- c(ft_calls, list(list(ids = d$paperId, pdf = pdf)))
     dir.create(FT_DIR, recursive = TRUE, showWarnings = FALSE)
-    have <- d$paperId %in% c("C1", "A1", if (pdf) "N1")
+    have <- d$paperId %in% c("C1", "A1", "V1", if (pdf) "N1")
     for (i in which(have)) writeLines(c("# source: toy", rep(paste("Body of", d$paperId[i], strrep("x", 80)), 600)), ft_file(d$paperId[i], ".txt"))
     tibble(paperId = d$paperId, ft_source = ifelse(have, "toy", NA), ft_path = ifelse(have, ft_file(d$paperId, ".txt"), NA_character_))
   }
@@ -74,10 +89,24 @@ install_stubs <- function() {
     prompts <<- c(prompts, prompt)
     p <- names(schema$properties)
     if ("predictor_definition" %in% p) return(list(predictor = "elite civility", predictor_definition = "Visible civility between leaders of opposing parties.",
-      predictor_terms = c("elite civility", "cross-party friendship"), predictor_markers = c("civilit*", "embrac*"), mechanism_terms = c("extended contact", "vicarious contact"),
+      predictor_terms = c("elite civility", "cross-party friendship", "elite collab"), predictor_markers = c("civilit*", "embrac*"), mechanism_terms = c("extended contact", "vicarious contact"),
       mechanism_context = c("group*", "part*"), opposite_terms = "elite incivility", domain_words = c("voter*", "part*"), free_text_fields = "Political Science"))
-    if (identical(p, "predictor_terms")) return(list(predictor_terms = c("Elite Comity", "cross-party friendship", "affective polarization cues")))
+    if (identical(p, "off_topic")) return(list(off_topic = if (grepl("Sand cat", prompt)) list("Elite collab") else list()))
+    if (identical(p, "terms")) return(list(terms = c("Elite Comity", "cross-party friendship", "affective polarization cues")))
     if ("adjacent_outcome_terms" %in% p) return(list(adjacent_outcome_terms = c("social distance", "political trust"), snippet_queries = c("q1", "q2")))
+    pp <- schema$properties$papers$items$properties; ids <- regmatches(prompt, gregexpr("(?<=paperId: )\\S+", prompt, perl = TRUE))[[1]]
+    as_answer <- function(x) structure(fromJSON(toJSON(x, auto_unbox = TRUE), simplifyVector = TRUE), model = "toy")
+    if ("effects" %in% names(pp)) return(as_answer(list(papers = lapply(ids, function(i) list(paperId = i, role = if (i == "V5") "outcome_only" else "tests_effects",
+      effects = if (i == "V7" && !grepl("An earlier coding", prompt)) list(modifyList(effects_of$V7[[1]], list(outcome = "effect"))) else effects_of[[i]],
+      design = "survey experiment", context = if (grepl("Full text", prompt)) "FULL TEXT" else "US", future_directions = if (i == "V1") list("Study more countries") else list())))))
+    if ("limitations" %in% names(pp)) return(as_answer(list(papers = lapply(ids, function(i) list(paperId = i, future_directions = list(paste("READ", i)), limitations = list("Small"))))))
+    if ("families" %in% p) return(as_answer(list(families = list(list(family = "politics", outcomes = list(
+      list(definition = "Confidence in political actors", excludes = "", name = "political trust"), list(definition = "Anything else that is measured", excludes = "", name = "attitudes"))),
+      list(family = "society", outcomes = list(list(definition = "Willingness to live near the other group", excludes = "", name = "social distance")))))))
+    if ("sorted" %in% p) { l <- regmatches(prompt, gregexpr("(?m)^[0-9]+\\. .*$", prompt, perl = TRUE))[[1]]
+      book <- regmatches(prompt, gregexpr("(?m)^[A-Z][0-9]+ = [^:\\[]+", prompt, perl = TRUE))[[1]]; at <- function(rx) c(sub(" = .*", "", book[grepl(rx, book)]), "none")[1]
+      return(as_answer(list(sorted = lapply(l, function(x) list(no = as.integer(sub("\\..*", "", x)),
+        code = if (grepl("trust", x)) at("trust") else if (grepl("distance", x)) at("distance") else "none", reversed = grepl("distrust", x)))))) }
     r <- real(prompt, schema)
     if (!is.null(r$papers$finding_no)) r$papers$finding_no <- 1L
     r
@@ -88,7 +117,7 @@ run <- function(file, tier = "fast", out = tmp) {
   searches <<- character(); prompts <<- character(); ft_calls <<- list()
   Sys.setenv(LIT_TIER = tier, LIT_OUTPUT = out)
   e <- new.env(parent = globalenv())
-  e$source <- function(f, ...) { base::source(f); install_stubs() }        # libraries load as usual, then the stand-ins
+  e$source <- function(f, local = FALSE, ...) { base::source(f, local = if (isTRUE(local)) e else FALSE); install_stubs() }        # libraries load as usual, then the stand-ins
   err <- tryCatch({ suppressMessages(base::source(file, local = e)); NULL }, error = function(x) conditionMessage(x))
   check(is.null(err), paste0(basename(file), " runs to the end (", tier, ") ", if (length(err)) paste0("(", err, ")") else ""))
 }
@@ -100,18 +129,51 @@ p2 <- read.csv(file.path(tmp, "step2_predictor", "all_papers.csv"))
 check(!any(grepl(concept, searches, ignore.case = TRUE)), "no search uses the concept's name")
 check(!any(c("C1", "C2", "C3", "N1") %in% p2$paperId) && all(c("P1", "M1") %in% p2$paperId), "studies of the concept are left to step 1, the others kept")
 rep2 <- readLines(file.path(tmp, "step2_predictor", "report.md"))
-check(sum(grepl("^## [0-9]+\\. ", rep2)) == 10, "report has its 10 sections")
+check(sum(grepl("^## [0-9]+\\. ", rep2)) == 17, "report has its 17 sections")
 check(!any(grepl("Social media and affective", rep2)), "step 1's classics are not listed again")
+d2 <- file.path(tmp, "step2_predictor")
+check(any(grepl("the opposite or absence of", prompts) & grepl("PHRASE: elite incivility", prompts)), "the terms of the opposite are tried too")
+check(setequal(read_json(file.path(d2, "generated.json"), simplifyVector = TRUE)$generated$predictor_terms, c("elite civility", "cross-party friendship")), "a phrase that finds another topic is dropped, however many papers it has")
+cod <- function(x, id) any(grepl("effects EVERY outcome", x) & grepl(paste0("paperId: ", id, "\n"), x, fixed = TRUE))
+check(all(map_lgl(paste0("V", 1:7), ~ cod(prompts, .x))) && !cod(prompts, "P1") && !cod(prompts, "M1"), "studies of the predictor or its opposite are coded; the mechanism's and those without a usable abstract are not")
+ef <- read.csv(file.path(d2, "effect_findings.csv"))
+check(identical(ef$cluster_result[match(paste0("V", 1:4), ef$paperId)], rep("increases", 4)), "all four cases of opposite and reversed count as: more of the predictor, more trust")
+check(sum(grepl("so counted as", ef$result_shown)) == 2 && any(grepl("opposite of the predictor tested", rep2)), "the report shows what was turned round")
+oc <- read.csv(file.path(d2, "outcome_clusters.csv"))
+check(oc$verdict[oc$cluster == "political trust"] == "confident: increases" && oc$c_inc[oc$cluster == "political trust"] == 4, "the verdict rests on one result per study")
+check(!"attitudes" %in% oc$cluster && ef$cluster[ef$paperId == "V7"] == "ungrouped", "a catch-all outcome is not used")
+check(ef$outcome[ef$paperId == "V7"] == "odd thing", "a label that names no outcome is asked again")
+check(!"V5" %in% ef$paperId && any(grepl("Study more countries", prompts)), "a study without an effect has no findings; directions in abstracts are grouped")
+check(!length(ft_calls), "the fast tier reads no full texts")
 run("R/step2_predictor.R")
 check(!length(searches) && !length(prompts) && identical(rep2, readLines(file.path(tmp, "step2_predictor", "report.md"))), "a rerun repeats no search and gives the same report")
 
-n_usual <- 5L; few <- file.path(tempfile("toyfew_")); dir.create(few); file.copy(d1, few, recursive = TRUE)
+n_usual <- 5L; n_civil <- 0L; few <- file.path(tempfile("toyfew_")); dir.create(few); file.copy(d1, few, recursive = TRUE)
 run("R/step2_predictor.R", out = few)
 gen2 <- read_json(file.path(few, "step2_predictor", "generated.json"), simplifyVector = TRUE)$generated
-check(any(grepl("match only 5 papers", prompts)) && identical(gen2$predictor_terms, c("cross-party friendship", "elite comity")), "terms that match few papers are put to the model again")
+check(any(grepl("match only 5 papers", prompts)) && identical(gen2$predictor_terms, c("cross-party friendship", "elite comity")), "terms that match few papers are put to the model again, and those that find other topics are dropped")
 check(!any(grepl("affective", gen2$predictor_terms)), "new terms never name the concept")
 counts <- character(); run("R/step2_predictor.R", out = few); check(!length(prompts) && !length(counts), "kept terms are not checked again")
-n_usual <- 500L
+n_usual <- 500L; n_civil <- 300L
+
+no_effects <- TRUE; none <- file.path(tempfile("toynone_")); dir.create(none); file.copy(d1, none, recursive = TRUE)
+run("R/step2_predictor.R", out = none); no_effects <- FALSE
+check(read_json(file.path(none, "step2_predictor", "result.json"))$effects$n_findings == 0, "a search without any study to code gives an empty part 2")
+run("R/step3_link.R", out = none)
+
+cat("Step 2, tiers and a new mechanism\n")
+t2 <- file.path(tempfile("toytier_")); dir.create(t2); file.copy(c(d1, d2), t2, recursive = TRUE); r2 <- file.path(t2, "step2_predictor")
+run("R/step2_predictor.R", "middle", t2)
+check(length(ft_calls) == 1 && !ft_calls[[1]]$pdf && !"V5" %in% ft_calls[[1]]$ids && !any(grepl("effects EVERY outcome", prompts)), "middle asks for full texts without PDFs and codes nothing again")
+check(any(grepl("what its AUTHORS suggest", prompts)) && any(grepl("READ V1", readLines(file.path(r2, "future_directions.json")))), "middle reads future directions in the full texts")
+run("R/step2_predictor.R", "slow", t2)
+check(ft_calls[[1]]$pdf && sum(grepl("Full text (shortened)", prompts, fixed = TRUE) & grepl("effects EVERY outcome", prompts)) == 1, "slow codes the study with a full text again")
+check(read_json(file.path(r2, "result.json"))$effects$files$coded_fulltext == "effects_coded_fulltext.json", "the full-text codings are passed on")
+run("R/step2_predictor.R", "slow", t2); check(!length(prompts) && !length(searches), "a rerun asks nothing")
+run("R/step2_predictor.R", "fast", t2); check(!any(grepl("effects EVERY outcome", prompts)) && file.exists(file.path(r2, "effects_coded_fulltext.json")), "fast after slow codes nothing again and keeps the full-text codings")
+old <- read_json(file.path(r2, "result.json"), simplifyVector = FALSE); old$inputs$mechanism <- "Another mechanism"; write_json(old, file.path(r2, "result.json"), auto_unbox = TRUE)
+run("R/step2_predictor.R", "fast", t2)
+check(length(list.files(file.path(t2, "archive"), "effects_coded.json", recursive = TRUE)) == 1 && length(searches) > 0, "a new mechanism moves the old results to the archive")
 
 cat("Step 3\n")
 run("R/step3_link.R")
@@ -121,9 +183,12 @@ asked <- function(x, id) any(grepl(paste0("paperId: ", id, "\n"), x, fixed = TRU
 check(!asked(full, "C1") && !asked(full, "C2"), "studies coded in step 1 are not coded again")
 check(asked(comp, "C1") && any(grepl("STEP1 FINDING", comp)), "they are compared using step 1's findings")
 check(!asked(c(full, comp), "C3"), "studies step 1 found to be about the concept's effects are skipped")
+check(!asked(full, "V6") && asked(comp, "V6") && any(grepl("[on social distance scale] STEP2 FINDING", comp, fixed = TRUE)) && !any(grepl("paperId: C1\n", comp[grepl("paperId: V6\n", comp, fixed = TRUE)], fixed = TRUE)),
+      "studies coded in step 2 are compared using its findings, apart from step 1's")
+check(!asked(c(full, comp), "V5"), "studies step 2 found to test no effect are skipped")
 check(asked(full, "N1") && asked(full, "A1"), "studies step 1 did not code, and new finds, are coded here")
 st <- read.csv(file.path(tmp, "step3_link", "coded_studies.csv"))
-c1 <- st[st$paperId == "C1", ]
+c1 <- st[st$paperId == "C1", ]; check(identical(st$coded_in[st$paperId == "V6"], "step 2"), "the table says which step coded a study")
 check(nrow(c1) == 1 && c1$direction == "reduces outcome" && c1$causal_identification == "randomized" && c1$step1_key == "E1", "direction, design and key carry over from step 1")
 rep3 <- readLines(file.path(tmp, "step3_link", "report.md"))
 check(all(c("## Discussion", "## Causal and experimental studies", "## References") %in% rep3), "report is complete")
@@ -138,7 +203,7 @@ abstract_files <- function() tools::md5sum(file.path(d3, c("compared_papers.json
 fast_files <- abstract_files(); fast_table <- readLines(file.path(d3, "coded_studies.csv"))
 full_of <- function(id) { x <- prompts[grepl(paste0("paperId: ", id, "\n"), prompts, fixed = TRUE) & grepl("Full text (shortened)", prompts, fixed = TRUE)]; x }
 run("R/step3_link.R", "middle")
-check(length(ft_calls) == 1 && !ft_calls[[1]]$pdf && setequal(ft_calls[[1]]$ids, c("C1", "C2", "N1", "A1")), "middle asks the databases for the relevant studies, no PDFs")
+check(length(ft_calls) == 1 && !ft_calls[[1]]$pdf && setequal(ft_calls[[1]]$ids, c("C1", "C2", "N1", "A1", "V6")), "middle asks the databases for the relevant studies, no PDFs")
 check(!any(grepl("predictor_as_studied, outcome_as_studied", full_of("C1"))) && any(grepl("already coded", full_of("C1"))) && any(grepl("STEP1 FINDING", full_of("C1"))), "a study coded in step 1 is compared again, not coded again")
 check(any(grepl("predictor_as_studied, outcome_as_studied", full_of("A1"))) && !length(full_of("N1")), "a study coded in step 3 is coded again; one without a text is not")
 check(length(prompts) > 0 && all(nchar(prompts) < 45000) && nchar(full_of("A1")[1]) > 7000, "the texts are shortened")

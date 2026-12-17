@@ -8,7 +8,7 @@ Three steps that review the literature for a research idea:
    causal and experimental evidence, and how their conceptualizations and designs differ from yours.
 
 Semantic Scholar does the searching. A language model generates search terms from your plain-language
-inputs, codes candidate studies in step 3, and writes step 3's discussion.
+inputs, codes the studies in all three steps, and writes the discussions.
 
 ## Setup
 
@@ -225,19 +225,33 @@ PMC; full-text passages otherwise) for the future research the authors suggest. 
 | `future_directions.json` | Future directions and limitations per study, with their source |
 | `explanations_synthesis.json`, `directions_themes.json` | The model's discussion and the themes of the future directions |
 
+Step 2 has the same two parts. Part 1 (sections 1-10) maps the literature on the predictor, its opposite and the
+mechanism, with designs and findings tagged by keyword rules. Part 2 (sections 11-17) asks what the predictor affects:
+the language model codes the studies that mention the predictor or its opposite, sorts the outcomes and judges the
+evidence for each by the same rules as step 1. Results are counted as the effect of *more of the predictor*: those for its
+opposite, and for reversed outcomes (distrust under trust), are turned round, and the tables show where. Its
+files in `output/step2_predictor/`:
+
+| File | What it is |
+|---|---|
+| `effects_coded.json`, `effects_coded_fulltext.json` | The model's coding of each study; slow tier: made from the full text |
+| `outcome_clusters.json` | The codebook of outcomes and where each measured outcome was sorted (editable) |
+| `effect_findings.csv`, `outcome_clusters.csv` | One row per study x effect; one row per outcome with counts and verdicts |
+| `future_directions.json`, `effects_synthesis.json`, `directions_themes.json` | As in step 1 |
+
 Full texts are cached in `output/fulltext/`. The slow tier codes every study (2,000 or
 more for a broad concept), so a first run takes hours; it saves after every round, so an interrupted run continues
 where it stopped. Model requests run in parallel: 3 at a time by default (see "Using the APIs
 considerately").
 
-**Tiers** (`--tier`): in step 1 they differ in Part 2 only, and share their caches. Step 3 has them too (below);
-step 2 does not yet.
+**Tiers** (`--tier`): in steps 1 and 2 they differ in Part 2 only, and share their caches. The table holds for both.
+Step 2 often finds fewer than 350 studies to code; its tiers then differ only in the text read. Step 3's are below.
 
 | Tier | Studies coded | Text used |
 |---|---|---|
 | `fast` (default) | at most 350 | abstracts; stops starting requests after 30 minutes (`FAST_BUDGET_MIN`) |
 | `middle` | at most 1,500 | abstracts; future directions from full texts the databases return (CORE, Europe PMC) and passages |
-| `slow` | all | also downloads open-access PDFs, and codes the explanatory studies again from their full texts, one per request |
+| `slow` | all | also downloads open-access PDFs, and codes the studies that explain the concept (step 2: that test an effect) again from their full texts, one per request |
 
 When there are more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments, 3/7
 other (mostly observational) studies, the most cited of each first. The mix of designs in the report
@@ -250,12 +264,12 @@ once, then corrected or dropped. The checks cannot tell whether a finding is att
 predictor: verify key claims against the papers. The report names the model behind the codings.
 
 **Search terms.** When the model first writes the search terms, they are checked against Semantic Scholar's counts:
-shorter forms of the concept's names that many papers use are offered to the model again, and step 2 asks for more
-usual terms when its phrases match few papers. Look at the names in step 1's report anyway: a missing usual name
+shorter forms of the concept's names that many papers use are offered to the model again, and step 2 looks at the
+titles each phrase finds, drops phrases that find other topics, and asks for more usual ones when few papers are left. Look at the names in step 1's report anyway: a missing usual name
 means a missing literature. You can add names or terms in `generated.json`.
 
 **A new concept** in `inputs/step1_concept.json` moves the previous concept's step 1 results to
-`output/archive/`. Steps 2 and 3 are not archived.
+`output/archive/`, and a new mechanism does the same for step 2. Step 3 is not archived.
 
 **Step 3's tiers:**
 
@@ -280,7 +294,7 @@ the predictor's effects on any *other* outcome and leaves out studies naming the
 the studies of the concept closest to the predictor from step 1 and reuses step 1's coding (finding,
 direction, design); the model only compares them with your conceptualization (`compared_papers.json`).
 Step 3 searches only for the predictor with adjacent outcomes and for full-text passages
-(`searches.csv`), and codes only studies step 1 has not coded.
+(`searches.csv`). It reuses step 2's coding of those studies in the same way, and codes only studies neither step has coded.
 
 ## Code
 
@@ -289,12 +303,14 @@ Step 3 searches only for the predictor with adjacent outcomes and for full-text 
 | `run_workflow.R` | Runs the steps in order |
 | `R/step1_concept.R`, `R/step2_predictor.R`, `R/step3_link.R` | The steps |
 | `R/step1_explanations.R` | Step 1, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
+| `R/step2_effects.R` | Step 2, part 2: what the predictor affects (sourced by `R/step2_predictor.R`) |
+| `R/coding.R` | Coding studies, sorting, verdicts, future directions and report tables, shared by steps 1 and 2 |
 | `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
 | `R/studies.R` | Choosing studies (duplicates, types, shares) and checking the model's codings |
 | `R/cache.R` | Saved search results; moving old results to `output/archive/` |
-| `R/codebook.R` | Sorts predictors into explanations with a codebook the model writes and rules check |
+| `R/codebook.R` | Sorts predictors into explanations, and outcomes into kinds, with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
-| `tests/test_steps23.R` | Toy diagnostic for steps 2 and 3 (seconds): they run, and repeat nothing step 1 does |
+| `tests/test_steps23.R` | Toy diagnostic for steps 2 and 3 (seconds): they run, and repeat nothing an earlier step does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
 | `tests/record_step1.R` | Records all of step 1's requests and outputs on toy data, to compare two versions of the code |
 | `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
