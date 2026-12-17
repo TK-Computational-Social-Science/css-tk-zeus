@@ -28,8 +28,8 @@ providers:
     api_key_env: OPENROUTER_API_KEY
   ollama:               # local models, no key
     base_url_env: OLLAMA_BASE_URL     # e.g. http://localhost:11434/v1
-  bifrost:              # the TK's own models, through the institute gateway (Vibe, 193.224.38.28:9000)
-    base_url_env: BIFROST_BASE_URL    # http://193.224.38.28:9000/v1 (TK network or VPN only)
+  bifrost:              # the TK's own models, through the institute gateway on Vibe
+    base_url_env: BIFROST_BASE_URL    # in .env; the address is on the team's documentation site (TK network or VPN only)
     api_key_env: BIFROST_VIRTUAL_KEY  # required since Dec 2026: ask the Bifrost admin for a virtual key
     auth_header: x-bf-vk
     auth_prefix: ""

@@ -59,7 +59,7 @@ flowchart LR
     S1["Gena_memory_maps<br/>(or sandbox/gena/*)"]
     S2["sandbox/name/*"]
   end
-  INT["integration/v1<br/>protected, CI required,<br/>deployed to dev"]
+  INT["balint-integration<br/>CI on every push;<br/>protected once G5 is on"]
   MAIN["main<br/>owners only"]
   TAG["tags zeus-v1.0-rc1, ...<br/>release manifests"]
   LIT["Levente's R workflow<br/>(own history: own repo<br/>or pinned orphan branch)"]
@@ -74,8 +74,8 @@ flowchart LR
 
 | Branch | Purpose | Who pushes | Who merges into it | Required to merge | Deployed |
 |---|---|---|---|---|---|
-| `main` | accepted state | nobody directly | Max, Levente | PR from `integration/v1`; approval of an owner (code-owner review); CI green | `stable` releases are cut from it |
-| `integration/v1` | where work meets for v1 | nobody directly | integration maintainers (two people named by the owners) | PR; approval of the owner of each touched module (CODEOWNERS); CI green; no merge commits from `main` without review | `dev` instance on every merge; nightly mock run |
+| `main` | accepted state | nobody directly | Max, Levente | PR from `balint-integration`; approval of an owner (code-owner review); CI green | `stable` releases are cut from it |
+| `balint-integration` | where work meets for v1 | for now Bálint (see below); later nobody directly | for now Bálint; later integration maintainers (two people named by the owners) | for now: one merge commit per source branch, CI green after it; later a PR with the approval of the owner of each touched module (CODEOWNERS) | later: `dev` instance on every merge; nightly mock run |
 | topic branches (`idea-generation`, `feat/...`, existing names) | one change or one module | the author (and their agents) | - | nothing; CI runs on every push and PR | - |
 | `claude/*`, `codex/*` | agent sessions | the session | - | nothing; never targets `main` | - |
 | `sandbox/<name>/*`, `Gena_memory_maps` | exploration | the owner of the sandbox and their agents | never merged | - | the person's sandbox container |
@@ -84,13 +84,21 @@ flowchart LR
 **Naming.** Existing branch names stay (renaming breaks people's local setups and open PRs). New branches:
 `feat/<module>-<what>`, `fix/<what>`, `sandbox/<name>/<topic>`. Agent sessions keep their tool's prefix.
 
-**Why `integration/v1` and not `main` directly.** The owners want to review milestones, not every prompt
+**Why `balint-integration` and not `main` directly.** The owners want to review milestones, not every prompt
 change; module authors need to merge several times a day; the platform needs a branch that is green and
 moves. One protected branch between the two gives each side what it needs. When v1 is accepted, `main`
-catches up by one PR and `integration/v2` starts from it.
+catches up by one PR and the next integration branch starts from it.
 
-**Keeping `integration/v1` current with `main`.** Fixes that the owners merge into `main` directly (for
-example #6) come into `integration/v1` by a PR from `main`. Never the other way round with a force push.
+**Now (17 December 2026).** The integration branch is `balint-integration`, created from `main` on 16 December. It
+is not protected yet (rulesets need an admin, G5), and the owners have not named maintainers. Until then Bálint
+integrates: each source branch comes in as **one merge commit** whose message names the source commit, what was
+taken and what was dropped (data never: it goes to the data store); CI must be green after every merge; the
+module's author looks at their step. Nobody's own branch is changed. The owners get the result by pull request
+after phase 1 ([08](08_ROADMAP.md), 4.7), and it can be split into one PR per source because every source is its
+own merge commit.
+
+**Keeping `balint-integration` current with `main`.** Fixes that the owners merge into `main` directly (for
+example #6) come into `balint-integration` by a PR from `main`. Never the other way round with a force push.
 
 ### 3.1 Levente's literature workflow (separate history)
 
@@ -109,53 +117,31 @@ merged.
 
 ## 4. CI: what every pull request is checked against
 
-GitHub Actions, free for public repositories. Each job is a required status check on `integration/v1`
-(and on `main`) once it is green on `integration/v1`.
+GitHub Actions, free for public repositories. Each job is a required status check on `balint-integration`
+(and on `main`) once it is green on `balint-integration`.
 
 | Job | What it runs | Time | From phase |
 |---|---|---|---|
 | `python-tests` | `pip install -e python[dev]`, `pytest -q` (offline; network tests skipped) | ~1 min | 0 |
-| `r-tests` | `r-lib/actions/setup-r`, install the package, `testthat` | ~5 min (cached) | 0 |
+| `r-tests` | `r-lib/actions/setup-r`, install the package, `testthat`; Python continuing an R run; both examples with mock models | ~5 min (cached) | 0 |
 | `prompt-sync` | `python tools/sync_prompts.py --check` (also part of `pytest`; a separate job makes the cause obvious) | seconds | 0 |
-| `secrets` | `gitleaks` on the diff of the PR | seconds | 0 |
-| `hygiene` | no file over 1 MB outside `fixtures/` (allowlist for exceptions); no `*.npy`, `*.parquet`, `*.pdf`, `*.pkl` outside `fixtures/`; no private network addresses (`10.`, `172.16-31.`, `192.168.`) or internal host names; no `api_key:` / `sk-` values in YAML or JSON | seconds | 0 |
+| `secrets` | `gitleaks` on the files and on the commits of the push or PR | seconds | 0 |
+| `hygiene` | no file over 1 MB outside `fixtures/` (allowlist for exceptions); no `*.npy`, `*.parquet`, `*.pdf`, `*.pkl` outside `fixtures/`; no IPv4 address (except loopback and the documentation ranges); no `api_key:` / `sk-` values in YAML or JSON | seconds | 0 |
 | `contracts` | `python tools/check_contract.py` on every module fixture against its contract (Ricsi) | < 1 min | 1 |
 | `mock-e2e` | `zeus-run --mode mock --through S12` on the fixture study; artifacts checked against contracts | 2-5 min | 1 |
 | `parity` | the same fixture responses through `analyze()` in R and in Python; statistics equal within tolerance (S10-S12 only, section 6) | ~5 min | 1 |
 | `release` | on tags: build the release manifest (commits of all modules and of the platform), the images, the environments | ~10 min | 2 |
 
-A minimal first workflow (phase 0) to add on `integration/v1` (and proposed to `main` by PR):
+The first workflow is on `balint-integration` (17 December): `.github/workflows/ci.yml`, with the jobs
+`prompt-sync`, `hygiene`, `secrets`, `python-tests` (Python 3.10 and 3.13) and `r-tests`. It differs from the first
+sketch in three ways:
 
-```yaml
-# .github/workflows/ci.yml   (proposal)
-name: ci
-on:
-  pull_request:
-  push:
-    branches: [main, "integration/**"]
-jobs:
-  python-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.11", cache: pip}
-      - run: pip install -e "python[dev]"
-      - run: python tools/sync_prompts.py --check
-      - run: pytest -q python/tests
-  secrets:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
-      - uses: gitleaks/gitleaks-action@v2
-        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
-  hygiene:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: python tools/check_hygiene.py   # size, file types, addresses, key patterns (to write, ~60 lines)
-```
+- `secrets` runs the gitleaks binary (pinned version, checksum checked) on the files and on the commits of the push
+  or pull request. The gitleaks GitHub action needs a license key for organization repositories.
+- `r-tests` also runs the test in which Python continues an R run (a skipped test counts as a failure, so a broken
+  R install cannot pass quietly) and both examples end to end with the mock models.
+- `hygiene` (`tools/check_hygiene.py`) rejects every IPv4 address, not only private ones: the TK machines have
+  public addresses, and they belong in `.env` and in the private documentation site.
 
 **Mock mode makes CI possible.** Zeus's `mock-a/b/c` models, Levente's `LLM_MOCK=1` and Ricsi's `r-mock`
 backend mean every stage can run in CI without a model and without a key. The rule from
@@ -169,11 +155,11 @@ GitHub reads `CODEOWNERS` **from the base branch of a pull request**. That gives
 the two protected branches:
 
 - on `main`: every path is owned by the owners, so every PR into `main` needs Max's or Levente's approval;
-- on `integration/v1`: paths are owned by the module authors, so a change to a module needs its author's
+- on `balint-integration`: paths are owned by the module authors, so a change to a module needs its author's
   approval and the integration maintainers merge.
 
 ```
-# .github/CODEOWNERS on integration/v1   (proposal; handles to be filled in by the owners)
+# .github/CODEOWNERS on balint-integration   (proposal; handles to be filled in by the owners)
 *                                                @<integration-maintainers>
 /contracts/                                      @<ricsi> @<integration-maintainers>
 /prompts/idea_generation.txt                     @<alexander>
@@ -259,7 +245,7 @@ not solve the terms.
 history. The leaked key ([01](01_CURRENT_STATE.md), 7) stays in its branch's history whatever is done, which is why it
 must be revoked ([01](01_CURRENT_STATE.md), 7).
 
-`.gitignore` additions on `integration/v1`: `runs/`, `**/index/*.npy`, `**/*.parquet`, `**/fulltext/`,
+`.gitignore` additions on `balint-integration`: `runs/`, `**/index/*.npy`, `**/*.parquet`, `**/fulltext/`,
 `memory_maps/*/dreams/`, `*.pdf` (with `!fixtures/**`).
 
 ## 8. The sandbox lane (Gena's playground, git side)
@@ -270,9 +256,9 @@ The platform side (container, budgets, gateway token, draft evidence versions) i
 | Rule | Detail |
 |---|---|
 | Gena's branch stays Gena's | `Gena_memory_maps` keeps moving as fast as Gena likes, with Gena's agents committing to it. A rename to `sandbox/gena/memory-maps` is optional |
-| PR #2 | It targets `main` and mixes code with about 60,000 lines of data. Proposal: close it (or leave it as a discussion) and open **code-only PRs to `integration/v1`**: `memory_map.py`, `map_review.py`, `map_search.py`, `tools/map_build/*` with their tests, plus a 20-study mini map as a fixture |
+| PR #2 | It targets `main` and mixes code with about 60,000 lines of data. Proposal: close it (or leave it as a discussion) and open **code-only PRs to `balint-integration`**: `memory_map.py`, `map_review.py`, `map_search.py`, `tools/map_build/*` with their tests, plus a 20-study mini map as a fixture |
 | `Gena_branch` | Superseded by `Gena_memory_maps` for maps (the two conflict in 10 files, including `memory_map.py` and `evidence.json`). From it, take only the scorer code (`citation_predictor.py`, `idea_grader.py`, `served_scorer.py`, `tools/scorer_service.py`) as one PR |
-| Agents | Gena's OpenClaw subagents commit only to the sandbox branch. Branch rules (section 11) stop them from touching `integration/v1` and `main` whatever their token can do |
+| Agents | Gena's OpenClaw subagents commit only to the sandbox branch. Branch rules (section 11) stop them from touching `balint-integration` and `main` whatever their token can do |
 | Promotion rhythm | A short weekly slot (for example Friday) where the sandbox's stable pieces are proposed as PRs, so the integration branch does not fall weeks behind the sandbox |
 | Data | Gena's maps are the first content of the evidence store; the sandbox writes draft versions; publishing a version is reviewed by an owner |
 
@@ -329,8 +315,8 @@ The order that makes every later merge smaller (details and effort in [08](08_RO
 7. Gena's code: `Gena_memory_maps` code part, then the scorer files of `Gena_branch`.
 8. Levente's workflow as a module (section 3.1).
 
-Each step is one PR to `integration/v1`, reviewed by the module's author and merged by an integration
-maintainer when CI is green.
+Each step is one merge commit on `balint-integration` with CI green after it; the module's author looks at it
+(section 3, "Now"). Later, with maintainers named, each step is a PR reviewed by the module's author.
 
 ## 10. Commits, pull requests, versions
 
@@ -354,7 +340,7 @@ To be done by an admin of the repository (the owners, or someone they ask). Each
 | G2 | Teams | organisation → teams `zeus-owners` (Max, Levente) and `zeus-integration` (the two maintainers) | used by CODEOWNERS and rulesets |
 | G3 | `main`: require code-owner review and status checks | edit the existing ruleset: `require_code_owner_review: true`; add `required_status_checks` (`python-tests`, `secrets`, `hygiene`) once CI exists; add `CODEOWNERS` with `* @<org>/zeus-owners` | only an owner's approval lets a PR into `main` |
 | G4 | `main`: only owners can merge (optional, stricter than G3) | add a `update` (restrict updates) rule to the ruleset with `zeus-owners` as bypass actor in `pull_request` mode | nobody but an owner can complete a merge, even with approvals |
-| G5 | `integration/v1` ruleset | new ruleset: pull request with 1 approval and code-owner review; no force push; no deletion; required status checks | the integration branch cannot be broken by a push |
+| G5 | `balint-integration` ruleset | new ruleset: pull request with 1 approval and code-owner review; no force push; no deletion; required status checks | the integration branch cannot be broken by a push |
 | G6 | No deletion of any branch except your own work | ruleset on `refs/heads/**` excluding `sandbox/**`, `claude/**`, `codex/**`: `deletion` rule, bypass `zeus-integration` | protects everyone's work from a mistaken or agent-driven delete |
 | G7 | No force push on shared branches | ruleset on the existing team branches (`idea-generation`, `ideas_review`, `ricsi/**`, `levente/**`, `Gena_*`, `Yujin_branch`, `balint/**`): `non_fast_forward` | protects history others have pulled; authors who rebase use new branches |
 | G8 | Release tags | ruleset on tags `zeus-v*`: creation and deletion restricted to `zeus-integration` | releases cannot be moved |
@@ -368,7 +354,7 @@ gh api -X POST repos/TK-Computational-Social-Science/css-tk-zeus/rulesets --inpu
   "name": "integration-v1",
   "target": "branch",
   "enforcement": "active",
-  "conditions": {"ref_name": {"include": ["refs/heads/integration/v1"], "exclude": []}},
+  "conditions": {"ref_name": {"include": ["refs/heads/balint-integration"], "exclude": []}},
   "rules": [
     {"type": "deletion"},
     {"type": "non_fast_forward"},
@@ -391,11 +377,11 @@ EOF
 
 | # | Decision | Recommendation |
 |---|---|---|
-| G-a | An integration branch between topic branches and `main` | yes, `integration/v1`, created from `main` after the phase 0 fixes |
+| G-a | An integration branch between topic branches and `main` | yes: `balint-integration`, created from `main` on 16 December; the phase 0 fixes P0.3, P0.5 and P0.7 are on it |
 | G-b | Who maintains it | two people named by the owners (one of them close to the unified pipeline, one to the platform) |
 | G-c | Enforce "only owners merge into `main`" | G3 (code-owner review) now; G4 only if G3 is not enough |
 | G-d | Levente's workflow | own repository or pinned orphan branch (3.1 a) |
 | G-e | Parity | S10-S12 only (section 6) |
 | G-f | Data | out of git; private data repository until the platform's storage exists (section 7) |
-| G-g | PR #2 | replace by code-only PRs to `integration/v1` (section 8) |
-| G-h | Internal addresses in the public repository | replace by placeholders on `integration/v1`; the real values in `.env` and in the private `css-tk-mkdocs` |
+| G-g | PR #2 | replace by code-only PRs to `balint-integration` (section 8) |
+| G-h | Internal addresses in the public repository | replaced by placeholders on `balint-integration` (P0.7, 17 December); the real values in `.env` and in the private `css-tk-mkdocs` |

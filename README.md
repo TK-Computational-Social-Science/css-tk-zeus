@@ -86,10 +86,12 @@ Both use the models `mock-a`, `mock-b` and `mock-c`, which return well-formed ra
 
 ## Run with the TK's own models (Bifrost)
 
-On the TK network or VPN, with a Bifrost virtual key (ask the Bifrost administrator):
+On the TK network or VPN, with a Bifrost virtual key (ask the Bifrost administrator) and the
+gateway address (on the team's documentation site, Reference > API calls; this public repository
+does not contain it):
 
 ```bash
-cp .env.example .env        # then fill in BIFROST_VIRTUAL_KEY=...; BIFROST_BASE_URL is preset
+cp .env.example .env        # then fill in BIFROST_BASE_URL=... and BIFROST_VIRTUAL_KEY=...
 python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> must end with READY
 ```
 
@@ -284,7 +286,9 @@ literature_review_affective_polarization.md   the literature review that step 0b
 
 Tests: `Rscript -e 'testthat::test_local("r")'` and `cd python && pytest`. The Python tests also
 run R on the same run folder when R and the R package are installed. `test_prompts_in_sync` checks
-that the package copies equal `prompts/`.
+that the package copies equal `prompts/`. CI (`.github/workflows/ci.yml`) runs all of this on every
+push to `balint-integration`, both examples with the mock models, `tools/check_hygiene.py` (no large
+or data files, no machine addresses, no keys) and gitleaks.
 
 ## Integration plan
 
@@ -296,5 +300,6 @@ takes hours, and how to put the pieces together without breaking anyone's work: 
 branch in front of `main`, a sandbox that is never merged, a shared model gateway and caches, the
 "Zeus Lab" platform for following runs and their model calls, and where it all can run on the TK's
 own machines. Start with [the summary](docs/integration/00_SUMMARY.md). The documents change no
-code; they are proposed from the branch `balint-integration`, which also carries the first fix of
-the plan (P0.3: Michelle's prompts in both packages) as a commit of its own.
+code; they are proposed from the branch `balint-integration`, which also carries the first fixes of
+the plan, each as a commit of its own: Michelle's prompts in both packages (P0.3), CI (P0.5) and no
+machine addresses in the repository (P0.7).

@@ -107,4 +107,4 @@ git add docs/hackathon/pipeline-map.md && git commit -m "Pipeline map: S0-S14, s
 
 Then a pull request in `css-tk-mkdocs`. In the same PR: in `docs/hackathon/index.md`, the access row
 ("the repositories are private") and a note that `css-tk-zeus` is public; in `docs/hackathon/agents-and-git.md`,
-the rows for `integration/v1` and `sandbox/<name>/*` and the rule "generated data does not go into git".
+the rows for `balint-integration` and `sandbox/<name>/*` and the rule "generated data does not go into git".

@@ -39,5 +39,6 @@ to give the team a platform for experimenting, and what that costs in effort and
   assumption behind them.
 - No secrets and no internal addresses: **this repository is public**. Machines are named, not addressed.
 - Nothing here changes code on anyone's branch. This folder is documentation on
-  `balint-integration`, proposed to the owners by pull request. The branch also carries the first fix
-  of the plan, P0.3 (Michelle's prompts in both packages), as a commit of its own.
+  `balint-integration`, proposed to the owners by pull request. The branch is also the integration branch:
+  it carries the phase 0 fixes (P0.3 Michelle's prompts in both packages, P0.5 CI, P0.7 no machine
+  addresses), and the modules come in there one merge commit at a time ([07](07_GOVERNANCE.md), 3).

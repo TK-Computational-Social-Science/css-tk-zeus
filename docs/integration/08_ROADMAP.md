@@ -27,7 +27,7 @@ gantt
   section Phase 0
   Stop the bleeding (key, CI, main green, rules)   :p0, 2026-12-17, 3d
   section Phase 1
-  integration/v1 merges in order                   :p1a, 2027-01-04, 6d
+  balint-integration merges in order                   :p1a, 2027-01-04, 6d
   Wire S9-S12, fixtures, mock e2e in CI            :p1b, after p1a, 4d
   section Phase 2
   Platform MVP (gateway, traces, worker, UI)       :p2, 2027-01-11, 15d
@@ -54,9 +54,9 @@ start in parallel with phase 1, inside Levente's workflow.
 | P0.2 | Secret scanning and push protection on (G1 in [07](07_GOVERNANCE.md)) | an admin | 10 min | enabled; first scan reviewed |
 | P0.3 | **Make `main` green, keeping Michelle's prompts as they are.** **Done on `balint-integration` (17 Dec)**, as below; the offline mock now also answers R's pairwise review, so the tests exercise it. Michelle's three treatment prompts are only in `prompts/`; the packages ship the old ones, so Michelle's R pairwise review cannot run with the default prompts ([01](01_CURRENT_STATE.md), 5). Fix: (1) add `prompts/treatment_review_rubric.txt` (the old rubric prompt, `1415b08`) and let only Python's `review_treatments()` read it, until the team decides how S6 is done in Python (port the pairwise review, or call R); (2) move `report_writing.txt` from the Python package to `prompts/`; (3) run `sync_prompts.py`, which copies Michelle's prompts unchanged into both packages; (4) `git diff` on Michelle's three files is empty; tests green | Michelle, Max | 0.5 day | `pytest` green on `main`; R tests green; Michelle approves |
 | P0.4 | Merge PR #6 (one-line correction) | owners | 5 min | merged |
-| P0.5 | Minimal CI (`python-tests`, `secrets`, `hygiene`; [07](07_GOVERNANCE.md), 4) | one developer | 0.5 day | PR to `main` green |
+| P0.5 | **Done on `balint-integration` (17 Dec).** Minimal CI (`python-tests`, `secrets`, `hygiene`; [07](07_GOVERNANCE.md), 4) | one developer | 0.5 day | PR to `main` green |
 | P0.6 | Teams, CODEOWNERS, rulesets (G2, G3, G5-G8) | an admin, with the owners | 0.5 day | applied |
-| P0.7 | Internal addresses replaced by placeholders (decision G-h) | one developer | 1 hour | `hygiene` check passes |
+| P0.7 | **Done on `balint-integration` (17 Dec).** Internal addresses replaced by placeholders (decision G-h) | one developer | 1 hour | `hygiene` check passes |
 | P0.8 | Descriptions of tonight's commits: Ricsi (`b31eb33`, `ba44496`: what the unified pipeline does, what was copied from which branch and commit), Gena (dreams and map changes of 15-16 Dec) | Ricsi, Gena | 1 hour each | PR descriptions written |
 | P0.9 | **No new data in git** on shared branches from now; private data repository (or institute storage) for maps and indexes | owners decide; Gena, Bendegúz move | 1 hour + copying | agreed; first maps copied |
 | P0.10 | **Survey Vibe, Faramir, Orc and Elrond** read-only (`how-to/survey-a-machine.md` in `css-tk-mkdocs`), recording CPU cores and free disk and confirming the team's figures (RAM, with Faramir's about 32 GB uncertain; Orc's 2x Xeon E5-2620 v4; core estimates of about 2x20 for Elrond and 2x6 or 2x8 for Monster; the collector needs `nproc` and `lscpu` added); re-survey Monster after its GPU change | whoever runs the machines, with docker-group access | 1 day | machine pages updated; platform placement confirmed ([06](06_COMPUTE_AND_DEPLOYMENT.md), 2) |
@@ -64,8 +64,10 @@ start in parallel with phase 1, inside Levente's workflow.
 
 ## 4. Phase 1: the integration branch (week 1-2)
 
-`integration/v1` is created from `main` after P0.3 and P0.5. Each step is one PR, reviewed by the module's
-author, merged by an integration maintainer when CI is green.
+`balint-integration` was created from `main` on 16 December and carries P0.3, P0.5 and P0.7. Each step is one
+merge commit of its source branch (the message names the source commit, what was taken and what was dropped),
+done by Bálint for now; CI must be green after it, and the module's author looks at it. The owners get the branch by
+pull request after phase 1 (4.7) ([07](07_GOVERNANCE.md), 3, "Now").
 
 | Step | Source | Conflicts (trial merge) | Work | Effort | Reviewer |
 |---|---|---|---|---|---|
@@ -82,7 +84,7 @@ author, merged by an integration maintainer when CI is green.
 | 1.11 | README and parity rule | - | the README describes the integrated pipeline and the parity rule; `REPORT_WRITING.md` says "registered report (pre-data)" | 0.5 day | owners |
 
 **Total**: 9-13 person-days. **Done when**: `zeus-run --mode mock --through S12` passes in CI on
-`integration/v1`; every module has a `module.yaml` and a fixture; no copied code remains; the branch is
+`balint-integration`; every module has a `module.yaml` and a fixture; no copied code remains; the branch is
 deployed to the platform's `dev` instance once phase 2 provides one.
 
 ## 5. Phase 2: platform MVP (weeks 2-4)
@@ -129,7 +131,7 @@ their budget.
 | 4.4 | **S14 review loop**: citation scorer score per draft; an LLM manuscript review panel (agu's dimensions and agreement statistics adapted from ideas to manuscripts); one revision round | 3-5 days | Gena, Attila |
 | 4.5 | **Silicon validation**: a real population file for S10; replication of published survey experiments with known effects as a benchmark; agreement of silicon and human effect directions and sizes | 5-10 days (research) | Levente, Bálint, Yujin |
 | 4.6 | Documentation: `css-tk-mkdocs` pipeline pages ([09](09_MKDOCS_UPDATE.md)), module pages generated from `module.yaml` | 1-2 days | a developer |
-| 4.7 | Release `zeus-v1.0`, PR from `integration/v1` to `main`, owners' review | 1 day | integration maintainers, owners |
+| 4.7 | Release `zeus-v1.0`, PR from `balint-integration` to `main`, owners' review | 1 day | integration maintainers, owners |
 
 **v1 is done when** a release on the platform takes a study definition through S0-S14 with live models, on
 the TK machines, with every call traced; produces ideas, reviews, a chosen design, a silicon experiment, its analysis,
@@ -154,7 +156,7 @@ the shared models are available.
 
 | # | Decision | Recommendation | Where argued | Needed by |
 |---|---|---|---|---|
-| D1 | Integration branch `integration/v1` and its two maintainers | yes; two named people | [07](07_GOVERNANCE.md), 3 | phase 0 |
+| D1 | Integration branch `balint-integration` and its two maintainers | yes; two named people | [07](07_GOVERNANCE.md), 3 | phase 0 |
 | D2 | Platform in a new private repository `css-tk-zeus-lab` | yes | [04](04_TARGET_ARCHITECTURE.md), A1 | phase 2 |
 | D3 | Platform placement (no large VM exists) | Faramir for the platform, a database and storage on Orc, Elrond for the sandbox; confirmed by the survey | [06](06_COMPUTE_AND_DEPLOYMENT.md), 2 | phase 2 |
 | D4 | Gateway: LiteLLM or own proxy | one-day spike, then decide | [04](04_TARGET_ARCHITECTURE.md), A4 | phase 2 |
@@ -167,15 +169,15 @@ the shared models are available.
 | D11 | S13 owner and format | Max; LaTeX from the registered-report template | section 7, 4.3 | phase 4 |
 | D12 | Population file and validation design | to be proposed by Levente and Bálint | section 7, 4.5 | phase 4 |
 | D13 | Internal addresses in the public repository | placeholders | [07](07_GOVERNANCE.md), G-h | phase 0 |
-| D14 | PR #2 | code-only PRs to `integration/v1` instead | [07](07_GOVERNANCE.md), 8 | phase 1 |
+| D14 | PR #2 | code-only PRs to `balint-integration` instead | [07](07_GOVERNANCE.md), 8 | phase 1 |
 | D15 | Data outside git: where until the platform's storage exists | private data repository or institute storage | [07](07_GOVERNANCE.md), 7 | phase 0 |
 
 ## 10. Risks
 
 | Risk | Likelihood | Effect | Mitigation |
 |---|---|---|---|
-| The target keeps moving while integrating (branches change daily) | high | merges redone | merge in the order of section 4, one step a day; authors port their own later changes as PRs to `integration/v1`; the weekly promotion slot for the sandbox |
-| People keep working on `main`-based branches and ignore `integration/v1` | medium | two lines diverge | after phase 1, new work starts from `integration/v1`; `main` receives only owners' fixes, which flow into `integration/v1` by PR |
+| The target keeps moving while integrating (branches change daily) | high | merges redone | merge in the order of section 4, one step a day; authors port their own later changes as PRs to `balint-integration`; the weekly promotion slot for the sandbox |
+| People keep working on `main`-based branches and ignore `balint-integration` | medium | two lines diverge | after phase 1, new work starts from `balint-integration`; `main` receives only owners' fixes, which flow into `balint-integration` by PR |
 | Shared GPUs saturated; GenAI4Science outages | high | slow runs, slow experiments | gateway budgets and fallbacks; evidence store so runs do not re-code the field; replay and fixture modes for development |
 | The leaked key is used before it is revoked | medium | cost, quota, terms of use | P0.1 today |
 | Scientific decisions (D10-D12) take longer than the code | high | v1 runs end to end but its choices are not defended | take them early in phase 3; the platform's Compare page gives evidence for them |

@@ -111,7 +111,7 @@ The **structural fix**:
 
 **Branches ([07](07_GOVERNANCE.md)):**
 
-- `main` (owners only) ← `integration/v1` (protected, CI required, two named maintainers) ← topic branches.
+- `main` (owners only) ← `balint-integration` (CI on every push; protection and two named maintainers once the owners decide) ← topic branches.
 - A **sandbox lane that is never merged**: what works comes in as a new, code-only PR.
 - Data out of git.
 - Parity only for S10-S12 (sample, responses, analysis).
@@ -169,7 +169,7 @@ holidays.
 | Phase | Content | When |
 |---|---|---|
 | 0 | key, secret scanning, `main` green (Michelle's prompts in effect), CI, CODEOWNERS, rulesets, survey of Vibe, Faramir, Orc and Elrond, decisions | days 0-2 |
-| 1 | `integration/v1`: merges in order, S9-S12 wired, fixtures, mock end-to-end run in CI | weeks 1-2 |
+| 1 | `balint-integration`: merges in order, S9-S12 wired, fixtures, mock end-to-end run in CI | weeks 1-2 |
 | 2 | Zeus Lab MVP on the chosen machines, Gena's sandbox on Elrond | weeks 2-4 |
 | 3 | faster literature review, evidence store, scorer service, playground, comparison | weeks 3-6 |
 | 4 | live end-to-end runs, selection policy, S13 paper, S14 review, validation, v1 release, PR to `main`, mkdocs | weeks 5-8 |
@@ -180,7 +180,7 @@ The full list is in [08](08_ROADMAP.md), section 9 (D1-D15). The most urgent:
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | An `integration/v1` branch with two named maintainers? | yes |
+| D1 | An integration branch (`balint-integration`) with two named maintainers? | yes |
 | D3 | Where the platform runs, given that no large VM exists | Faramir, a database and storage on Orc, the sandbox on Elrond; after the survey |
 | D6 | Scope of R/Python parity | S10-S12 only |
 | D13 | Internal addresses in the public repository | placeholders; the real values in the private mkdocs and in `.env` |
@@ -188,7 +188,7 @@ The full list is in [08](08_ROADMAP.md), section 9 (D1-D15). The most urgent:
 | G-c | How to enforce "only the owners merge into `main`" | CODEOWNERS plus required code-owner review now; a stricter "restrict updates" rule only if needed |
 | D2 | The platform in a new private repository? | yes, `css-tk-zeus-lab` |
 | D5 | Where Levente's R workflow lives | its own repository or a pinned branch; Zeus holds only an adapter |
-| D14 | PR #2 | replaced by code-only PRs to `integration/v1` |
+| D14 | PR #2 | replaced by code-only PRs to `balint-integration` |
 
 ## 7. css-tk-mkdocs
 
@@ -215,4 +215,5 @@ Faramir, Orc, Elrond) are still to be measured.
 
 Every claim carries its source (branch and commit, file and line). Estimates are marked as estimates. These
 documents change nobody's code: this folder lives on `balint-integration` and can be proposed to the
-owners by PR. The branch also carries the P0.3 fix, as a commit of its own.
+owners by PR. The branch also carries the phase 0 fixes P0.3 (Michelle's prompts), P0.5 (CI) and P0.7 (no
+machine addresses), each as a commit of its own.
