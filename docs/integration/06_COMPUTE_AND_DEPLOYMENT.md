@@ -18,11 +18,13 @@ machine: user, docker user, or superuser.
 | Bilbo | DGX Spark, one model | 128 GB unified | 1.4 GiB free and swapping in November | 11 Nov |
 | Vibe | Bifrost, a medium LLM, light services in Docker (the documentation site runs there too) | **16 GB** | 1x RTX PRO 4000 Blackwell 24 GB; "junk, except for its GPU" | **never** |
 | Faramir | agentic components and agents, disposable | about 32 GB (not certain) | no GPU; "junk" | **never** |
-| Orc | standard GPU services (Whisper, embeddings, TTS, a small LLM) and **Postgres on RAID** | 64 GB | Quadro RTX 8000, RTX 2000E Ada, T1000 | **never** |
+| Orc | standard GPU services (Whisper, embeddings, TTS, a small LLM) and **Postgres on RAID** | 64 GB | CPU: 2x Intel Xeon E5-2620 v4 (team), that is 16 cores and 32 threads (8 and 16 per chip, Intel's specification). Quadro RTX 8000, RTX 2000E Ada, T1000 | **never** |
 | Elrond | Gena's projects ("petting zoo") | 192 GB | CPU: about 2x20 cores (team's estimate, to be measured) | **never** |
 
 **What is not known.** No survey has measured the **CPU cores** of any machine: the November collector does not
-record them, and the figures above for Elrond and Monster are the team's estimates. The **free disk** of Vibe,
+record them. Orc's CPU model comes from the team (its core count from the model's specification); the figures
+for Elrond and Monster are the team's estimates. Orc's 16 cores and 64 GB match the 16 vCPU / 64 GB size first
+considered for a dedicated VM, but Orc is shared with GPU services and Postgres. The **free disk** of Vibe,
 Faramir, Orc and Elrond is not recorded either: the November survey covered the four GPU hosts only (memory,
 disks, GPUs, containers, ports). The team's assessment is that Vibe has neither 64 GB of RAM (it has 16) nor
 500 GB of free disk. The machines with 64 GB or more are already in use: Monster and the Sparks serve models,
@@ -57,7 +59,7 @@ model inference is light: a pipeline run spends almost all of its time waiting f
 | If the survey shows | Then |
 |---|---|
 | Faramir meets the minimum | as proposed above |
-| Faramir has too few cores or too little disk | the platform on Orc (64 GB RAM), next to its database, with one run at a time. Vibe is not a fallback: 16 GB of RAM, already running Bifrost, a medium LLM and the documentation site |
+| Faramir has too few cores or too little disk | the platform on Orc (64 GB RAM, 16 cores), next to its database, with one run at a time. Vibe is not a fallback: 16 GB of RAM, already running Bifrost, a medium LLM and the documentation site |
 | neither fits | ask TK IT for a small VM **inside the TK network** (4 cores, 16 GB, 100 GB); outside the network it could not reach Bifrost and the GPU hosts |
 
 **Ports.** UI, API and gateway inside 8000-15000, because laptops on the VPN need them; the HTTP cache and
