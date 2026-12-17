@@ -143,6 +143,12 @@ def _oa_missing(key, url, params):
         f.write(json.dumps({"key": key, "url": url, "params": params}) + "\n")
 
 
+def openalex_key():
+    """The key of OpenAlex (free: openalex.org/settings/api), from OPENALEX_API_KEY or ~/.config/oa_fulltext/openalex.key; without one, searches share a small daily budget and are often refused."""
+    f = Path.home() / ".config" / "oa_fulltext" / "openalex.key"
+    return os.environ.get("OPENALEX_API_KEY") or (f.read_text().strip() if f.exists() else "")
+
+
 def cget(url, params, headers, tag):
     key = hashlib.sha1(json.dumps([url, params], sort_keys=True).encode()).hexdigest()[:20]
     cp = CACHE / f"{tag}_{key}.json"
@@ -154,7 +160,7 @@ def cget(url, params, headers, tag):
     for attempt in range(7):
         TH[tag].wait()
         try:
-            r = requests.get(url, params=params, headers={**UA, **(headers or {})}, timeout=60)
+            r = requests.get(url, params={**(params or {}), **({"api_key": openalex_key()} if tag == "openalex" and openalex_key() else {})}, headers={**UA, **(headers or {})}, timeout=60)      # the key is in no log and no cache name
         except Exception:  # noqa: BLE001
             r = None
         bump(tag)
