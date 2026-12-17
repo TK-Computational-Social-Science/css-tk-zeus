@@ -193,7 +193,10 @@ def load_completed_keys(
                 obj = json.loads(s)
             except Exception:
                 continue
-            if retry_errors and obj.get("error"):
+            # PRELIMINARY RUN (2026-12-17, Yujin): an answer that came back but could not be parsed (T15: broken
+            # JSON) has error=None and schema_valid=False, so --retry-errors skipped it and it could never be
+            # re-asked. Such answers are now retried too (see count_invalid_answers for the re-ask itself).
+            if retry_errors and (obj.get("error") or not obj.get("schema_valid", True)):
                 continue
             iid = str(obj.get("idea_id", ""))
             mkey = str(obj.get("model_key", ""))
@@ -202,3 +205,27 @@ def load_completed_keys(
             if iid and mkey:
                 done.add((iid, mkey, rep, cmp_id))
     return done
+
+
+def count_invalid_answers(raw_jsonl_path: str | Path) -> Dict[Tuple[str, str, int, str], int]:
+    """Per (idea_id, model_key, repeat_idx, compared_to_id): how many answers arrived but failed parsing/validation.
+
+    Added 2026-12-17 (Yujin): Zeus caches every answer that arrived, keyed on the request, so re-sending the same
+    request returns the same broken answer from calls.jsonl. A re-ask must therefore be a different request; the
+    runner uses this count to give it a new Zeus replicate number (the logical repeat_idx stays the same)."""
+    p = Path(raw_jsonl_path)
+    out: Dict[Tuple[str, str, int, str], int] = {}
+    if not p.exists():
+        return out
+    with p.open("r", encoding="utf-8") as f:
+        for line in f:
+            try:
+                obj = json.loads(line)
+            except Exception:
+                continue
+            if obj.get("error") or obj.get("schema_valid", True):
+                continue                      # transport errors are not cached; valid answers need no re-ask
+            key = (str(obj.get("idea_id", "")), str(obj.get("model_key", "")), int(obj.get("repeat_idx", 0)),
+                   str(obj.get("compared_to_id") or ""))
+            out[key] = out.get(key, 0) + 1
+    return out

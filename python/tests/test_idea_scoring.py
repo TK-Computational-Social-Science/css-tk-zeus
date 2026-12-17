@@ -629,3 +629,38 @@ def test_sanity_checks_missing_files_and_endpoint_ping(tmp_path, study_path, mod
     )
     assert dry["dry_run"] is True
 
+
+
+def test_list_format_points_and_severity():
+    """Preliminary run 2026-12-17: paragraphs with inline 'FATAL FLAW' / 'Minor notes:' labels had to be split by
+    regex downstream. Lists of 3 points + a separate severity list are now kept as lists."""
+    base = {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 4, "ethical_compliance": True,
+            "decision": "keep", "confidence": {k: 4 for k in ("theoretical_grounding", "methodology",
+                                                                "logical_consistency", "ethical_compliance", "decision")}}
+    v = validate_review({**base, "strengths": ["S1", "S2", "S3"], "weaknesses": ["W1", "- W2", "W3"],
+                         "weakness_severity": ["Fatal", "minor", "major"]})
+    r = v["normalized_review"]
+    assert v["schema_valid"] and r["format_warnings"] == []
+    assert r["strength_points"] == ["S1", "S2", "S3"] and r["weakness_points"] == ["W1", "W2", "W3"]
+    assert r["weakness_severity"] == ["fatal", "minor", "major"]
+    assert r["strengths"] == "S1 | S2 | S3"                     # joined text kept for reviews.csv / report.md
+    v = validate_review({**base, "strengths": ["S1"], "weaknesses": ["W1", "W2"]})
+    assert v["schema_valid"]                                    # wrong count: a warning, not a re-ask
+    assert any("asked for 3" in w for w in v["normalized_review"]["format_warnings"])
+    assert v["normalized_review"]["weakness_severity"] == [None, None]
+    v = validate_review({**base, "strengths": "Old paragraph.", "weaknesses": "FATAL FLAW: old paragraph."})
+    assert v["schema_valid"] and v["normalized_review"]["strength_points"] == ["Old paragraph."]
+
+
+def test_retry_errors_reasks_unparseable_answers(tmp_path):
+    """Preliminary run 2026-12-17: T15's answer was broken JSON (error=None, schema_valid=False). --retry-errors
+    skipped it, and a re-sent identical request would return the cached broken answer anyway."""
+    from zeus.idea_scoring.evidence_based.io_utils import count_invalid_answers, load_completed_keys
+    raw = tmp_path / "reviews_raw.jsonl"
+    rows = [dict(idea_id="T15", model_key="m", repeat_idx=0, compared_to_id="", error=None, schema_valid=False),
+            dict(idea_id="T14", model_key="m", repeat_idx=0, compared_to_id="", error="HTTP 400", schema_valid=False),
+            dict(idea_id="T13", model_key="m", repeat_idx=0, compared_to_id="", error=None, schema_valid=True)]
+    raw.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert load_completed_keys(raw, retry_errors=True) == {("T13", "m", 0, "")}
+    assert load_completed_keys(raw, retry_errors=False) == {("T15", "m", 0, ""), ("T14", "m", 0, ""), ("T13", "m", 0, "")}
+    assert count_invalid_answers(raw) == {("T15", "m", 0, ""): 1}

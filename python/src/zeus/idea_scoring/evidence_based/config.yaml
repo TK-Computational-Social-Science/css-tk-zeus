@@ -22,7 +22,11 @@ seed: 42
 models:
   - glm-5.3
 base_url: "https://genai.science-cloud.hu/api/v1"
-api_key: "sk-0c1e723c8fa947bf848fb8e13c98cb1e"
+# PRELIMINARY RUN (2026-12-17, Yujin): a real GenAI4Science key was written here, in a public repo.
+# It is removed; the key itself must be revoked (it stays in the git history). Put keys in an
+# .env file instead (env_file below), e.g. GENAI4SCI_API_KEY=..., and give the models through
+# models_yaml with api_key_env: GENAI4SCI_API_KEY, or pass --api-key on the command line.
+api_key: null
 auth_header: null
 auth_prefix: null
 timeout: 600

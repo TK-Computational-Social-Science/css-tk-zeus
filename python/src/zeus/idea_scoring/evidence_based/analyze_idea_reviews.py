@@ -119,6 +119,14 @@ def format_combined_idea_text(
                 indent = "  "
             else:
                 indent = ""
+            if ev.get("strength_points") and ev.get("weakness_points"):
+                sev = list(ev.get("weakness_severity") or [])
+                lines.append(f"{indent}Strengths:")
+                lines += [f"{indent}  - {pt}" for pt in ev["strength_points"]]
+                lines.append(f"{indent}Weaknesses:")
+                lines += [f"{indent}  - " + (f"[{sev[k]}] " if k < len(sev) and sev[k] else "") + pt
+                          for k, pt in enumerate(ev["weakness_points"])]
+                continue
             strengths_txt = str(ev.get("strengths") or "").strip() or "(none)"
             weaknesses_txt = str(ev.get("weaknesses") or "").strip() or "(none)"
             lines.append(f"{indent}Strengths: {strengths_txt}")
@@ -213,6 +221,11 @@ def build_idea_dossiers(
                     "repeat_idx": rep,
                     "strengths": str(parsed.get("strengths") or "").strip(),
                     "weaknesses": str(parsed.get("weaknesses") or "").strip(),
+                    # PRELIMINARY RUN (2026-12-17, Yujin): the pairwise BT stage needs the points as a list, not
+                    # one paragraph (see validate_review). Older runs have no lists; readers fall back to the text.
+                    "strength_points": list(parsed.get("strength_points") or []),
+                    "weakness_points": list(parsed.get("weakness_points") or []),
+                    "weakness_severity": list(parsed.get("weakness_severity") or []),
                     "comparisons": [],
                     "_seen_cmps": set(),
                     "_seen_str": set(),
@@ -254,6 +267,9 @@ def build_idea_dossiers(
                 "repeat_idx": eg["repeat_idx"],
                 "strengths": eg["strengths"],
                 "weaknesses": eg["weaknesses"],
+                "strength_points": eg["strength_points"],
+                "weakness_points": eg["weakness_points"],
+                "weakness_severity": eg["weakness_severity"],
                 "comparisons": eg["comparisons"],
             })
 
@@ -304,7 +320,7 @@ def analyze_run(
         + list(SCORE_AXES)
         + ["mean_score", "ethical_compliance", "decision"]
         + [f"conf_{e}" for e in CONFIDENCE_ELEMENTS]
-        + ["strengths", "weaknesses", "latency_sec", "error"]
+        + ["strengths", "weaknesses", "weakness_severity", "format_warnings", "latency_sec", "error"]
     )
 
     csv_rows: List[Dict[str, Any]] = []
@@ -330,6 +346,8 @@ def analyze_run(
             "decision": parsed.get("decision"),
             "strengths": parsed.get("strengths", ""),
             "weaknesses": parsed.get("weaknesses", ""),
+            "weakness_severity": " | ".join(str(x) for x in (parsed.get("weakness_severity") or [])),
+            "format_warnings": "; ".join(parsed.get("format_warnings") or []),
             "latency_sec": rec.get("latency_sec"),
             "error": rec.get("error") or "",
         }

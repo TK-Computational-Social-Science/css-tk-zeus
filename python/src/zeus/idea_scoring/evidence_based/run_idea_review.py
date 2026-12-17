@@ -39,6 +39,7 @@ from .io_utils import (
     MOCK_THEORETICAL_CONTEXT,
     append_jsonl_threadsafe,
     load_comparison_neighbors,
+    count_invalid_answers,
     load_completed_keys,
     load_ideas,
     prepare_ideas_for_run,
@@ -198,6 +199,34 @@ def register_remote_model(
 
     models[clean_name] = new_mcfg
     return clean_name
+
+
+_FAMILIES = ("glm", "qwen", "gemma", "mistral", "llama", "deepseek", "gpt", "claude", "phi", "olmo")
+
+
+def _model_family(name: str) -> Optional[str]:
+    low = str(name or "").lower()
+    return next((f for f in _FAMILIES if f in low), None)
+
+
+def _same_family_warnings(in_path: Path, model_names: Sequence[str], mcfg_lookup: Any) -> List[str]:
+    """PRELIMINARY RUN (2026-12-17, Yujin): glm-5.3 reviewed ideas written by tk-glm. A model tends to rate text
+    from its own family more favourably (self-preference), so the reviewer should come from another family than
+    the idea generator (and, downstream, than the pairwise judges). Warning only; the `model` column of the ideas
+    CSV is read for this and nothing else."""
+    if in_path.suffix.lower() != ".csv":
+        return []
+    import csv
+    with in_path.open("r", encoding="utf-8-sig", newline="") as f:
+        writers = {str(r.get("model") or "").strip() for r in csv.DictReader(f)} - {""}
+    out = []
+    for name in model_names:
+        fam = _model_family(name) or _model_family(str(mcfg_lookup(name).get("model") or ""))
+        same = sorted(w for w in writers if fam and _model_family(w) == fam)
+        if same:
+            out.append(f"[sanity] WARN: reviewer '{name}' is from the same model family ({fam}) as the idea "
+                       f"writer(s) {', '.join(same)}; prefer a reviewer from another family (self-preference).")
+    return out
 
 
 def _build_raw_record(
@@ -524,6 +553,9 @@ def review_ideas(
             log_fn=_log,
         )
 
+    for msg in _same_family_warnings(in_path, model_names, mcfg_lookup=lambda n: model_config(run, n)[0]):
+        _log(msg)
+
     out_dir = Path(output_dir).resolve() if output_dir is not None else (run.dir / "ideas_review").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -597,6 +629,7 @@ def review_ideas(
 
     raw_jsonl_path = out_dir / "reviews_raw.jsonl"
     completed = load_completed_keys(raw_jsonl_path, retry_errors=retry_errors)
+    invalid_before = count_invalid_answers(raw_jsonl_path) if retry_errors else {}
     repeats = max(1, int(replicates))
 
     jobs: List[Dict[str, Any]] = []
@@ -614,10 +647,13 @@ def review_ideas(
                     if refs_for_call
                     else None
                 )
+                # a re-ask after n unparseable answers is sent as Zeus replicate rep + 1000 * n, so that it is a
+                # new request and not the cached broken answer (see count_invalid_answers)
+                n_bad = invalid_before.get((idea["idea_id"], name, rep, cmp_id), 0)
                 jobs.append({
                     "model": name,
                     "stage": "ideas_review",
-                    "replicate": rep,
+                    "replicate": rep + 1000 * n_bad,
                     "temperature": temperature,
                     "max_tokens": max_tokens,
                     "hint": hint,

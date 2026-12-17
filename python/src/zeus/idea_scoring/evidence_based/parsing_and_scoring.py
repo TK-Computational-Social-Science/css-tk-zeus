@@ -21,6 +21,13 @@ CONFIDENCE_ELEMENTS = (
     "decision",
 )
 VALID_DECISIONS = ("keep", "reject")
+N_POINTS = 3                                   # strengths and weaknesses asked for per idea (see validate_review)
+SEVERITIES = ("fatal", "major", "minor")
+
+
+def _normalize_severity(val: Any) -> Optional[str]:
+    s = str(val or "").strip().lower()
+    return next((x for x in SEVERITIES if s.startswith(x)), None)
 
 
 def load_prompt_pair(system_path: str | Path, user_path: str | Path) -> Tuple[str, str]:
@@ -285,12 +292,37 @@ def validate_review(
 
     errors: List[str] = []
 
-    strengths = _normalize_text(parsed.get("strengths"))
-    weaknesses = _normalize_text(parsed.get("weaknesses"))
+    # PRELIMINARY RUN (2026-12-17, Yujin): strengths/weaknesses came back as one paragraph each, in a different
+    # shape for every idea: "(1) ... (2) ...", "...; ...", or plain sentences, 62-172 words, with severity labels
+    # ("FATAL FLAW (Methodology):", "Minor notes:") inside the text. The pairwise BT stage has to show every idea
+    # with the same number of points of the same length, so it split these paragraphs with regular expressions,
+    # which broke on unforeseen labels (a "Minor notes:" label reached the judges for the two top-ranked ideas).
+    # Fix: the prompt now asks for JSON lists of exactly 3 points each, most important first, and the severity of
+    # each weakness in a separate "weakness_severity" list. They are kept as lists below (strength_points,
+    # weakness_points, weakness_severity). "strengths"/"weaknesses" stay as before (points joined with " | ") so
+    # reviews.csv, report.md and older readers do not change. A different number of points is NOT an error (no
+    # re-ask is spent on it); it is listed in format_warnings. Old paragraph answers are still accepted.
+    strength_points = _normalize_point_list(parsed.get("strengths"))
+    weakness_points = _normalize_point_list(parsed.get("weaknesses"))
+    strengths = " | ".join(strength_points)
+    weaknesses = " | ".join(weakness_points)
     if not strengths:
         errors.append("Missing 'strengths'.")
     if not weaknesses:
         errors.append("Missing 'weaknesses'.")
+    format_warnings: List[str] = []
+    is_list = isinstance(parsed.get("strengths"), list) and isinstance(parsed.get("weaknesses"), list)
+    if not is_list:
+        format_warnings.append("strengths/weaknesses given as text, not as JSON lists")
+    elif (len(strength_points), len(weakness_points)) != (N_POINTS, N_POINTS):
+        format_warnings.append(f"{len(strength_points)} strength(s) / {len(weakness_points)} weakness(es), "
+                               f"asked for {N_POINTS} each")
+    raw_sev = parsed.get("weakness_severity")
+    sev_list = raw_sev if isinstance(raw_sev, list) else []
+    weakness_severity = [_normalize_severity(x) for x in sev_list[: len(weakness_points)]]
+    weakness_severity += [None] * (len(weakness_points) - len(weakness_severity))
+    if is_list and (len(sev_list) != len(weakness_points) or None in weakness_severity):
+        format_warnings.append("weakness_severity missing or not one of fatal/major/minor for every weakness")
 
     scores: Dict[str, int] = {}
     for axis in SCORE_AXES:
@@ -367,6 +399,10 @@ def validate_review(
     normalized: Dict[str, Any] = {
         "strengths": strengths,
         "weaknesses": weaknesses,
+        "strength_points": strength_points,
+        "weakness_points": weakness_points,
+        "weakness_severity": weakness_severity,
+        "format_warnings": format_warnings,
         **{a: scores.get(a) for a in SCORE_AXES},
         "ethical_compliance": ethical,
         "decision": decision,
