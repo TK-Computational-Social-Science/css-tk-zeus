@@ -29,7 +29,8 @@ def model(system, prompt, tag, room=0, **k):
             n = int(r[1:]); fx = [effect("turnout" if n % 2 else "abstention", "decreases" if n % 2 else "increases")] + ([effect("out-party hostility", "increases", "the concept itself")] if n == 1 else []) + ([effect("votes", "up"), effect("turnout", "increases", cause="something else")] if n == 2 else []) + ([effect("turnout", "increases", cause="one kind of it against another")] if n == 3 else []) + ([effect("number of attack ads", "increases")] if n == 4 else [])
             a.append({"paperId": r, "role": "tests effects" if n < 7 else "not about the topic", "design": "survey experiment", "context": "US", "effects": fx, "future_directions": []})
     elif tag == "around_outcomes": a = [{"name": "turnout", "definition": "Voting or not."}, {"name": "hostility", "definition": "Dislike."}, {"name": "other outcomes", "definition": "Rest."}, {"name": "the topic itself", "definition": "Attack ads."}]
-    elif tag == "around_sort": a = [{"no": int(n), "code": "C2" if "hostility" in t else "C3" if "number of" in t else "C1", "reversed": t == "abstention"} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. (.+)$", prompt)]
+    elif tag == "around_sort": a = [{"no": int(n), "code": "C2" if "hostility" in t else "C3" if "number of" in t else "C1"} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. (.+)$", prompt)]
+    elif tag == "around_direction": a = [{"no": int(n), "outcome": "unclear" if "study 5" in t else "less" if "TURNOUT" in t else "more"} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. ([A-Z].+)$", prompt)]
     return json.dumps(a), "m", False
 LS.ask = model
 sys.argv = ["around.py", "map", "attack ads"]; A.main()

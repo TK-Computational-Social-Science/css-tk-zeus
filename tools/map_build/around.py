@@ -20,7 +20,7 @@ import lit_search as LS
 import wiki as W
 
 ROLES = ("tests effects", "explains the topic", "describes or measures", "not empirical", "not about the topic")
-CODING = 2             # raise it when the question of coding() changes: the studies are then coded again
+CODING = 3             # raise it when the question of coding() changes: the studies are then coded again
 CAUSE = ("the topic", "its absence or opposite", "one kind of it against another", "something else")
 NEAR = ("the concept itself", "close to it", "another outcome")
 one, batches = X.one, X.batches
@@ -108,7 +108,7 @@ For "tests effects" list in effects EVERY outcome whose relation to the topic th
 Write outcome_as_measured and finding first, then choose the labels so that they agree with what you wrote. Be brief.
 evidence is 'causal' only when the design identifies a causal effect (random assignment, or a natural or quasi-experiment); panel or other observational data are 'correlational'; 'review of other studies' when the finding summarizes earlier research.
 result is what MORE of the topic does to the OUTCOME as you named it: 'increases', 'decreases', 'null' only if the text reports no effect or association; 'not reported' when a test is mentioned without its result. Only outcomes of the topic, never its causes: what makes the topic more frequent or stronger is not an effect.
-cause_is says what was compared: "the topic" = it is there or more of it, against none or less; "its absence or opposite"; "one kind of it against another" = both groups got it, in two forms, or with another sponsor, source or answer; "something else" = the cause is not the topic.
+cause_is says what was compared: "the topic" = it is there or more of it, against none or less; "its absence or opposite"; "one kind of it against another" = both groups got it, in two forms, or with another sponsor, source or answer; also a contrary form of it that works the other way, such as hostile contact when the topic is contact; "something else" = the cause is not the topic.
 near says how the outcome relates to {DS.DV}. Definition: {DS.DEFINITION} "the concept itself" = the outcome is this concept or a measure of it; "close to it" = another feeling, belief or conduct towards political opponents or another social group, or another form of polarization; else "another outcome".
 
 Return a JSON list, one object per study, with its paperId exactly as given:
@@ -139,15 +139,40 @@ Return a JSON list: {{"name": "<plain lowercase words, at most 6>", "definition"
     book, place = {f"C{n}": k for n, k in enumerate(K, 1)}, {}
 
     def put(part):
-        return part, W.ask_list(X.SORTER, "Outcomes (code = name: definition):\n" + "\n".join(f"{c} = {k['name']}: {k.get('definition')}" for c, k in book.items()) + '\n\nSort each label below into the one outcome whose DEFINITION it meets, or "none". A wrong fit is worse than none. Answer for every number.\n'
-                                'Return a JSON list: {"no": 1, "code": "<code or none>", "reversed": <true if MORE of the label means LESS of the named outcome>}\n\n' + "\n".join(f"{n}. {x}" for n, x in enumerate(part, 1)), "around_sort", 6000)
+        return part, W.ask_list(X.SORTER, "Outcomes (code = name: definition):\n" + "\n".join(f"{c} = {k['name']}: {k.get('definition')}" for c, k in book.items()) + '\n\nSort each label below into the one outcome whose DEFINITION it meets, or "none". A wrong fit is worse than none. Opposites belong together. Answer for every number.\n'
+                                'Return a JSON list: {"no": 1, "code": "<code or none>"}\n\n' + "\n".join(f"{n}. {x}" for n, x in enumerate(part, 1)), "around_sort", 6000)
     for size in (40, 12):
         for part, got in W.each(put, batches([x for x in labels if x not in place], size)):
             for o in got:
                 if isinstance(o, dict) and type(o.get("no")) is int and 0 < o["no"] <= len(part) and (o.get("code") in book or str(o.get("code")).lower() == "none"):
-                    place[part[o["no"] - 1]] = [book[o["code"]]["name"] if o["code"] in book else "", o.get("reversed") is True]
+                    place[part[o["no"] - 1]] = [book[o["code"]]["name"] if o["code"] in book else ""]
     X.write_json(f, {"based_on": sorted(labels), "kinds": K, "place": place})
     return place, K
+
+
+def directions(F, kinds):
+    """For each effect: what happened to the outcome it is sorted under. Asked of the finding itself, twice, because "attitudes improved" under "prejudice" means less of it; two
+    answers that differ leave the effect out of the counts."""
+    of, todo = {k["name"]: k for k in kinds}, [e for e in F if e["kind"] in {k["name"] for k in kinds} and e["result"] in ("increases", "decreases")]
+
+    def ask(part, order):
+        rows = [part[i] for i in order]
+        got = W.ask_list(X.SORTER, """For each finding: what happened to the OUTCOME named in capitals, as it is defined? "more", "less", or "unclear" when the finding does not say or the outcome does not fit.
+Mind the wording: warmer attitudes towards a group are LESS prejudice; fewer voters are LESS turnout; a worse image is a LOWER evaluation. Judge only what the finding says happened when the cause was there. Answer for every number.
+Return a JSON list: {"no": 1, "outcome": "more" | "less" | "unclear"}
+
+""" + "\n".join(f"{n}. {e['kind'].upper()} ({of[e['kind']].get('definition')}) Cause: {e['cause_as_studied']}. Measured: {e['outcome_as_measured']}. Finding: {e['finding']}" for n, e in enumerate(rows, 1)), "around_direction", 6000)
+        return {order[o["no"] - 1]: o.get("outcome") for o in got if isinstance(o, dict) and type(o.get("no")) is int and 0 < o["no"] <= len(rows)}
+
+    def both(part):
+        n = list(range(len(part))); a, b = ask(part, n), ask(part, n[::-1])
+        return [(part[i], a.get(i), b.get(i)) for i in n]
+    for got in W.each(both, batches(todo, 25)):
+        for e, a, b in got:
+            e["kind_result"] = {"more": "increases", "less": "decreases"}[a] if a == b and a in ("more", "less") else "not reported"
+            if e["cause_is"] == CAUSE[1] and e["kind_result"] != "not reported":                       # its absence: turned round
+                e["kind_result"] = {"increases": "decreases", "decreases": "increases"}[e["kind_result"]]
+    print("DIRECTIONS", len(todo), "asked twice,", sum(e["kind_result"] == "not reported" for e in todo), "without one clear answer", flush=True)
 
 
 def main():
@@ -169,10 +194,11 @@ def main():
             X.write_json(f, {"based_on": basis, "coded": coded}); print(len(coded), "of", len(readable), "coded", flush=True)
     F = [{"key": r["key"], "ref_in_map": r["in_map"], **e, "causal": e["evidence"].startswith("causal"), "design": coded[r["key"]]["design"], "context": coded[r["key"]]["context"], **{k: r[k] for k in ("title", "year", "authors", "venue", "citations", "doi")}}
          for r in readable if r["key"] in coded for e in coded[r["key"]]["effects"]]
-    place, kinds = outcomes(t, where, Counter(e["outcome"].lower() for e in F)); flip = {"increases": "decreases", "decreases": "increases"}
+    place, kinds = outcomes(t, where, Counter(e["outcome"].lower() for e in F))
     for e in F:
-        k, rev = place.get(e["outcome"].lower(), ["", False]); e["kind"] = k or X.NO_FIT; e["kind_result"] = flip.get(e["result"], e["result"]) if rev != (e["cause_is"] == CAUSE[1]) else e["result"]; e["counted"] = e["cause_is"] in CAUSE[:2]
+        e["kind"] = place.get(e["outcome"].lower(), [""])[0] or X.NO_FIT; e["kind_result"] = e["result"]; e["counted"] = e["cause_is"] in CAUSE[:2]
     F = [e for e in F if e["kind"] != "the topic itself"]                                            # a cause of the topic that was taken for an effect
+    directions(F, kinds)
     X.write_csv(where / "effects.csv", F); rowsum = []
     for k in dict.fromkeys(e["kind"] for e in F if e["counted"]):
         row = {"outcome": k}
