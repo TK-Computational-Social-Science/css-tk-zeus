@@ -1,6 +1,6 @@
 # A dream of the map by gemma-4-26b-a4b-nvfp4, 17 December 2026, 18:39
 
-*The model went over the stored records and the wiki. This is thinking, **not evidence**: check the linked studies before using any of it.* *It started from the dream [2026-12-16-2142-glm-5.3](../2026-12-16-2142-glm-5.3/DREAM.md).*
+*The model went over the stored records and the wiki. This is thinking, **not evidence**: check the linked studies before using any of it.* *It started from the dream 2026-12-16-2142-glm-5.3 (removed 18 December 2026).*
 
 ## What the treatments were meant to do
 

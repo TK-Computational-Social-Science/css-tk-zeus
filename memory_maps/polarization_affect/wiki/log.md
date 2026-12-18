@@ -241,7 +241,7 @@
 - what-role-does-identity-play: adds. Adds group identification's consistent cross-cultural reach beyond partisan hostility.
 - a page is wanted: A page on what predicts global consciousness (awareness, identity, morality) would answer this paper's question: privilege predicts it unevenly across cultures, group identifications predict it consistently, and societal perceptions matter differently in the US and China (Choi et al. 2025).
 
-## [2026-12-16 21:37] dream | [2026-12-16-2050-glm-5.3](../dreams/2026-12-16-2050-glm-5.3/DREAM.md), after 2026-12-16-glm-5.3
+## [2026-12-16 21:37] dream | 2026-12-16-2050-glm-5.3 (removed 18 December 2026), after 2026-12-16-glm-5.3
 
 - 136 sentences corrected on 25 of 27 pages checked
 - what-are-the-consequences-for-democracy and what-are-the-effects-on-political-behavior: settled. E10 is cross-sectional observational US survey work, so it shows an association, not a cause; E16 is an experiment that induced polarization and found no effect on democratic norms. The consequences page stated E10 causally ('causing'), which is too strong, and omitted the experimental null [E16].
@@ -286,7 +286,7 @@
 
 - not taken in: no passage about dislike between people of different politics
 
-## [2026-12-16 22:28] dream | [2026-12-16-2142-glm-5.3](../dreams/2026-12-16-2142-glm-5.3/DREAM.md), after 2026-12-16-2050-glm-5.3
+## [2026-12-16 22:28] dream | 2026-12-16-2142-glm-5.3 (removed 18 December 2026), after 2026-12-16-2050-glm-5.3
 
 - 155 sentences corrected on 31 of 32 pages checked
 - can-affective-polarization-be-reduced and highlight-similarities-between-groups: settled. E164's record shows the null countries were France, Spain, and Brazil, while the US actually rose about three points, just not conventionally significant (one-tailed p ≈ 0.06); the paper's 'entrenched animus' remark concerns absent downstream effects in the US and Italy, not the warmth result. The highlight-similarities page overstated the US null and misattributed the guess.
@@ -352,6 +352,6 @@
 
 ## [2026-12-16 23:43] repair | the ideas of the last two dreams judged again, each in a call of its own
 
-- [2026-12-16-2050-glm-5.3](../dreams/2026-12-16-2050-glm-5.3/DREAM.md): 9 ideas stay, 1 had been done
-- [2026-12-16-2142-glm-5.3](../dreams/2026-12-16-2142-glm-5.3/DREAM.md): 9 ideas stay, 1 had been done
+- 2026-12-16-2050-glm-5.3 (removed 18 December 2026): 9 ideas stay, 1 had been done
+- 2026-12-16-2142-glm-5.3 (removed 18 December 2026): 9 ideas stay, 1 had been done
 - four verdicts instead of three (same treatment, a step beside, the same cause by other means, only the topic), and a second look at every pair that was called the same
