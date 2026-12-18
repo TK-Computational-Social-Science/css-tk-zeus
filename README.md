@@ -1,260 +1,203 @@
-# Zeus Protocol
+# Memory maps
 
-Automated survey experiments with language models, in **R and Python**. The input is a research
-target and a survey question. From there Zeus runs the whole chain:
+This branch (`Gena_memory_maps`) holds the memory map: a store of the published literature on one
+research area that a person can read, a module can query, and a language model keeps up to date.
+There is one map so far, on **affective polarization**. Start with
+[`memory_maps/polarization_affect/MAP.md`](memory_maps/polarization_affect/MAP.md).
 
-| step | what happens | R / Python function | writes |
-|---|---|---|---|
-| 0 | research input and survey question | `start_run("study.yaml")` | `study.yaml` |
-| 1 | idea generation with several models | `generate_ideas()` | `ideas.csv` |
-| 2 | repeated peer review of the ideas, ranking | `review_ideas()` | `idea_reviews.csv`, `idea_ranking.csv` |
-| 2b | new ideas, learning from the accepted and rejected ones (with reviewer criticism) | `iterate_ideas()` | adds to the three files above |
-| 3 | treatment texts for the best ideas, plus a placebo and a true control | `generate_treatments()` | `treatments.csv` |
-| 4 | peer review of the treatments, ranking | `review_treatments()` | `treatment_reviews.csv`, `treatment_ranking.csv` |
-| 4b | selection: best and worst treatment per idea, placebo, control | `select_design()` | `design.csv` |
-| 5 | silicon sample, e.g. 600 people from a census-based population file | `load_population()`, `sample_personas()` | `personas.csv` |
-| 5b | silicon respondents answer in the control and treatment groups | `simulate_responses()` | `responses.csv` |
-| 6 | basic statistics: each arm vs control, t-test, Holm, CI, Cohen's d | `analyze()` | `analysis.csv`, `arm_summary.csv` |
-| 6b | figures | `plot_results()` | `plots/*.png` |
-| all | every model call, with the exact prompt and answer | (automatic) | `calls.jsonl` |
+The steps of a Zeus run (ideas, treatments, silicon sample, analysis), the installation and the
+model settings are described in the README of the `main` branch. This branch carries that code
+unchanged; nothing in a run reads the map unless you ask for it.
 
-`run_zeus()` runs all steps in one call.
+## What a map is for
 
-**One run = one folder.** Each step reads the CSV files of the previous steps and writes its own.
-The files are the same in R and Python, so you can start in Python and continue in R (or the
-other way round), open any file in Excel, or edit one by hand (for example `design.csv`, to
-choose the arms yourself) and continue.
-
-Status: v0.2, 2026-12-12. Both languages run end to end with offline mock models, and each one
-continues the other's runs without a single new model call and with identical statistics. Not
-yet run with real models in this version. The formal contracts and validator of v0.1 are in
-[`deprecated/`](deprecated/DEPRECATED.md), kept for later integration.
-
-## Install
-
-R (4.1 or newer):
-
-```r
-install.packages(c("jsonlite", "yaml", "digest", "httr", "ggplot2", "remotes"))
-remotes::install_github("TK-Computational-Social-Science/css-tk-zeus", subdir = "r")
-```
-
-Python (3.10 or newer):
-
-```bash
-pip install "git+https://github.com/TK-Computational-Social-Science/css-tk-zeus.git#subdirectory=python"
-```
-
-From a clone: `R CMD INSTALL r` and `pip install -e python`. The repository is private: the
-`install_github` / `git+https` lines need a GitHub login with access (in R a `GITHUB_PAT`); a clone
-over SSH plus the "from a clone" commands is usually simpler.
-
-## Try it offline (fake answers, no keys)
-
-```bash
-Rscript examples/run_r.R
-```
-
-```bash
-python examples/run_python.py
-```
-
-Both use the models `mock-a`, `mock-b` and `mock-c`, which return well-formed random answers. The
-"effects" in a mock run are noise, and the example population is synthetic (see below).
-
-## Run with the TK's own models (Bifrost)
-
-On the TK network or VPN, with a Bifrost virtual key (ask the Bifrost administrator):
-
-```bash
-cp .env.example .env        # then fill in BIFROST_VIRTUAL_KEY=...; BIFROST_BASE_URL is preset
-python examples/check_setup.py      # or: Rscript examples/check_setup.R  -> must end with READY
-```
-
-`models.yaml` has short names for the TK models: `tk-mistral` (fast, many requests at once: good
-for reviews and respondents), `tk-qwen` (Qwen 3.6 27B, for generation), `tk-gemma` (Gemma 4 26B).
-`tk-deepseek` is kept for when DeepSeek is served again. Model names on the servers change; when
-one is replaced:
-
-```r
-list_models("bifrost")                          # what the gateway serves right now
-check_models(c("tk-mistral", "tk-deepseek"))    # are my names still served? (no cost)
-generate_ideas(run, models = "bifrost:vllm/<new name>")   # any served name, no models.yaml edit
-```
-
-The documentation site's **Live models** page shows the same list, refreshed every 5 minutes.
-Settings worth knowing (all in `models.yaml`, per model): `max_concurrency` (parallel requests from
-your script: the institute shares each GPU), `max_tokens` (reasoning
-models need 32768, or they return empty answers), `timeout` (600 s, Bifrost's own limit).
-
-A step whose every call fails stops with the first error (wrong key, URL, model name, no VPN)
-instead of continuing with nothing. Cut-off answers (`finish_reason: length`) count as failed.
-
-## Run with other providers
-
-1. Copy `.env.example` to `.env` next to your script and fill in the keys you have. Never put a
-   key into a script: a live key was once committed in the 2025 R script.
-2. Check the model names in `models.yaml` (short name -> provider + model id). Any
-   OpenAI-compatible API works: OpenAI, Anthropic, Gemini, xAI, Groq, OpenRouter, Ollama, vLLM,
-   Bifrost.
-3. Write your own `study.yaml` (copy `examples/phoneless_schools/study.yaml`).
-
-```r
-library(zeus)
-run <- start_run("study.yaml", max_calls = 6000)       # max_calls: stop before spending more
-generate_ideas(run, models = c("gemini-flash", "gpt-oss-120b"), n = 10)
-review_ideas(run, reviewers = c("gemini-pro", "gpt-oss-20b"), replicates = 5)
-iterate_ideas(run, model = "gemini-flash", reviewers = c("gemini-pro", "gpt-oss-20b"), max_attempts = 3)
-generate_treatments(run, model = "gemini-flash", top_k = 3, n_per_idea = 3)
-review_treatments(run, reviewers = c("gemini-pro", "gpt-oss-20b"), replicates = 5)
-select_design(run)
-sample_personas(run, load_population("my_census_file.csv"), n = 600)
-simulate_responses(run, models = "gpt-oss-20b", design = "within")
-analyze(run)
-plot_results(run)
-```
-
-Python is the same with `import zeus` and `zeus.` in front of each function
-(`models=["gemini-flash", ...]`).
-
-**Stopped or crashed?** `run <- open_run("runs/<folder>")` and run the steps again. Every answer
-that is already in `calls.jsonl` is reused for free, also from the other language. Only failed
-or new calls are sent.
-
-**Cost.** With the defaults: 20 ideas x 2 reviewers x 5 = 200 review calls; 9 treatments x 2 x 5
-= 90; and 600 personas x 8 arms = 4,800 respondent calls (`design = "within"`, every persona
-answers in every arm, as in the 2025 script). `design = "between"` assigns each persona to one
-arm: 600 calls.
-
-## The study file
-
-```yaml
-study_id: phoneless_schools
-dv_name: Support for phoneless schools
-survey_question: Some elementary, middle, and high schools require ...
-response_options:                 # in order; the first one gets code 1
-  - I strongly support a phone-free school
-  - ...
-reverse_coded: yes                # yes = a higher code means LESS of the DV
-concept_definition: Phoneless school policy support is ...
-goal: increase                    # or decrease
-treatment_words: [80, 120]
-persona:                          # how a sampled person is described (optional)
-  format: interview               # or list
-  questions: {age: What is your age in years?, party: ...}
-```
-
-`analysis.csv` has `diff` (arm minus control, in answer codes) and `effect_toward_goal`, which
-is `diff` signed by `reverse_coded` and `goal`: positive means the arm moved the DV toward the goal.
-
-## The population (silicon sample)
-
-The data source is not fixed. `load_population()` takes any table, one row per person:
-
-- R: CSV, TSV, RDS, RData, or any data.frame (e.g. from `haven::read_dta()`).
-- Python: CSV, TSV, Excel, Stata, SPSS, Parquet, or any pandas DataFrame.
-
-Every column becomes a persona attribute, except `id` and `weight` (names set in the study file
-under `persona:`). A `weight` column makes the draw weighted (e.g. raking weights).
-`persona: columns: [...]` limits which columns are shown to the model; `persona: questions:` gives
-the interviewer question per column for the interview format of the 2025 script.
-
-`examples/population_synthetic_us.csv` is **fake**: 5,000 rows with attributes drawn independently
-from rounded US shares (`tools/make_synthetic_population.py`). It only makes the examples run.
-Replace it with the census-based file once it is chosen. R and Python draw different people from
-the same file and seed, because their random number generators differ. To use the same sample in
-both, draw once and continue the run in the other language.
-
-## Prompts
-
-The prompts are in `prompts/*.txt`, shared by both languages (copies in the packages). Edit them
-there and run `python tools/sync_prompts.py`, or use your own folder:
-`start_run(..., prompts_dir = "my_prompts")`. They are the prompts of the Zeus R scripts
-(Littvay & Tamaki, 2024-2025), with fixes:
-
-- The goal and DV come from the study file. The 2025 script hard-coded "decrease affective
-  polarization" in the idea-iteration prompt.
-- The output is JSON instead of splitting text on "THOUGHT:".
-- The treatment prompt bans invented facts. The 2025 run accepted a pledge text with made-up
-  signature counts.
-- The control and treatment prompts are identical except for the stimulus block. In the 2025
-  script only the control offered "not sure". A test checks this.
-
-## Files of a run
-
-| file | one row per | main columns |
+| Use | What you get | Where |
 |---|---|---|
-| `ideas.csv` | idea | `idea_id`, `round` (0 = first batch, 1+ = iteration), `model`, `title`, `mechanism`, `description`, `predicted_direction` |
-| `idea_reviews.csv` | review | `idea_id`, `reviewer`, `replicate`, scores, `overall`, `confidence`, `score` (= overall x confidence), `ethics_concern`, `decision`, `weaknesses` |
-| `idea_ranking.csv` | idea | `n_reviews`, `n_accept`, `mean_score`, `ethics_flags`, `rank`, `status` (accepted = majority accept, no ethics flag) |
-| `treatments.csv` | text | `arm_id`, `arm_type` (treatment / placebo / control), `idea_id`, `text`, `n_words` |
-| `treatment_reviews.csv`, `treatment_ranking.csv` | review / text | as for ideas |
-| `design.csv` | arm in the experiment | `arm_id`, `role` (best / worst / placebo / control), `text` |
-| `personas.csv` | sampled person | `persona_id` + the population columns |
-| `responses.csv` | answer | `persona_id`, `arm_id`, `role`, `model`, `design`, `code`, `status` (ok / failed), `raw` |
-| `arm_summary.csv` | model x arm | `n`, `n_failed`, `mean`, `sd`, `ci_low`, `ci_high` |
-| `analysis.csv` | model x arm vs control | `test`, `diff`, `effect_toward_goal`, `ci_low`, `ci_high`, `t`, `df`, `p`, `p_holm`, `significant`, `cohens_d`, `review_score` |
-| `calls.jsonl` | model call | `call_id` (cited by the CSVs), stage, model, messages, output, status, error, tokens |
+| Read the field | one page with every category of treatment, how many studies tried it, how many were randomized and what happened to hostility; then a wiki with one page per question | `MAP.md`, `wiki/` |
+| Ask a question | an answer written from the stored studies, each sentence tied to a study, kept as a page for the next reader | `wiki.py <map> ask`, `zeus.map_search` |
+| Get a literature review | the review of a dependent variable, of one idea, or of a question; every reference comes from the map | `literature_review()` |
+| Generate ideas | what has been over-studied, what was tested only by surveys, what authors asked for and nobody did; new ideas with a check whether somebody has done them | `dreams/`, `ideas/`, `zeus.idea_evidence` |
+| Plan a treatment | what participants were given in earlier experiments, word for word where the paper prints it, with effect sizes and the wording of the outcome questions | `treatments.jsonl`, `measures.jsonl`, `benchmarks.csv` |
+| Feed the literature-review workflow | the map in the files and names of the workflow on `levente/lit-review-v2`, so its steps start from what is already coded | `tools/map_build/explain.py`, `search_service.py` |
 
-A failed answer is never guessed: it gets `status = failed` and is left out of the statistics
-(`n_failed` in `arm_summary.csv`).
+## The map we have: affective polarization
 
-## Memory maps and the literature review (separate modules)
+| What was read | How many |
+|---|---|
+| Reviews, meta-analyses, megastudies, handbook chapters | 184, of which 112 in full |
+| What these reviews conclude | 606 statements, 424 after those that say the same were put together |
+| Gaps the reviews name | 412 |
+| Pooled effect sizes | 86 |
+| Studies coded from their abstracts | 879, of which 259 are randomized experiments on this outcome |
+| Experiments read in full | 132, with 338 treatments (99 with the wording participants saw, 275 with an estimate) |
+| Papers that came in one by one after the build | 21 |
+| Dreams | 7, by GLM 5.3, Gemma 4 and Codex, on 16 and 17 December 2026 |
 
-Two modules that stand apart from the steps: no step imports or calls them, they touch no file
-of a run, and a test keeps it so. Call them when you want them. Both are Python only.
+The numbers are those of `MAP.md` and `stats.json` on 17 December 2026; they change as papers come in.
 
-(The idea grader, the citation predictor and the test set of ideas are on `Gena_branch`. With both branches, `run_zeus(..., memory_map="memory_maps")` shows the generator of
-ideas the papers closest to the study, through `zeus.idea_evidence`; 3 ideas made that way are in `examples/ideas_from_memory_map/`.)
+## What is in a map folder
 
-**Memory map** (`zeus.memory_map`, Python): a store of checked literature, one
-folder per research area in `memory_maps/`, with one checked row per published paper. Any module
-can read it (`which_map`, `find_evidence`, `recall`) and write to it (`add_evidence` for papers,
-`remember` for notes such as an idea and its grade or a result). See `memory_maps/README.md`.
-How the maps were built, and how to build one for a new research area: `tools/map_build/README.md`.
+A map has four layers. Each one is made from the layer above it, and only the first counts as evidence.
 
-**Literature review** (`literature_review()`): answers with a review written from a memory map.
+| Layer | Files | What it is | Who changes it |
+|---|---|---|---|
+| 1. Records | `evidence.json` (one row per study), `findings.csv`, `treatments.jsonl`, `measures.jsonl`, `benchmarks.csv`, `reviews.csv`, `conclusions.json`, `gaps.json`, `cards.yaml`, `stats.json`; later arrivals in `added.jsonl`, notes of modules in `notes.jsonl` | what each paper found, with a sentence copied from the paper for every item | the build; afterwards only additions, never a rewrite |
+| 2. The page | `MAP.md` | the whole map on one page, written by a script from the records, no model | rebuilt from the records |
+| 3. The wiki | `wiki/` (one page per question, `sources/` per paper, `answers/`, `index.md`, `log.md`, `SCHEMA.md`) | the same literature as prose that changes with every new paper | a model, sentence by sentence, under checks by script |
+| 4. Dreams and ideas | `dreams/<date-model>/DREAM.md`, `ideas/`, `idea_notes/`, `reviews/` | what a model makes of everything stored: repairs of the wiki, disagreements between studies, patterns, new ideas, literature reviews | a model; guesses, not evidence |
+
+`index/` holds the vectors that the search by meaning uses. The fields of a record are listed in
+[`memory_maps/README.md`](memory_maps/README.md).
+
+## How a map is built
+
+The structure of a map comes from the literature. Nobody writes a claim, a category or a section
+beforehand: the only thing given is the concept and its definition (three paragraphs in a
+`study.yaml`, or the `concept.json` of the literature-review workflow).
+
+1. **Find the field's reviews.** Reviews, meta-analyses, megastudies, handbooks and their chapters
+   are searched in Semantic Scholar, OpenAlex and Crossref, then followed through reference lists
+   and citations. A model screens each candidate against the definition.
+2. **Read each review**, in full where a text can be had. Taken from it: the schemes by which it
+   sorts the literature, what it calls established, contested or open, and the gaps it names.
+3. **Code every paper of the pool** from its abstract with no list of categories: what it varies,
+   what it explains, whether it tests a treatment, the design, the countries.
+4. **Build the frame.** The categories of the reviews' own schemes are grouped by meaning and
+   named. What papers study and no review names is kept apart and marked as such. A category
+   therefore always names the reviews that use it, with a quote from each.
+5. **Read the experiments in full**: what each group was given, the wording, the outcome
+   questions, the estimates.
+6. **Write the files and the page.**
+
+The model screens, extracts with quotes, names groups and places items into categories that are
+given to it. It is never asked what the categories of a field are. An item stays only if its
+quote is found in the source by a script. Commands, settings and what cannot be rebuilt from this
+folder alone: [`tools/map_build/README.md`](tools/map_build/README.md). Every prompt, word for
+word: [`tools/map_build/PROMPTS.md`](tools/map_build/PROMPTS.md).
+
+## How a map stays alive
+
+The wiki follows Andrej Karpathy's note "LLM wiki": the sources stay as they are, a model keeps
+the pages, and the rules for the pages belong to the wiki and grow with use.
+
+```
+cd tools/map_build
+python3 wiki.py <map> take_in papers.json    # new papers: each is read and changes every page it affects
+python3 wiki.py <map> ask "does it last?"    # answered from the wiki; the answer becomes a page
+python3 wiki.py <map> check                  # no model: dead links, pages nobody links to, studies no page cites
+python3 dream.py <map>                       # repairs the wiki, looks for disagreements, has ideas
+```
+
+**A paper comes in.** It is read, in full where possible, and the model names the pages it
+changes. On each page it replaces exact sentences. Scripts make sure that no study falls off a
+page, that every new number is printed in the paper, that the change names its source and that a
+page gains at most 60 words. Each changed sentence is then compared with the paper once more, and
+a wrong one is corrected or taken back.
+
+**A dream** has three phases. Only the last one changes the wiki.
+
+| Phase | What happens |
+|---|---|
+| Light | counts how often each study has been used since the map exists, and finds studies stored twice |
+| REM | reads sentences from different pages side by side and says which cannot both be right; looks for patterns across questions; proposes ideas |
+| Deep | checks every page that changed since the last dream against the records, settles contradictions or keeps them as open puzzles, files studies that no page cites, reads up to five new papers, and turns a fault seen three times into a rule of the wiki |
+
+**Has somebody done this idea?** Every idea of a dream is compared with the four closest studies
+of the map and the 14 nearest papers of a search on Semantic Scholar. A judge says for each
+whether it is the same treatment, a step beside it, the same cause by other means, or only the
+same topic, and has to quote the paper. Of the first 15 ideas, eight had been done, seven of them
+by studies that stood in the map: a model that has all studies before it does not notice that it
+repeats one.
+
+## How to use it
+
+Reading needs no model and no key. From a clone: `pip install -e python`, or `export PYTHONPATH=python/src`.
+
+```
+python -m zeus.map_search memory_maps/polarization_affect "does talking to opponents help?"
+python -m zeus.map_review --study examples/affective_polarization/study.yaml --out runs/review
+python examples/memory_map.py
+python examples/literature_review.py
+```
+
+From a module:
 
 ```python
+from zeus.memory_map import which_map, find_evidence, add_evidence, remember, recall
 from zeus.map_review import literature_review
 
-rev = literature_review(study="examples/affective_polarization/study.yaml")           # the dependent variable
-rev = literature_review(study="examples/affective_polarization/study.yaml", idea=idea)  # one idea
-rev = literature_review("Does contact with the other side reduce partisan animosity?")  # a question
-print(rev["text"])
-```
-```
-python -m zeus.map_review --study examples/affective_polarization/study.yaml --out runs/review
+m = which_map("memory_maps", study="examples/affective_polarization/study.yaml")    # which map, how well it covers the topic
+rows = find_evidence(m["path"], idea=idea, max_rows=10)                             # the studies closest to an idea
+remember(m["path"], "idea", idea_text, source="idea_review", grade=0)               # a note that later calls can find
+recall(m["path"], idea_text, kind="idea")                                           # was something like this tried before?
+rev = literature_review("Does contact with the other side reduce partisan animosity?")
 ```
 
-| you give | you get |
+| `literature_review()` gets | It returns |
 |---|---|
-| a study | the full review of its dependent variable: the treatments tested on it, then one part per claim of the map |
-| a study and an idea | the short review of that idea: its predictor (concepts, definitions), how it moves the dependent variable, the experiments so far |
+| a study | the full review of its dependent variable: the treatments tested on it, then one part per category of the map |
+| a study and an idea | the short review of that idea: its predictor, how it should move the dependent variable, the experiments so far |
 | a question | the entries closest to the question, as a short review |
 
-Without a model the answer is the evidence digest: the papers' own findings, grouped, each with
-its id. With `model = "tk-gemma"` (any name from `models.yaml`) the model writes the prose from
-the chosen rows only. Every id and number it uses is checked against the map, and the reference
-list always comes from the map. If the map does not cover the topic, the answer says so and no
-review is written.
+Without a model the review is the studies' own findings, grouped, each with its id. With a model
+the prose is written from the chosen rows only; an id that was not given is taken out, a number
+the cited rows do not contain is reported, and the reference list always comes from the map. If
+the map does not cover the topic, the answer says so and no review is written.
 
-Details, the format of a map and the limits: `memory_maps/README.md`. Try it:
-`python examples/literature_review.py`.
+Keeping a map (`take_in`, `ask`, `dream`, `explain.py`) needs a text model: `MAP_TEXT_MODEL` names
+it. A Semantic Scholar key (`S2_API_KEY`) is optional and makes the searches faster.
 
-## Repository layout
+The idea grader and the citation predictor are on `Gena_branch`. With both branches,
+`run_zeus(..., memory_map="memory_maps")` shows the generator of ideas the papers closest to the
+study; three ideas made that way are in `examples/ideas_from_memory_map/`.
+
+## The map and the literature-review workflow
+
+The workflow on `levente/lit-review-v2` (R) and the map answer the same question, what explains a
+concept, so they share their inputs: one concept file, the same names for the concept made by a
+model, and the same instructions for coding a study. Because these are identical on both sides,
+the workflow takes the map's codings as already done instead of asking a model again.
+
+| Script | What it does |
+|---|---|
+| `tools/map_build/concept_names.py` | asks a model for the concept's other names, with the workflow's own question; every search and prompt of the map uses them |
+| `tools/map_build/explain.py <map> code`, `write` | writes the map in the workflow's files: the coded explanations, the codebook, verdicts, effect sizes, future directions, and the `literature_review.md` that the idea step reads |
+| `tools/map_build/explain.py <map> link "<a mechanism>"` | step 3 for one mechanism: who has tested it, how close, with which effect |
+| `tools/map_build/search_service.py <map>` | answers like Semantic Scholar, from the map, so all three steps of the workflow retrieve from it; what the map lacks is fetched once and kept |
+| `tools/map_build/around.py <map> "<topic>"` | a neighbouring topic (negative campaigning, intergroup contact, incivility) and what it does to any outcome: the question of the workflow's step 2 |
+
+The files that `explain.py` and `around.py` write are made on request and are not in git at present.
+
+## How far to trust it
+
+- **Nobody has checked the meaning.** Every item has a sentence that a script found in its source.
+  That catches invented papers, quotes and numbers. It does not catch a wrong summary of a real finding.
+- **Most studies were read from their abstracts.** 132 experiments were read in full; the other rows rest on the abstract alone.
+- **A check does not end at zero.** Ten wiki pages that a dream had just corrected got 32 more
+  changes when they were checked again at once, and one of those 32 was itself wrong.
+- **A model can turn a result round.** The model that read the abstracts did so once and stood by
+  it when asked again; `check_findings.py` lets a second model compare every finding with its abstract.
+- **Dreams are guesses.** No idea, pattern or repair of a dream counts as evidence, and a pattern
+  enters the wiki only after two dreams have seen it.
+- **The map is as complete as its search.** A paper that is missing from the map is missing from
+  every answer, review and idea made from it.
+- **The plain search matches words, not meaning.** Ask with the field's own terms.
+
+## What is not here yet
+
+- Maps for other research areas. The example studies on prejudice towards immigrants and on school
+  funding have no map, and `literature_review()` says so for them.
+- The neighbouring topics. Nine have been run with `around.py`; their results are not in the map.
+- Full texts and PDFs. They are never committed.
+
+## Where the code is
 
 ```
-prompts/            shared prompt files
-models.yaml         model names -> providers (no keys)
-examples/           study file, synthetic population, run_r.R, run_python.py, literature_review.py, memory_map.py
-memory_maps/        literature maps: read and written by the memory map module (no step reads them)
-r/                  R package (R/, tests/testthat/)
-python/             Python package (src/zeus/, tests/)
-tools/              sync_prompts.py, make_synthetic_population.py, literature_parity.py, map_readme.py,
-                    map_build/ (the scripts that build a memory map, and topic files for further maps)
-deprecated/         v0.1 contracts + validator, for later integration
+memory_maps/              the maps; memory_maps/README.md: the format of a map and the functions that read and write it
+tools/map_build/          the scripts that build a map and keep it alive; README.md and PROMPTS.md there
+python/src/zeus/          memory_map.py, map_search.py, map_review.py, idea_evidence.py
+python/tests/             test_memory_map.py, test_map_*.py (build, wiki, dream, search, review, explain, around)
+examples/                 memory_map.py, literature_review.py, ideas_from_memory_map/, the study files
 ```
 
-Tests: `Rscript -e 'testthat::test_local("r")'` and `cd python && pytest`. The Python tests also
-run R on the same run folder when R and the R package are installed.
+Tests: `cd python && pytest`. The map tests use made-up models and need no network.
