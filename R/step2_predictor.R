@@ -4,7 +4,7 @@
 # step-1 concept; that is step 3. Studies that name the concept are left out: step 1
 # has already collected and coded them, and step 3 takes them from there.
 #
-# Input:   inputs/step2_mechanism.json        ({"mechanism": "..."})
+# Input:   inputs/step2_mechanism.json        ({"mechanism": "..."}); LIT_INPUT2 = another file
 #          output/step1_concept/result.json   (from step 1)
 # Output:  output/step2_predictor/
 #            generated.json  predictor, definition and search terms the language model derived
@@ -27,7 +27,7 @@ source("R/fulltext.R")
 source("R/codebook.R")
 source("R/coding.R")
 
-IN    <- "inputs/step2_mechanism.json"
+IN    <- Sys.getenv("LIT_INPUT2", "inputs/step2_mechanism.json")   # LIT_INPUT2: another mechanism file
 ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
 STEP1 <- file.path(ROOT, "step1_concept", "result.json")
 OUT   <- file.path(ROOT, "step2_predictor")
@@ -104,12 +104,13 @@ any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
 # sees the most-cited titles behind each phrase and drops the phrases that find something else; while
 # the rest match few papers it gives more usual ones, at most twice. Edited terms are kept as they are.
 MIN_PAPERS <- 100
+TERM_TRIES <- 5     # rounds of asking for other phrases while they match fewer
 try_terms <- function(terms, subject) {
   query  <- function(x) paste(phrase_query(x), "+", any_of(gen$domain_words))
   librarian <- "You are an expert research librarian in the social and behavioral sciences."
   terms <- unique(tolower(trimws(terms))); first <- terms
   found <- list(); off <- character()
-  for (try in 1:3) {
+  for (try in seq_len(TERM_TRIES)) {
     new <- setdiff(terms, names(found))
     for (x in new) found[[x]] <- search_titles(query(x))
     n <- function(x) map_int(x, ~ found[[.x]]$total)
@@ -126,7 +127,7 @@ try_terms <- function(terms, subject) {
     }
     terms <- setdiff(terms[n(terms) > 0], off)
     total <- if (length(terms)) search_count(query(terms)) else 0L
-    if (total >= MIN_PAPERS || try == 3) break
+    if (total >= MIN_PAPERS || try == TERM_TRIES) break
     message(sprintf("  the terms match only %d papers on the subject; asking for more usual ones", total))
     more <- llm_json(system = librarian, effort = "medium",
       prompt = paste0("A literature review needs search phrases for this subject.\n\n", subject,

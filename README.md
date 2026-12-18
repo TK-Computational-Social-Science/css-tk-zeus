@@ -181,6 +181,14 @@ step 1's `result.json` for other workflows.
 
 Step 3 needs no input.
 
+**A second topic next to the first:** keep its two input files in their own folder and give it its own output
+folder, so nothing of the first topic is moved or overwritten:
+
+```
+LIT_INPUT=inputs/phoneless_schools/step1_concept.json LIT_INPUT2=inputs/phoneless_schools/step2_mechanism.json \
+  LIT_OUTPUT=output/phoneless/slow Rscript run_workflow.R --tier slow
+```
+
 ## Running
 
 From the project folder:

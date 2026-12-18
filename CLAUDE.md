@@ -30,7 +30,7 @@ Rscript check_setup.R                     # checks every API key without printin
 - Useful env vars: `LLM_MOCK=1` (mock model answers), `OFFLINE=1` (no network), `LLM_PARALLEL`,
   `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, whose effort is the constant `BOOK_EFFORT` in `R/codebook.R`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
   `LLM_JSON_MODE=prompt` (for servers that break JSON-schema output: MiniMax, vLLM Gemma),
-  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` (another step 1 input file). (`FAST_MAX_CODE`, 350, is a constant in `R/coding.R`.)
+  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` / `LIT_INPUT2` (another input file for step 1 / step 2; with `LIT_OUTPUT` they keep a second topic apart, e.g. `inputs/phoneless_schools/`). (`FAST_MAX_CODE`, 350, is a constant in `R/coding.R`.)
 
 ## Architecture
 
