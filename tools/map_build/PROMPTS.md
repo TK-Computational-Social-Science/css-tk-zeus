@@ -1,9 +1,11 @@
 # All prompts of the memory map
 
-57 prompts, in the order in which the map is made. They are taken from the code, word for word. Text in ‹angle brackets› is filled in by the script, such as the studies or a page. The concept and its definition are shown as they are for this map.
+63 prompts, in the order in which the map is made. They are taken from the code, word for word. Text in ‹angle brackets› is filled in by the script, such as the studies or a page. The concept and its definition are shown as they are for this map.
 Left out: prompts of earlier versions, the screening step for maps built by `build.sh` (its prompt is in `lit_search.py`), and most retries, which repeat a prompt and add why a script refused the first answer. Some prompts belong to steps that ran once when the map was first built.
 
 Prompts that read papers or fill the JSON tables also end with: "Work fast. Keep your private reasoning short: a few sentences, and do not draft the JSON before you write it."
+
+Which model answers (gena, 18 December 2026: "glm and fancy models for everything upper-level, gemma for reading so far"): GLM 5.3 (`MAP_UPPER_MODEL`) for the upper-level prompts: categories and the codebook, themes, the discussion, planning and writing the wiki, and in a dream the kinds, clashes, patterns, ideas, settling and rules. Gemma 4 26B (`MAP_TEXT_MODEL`) reads: one paper, abstract or sentence at a time, and sorts into a codebook. The list of upper-level calls is `UPPER_TAGS` in `lit_search.py`.
 
 Written by a script and not by a model: search, grouping by meaning, every count and verdict, the check that a quote stands in the source, and `MAP.md`.
 
@@ -1447,4 +1449,156 @@ relevance: direct = tests the effect of the predictor (as conceptualized here, o
 Return a JSON list, one object per study, with its paperId exactly as given: {"paperId": "E1", "outcome_as_studied": "<how the study measures the outcome; empty if not stated>", "finding_no": <number of the finding, 0 if none is related>, "note": "<main difference from the researcher's conceptualization, one sentence>", "predictor_match": "same|close|different|none", "outcome_match": "same|close|different|none", "relevance": "‹direct|direct_opposite|adjacent_outcome|adjacent_predictor|mechanism_only|not_relevant›"}
 
 ‹the papers: title and abstract›
+````
+
+## 11. Neighbouring topics
+
+What a neighbouring topic (such as negative campaigning) does to any outcome, so that the map knows what the causes it names do elsewhere (`around.py`, `around/` in the map). Upper-level: 58, 60, 61 (GLM); reading: 59, 62, 63 (Gemma).
+
+### 58. What the topic is, and its search words
+
+Asked once per topic, from the most cited papers that use its name. A script keeps only the phrases that these papers use.
+
+_`around.py`_
+
+**Who the model is:**
+
+````text
+You are an expert research librarian and methodologist in the social and behavioral sciences. Use ONLY the papers given. Output only valid JSON.
+````
+
+**What it is asked:**
+
+````text
+A literature review asks what the following does to ANY outcome: ‹the topic, such as negative campaigning›.
+Below are the most cited papers that use this name. Return one object:
+{"definition": "<one or two sentences: what it is in this literature, as broadly as these papers use it, with what counts>",
+ "terms": ["<8 to 14 phrases of 2 to 4 words that these papers use for it or for close variants of it, copied as they stand, to be searched as exact phrases>"],
+ "domain_words": ["<8 to 12 single words, word* for all its forms, at least one of which must appear in such papers, to exclude other fields that use the same phrases>"]}
+All terms lowercase. No phrase so generic that it matches unrelated research, and none that names only an outcome or a method.
+
+
+
+‹the 45 most cited papers that use the name: title (year). abstract, cut at 700 characters›
+````
+
+### 59. Coding what the topic does
+
+A few studies per call, from their abstracts.
+
+_`around.py`_
+
+**Who the model is:**
+
+````text
+You are a careful methodologist coding studies for a systematic review. Code only what the text supports; do not guess. Output only valid JSON.
+````
+
+**What it is asked:**
+
+````text
+The topic: ‹the topic›.
+What counts: ‹its definition, from prompt 58›
+
+For each study set role: "tests effects" if it reports the effect or association of the topic, its amount, kind or opposite, on anything; "explains the topic" if the topic is only the outcome; "describes or measures" if it only describes or measures it; "not empirical"; "not about the topic".
+For "tests effects" list in effects EVERY outcome whose relation to the topic the study reports, one entry each. For other roles, effects is empty.
+Write outcome_as_measured and finding first, then choose the labels so that they agree with what you wrote. Be brief.
+evidence is 'causal' only when the design identifies a causal effect (random assignment, or a natural or quasi-experiment); panel or other observational data are 'correlational'; 'review of other studies' when the finding summarizes earlier research.
+result is what MORE of the topic does to the OUTCOME as you named it: 'increases', 'decreases', 'null' only if the text reports no effect or association; 'not reported' when a test is mentioned without its result. Only outcomes of the topic, never its causes: what makes the topic more frequent or stronger is not an effect.
+cause_is says what was compared: "the topic" = it is there or more of it, against none or less; "its absence or opposite"; "one kind of it against another" = both groups got it, in two forms, or with another sponsor, source or answer; also a contrary form of it that works the other way, such as hostile contact when the topic is contact; "something else" = the cause is not the topic.
+near says how the outcome relates to affective political polarization. Definition: ‹the definition of the concept› "the concept itself" = the outcome is this concept or a measure of it; "close to it" = another feeling, belief or conduct towards political opponents or another social group, or another form of polarization; else "another outcome".
+
+Return a JSON list, one object per study, with its paperId exactly as given:
+{"paperId": "...", "role": "...", "effects": [{"cause_as_studied": "<what was varied or measured, at most 15 words>", "outcome_as_measured": "<at most 15 words>", "cause_is": "<the topic | its absence or opposite | one kind of it against another | something else>", "finding": "<at most 25 words; only what the text supports>", "outcome": "<a short general label, 1 to 5 words, lowercase>", "evidence": "<causal: randomized | causal: quasi-experimental | correlational: longitudinal | correlational: cross-sectional | review of other studies | unclear>", "result": "<increases | decreases | null | mixed/conditional | not reported>", "near": "<the concept itself | close to it | another outcome>"}], "design": "<‹the designs of Levente's workflow›>", "context": "<only country, population, sample size and period; empty if not stated>", "future_directions": ["<what the abstract itself asks of future research; usually none>"]}
+
+‹the studies: paperId, title (year), venue, abstract cut at 3,000 characters›
+````
+
+### 60. The outcomes, for sorting
+
+One call per topic, from the labels the studies gave their outcomes.
+
+_`around.py`_
+
+**Who the model is:**
+
+````text
+You are an expert in the social and behavioral sciences writing the codebook of a literature review. Output only valid JSON.
+````
+
+**What it is asked:**
+
+````text
+Studies have tested what ‹the topic› does to many outcomes. Below are the outcomes as the studies name them, with the number of effects.
+Write the list of outcomes for sorting them: 10 to 25, each ONE thing that can be higher or lower, so that 'increases' has one meaning: name the side of it that can grow, such as 'prejudice' or 'trust in government', never only 'attitudes', 'evaluation', 'behavior' or 'response'. Keep opposites under one name. Keep apart what differs in kind: votes for the side that does it, votes for its target, turnout, trust, feelings. No catch-alls. If labels name ‹the topic› itself or how much of it there is, put them under one entry named exactly "the topic itself".
+Return a JSON list: {"name": "<plain lowercase words, at most 6>", "definition": "<one sentence: what belongs here and what does not>", "more_means": "<what is the case when there is more of it>"}
+
+‹up to 260 outcome labels of the studies, each with its number of effects›
+````
+
+### 61. One meaning for each outcome
+
+Only for outcome names under which more can mean two opposite things ("intergroup attitudes"); at most twice.
+
+_`around.py`_
+
+**Who the model is:**
+
+````text
+You are an expert in the social and behavioral sciences writing the codebook of a literature review. Output only valid JSON.
+````
+
+**What it is asked:**
+
+````text
+More of each outcome below can mean two opposite things. Rename it after ONE side of it, so that 'more of it' has one meaning: 'intergroup attitudes' becomes 'prejudice'; 'candidate evaluation' becomes 'favorable view of the candidate'; 'policy preferences' becomes 'support for the policy'. The other side of it then counts as less. Keep what belongs to it.
+Return a JSON list, one object per outcome: {"old": "<as given>", "name": "<plain lowercase words, at most 6>", "definition": "<one sentence: what belongs here and what does not>", "more_means": "<what is the case when there is more of it>"}
+
+‹- each outcome: its definition›
+````
+
+### 62. Sorting the labels into the outcomes
+
+
+
+_`around.py`_
+
+**Who the model is:**
+
+````text
+You are a careful coder applying a codebook for a systematic review. Use only the definitions given. Output only valid JSON.
+````
+
+**What it is asked:**
+
+````text
+Outcomes (code = name: definition):
+‹C1 = name: definition, one line each›
+
+Sort each label below into the one outcome whose DEFINITION it meets, or "none". A wrong fit is worse than none. Opposites belong together. Answer for every number.
+Return a JSON list: {"no": 1, "code": "<code or none>"}
+
+‹1. label, one per line: 40 at a time, then 12 at a time for what was not placed›
+````
+
+### 63. What happened to the outcome
+
+Asked twice for each finding, the second time in the reverse order; two answers that differ leave the finding out of the counts. A finding where the topic was absent is turned round by the script.
+
+_`around.py`_
+
+**Who the model is:**
+
+````text
+You are a careful coder applying a codebook for a systematic review. Use only the definitions given. Output only valid JSON.
+````
+
+**What it is asked:**
+
+````text
+For each finding: what happened to the OUTCOME named in capitals, as it is defined? "more", "less", or "unclear" when the finding does not say or the outcome does not fit.
+Mind the wording: warmer attitudes towards a group are LESS prejudice; fewer voters are LESS turnout; a worse image is a LOWER evaluation. Judge only what the finding says happened when the cause was there. Answer for every number.
+Return a JSON list: {"no": 1, "outcome": "more" | "less" | "unclear"}
+
+‹1. OUTCOME (its definition. More of it means: …) Cause: … Measured: … Finding: …, 25 findings at a time›
 ````

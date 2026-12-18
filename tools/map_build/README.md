@@ -102,6 +102,13 @@ with the name of the model that wrote it, and every row of `evidence.json` names
 screened it and the model that wrote its fields. The three maps here were written by MiniMax M3.1
 Flash throughout: GLM was not available on the day.
 
+Since 18 December 2026 (gena: "glm and fancy models for everything upper-level, gemma for reading so far") a call goes by its
+tag: the upper-level ones (`UPPER_TAGS` in `lit_search.py`: categories, codebook, themes, discussion, planning and writing the
+wiki, and the dream's kinds, clashes, patterns, ideas, settling and rules) to `MAP_UPPER_MODEL` (GLM 5.3 by default, at most
+`MAP_UPPER_SLOTS`=6 in flight, `MAP_UPPER_PER_MIN`=20, three times the token room of a Gemma call), the reading ones to
+`MAP_TEXT_MODEL` (Gemma 4 26B on Monster). No other model stands in for an upper-level call that fails. All prompts:
+[PROMPTS.md](PROMPTS.md).
+
 ## What the three builds did (15 December 2026)
 
 | map | records gathered | after the word filter | screened | rows in the map | read in full |

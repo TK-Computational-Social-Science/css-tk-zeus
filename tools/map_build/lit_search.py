@@ -2,8 +2,8 @@
 """Literature search of one memory map, one topic per folder (see README.md next to this file).
 
 The topic lives in scope.py next to this file: queries, seed papers, the working claims, sections, the screening
-relevance line and the brief's sections. Every reading and writing step runs on GLM-5.3 (HUN-REN science-cloud) and/or
-MiniMax-M3.1-Flash, in the order MAP_ENGINES gives. Every answer is stored with the name of the model that wrote it.
+relevance line and the brief's sections. Reading steps run on MAP_TEXT_MODEL (GLM-5.3 on HUN-REN's science cloud by default,
+MiniMax-M3.1-Flash when it fails, in the order MAP_ENGINES gives), upper-level steps on MAP_UPPER_MODEL (upper(), GLM-5.3). Every answer is stored with the name of the model that wrote it.
 The one other model is the embedding model that ranks candidates (embeddinggemma-2 through Bifrost): GLM and MiniMax
 give no embeddings.
 Stages (each cached, so re-runs are cheap):
@@ -34,6 +34,35 @@ for p in (CACHE, OUT, PDF):
 LOG = WS / "lit_search.log"
 TEXT_MODEL = os.environ.get("MAP_TEXT_MODEL", "scicloud/glm-5.3")
 FALLBACK_MODEL = os.environ.get("MAP_FALLBACK_MODEL", "MiniMax-M3.1-Flash")     # only when GLM fails
+# gena, 18 December 2026: "glm and fancy models for everything upper-level, gemma for reading so far". MAP_TEXT_MODEL reads (one paper,
+# one abstract, one sentence against its source); MAP_UPPER_MODEL does the rest: categories and codebook, themes, discussions, writing
+# and planning the wiki, and in a dream the clashes, patterns, ideas, settling and rules. The tag of a call decides (upper()).
+UPPER_MODEL = os.environ.get("MAP_UPPER_MODEL", "scicloud/glm-5.3")
+UPPER_SLOTS = int(os.environ.get("MAP_UPPER_SLOTS", 6))             # GLM on shared servers: not above 6 calls in flight (16 Dec 2026)
+UPPER_PER_MIN = float(os.environ.get("MAP_UPPER_PER_MIN", 20))     # the science-cloud key allows 40 requests a minute
+UPPER_TAGS = {"scheme", "synth", "terms", "ideapage",
+              "explain_book", "explain_book_add", "explain_book_again", "explain_book_weak", "explain_names", "explain_predictor",
+              "explain_themes", "explain_theme_name", "explain_discussion",
+              "around_topic", "around_outcomes", "around_one_way",
+              "wiki_plan", "wiki_change", "wiki_change_again", "wiki_sum", "wiki_sum_again", "wiki_ask", "wiki_ask_plan", "wiki_lint",
+              "dream_kinds", "dream_clash", "dream_clashes", "dream_patterns", "dream_round", "dream_trial", "dream_ideas",
+              "dream_settle", "dream_settle_again", "dream_rules", "dream_split", "dream_split_again"}
+UPPER_PREFIXES = ("backbone_", "attach_", "taxname_", "taxfam_", "revcats_", "restcats_", "zeus_")
+
+
+def upper(tag):
+    """Is this call upper-level (not the reading of one paper, abstract or sentence)? A tag asked again ends in a digit."""
+    t = re.sub(r"\d+$", "", tag)
+    return t in UPPER_TAGS or t.startswith(UPPER_PREFIXES)
+
+
+def model_for(tag):
+    return UPPER_MODEL if upper(tag) else TEXT_MODEL
+
+
+def room(model):
+    """Models that think share the token limit between thought and answer: about three times the room of the answer."""
+    return 1 if "gemma" in model.lower() else 3
 FALLBACK_CAP = int(os.environ.get("MAP_FALLBACK_CAP", 30))
 SCICLOUD_URL = "https://genai.science-cloud.hu/api/chat/completions"     # HUN-REN GenAI4Science, OpenAI-compatible
 SCICLOUD_KEY = Path.home() / ".config" / "science_cloud" / "genai.key"   # read at call time, never printed
@@ -77,7 +106,7 @@ ENGINE_MODEL = {"glm": TEXT_MODEL, "minimax": FALLBACK_MODEL}
 THINK_BRIEF = "\n\nWork fast. Keep your private reasoning short: at most two sentences per paper, and do not draft the JSON before you write it."
 THINK_ONE = "\n\nWork fast. Keep your private reasoning short: a few sentences, and do not draft the JSON before you write it."
 THINK_PLAN = "\n\nKeep your private reasoning to a short outline; do not draft the text there before you write it."
-CALLS = {"s2": 0, "openalex": 0, "crossref": 0, "embed": 0, "text": 0, "text_cached": 0, "fallback": 0, "text_seconds": 0}
+CALLS = {"s2": 0, "openalex": 0, "crossref": 0, "embed": 0, "text": 0, "text_cached": 0, "fallback": 0, "text_seconds": 0, "text_upper": 0}
 _clock = threading.Lock()
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) zeus-map-build/1.0"}
 
@@ -569,10 +598,10 @@ def glm_slot():
         f.close()
 
 
-def _codex(system, prompt):
+def _codex(system, prompt, model=None):
     """MAP_TEXT_MODEL=codex/<model or default>: the Codex command line, without tools to speak of (empty folder, read-only)."""
     with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / "answer.txt"; name = TEXT_MODEL.split("/", 1)[1]
+        out = Path(d) / "answer.txt"; name = (model or TEXT_MODEL).split("/", 1)[1]
         r = subprocess.run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-C", d, "-o", str(out),
                             "-c", f"model_reasoning_effort={os.environ.get('MAP_CODEX_EFFORT', 'high')}",
                             *([] if name == "default" else ["-m", name]), "-"],
@@ -583,14 +612,15 @@ def _codex(system, prompt):
         return out.read_text(encoding="utf-8"), "stop"
 
 
-def _scicloud(system, prompt, max_tokens):
-    """The text model: on HUN-REN's science cloud, or, when MAP_TEXT_MODEL names a model of the gateway (vllm/...), through Bifrost."""
-    if TEXT_MODEL.startswith("codex/"):
-        return _codex(system, prompt)
-    gateway = TEXT_MODEL.startswith("vllm/")
+def _scicloud(system, prompt, max_tokens, model=None):
+    """The text model: on HUN-REN's science cloud, or, when the model is one of the gateway (vllm/...), through Bifrost."""
+    model = model or TEXT_MODEL
+    if model.startswith("codex/"):
+        return _codex(system, prompt, model)
+    gateway = model.startswith("vllm/")
     r = requests.post(os.environ["BIFROST_BASE_URL"].rstrip("/") + "/chat/completions" if gateway else SCICLOUD_URL, timeout=1500,
                       headers={**(bifrost_headers() if gateway else {"Authorization": "Bearer " + scicloud_key()}), "Content-Type": "application/json"},
-                      json={"model": TEXT_MODEL if gateway else TEXT_MODEL.split("/", 1)[1], "max_tokens": max_tokens, "temperature": 0.2,
+                      json={"model": model if gateway else model.split("/", 1)[1], "max_tokens": max_tokens, "temperature": 0.2,
                             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]})
     if r.status_code >= 400:
         raise RuntimeError(f"HTTP {r.status_code}: {r.text[:160]}")
@@ -699,15 +729,19 @@ def _wait_for_glm():
     time.sleep(left + random.random())
 
 
-def cache_path(system, prompt, tag, max_tokens):
+def cache_path(system, prompt, tag, max_tokens, model=None):
     # one file per question, whichever model answers it; the file names that model
-    key = hashlib.sha1((TEXT_MODEL + "|" + system + "|" + prompt + f"|{max_tokens}").encode()).hexdigest()[:20]
+    key = hashlib.sha1(((model or TEXT_MODEL) + "|" + system + "|" + prompt + f"|{max_tokens}").encode()).hexdigest()[:20]
     return CACHE / f"text_{tag}_{key}.json"
 
 
 def ask(system, prompt, tag, max_tokens=24000, order=None, effort="low"):
     """One text call, cached. Returns (answer, model, cut_off); (None, None, cut_off) when nothing usable came back.
-    cut_off = the answer ended at the token limit (the model's thinking shares it), so the caller asks for less or allows more."""
+    cut_off = the answer ended at the token limit (the model's thinking shares it), so the caller asks for less or allows more.
+    An upper-level call (upper(tag)) goes to MAP_UPPER_MODEL when that is another model than MAP_TEXT_MODEL."""
+    m = model_for(tag)
+    if m != TEXT_MODEL:
+        return _ask_upper(system, prompt, tag, min(64000, max_tokens * room(m) // room(TEXT_MODEL)), m)      # GLM read up to 60,000 on 16 Dec
     cp = cache_path(system, prompt, tag, max_tokens)
     if cp.exists():
         d = json.loads(cp.read_text()); bump("text_cached")
@@ -768,6 +802,60 @@ def ask(system, prompt, tag, max_tokens=24000, order=None, effort="low"):
     if _FAIL["n"] >= 5 and not _ABORT[0]:
         _ABORT[0] = True
         log("ABORT: 5 text calls in a row brought nothing; GLM:", _GLM["why"] or "ok", "| MiniMax:", _FB["stopped"] or "ok")
+    return None, None, False
+
+
+_up_own = threading.BoundedSemaphore(max(1, UPPER_SLOTS))
+_UP_TH = {}
+
+
+def _service(model):
+    return "gateway" if model.startswith("vllm/") else "codex" if model.startswith("codex/") else "glm"
+
+
+def _ask_upper(system, prompt, tag, max_tokens, model):
+    """One upper-level call to its own model: slots shared with every other user of that service on this machine, its own rate. No other
+    model stands in for it: after its tries the answer is None, as for any call that brought nothing."""
+    cp = cache_path(system, prompt, tag, max_tokens, model)
+    if cp.exists():
+        d = json.loads(cp.read_text()); bump("text_cached")
+        return d["text"], d["model"], d.get("cut", False)
+    svc = _service(model)
+    th = _UP_TH.setdefault(svc, TH["text"] if svc == _SERVICE else Throttle(60.0 / UPPER_PER_MIN, _SH / f"{svc}.lock"))
+    for attempt, pause in enumerate((15, 60, 180, 600, None), 1):
+        err = None
+        with _up_own:
+            fh = None
+            while fh is None:
+                for i in random.sample(range(UPPER_SLOTS), UPPER_SLOTS):
+                    f = open(_SH / f"{svc}_slot_{i}.lock", "a+")
+                    try:
+                        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); fh = f; break
+                    except OSError:
+                        f.close()
+                if fh is None:
+                    time.sleep(1.0)
+            try:
+                th.wait(); t0 = time.time()
+                txt, fin = _scicloud(system, prompt, max_tokens, model)
+                bump("text_upper"); bump("text_seconds", int(time.time() - t0))
+            except Exception as e:  # noqa: BLE001
+                err = f"{type(e).__name__}: {str(e)[:160]}"
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN); fh.close()
+        if err is None:
+            ans = (txt or "").split("</think>")[-1].strip()
+            if ans:
+                cp.write_text(json.dumps({"model": model, "text": ans, "cut": fin == "length", "finish": fin}))
+                return ans, model, fin == "length"
+            if fin == "length":
+                log("text call", tag, model, "empty answer at the token limit", max_tokens)
+                return None, None, True
+            err = f"empty answer (finish_reason={fin})"
+        log("upper-level call failed", tag, model, err, f"(attempt {attempt}/5)")
+        if pause is None or _ABORT[0]:
+            break
+        time.sleep(pause)
     return None, None, False
 
 

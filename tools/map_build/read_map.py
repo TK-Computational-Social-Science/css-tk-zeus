@@ -30,7 +30,9 @@ def ways():
     out = ["[the wiki](wiki/index.md) (pages to read)"] if (D / "wiki" / "index.md").exists() else []
     dreams = []
     for p in sorted((D / "dreams").glob("*/dream.json"), key=lambda p: (p.parent.name[:10], p.parent.name[11:15] if p.parent.name[11:15].isdigit() else "", p.parent.name), reverse=True):
-        m = json.loads(p.read_text(encoding="utf-8")).get("model", "").split("/")[-1]; m = "Codex" if "codex" in p.parent.name else names.get(m, "Gemma" if "gemma" in m.lower() else m)
+        d = json.loads(p.read_text(encoding="utf-8")); nice = lambda x: names.get(x, "Gemma" if "gemma" in x.lower() else x)   # noqa: E731
+        m = "Codex" if "codex" in p.parent.name else nice(d.get("model", "").split("/")[-1])
+        m += f" + {nice(d['reading_model'].split('/')[-1])} reading" if d.get("reading_model") and d["reading_model"] != d.get("model") else ""
         dreams.append(f"[{m}, {p.parent.name[:10]}{' ' + p.parent.name[11:13] + ':' + p.parent.name[13:15] if p.parent.name[11:15].isdigit() else ''}](dreams/{p.parent.name}/DREAM.md)")
     if dreams:
         out.append(f"dreams (guesses, not evidence): {', '.join(dreams)}")

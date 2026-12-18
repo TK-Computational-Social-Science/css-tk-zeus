@@ -9,6 +9,14 @@ The steps of a Zeus run (ideas, treatments, silicon sample, analysis), the insta
 model settings are described in the README of the `main` branch. This branch carries that code
 unchanged; nothing in a run reads the map unless you ask for it.
 
+**Every prompt** the map uses is in [`tools/map_build/PROMPTS.md`](tools/map_build/PROMPTS.md): 63 prompts, word for word,
+in the order in which a map is made, each with the script that sends it. The sections below link to their prompts by number.
+
+**Models.** GLM 5.3 (HUN-REN science cloud) does everything upper-level: the categories and the codebook, themes, discussions,
+planning and writing the wiki, and in a dream the clashes, patterns, ideas and rules. Gemma 4 26B reads: one paper, abstract or
+sentence at a time. Each call goes to its model by its name (`UPPER_TAGS` in `tools/map_build/lit_search.py`; `MAP_UPPER_MODEL`,
+`MAP_TEXT_MODEL`). Search by meaning uses embeddinggemma. The four dreams in the map so far ran on Gemma alone.
+
 ## What a map is for
 
 | Use | What you get | Where |

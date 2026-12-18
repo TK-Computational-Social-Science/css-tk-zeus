@@ -504,7 +504,7 @@ Name what they ask for together. Return one JSON object: {{"theme": "<short name
                    "names_concept": self.named(f"{m['title']} {m['text']}"), "key": r} for r, m in self.meta.items()]
         write_csv(self.dir / "all_papers.csv", papers)
         n_full = sum("read" in p for p in coded.values()); explained = {f["key"] for f in F}; talk = self.discussion(F, C)
-        write_json(self.dir / "explanations_synthesis.json", {"model": LS.TEXT_MODEL, "generated": {"discussion_markdown": talk}})
+        write_json(self.dir / "explanations_synthesis.json", {"model": LS.model_for("explain_discussion"), "generated": {"discussion_markdown": talk}})
         used = {r for r in re.findall(r"\b[EP]\d+\b", talk)} | {f["key"] for f in F if f["causal"]}
         (self.dir / "key_papers.bib").write_text("\n".join(bib(self.meta[r]) for r in sorted(used & set(self.meta), key=lambda r: (r[0], int(r[1:])))), encoding="utf-8")
         write_json(self.dir / "result.json", {"step": 1, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "inputs": self.inputs, "desired_direction": self.inputs["desired_direction"], "generated": read_json(self.dir / "generated.json")["generated"], "names_all": self.names, "n_papers": len(papers),
