@@ -14,8 +14,8 @@ only place where a result lives.
 | Step | Part | State |
 |---|---|---|
 | 2.3 | Trace store (`zeus_lab.schema`) and importer (`zeus_lab.importer`) | done |
-| 2.5 | API | next |
-| 2.6 | UI | after the API |
+| 2.5 | API, read side (`zeus_lab.api`) | done; launch, cancel and live events come with 2.4 |
+| 2.6 | UI | next |
 | 2.4 | Jobs and workers | after the UI |
 | 2.1, 2.2, 2.7, 2.8 | Gateway, HTTP cache, deployment, sandbox | need the TK machines |
 
@@ -59,6 +59,24 @@ zeus-lab call <call_id>                  # the prompt and answer behind a call_i
 
 The store is `--db` or `ZEUS_LAB_DB`; the default is `sqlite:///zeus_lab.db` in the current folder. For
 Postgres: `postgresql+psycopg://zeus@<host>/zeus_lab`, with the password in `PGPASSWORD` or `~/.pgpass`.
+
+## The API (read side)
+
+`zeus-lab serve` starts it on 127.0.0.1:8100; the endpoints are listed at `/api/docs`.
+
+| Endpoint | Gives |
+|---|---|
+| `GET /api/runs?study=&status=&layout=` | runs, newest first, with their number of calls |
+| `GET /api/runs/{run}` | a run, its release, its stages in order (calls, failed calls, files per stage), its contract checks |
+| `GET /api/runs/{run}/timeline` | stages and calls with start and end, for the Gantt view |
+| `GET /api/runs/{run}/calls?stage=&model=&status=` | call metadata in time order |
+| `GET /api/calls/{span_id}` | one call: metadata, the prompt and answer, and the table rows that cite its `call_id` |
+| `GET /api/calls?call_id=` | where a `call_id` cited in a table was traced |
+| `GET /api/runs/{run}/artifacts`, `/artifacts/{path}?format=rows` | the files; one file, or a table as JSON rows |
+| `POST /api/import` | import the folders in `ZEUS_LAB_RUN_ROOTS` again |
+
+`{run}` is the run's key or its `run_id` when that is unique. There is no login yet (it comes with the
+deployment, step 2.7), so the API listens on 127.0.0.1 only unless `--host` says otherwise.
 
 ## Tests
 

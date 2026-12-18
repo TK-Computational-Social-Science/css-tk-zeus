@@ -12,11 +12,13 @@ dependencies = [
     "pyyaml>=6.0",
     "pandas>=2.0",      # contract checks (contracts/check_contract.py)
     "pyarrow>=16",      # row counts and contract checks of Parquet artifacts
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
 ]
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3.1"]
-dev = ["pytest>=7.4"]
+dev = ["pytest>=7.4", "httpx>=0.27"]   # httpx: FastAPI's TestClient
 
 [project.scripts]
 zeus-lab = "zeus_lab.cli:main"

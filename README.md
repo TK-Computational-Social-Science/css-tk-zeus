@@ -68,7 +68,8 @@ which `run_zeus(..., idea_grader="tk-idea-grader")` can let count in the order o
 citation predictor for a finished paper, with the service that serves both (see
 [Our own scorers](#our-own-scorers-idea-grader-and-citation-predictor-python)). Phase 2, the Zeus Lab platform,
 has started in [`platform/`](platform/README.md): its trace store imports run folders, so every run, stage, model
-call and file so far can be listed and a `call_id` in a table followed to its prompt and answer. So today:
+call and file so far can be listed and a `call_id` in a table followed to its prompt and answer, from the
+command line or through its API (`zeus-lab serve`). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder

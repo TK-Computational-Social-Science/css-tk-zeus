@@ -16,8 +16,31 @@ Times are stored in UTC.
 """
 from __future__ import annotations
 
+import datetime as dt
+
 from sqlalchemy import (JSON, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, MetaData,
                         String, Table, Text, UniqueConstraint)
+from sqlalchemy.types import TypeDecorator
+
+
+class UTCDateTime(TypeDecorator):
+    """A time stored in UTC and read back as an aware UTC time, on Postgres and on SQLite (which keeps
+    no time zone)."""
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and value.tzinfo is not None:
+            value = value.astimezone(dt.timezone.utc)
+            if dialect.name == "sqlite":
+                value = value.replace(tzinfo=None)
+        return value
+
+    def process_result_value(self, value, dialect):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=dt.timezone.utc)
+        return value.astimezone(dt.timezone.utc) if value is not None else None
+
 
 metadata = MetaData()
 
@@ -25,7 +48,7 @@ release = Table(
     "release", metadata,
     Column("id", String(64), primary_key=True),
     Column("name", Text, nullable=False),
-    Column("created_at", DateTime(timezone=True)),
+    Column("created_at", UTCDateTime()),
     Column("manifest_json", JSON, nullable=False),      # module or branch name -> commit
 )
 
@@ -44,11 +67,11 @@ run = Table(
     Column("mode", String(16)),                          # live | mock | replay | fixture | mixed
     Column("status", String(16)),                        # complete | partial | failed | running | unknown
     Column("created_by", Text),
-    Column("started_at", DateTime(timezone=True)),
-    Column("ended_at", DateTime(timezone=True)),
+    Column("started_at", UTCDateTime()),
+    Column("ended_at", UTCDateTime()),
     Column("error", Text),
     Column("model_calls", Integer),
-    Column("imported_at", DateTime(timezone=True)),
+    Column("imported_at", UTCDateTime()),
 )
 
 stage_run = Table(
@@ -61,8 +84,8 @@ stage_run = Table(
     Column("module_sha", Text),
     Column("mode", String(16)),
     Column("status", String(16)),
-    Column("started_at", DateTime(timezone=True)),
-    Column("ended_at", DateTime(timezone=True)),
+    Column("started_at", UTCDateTime()),
+    Column("ended_at", UTCDateTime()),
     Column("error", Text),
     Column("attempt", Integer, nullable=False, default=1),
 )
@@ -75,8 +98,8 @@ span = Table(
     Column("stage_run_id", String(128), ForeignKey("stage_run.id")),
     Column("kind", String(16), nullable=False),          # module | step | llm | http | subprocess
     Column("name", Text),
-    Column("started_at", DateTime(timezone=True)),
-    Column("ended_at", DateTime(timezone=True)),
+    Column("started_at", UTCDateTime()),
+    Column("ended_at", UTCDateTime()),
     Column("status", String(16)),
     Column("attrs_json", JSON),
     Index("ix_span_run", "run_id", "started_at"),
@@ -114,7 +137,7 @@ artifact = Table(
     Column("contract", Text),
     Column("contract_ok", Boolean),
     Column("produced_by_span", String(160), ForeignKey("span.id")),
-    Column("created_at", DateTime(timezone=True)),
+    Column("created_at", UTCDateTime()),
     UniqueConstraint("run_id", "path", name="uq_artifact_run_path"),
 )
 
@@ -126,7 +149,7 @@ contract_check = Table(
     Column("version", Text),
     Column("ok", Boolean, nullable=False),
     Column("problems_json", JSON, nullable=False),
-    Column("checked_at", DateTime(timezone=True)),
+    Column("checked_at", UTCDateTime()),
 )
 
 # Children before parents: the order in which a run's rows are deleted before a re-import.

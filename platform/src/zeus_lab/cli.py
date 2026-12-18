@@ -5,6 +5,7 @@
     zeus-lab runs                         list the imported runs
     zeus-lab calls <run key>              the model calls of one run
     zeus-lab call <call_id>               where a call_id cited in a result table was traced
+    zeus-lab serve [--port 8100]          the API (docs at /api/docs); binds to 127.0.0.1 until login exists
 
 The store is chosen with --db or ZEUS_LAB_DB (default: sqlite:///zeus_lab.db in the current folder).
 """
@@ -48,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     calls.add_argument("run")
     call = sub.add_parser("call", help="find a call_id")
     call.add_argument("call_id")
+    serve = sub.add_parser("serve", help="run the API")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8100)
+    serve.add_argument("--roots", help="run folders that POST /api/import scans (default: ZEUS_LAB_RUN_ROOTS)")
     args = parser.parse_args(argv)
 
     engine = store.connect(args.db)
@@ -86,6 +91,12 @@ def main(argv: list[str] | None = None) -> int:
                               "model": row["model"], "request_path": row["request_path"],
                               "messages": (record or {}).get("messages"),
                               "output": (record or {}).get("output")}, indent=2, default=str))
+    elif args.command == "serve":
+        import uvicorn
+
+        from .api import create_app, run_roots
+        roots = run_roots(args.roots) if args.roots else None
+        uvicorn.run(create_app(engine, roots), host=args.host, port=args.port)
     return 0
 
 
