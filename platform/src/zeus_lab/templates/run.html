@@ -10,6 +10,8 @@
   <div class="metric"><div class="v">{{ (run.started_at, run.ended_at) | duration }}</div><div class="k">duration</div></div>
   <div class="metric"><div class="v">{{ contract_checks | selectattr('ok') | list | length }} / {{ contract_checks | length }}</div><div class="k">contracts passed</div></div>
 </div>
+{% set fork = (run.manifest_json or {}).get('fork') %}
+{% if fork %}<div class="card"><strong>Module test</strong> of <span class="mono">{{ fork.stage }}</span> on a copy of run <span class="mono">{{ fork.source_run }}</span>: the stages before it replayed {{ fork.source_calls }} calls from the source; only {{ fork.stage }} made new ones. <a href="/modules">Modules</a></div>{% endif %}
 {% if run.error %}<div class="card error"><strong>The run stopped with an error</strong><pre>{{ run.error }}</pre></div>{% endif %}
 <p><a href="/runs/{{ run.id }}/calls">Calls explorer</a> · <a href="/runs/{{ run.id }}/files">Files and contracts</a> · <a href="/api/runs/{{ run.id }}">JSON</a></p>
 

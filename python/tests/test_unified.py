@@ -341,3 +341,43 @@ def test_the_experiment_needs_a_population(tmp_path, population_path):
         run_unified(root=tmp_path, run_id="b", through="analysis")
     with pytest.raises(ValueError, match="respondent_design"):
         run_unified(root=tmp_path, run_id="c", population=str(population_path), respondent_design="mixed")
+
+
+def test_a_module_test_reruns_only_its_stage_on_a_copy(tmp_path):
+    from zeus.unified import fork_run
+    source = run_unified(root=tmp_path, run_id="source", n_ideas=1, iteration_rounds=0, top_k=1,
+                         n_per_idea=1, pair_bootstrap=0)
+    ideas_before = source.read("ideas")
+    copied = fork_run(source.dir, tmp_path / "test", "treatments")
+    assert copied == len(source.path("calls.jsonl").read_text().splitlines())
+    fork = manifest_of(tmp_path / "test")
+    assert list(fork["stages"]) == ["setup", "concept", "ideas", "review"]
+    assert not (tmp_path / "test" / "treatments.parquet").exists()
+    assert not (tmp_path / "test" / "reports").exists()
+    # Another generator for the treatments only: earlier stages replay, the treatments are new.
+    run = run_unified(root=tmp_path, run_id="test", n_ideas=1, iteration_rounds=0, top_k=1, n_per_idea=1,
+                      pair_bootstrap=0, generators=["mock-b"], report_model="mock-a", through="treatments")
+    result = manifest(run)
+    assert result["stages"]["treatments"] == "complete" and "reports" not in result["stages"]
+    assert result["fork"]["sealed"] and result["fork"]["stage"] == "treatments"
+    assert run.read("ideas").equals(ideas_before)
+    calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
+    new = calls[copied:]
+    assert new and all(call["stage"].startswith(("treatment", "placebo")) for call in new)
+    assert {call["model"] for call in new if call["stage"] in {"treatments", "placebo"}} == {"mock-b"}
+    # The source run is untouched.
+    assert manifest(source)["stages"]["reports"] == "complete"
+
+
+def test_a_module_test_needs_the_earlier_stages(tmp_path):
+    from zeus.unified import fork_run
+    source = run_unified(root=tmp_path, run_id="half", n_ideas=1, iteration_rounds=0, top_k=1,
+                         n_per_idea=1, pair_bootstrap=0, through="ideas")
+    with pytest.raises(ValueError, match="has not completed review"):
+        fork_run(source.dir, tmp_path / "t", "treatments")
+    with pytest.raises(ValueError, match="cannot be tested on its own"):
+        fork_run(source.dir, tmp_path / "t", "concept")
+
+
+def manifest_of(path):
+    return json.loads((path / "manifest.json").read_text())

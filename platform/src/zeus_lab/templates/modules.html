@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}Modules{% endblock %}{% block nav_modules %}active{% endblock %}
+{% block main %}
+<h1>Test a module</h1>
+<p class="muted">Rerun one stage of the pipeline on the inputs of a finished run, with the model you choose. The stages before it replay from the source run without new calls; the result page shows the calls the module made, what it wrote and whether that meets its contract.</p>
+{% if error %}<div class="card error"><strong>Not started</strong><pre>{{ error }}</pre></div>{% endif %}
+<form method="post" action="/modules" class="card module-form">
+  <fieldset class="modules">
+    <legend>Module</legend>
+    {% for m in modules %}
+    <label class="module-choice">
+      <input type="radio" name="stage" value="{{ m.stage }}" {{ 'checked' if (form.stage or 'treatments') == m.stage }}>
+      <span><strong>{{ m.title }}</strong> <span class="muted mono">{{ m.stage }}</span><br><span class="muted">{{ m.about }}</span></span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  <div class="module-settings">
+    <label>Inputs from
+      <select name="source">
+        {% for src in sources %}<option value="{{ src.ref }}" {{ 'selected' if form.source == src.ref }}>{{ src.label }} · done through {{ src.complete[-1] if src.complete else 'nothing' }}</option>{% endfor %}
+      </select>
+    </label>
+    {% for m in modules %}
+    <div class="roles" data-stage="{{ m.stage }}">
+      {% for role in m.roles %}
+      <label>{{ role_labels[role] }} <span class="muted mono">{{ role }}</span>
+        <select name="{{ m.stage }}.{{ role }}">
+          <option value="">same as the source run</option>
+          {% for name in models %}<option>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <label>New model calls at most <input type="number" name="budget" min="1" max="5000" value="{{ form.budget or 50 }}"></label>
+    <button class="primary" type="submit">Run the module</button>
+  </div>
+</form>
+<p class="muted">Keeping the source run's model replays its answers from the cache: pick another model to see new output. A mock source with a live model is fine; only the tested stage calls it.</p>
+
+<h2>Recent module tests</h2>
+{% if tests %}
+<table class="data">
+  <thead><tr><th>Module</th><th>Inputs</th><th>Models</th><th>Status</th><th>Queued (UTC)</th><th>By</th></tr></thead>
+  <tbody>
+  {% for j in tests %}{% set sp = j.spec_json %}
+  <tr><td><a href="/modules/{{ j.id }}">{{ sp.stage }}</a></td><td class="mono">{{ sp.source }}</td>
+      <td>{% for role, names in (sp.models or {}).items() %}{{ names if names is string else names | join(', ') }}{% if not loop.last %}; {% endif %}{% else %}<span class="muted">as source</span>{% endfor %}</td>
+      <td>{{ badge(j.status) }}</td><td>{{ j.created_at | when }}</td><td>{{ j.created_by or '–' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="card muted">No module test yet.</div>{% endif %}
+<script>
+// Show only the model choices of the chosen module.
+const form = document.querySelector('.module-form');
+function sync() {
+  const stage = form.querySelector('input[name=stage]:checked').value;
+  form.querySelectorAll('.roles').forEach(el => {
+    const on = el.dataset.stage === stage;
+    el.hidden = !on;
+    el.querySelectorAll('select').forEach(s => s.disabled = !on);
+  });
+}
+form.addEventListener('change', sync); sync();
+</script>
+{% endblock %}

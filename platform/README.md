@@ -15,7 +15,7 @@ only place where a result lives.
 |---|---|---|
 | 2.3 | Trace store (`zeus_lab.schema`) and importer (`zeus_lab.importer`) | done |
 | 2.5 | API (`zeus_lab.api`) | done; live updates are page reloads for now, server-sent events later |
-| 2.6 | UI (`zeus_lab.ui`): Runs, Run detail with the stage timeline, Calls explorer, one call, Files, a file viewer, Launch, Jobs | done |
+| 2.6 | UI (`zeus_lab.ui`): Modules (module tests), Runs, Run detail with the stage timeline, Calls explorer, one call, Files, a file viewer, Full run (Launch), Models, Jobs; sign-in page | done |
 | 2.4 | Jobs and workers (`zeus_lab.jobs`, `zeus_lab.worker`) | done; the release environment is the Docker image of 2.7 |
 | 2.1 | Model gateway (`zeus_lab.gateway`, `zeus-lab gateway`, `zeus-lab token`) and the Models page (`zeus_lab.endpoints`: own endpoints and keys) | code and tests done; first real run on Faramir |
 | 2.2 | Scholarly HTTP cache (`zeus_lab.httpcache`, `zeus-lab cache`) | code and tests done; the base-URL patches in Levente's and Gena's search code are still open |
@@ -97,6 +97,28 @@ deployment, step 2.7), so the API listens on 127.0.0.1 only unless `--host` says
 Server-rendered with Jinja (A11) in the "Hivatalos kék" tokens of `elte-tk-rca`, light and dark by the
 system setting; status is a label with a glyph, never colour alone. Jost and Open Sans are to be
 self-hosted with the deployment (2.7); until then system fonts stand in.
+
+## Module tests (the Modules page)
+
+The platform's main use: rerun **one stage** on fixed inputs and see what it did. Everyone can run the whole
+pipeline from a terminal; the Modules page is for trying the treatment writer, the reviewers or the silicon
+respondents with another model, without rerunning everything before them.
+
+Choose a module (ideas, review, treatments, reports, room, responses), the run its inputs come from (the
+fixture `fixtures/zeus_run` or any finished zeus-run run of the platform), the model of its role and a call
+budget. The worker runs `zeus-run <settings> --fork-from <source run> --through <stage>`
+(`zeus.unified.fork_run`): it copies the source run, empties the stage and every later one, and takes the
+source run's settings with the chosen models. The stages before it replay from the copied files and call
+cache, so only the tested stage makes new calls; the evidence keeps the source run's ids. The result page
+(`/modules/<job>`) shows the new calls per step and model with their answers, the table the stage wrote and
+its contract checks. The same works from a terminal:
+
+```bash
+zeus-run my_settings.yaml --fork-from runs/zeus_20261218 --through treatments   # run_id must be new
+```
+
+Keeping the source run's model replays its answers; a live model on a mock source is allowed, because the
+earlier stages only replay.
 
 ## Jobs and workers
 

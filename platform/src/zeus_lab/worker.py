@@ -133,6 +133,15 @@ class Worker:
                 argv += ["--through", spec["through"]]
             env["ZEUS_RUN_ID"] = config["run_id"]
             return argv, folder, self.runs_root / config["run_id"], env
+        if spec["kind"] == "module":
+            from .modules import module_config
+            config, source = module_config(self.engine, spec, self.runs_root, job["id"])
+            self._add_page_models(config, folder)
+            (folder / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+            argv = [self.zeus_run, str(folder / "config.yaml"), "--fork-from", str(source),
+                    "--through", spec["stage"]]
+            env["ZEUS_RUN_ID"] = config["run_id"]
+            return argv, folder, self.runs_root / config["run_id"], env
         argv = [str(a) for a in spec["argv"]]
         cwd = Path(spec.get("cwd") or folder)
         run_folder = Path(spec["run_folder"]) if spec.get("run_folder") else None

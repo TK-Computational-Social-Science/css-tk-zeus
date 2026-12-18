@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}{{ module.title }} test{% endblock %}{% block nav_modules %}active{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/modules">Modules</a> / {{ job.id }}</div>
+<h1>{{ module.title }} {{ badge(summary.status if summary and job.status == 'done' else job.status) }}</h1>
+<div class="metrics">
+  <div class="metric"><div class="v">{{ summary.new_calls | length if summary else '–' }}</div><div class="k">new model calls</div></div>
+  <div class="metric"><div class="v">{{ summary.new_calls | rejectattr('status', 'equalto', 'ok') | list | length if summary else '–' }}</div><div class="k">failed calls</div></div>
+  <div class="metric"><div class="v">{{ summary.copied_calls if summary else '–' }}</div><div class="k">replayed from the source</div></div>
+  <div class="metric"><div class="v">{% if checks %}{{ checks | selectattr('ok') | list | length }} / {{ checks | length }}{% else %}–{% endif %}</div><div class="k">contracts passed</div></div>
+  <div class="metric"><div class="v">{{ (job.started_at, job.ended_at) | duration }}</div><div class="k">duration</div></div>
+</div>
+<div class="card"><dl class="meta">
+  <dt>Inputs</dt><dd class="mono">{{ spec.source }}{% if summary %} (run {{ summary.source_run }}){% endif %}</dd>
+  <dt>Models</dt><dd>{% for role, names in (spec.models or {}).items() %}{{ role_labels.get(role, role) }}: <strong>{{ names if names is string else names | join(', ') }}</strong>{% if not loop.last %} · {% endif %}{% else %}same as the source run (answers replay from the cache){% endfor %}</dd>
+  <dt>Budget</dt><dd>{{ spec.budget }} new calls</dd>
+  {% if run %}<dt>Run</dt><dd><a href="/runs/{{ run.id }}">{{ run.run_id }}</a> · <a href="/runs/{{ run.id }}/files">all files</a> · <a href="/jobs/{{ job.id }}">job and full log</a></dd>{% endif %}
+</dl></div>
+
+{% if job.error or (summary and summary.error) %}<div class="card error"><strong>The module stopped with an error</strong><pre>{{ (summary.error if summary and summary.error) or job.error }}</pre></div>{% endif %}
+
+{% if job.status in ('queued', 'running') %}
+<h2>Progress</h2>
+{% if log %}<pre class="block">{{ log }}</pre>{% else %}<div class="card muted">Waiting for a worker.</div>{% endif %}
+{% endif %}
+
+{% if summary %}
+<h2>Model calls of this module</h2>
+{% if summary.new_calls %}
+<table class="data">
+  <thead><tr><th>Step</th><th>Model</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Mean time</th><th class="num">Tokens</th></tr></thead>
+  <tbody>{% for g in summary.groups %}
+  <tr><td class="mono">{{ g.stage }}</td><td>{{ g.model }}</td><td class="num">{{ g.calls }}</td>
+      <td class="num">{% if g.failed %}<strong>{{ g.failed }}</strong>{% else %}0{% endif %}</td>
+      <td class="num">{{ '%.1f s' % (g.seconds / g.calls) }}</td><td class="num">{{ g.tokens | number }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% set failed = summary.new_calls | rejectattr('status', 'equalto', 'ok') | list %}
+{% set shown = (failed + (summary.new_calls | selectattr('status', 'equalto', 'ok') | list))[:12] %}
+<p class="muted">{% if failed %}Failed calls first. {% endif %}{% if summary.new_calls | length > 12 %}The first 12 of {{ summary.new_calls | length }} calls; <a href="/runs/{{ run.id if run else '' }}/calls">all calls</a>.{% else %}Open a call to see its answer.{% endif %}</p>
+<div class="calls-list">
+{% for c in shown %}
+  <details class="call-card {{ 'fail' if c.status != 'ok' }}" {{ 'open' if loop.first }}>
+    <summary>{{ badge(c.status) }} <span class="mono">{{ c.stage }}</span> · {{ c.model }} · {{ '%.1f s' % c.latency_s if c.latency_s is not none else '–' }}{% if c.tokens %} · {{ c.tokens | number }} tokens{% endif %}</summary>
+    {% if c.error %}<pre class="block">{{ c.error }}</pre>{% endif %}
+    {% if c.excerpt %}<pre class="block">{{ c.excerpt }}{% if c.excerpt | length >= 400 %} …{% endif %}</pre>{% endif %}
+    <a href="/find-call?call_id={{ c.call_id }}">the whole call: prompt, answer, where it is used</a>
+  </details>
+{% endfor %}
+</div>
+{% else %}<div class="card muted">No new call{% if job.status == 'done' %}: every answer came from the cache (same model as the source run){% endif %}.</div>{% endif %}
+
+<h2>What it wrote</h2>
+{% if preview %}
+<p><strong class="mono">{{ preview.name }}</strong> · {{ preview.total }} rows{% if run %} · <a href="/runs/{{ run.id }}/files/{{ preview.name }}">open</a>{% endif %}</p>
+<div class="scroll"><table class="data">
+  <thead><tr>{% for c in preview.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in preview.rows %}<tr>{% for v in row %}<td>{% if v is string and v | length > 240 %}{{ v[:240] }} …{% else %}{{ v if v is not none else '' }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% if files %}<p>{% for f in files %}{% if run %}<a class="mono" href="/runs/{{ run.id }}/files/{{ f }}">{{ f }}</a>{% else %}<span class="mono">{{ f }}</span>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% elif job.status == 'done' %}<div class="card muted">The module wrote no file.</div>{% endif %}
+
+<h2>Contract checks</h2>
+{% if checks %}
+<table class="data">
+  <thead><tr><th>Contract</th><th>Result</th><th>Problems</th></tr></thead>
+  <tbody>{% for c in checks %}
+  <tr><td>{{ c.contract }}</td><td>{{ badge('complete' if c.ok else 'failed') }}</td>
+      <td>{% if c.problems_json %}<ul>{% for p in c.problems_json %}<li class="mono">{{ p }}</li>{% endfor %}</ul>{% else %}<span class="muted">none</span>{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<div class="card muted">{% if job.status in ('queued', 'running') %}Checked when the module ends.{% else %}No contract was checked.{% endif %}</div>{% endif %}
+{% endif %}
+{% if job.status in ('queued', 'running') %}<script>setTimeout(() => location.reload(), 4000)</script>{% endif %}
+{% endblock %}

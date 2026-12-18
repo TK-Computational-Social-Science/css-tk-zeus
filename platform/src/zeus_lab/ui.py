@@ -232,6 +232,70 @@ def mount(app: FastAPI, engine: Engine) -> None:
             raise HTTPException(404, f"no action {action!r}")
         return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
+    # ------------------------------------------------------------------ module tests: one stage on fixed inputs
+    def model_names() -> list[str]:
+        from zeus.config import load_models
+
+        from . import endpoints as ep
+        base = load_models(None)
+        _, merged, _ = ep.registry(engine, base)
+        return sorted(merged)
+
+    def modules_page_data(error=None, form=None):
+        from . import modules as mod
+        tests = [j for j in jobs.list_jobs(engine) if j["kind"] == "module"][:30]
+        return dict(modules=mod.MODULES, sources=mod.sources(engine), models=model_names(),
+                    role_labels=mod.ROLE_LABELS, tests=tests, error=error, form=form or {})
+
+    @app.get("/modules", response_class=HTMLResponse, include_in_schema=False)
+    def modules_page(request: Request):
+        return page(request, "modules.html", **modules_page_data())
+
+    @app.post("/modules", include_in_schema=False)
+    async def modules_submit(request: Request):
+        from . import modules as mod
+        raw = parse_qs((await request.body()).decode("utf-8"))
+        form = {k: v[0] for k, v in raw.items()}
+        stage = form.get("stage", "")
+        roles = mod.BY_STAGE.get(stage, {}).get("roles", [])
+        chosen = {role: raw.get(f"{stage}.{role}", []) for role in roles}
+        try:
+            spec = mod.module_spec(engine, stage, form.get("source", ""), chosen, form.get("budget"))
+            user = getattr(request.state, "user", None)
+            job = jobs.submit(engine, spec, queue="pipeline", created_by=user)
+        except (mod.ModuleError, ValueError) as exc:
+            return page(request, "modules.html", **modules_page_data(str(exc), form))
+        return RedirectResponse(f"/modules/{job['id']}", status_code=303)
+
+    @app.get("/modules/{job_id}", response_class=HTMLResponse, include_in_schema=False)
+    def module_result(request: Request, job_id: str):
+        from . import modules as mod
+        job = api.job_or_404(engine, job_id)
+        if job["kind"] != "module":
+            return RedirectResponse(f"/jobs/{job_id}", status_code=303)
+        spec = job["spec_json"]
+        folder = Path(job["run_folder"]) if job.get("run_folder") else None
+        summary = mod.fork_summary(folder) if folder and folder.is_dir() else None
+        files, preview, checks, run = [], None, [], None
+        if summary:
+            files = mod.outputs(folder, spec["stage"])
+            tables = [f for f in files if f.endswith(".parquet")]
+            if tables:
+                try:
+                    preview = {"name": tables[0], **api.table_rows(folder / tables[0], 0, 20)}
+                except HTTPException:
+                    preview = None
+        if job.get("run_key"):
+            try:
+                detail = api.run_detail(engine, job["run_key"])
+                run, checks = detail["run"], detail["contract_checks"]
+            except HTTPException:
+                pass
+        module = mod.BY_STAGE.get(spec["stage"], {"title": spec["stage"]})
+        return page(request, "module.html", job=job, spec=spec, module=module, summary=summary, files=files,
+                    preview=preview, checks=checks, run=run, log=api.job_log(job, 40),
+                    role_labels=mod.ROLE_LABELS)
+
     # ------------------------------------------------------------------ models: models.yaml + the page's own
     def models_page_data(error=None, form=None):
         from zeus.config import load_models

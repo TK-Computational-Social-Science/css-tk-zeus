@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -162,6 +163,78 @@ def _validate_study(path_or_topic):
     return study
 
 
+# Module tests (Zeus Lab, phase 2): a copy of a finished run in which one stage and the stages after it
+# are emptied, so that `--through <stage>` reruns only that stage. The stages before it replay from the copied
+# files and the call cache. What each stage writes (tables are <name>.parquet, folders are removed whole):
+STAGE_OUTPUTS = {
+    "ideas": ["ideas"],
+    "review": ["idea_reviews", "pairwise_judgments", "idea_scores", "selection_feedback"],
+    "treatments": ["treatments", "treatment_reviews", "treatment_ranking", "design"],
+    "reports": ["reports/"],
+    "sample": ["personas"],
+    "room": ["room_check"],
+    "responses": ["responses"],
+    "analysis": ["analysis", "arm_summary", "plots/"],
+}
+# The settings that choose the models of a stage: the ones a module test may change.
+MODULE_ROLES = {
+    "ideas": ["generators"],
+    "review": ["reviewers", "pairwise_judges"],
+    "treatments": ["generators"],
+    "reports": ["report_model"],
+    "room": ["respondents"],
+    "responses": ["respondents"],
+}
+MANIFEST_BY_STAGE = {"review": ["review_round", "iteration_stop", "selected_ideas"], "reports": ["reports"],
+                     "room": ["room_flags"]}
+
+
+def fork_run(source, directory, stage):
+    """Copy the run folder `source` to `directory` with `stage` and every later stage emptied. The next
+    `zeus-run --through <stage>` in `directory` accepts the new settings (models, budget) once: the stages
+    before `stage` keep their files and the evidence keeps its ids. Returns the number of copied model calls."""
+    source, directory = Path(source), Path(directory)
+    if stage not in STAGE_OUTPUTS:
+        raise ValueError(f"stage {stage} cannot be tested on its own; choose one of {', '.join(STAGE_OUTPUTS)}")
+    old = source / "manifest.json"
+    if not old.is_file():
+        raise ValueError(f"{source} is not a unified run folder (no manifest.json)")
+    manifest = json.loads(old.read_text())
+    earlier = STAGES[:STAGES.index(stage)]
+    missing = [name for name in earlier if manifest.get("stages", {}).get(name) != "complete"]
+    if missing:
+        raise ValueError(f"{source.name} has not completed {', '.join(missing)}; it cannot feed {stage}")
+    if directory.exists() and any(path.name != ".lock" for path in directory.iterdir()):
+        raise ValueError(f"{directory} is not empty")
+    shutil.copytree(source, directory, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".lock"))
+    later = STAGES[STAGES.index(stage):]
+    for name in later:
+        for output in STAGE_OUTPUTS.get(name, []):
+            path = directory / (output.rstrip("/") if output.endswith("/") else output + ".parquet")
+            if path.is_dir():
+                shutil.rmtree(path)
+            elif path.exists():
+                path.unlink()
+        for key in MANIFEST_BY_STAGE.get(name, []):
+            manifest.pop(key, None)
+    if stage == "review":
+        # Feedback-round ideas are written by the review stage.
+        import pyarrow.compute as pc
+        import pyarrow.parquet as pq
+        ideas = pq.read_table(directory / "ideas.parquet")        # keeps the artifact schema
+        pq.write_table(ideas.filter(pc.equal(ideas["round"], 0)), directory / "ideas.parquet")
+    if "reports" in later:
+        manifest["reports"] = {}                 # a new run starts with an empty mapping, too
+    calls = _line_count(directory / "calls.jsonl")
+    manifest["stages"] = {name: manifest["stages"][name] for name in earlier}
+    manifest.pop("last_error", None)
+    manifest["fork"] = dict(source_run=manifest["run_id"], stage=stage, source_fingerprint=manifest["fingerprint"],
+                            source_calls=calls, sealed=False)
+    manifest["run_id"] = directory.name
+    write_json(directory / "manifest.json", manifest)
+    return calls
+
+
 def _source_fingerprint(config, study, models):
     prompts = Path(config.get("prompts_dir", PACKAGE_DIR / "prompts"))
     prompt_source = {p.name: p.read_text() for p in sorted(prompts.glob("*.txt"))}
@@ -300,12 +373,6 @@ def _execute(config, through=None):
     study = _validate_study(config["study"])
     load_dotenv(config["env_file"])
     models = load_models(config.get("models"))
-    selected_models = {*config["generators"], *config["reviewers"],
-                       *config["pairwise_judges"], config["report_model"], *config.get("respondents", [])}
-    for name in selected_models:
-        _, provider = resolve_model(models, name)
-        if bool(provider.get("mock")) != (config["mode"] == "mock"):
-            raise ValueError("mock and live provider settings cannot be mixed in a run")
     root = Path(config["root"])
     rid = config.get("run_id")
     if rid is None:
@@ -315,6 +382,14 @@ def _execute(config, through=None):
         raise ValueError("run_id must be a simple directory name")
 
     directory = root / rid
+    # A module test may put a live model on a mock run's stage: the earlier stages only replay.
+    forked = (directory / "manifest.json").is_file() and "fork" in json.loads((directory / "manifest.json").read_text())
+    selected_models = {*config["generators"], *config["reviewers"],
+                       *config["pairwise_judges"], config["report_model"], *config.get("respondents", [])}
+    for name in selected_models:
+        _, provider = resolve_model(models, name)
+        if not forked and bool(provider.get("mock")) != (config["mode"] == "mock"):
+            raise ValueError("mock and live provider settings cannot be mixed in a run")
     log(f"Run directory: {directory.resolve()}")
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / ".lock").open("a") as lock:
@@ -350,6 +425,13 @@ def _locked_run(config, study, models, directory, through):
     fingerprint = _source_fingerprint(config, study, models)
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text())
+        fork = manifest.get("fork")
+        if fork and not fork["sealed"]:
+            # A module test takes the new settings once; its evidence keeps the source run's ids.
+            manifest["literature_fingerprint"] = fork["source_fingerprint"]
+            manifest["fingerprint"] = fingerprint
+            fork["sealed"] = True
+            write_json(manifest_path, manifest)
         if manifest["fingerprint"] != fingerprint:
             raise ValueError("run settings or study changed; use a new run_id")
     else:
@@ -392,7 +474,7 @@ def _locked_run(config, study, models, directory, through):
             source = run_literature_review_dependent_variable(run, source)
         literature = Literature(run, backend=config["literature_backend"],
                                 max_search_requests=config["max_search_requests"], max_code=config["max_code"],
-                                fingerprint=fingerprint, source=source,
+                                fingerprint=manifest.get("literature_fingerprint", fingerprint), source=source,
                                 source_url=config.get("literature_source_url"),
                                 source_revision=config.get("literature_source_revision"),
                                 tier=config.get("literature_tier", "fast"))
@@ -540,10 +622,26 @@ def main():
     parser.add_argument("config", type=Path)
     parser.add_argument("--through", choices=STAGES, default=None,
                         help="the last stage to run (default: analysis with a population, else reports)")
+    parser.add_argument("--fork-from", type=Path, default=None, metavar="RUN_FOLDER",
+                        help="module test: copy this finished run and rerun only the --through stage with the "
+                             "settings of CONFIG (the run folder of CONFIG must be new)")
     args = parser.parse_args()
     try:
         config = read_settings(args.config)
         through = args.through or ("analysis" if config.get("population") else "reports")
+        if args.fork_from is not None:
+            if args.through is None:
+                raise ValueError("--fork-from needs --through: the stage to test")
+            if config.get("run_id") is None:
+                raise ValueError("--fork-from needs a run_id in the settings")
+            target = Path(config["root"]) / config["run_id"]
+            fork = (json.loads((target / "manifest.json").read_text()).get("fork")
+                    if (target / "manifest.json").is_file() else None)
+            if fork is None:
+                fork_run(args.fork_from, target, through)
+                log(f"Module test: {through} on a copy of {args.fork_from}")
+            elif fork["stage"] != through:
+                raise ValueError(f"{target} is a module test of {fork['stage']}, not {through}")
         run = _execute(config, through)
         manifest = json.loads(run.path("manifest.json").read_text())
     except (OSError, KeyError, TypeError, ValueError, RuntimeError, yaml.YAMLError) as exc:

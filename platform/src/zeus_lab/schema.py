@@ -158,7 +158,7 @@ contract_check = Table(
 job = Table(
     "job", metadata,
     Column("id", String(32), primary_key=True),
-    Column("kind", String(16), nullable=False),          # pipeline | command
+    Column("kind", String(16), nullable=False),          # pipeline | module | command
     Column("queue", String(16), nullable=False),         # pipeline | background | sandbox
     Column("priority", Integer, nullable=False, default=0),
     Column("status", String(16), nullable=False),        # queued | running | done | failed | cancelled | dead

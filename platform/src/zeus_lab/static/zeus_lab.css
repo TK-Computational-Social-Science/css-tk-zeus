@@ -104,3 +104,23 @@ body.login { min-height: 100vh; display: flex; align-items: center; justify-cont
 .login-box button { padding: .55rem; margin-top: .25rem; }
 header.band form.logout { margin-left: auto; }
 header.band form.logout button { background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; cursor: pointer; font-size: .85rem; }
+
+/* module tests */
+.module-form { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; }
+@media (max-width: 860px) { .module-form { grid-template-columns: 1fr; } }
+.module-form fieldset { border: 0; margin: 0; padding: 0; }
+.module-form legend { font-weight: 600; margin-bottom: .5rem; }
+.module-choice { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .7rem; border: 1px solid var(--vonal); border-radius: 2px; margin-bottom: .4rem; cursor: pointer; }
+.module-choice:has(input:checked) { border-color: var(--css); box-shadow: inset 3px 0 0 var(--css); }
+.module-choice input { margin-top: .3rem; }
+.module-settings { display: flex; flex-direction: column; gap: .9rem; }
+.module-settings label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
+.module-settings select, .module-settings input { font: inherit; padding: .4rem .5rem; }
+.module-settings .roles { display: flex; flex-direction: column; gap: .9rem; }
+.module-settings button { align-self: flex-start; }
+.calls-list { display: flex; flex-direction: column; gap: .4rem; }
+.call-card { background: var(--felulet); border: 1px solid var(--vonal); border-radius: 2px; padding: .5rem .75rem; }
+.call-card.fail { border-color: var(--jelzes-hiba); }
+.call-card summary { cursor: pointer; }
+.call-card pre.block { max-height: 18rem; overflow: auto; }
+[hidden] { display: none !important; }

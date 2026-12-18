@@ -7,6 +7,8 @@ Postgres alike.
 A job's spec is one of:
 - {"kind": "pipeline", "config": {...zeus-run settings...}, "through": "analysis" | None,
    "base_dir": "<folder that relative paths in the config are relative to>"}
+- {"kind": "module", "stage": "...", "source": "fixture:<name>" | "run:<key>", "models": {...}, "budget": n}
+  (one stage rerun on a copy of a finished run; zeus_lab.modules)
 - {"kind": "command", "argv": [...], "cwd": "..."}   (builders and tools; also what the tests run)
 """
 from __future__ import annotations
@@ -37,8 +39,8 @@ def submit(engine: Engine, spec: dict, *, queue: str = "pipeline", created_by: s
            max_attempts: int = 2, priority: int | None = None) -> dict:
     if queue not in QUEUES:
         raise ValueError(f"queue must be one of {', '.join(QUEUES)}")
-    if spec.get("kind") not in {"pipeline", "command"}:
-        raise ValueError("spec kind must be pipeline or command")
+    if spec.get("kind") not in {"pipeline", "module", "command"}:
+        raise ValueError("spec kind must be pipeline, module or command")
     row = dict(id=new_id(), kind=spec["kind"], queue=queue,
                priority=PRIORITY[queue] if priority is None else priority, status="queued", spec_json=spec,
                attempts=0, max_attempts=max_attempts, cancel_requested=False, created_by=created_by,
