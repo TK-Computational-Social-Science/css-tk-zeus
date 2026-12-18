@@ -27,8 +27,12 @@ def commit(repo, path, text, msg, author="Ada Lovelace"):
 
 
 @pytest.fixture
-def clone(tmp_path):
+def clone(tmp_path, monkeypatch):
     """origin with main, balint-integration and two feature branches; a clone that fetched them all."""
+    gitconfig = tmp_path / "gitconfig"          # no git identity on the CI machines; nothing of the user's
+    gitconfig.write_text("[user]\n\tname = Ada Lovelace\n\temail = ada@example.org\n", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(gitconfig))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     origin, work = tmp_path / "origin.git", tmp_path / "work"
     sh(tmp_path, "git", "init", "-q", "--bare", str(origin))
     sh(tmp_path, "git", "init", "-q", "-b", "main", str(work))
@@ -85,7 +89,7 @@ def test_without_a_model_every_commit_gets_one_entry_and_a_second_run_adds_nothi
     grader = by_subject["Try a new idea grader"]
     assert grader["branch"] == "gena/scorer" and "balint-integration" in grader["branches"]
     assert grader["maturity"] == "integrated" and grader["components"] == ["scorers"] and grader["model"] is None
-    assert grader["affects_results"] and grader["research_note"] == ""
+    assert grader["affects_results"] and grader["research_note"] == "" and grader["author"] == "Gena"
     assert not by_subject["Zeus Lab API, read side"]["affects_results"]
     merge = by_subject["Merge gena/scorer (step 1.7)"]
     assert merge["merge"] and merge["kind"] == "merge" and merge["components"] == ["scorers"]
@@ -140,6 +144,7 @@ class FakeMessages:
 
 
 def test_with_a_model(clone, tmp_path, monkeypatch):
+    pytest.importorskip("pydantic")             # comes with the anthropic SDK; CI's python-tests has neither
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     msgs = FakeMessages(refuse=("Pin the workflow",))
     client = SimpleNamespace(beta=SimpleNamespace(messages=msgs))
