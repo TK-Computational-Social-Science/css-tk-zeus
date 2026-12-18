@@ -7,10 +7,13 @@
 > - Leave rejected ideas and treatments out when Zeus writes reports for all ideas.
 > - Replace the placeholder author, Optimus Prime.
 > - Add report writing to the R package.
-> - Add report writing to `run_zeus()`.
+> - Add report writing to `run_zeus()` (`zeus-run` already writes the reports, before the experiment).
 
-Zeus writes a registered report for each research idea in a run. A language model writes the text,
-a LaTeX template turns that text into a document, and a final step compiles the document into a PDF.
+Zeus writes a registered report (pre-data) for each research idea in a run: the plan of the study,
+written before any data are collected, so it states the hypothesis and methods and has no results. In
+`zeus-run` the `reports` stage comes before the experiment stages (`sample`, `room`, `responses`,
+`analysis`), so a report never sees the data it plans for. A language model writes the text, a LaTeX
+template turns that text into a document, and a final step compiles the document into a PDF.
 
 ```mermaid
 flowchart LR

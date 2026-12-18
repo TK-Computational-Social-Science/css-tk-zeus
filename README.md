@@ -1,7 +1,20 @@
 # Zeus Protocol
 
-Automated survey experiments with language models, in **R and Python**. The input is a research
-target and a survey question. From there Zeus runs the whole chain:
+Automated survey experiments with language models. The input is a research target and a survey
+question. From there Zeus runs the whole chain: the literature, ideas and their review, treatment
+texts, a registered report written before any data, a silicon experiment and its analysis. The
+pipeline is implemented once, in **Python**; the R package reads and continues runs and is frozen
+(see [Languages](#languages-one-implementation-in-python-d6)). There are two ways to run it:
+
+- **`zeus-run`**, the integrated pipeline: one command from a YAML file, from the study to the
+  analysis, with the literature per idea (Levente's workflow), the reviewer panel (Attila's evidence
+  review, Yujin's pairwise ranking, novelty), Michelle's treatment review, Max's registered report
+  and, with a population file, the experiment; typed Parquet tables, resumable stages, contracts
+  checked in CI. See [The unified runner](#the-unified-runner-zeus-run-python).
+- **`run_zeus()`** and the step functions below: the original CSV chain, the same in R and Python,
+  for working step by step, by hand or in a notebook.
+
+The steps of the CSV chain:
 
 | step | what happens | R / Python function | writes |
 |---|---|---|---|
@@ -28,7 +41,7 @@ The files are the same in R and Python, so you can start in Python and continue 
 other way round), open any file in Excel, or edit one by hand (for example `design.csv`, to
 choose the arms yourself) and continue.
 
-## Status (17 December 2026)
+## Status (18 December 2026)
 
 v0.2 (12 December) ran end to end in both languages with offline mock models, and each language
 continued the other's runs without a single new model call and with identical statistics. Since
@@ -60,7 +73,7 @@ citation predictor for a finished paper, with the service that serves both (see
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 184 of 184, including the
+- **Tests pass** (18 December, Python 3.10 and 3.13, R 4.3, offline): Python 184 of 184, including the
   test in which Python continues an R run through the treatment review, complete `zeus-run` mock
   runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader), 6 of the literature workflow's adapter 2 of the experiment stages in `zeus-run` and 14 of the contracts on the module fixtures (6 more skip: 3 need a checkout of Ricsi's v1 literature
   workflow, 1 needs R and the workflow's R packages, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
@@ -691,9 +704,20 @@ code; they are proposed from the branch `balint-integration`, which also carries
 the plan, each as a commit of its own: Michelle's prompts in both packages (P0.3), CI (P0.5), no
 machine addresses in the repository (P0.7) and the first port from R (step 1.0).
 
-One proposal there changes how R is used (decision D6, [07](docs/integration/07_GOVERNANCE.md),
-section 6): the pipeline keeps one implementation, in Python. R code joins either as a module that
-reads and writes the files of its contract, or by being ported once to Python and checked by
-replaying its model calls (the Python version must make no new calls). The first port, Michelle's
-pairwise review, is done on this branch, so Python can now do everything the R package does and the
-R package can be frozen. Nothing changes for anyone's R code until the owners decide.
+## Languages: one implementation, in Python (D6)
+
+The rule this branch follows (decision D6, [07](docs/integration/07_GOVERNANCE.md), section 6; the
+owners' approval is still open):
+
+- **The pipeline has one implementation, in Python.** New steps, and changes to steps, go into the
+  Python package. `zeus-run` and `run_zeus()` both call it.
+- **R code joins in one of two ways.** As a *contract module*: it stays in R, keeps its own home and
+  history, and Zeus runs it with `Rscript` on the files of its contract, at a pinned commit (Levente's
+  literature workflow, step 1.8). Or as a *port*: it is ported once to Python and checked by replaying
+  its model calls, so the Python version makes no new call and writes the same tables (Michelle's
+  pairwise treatment review, step 1.0; the CI step `port-check`).
+- **The R package `r/` is frozen.** It still runs the CSV chain and reads and continues runs made in
+  Python (and Python continues R's), so existing R scripts keep working; it gets no new features.
+  Python-only today: steps 0b and 7, the room check and Bayes factors, the scorers, the memory maps
+  and `zeus-run`.
+- **No R-to-Python compiler** in the build, and no second implementation of a step.
