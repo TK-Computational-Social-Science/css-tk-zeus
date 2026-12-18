@@ -3,11 +3,11 @@
 Copy the two files into a folder of your own (for example `inputs/my_topic/`), replace every `<...>`, and run:
 
 ```
-LIT_INPUT=inputs/my_topic/step1_concept.json LIT_INPUT2=inputs/my_topic/step3_mechanism.json \
+LIT_INPUT=inputs/my_topic/outcome.json LIT_INPUT2=inputs/my_topic/mechanism.json \
   LIT_OUTPUT=output/my_topic Rscript run_workflow.R --tier fast
 ```
 
-Without these settings the workflow reads `inputs/step1_concept.json` and `inputs/step3_mechanism.json` and writes
+Without these settings the workflow reads `inputs/outcome.json` and `inputs/mechanism.json` and writes
 to `output/`.
 
 ## The one rule: everything runs the same way
@@ -43,9 +43,9 @@ support, so the item runs against the concept. Corrected:
 
 and `"desired_direction": "increase"` (the aim was more support).
 
-**The workflow checks this itself.** Step 1 asks the language model whether a higher score means more or less of
-the concept. If less, it turns the scores and the desired direction round for the run, says so at the top of step
-1's report, and writes the corrected input to `aligned_input.json` in step 1's output folder. Your file is not
+**The workflow checks this itself.** Step 2 asks the language model whether a higher score means more or less of
+the concept. If less, it turns the scores round for the run, says so at the top of the outcome
+report, and writes the corrected input to `aligned_input.json` in the `outcome` output folder. Your file is not
 changed. If the model cannot tell, the report asks you to check.
 
 ## Other advice

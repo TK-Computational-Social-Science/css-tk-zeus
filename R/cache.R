@@ -1,4 +1,4 @@
-# cache.R -- saved search results (steps 1 and 3).
+# cache.R -- saved search results (steps 1 and 4).
 #
 # cached <- search_cache(dir, basis)   opens the folder; it is cleared when `basis` (whatever shapes
 #                                      the searches) has changed, so results never mix

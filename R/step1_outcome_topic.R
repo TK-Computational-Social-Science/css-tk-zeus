@@ -1,15 +1,21 @@
-# step1_concept.R -- STEPS 1-2: literature review on the concept (the outcome).
+# step1_outcome_topic.R -- STEPS 1-3: literature review on the concept (the outcome).
+#   1 OUTCOME TOPIC     this file: searches, the lists of key works, and a map of the field from a reading of
+#                       theoretical, qualitative and quantitative papers (R/topic.R)
+#   2 OUTCOME CONCEPT   R/step2_outcome_concept.R (sourced here): the concept at the level of the individual person
+#   3 EXPLANATIONS      R/step3_explanations.R (sourced here): what explains the concept, coded by the language model
 #
-# Input:   inputs/step1_concept.json   (concept, definition, desired direction
-#                                       ("increase"/"decrease"), survey item with scored options)
-# Output:  output/steps12_concept/
+# Input:   inputs/outcome.json   (concept, definition, desired direction ("increase"/"decrease"), survey item
+#                                 with scored options); LIT_INPUT = another file
+# Output:  output/outcome/
 #            generated.json  what the language model generated from the input (synonyms); editable
-#            result.json     inputs + generated content, read by steps 3-4
+#            topic_coded.json, topic_map.json, topic_papers.csv   step 1's reading and map
+#            concept_focus.json   step 2's scope; editable
+#            result.json     inputs + generated content, read by steps 4-7
 #            report.md, all_papers.csv, key_papers.bib
 # Sources: Semantic Scholar (searches, abstracts, recommendations) and OpenAlex
 #          (reference lists for the foundational works; an extra search that mainly
 #          adds books, chapters and non-English work). OpenAlex is optional.
-# Run from the project folder:  Rscript R/step1_concept.R   (or via run_workflow.R)
+# Run from the project folder:  Rscript R/step1_outcome_topic.R   (or via run_workflow.R)
 
 source("R/semantic_scholar_lit_review.R")
 source("R/openalex.R")
@@ -17,9 +23,12 @@ source("R/llm.R")
 source("R/studies.R")
 source("R/clustering.R")
 source("R/cache.R")
+source("R/coding.R")
+source("R/topic.R")
 
-IN  <- Sys.getenv("LIT_INPUT", "inputs/step1_concept.json")   # LIT_INPUT: e.g. a test input
-OUT <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "steps12_concept")   # LIT_OUTPUT: e.g. a test folder
+t_step <- c(start = Sys.time())      # when each step of this script ended, for run_status.json
+IN  <- Sys.getenv("LIT_INPUT", if (!file.exists("inputs/outcome.json") && file.exists("inputs/step1_concept.json")) "inputs/step1_concept.json" else "inputs/outcome.json")   # LIT_INPUT: e.g. a test input; the older file name still works
+OUT <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "outcome")   # LIT_OUTPUT: e.g. a test folder
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 max_core <- 1000     # papers pulled from the main search (most-cited first)
 TIER <- Sys.getenv("LIT_TIER", "fast")   # fast / middle / slow: see run_workflow.R
@@ -31,7 +40,7 @@ definition <- clean(inp$definition)
 question   <- clean(inp$survey_item$question)
 options    <- as_tibble(inp$survey_item$response_options)          # label, score
 # A different concept than last time: move the previous concept's results aside instead of
-# overwriting them (output/archive/<concept>_<time>/steps12_concept).
+# overwriting them (output/archive/<concept>_<time>/outcome).
 prev <- if (file.exists(file.path(OUT, "result.json")))
   clean(read_json(file.path(OUT, "result.json"), simplifyVector = TRUE)$inputs$concept)
 if (length(prev) && !identical(tolower(prev), tolower(concept))) {
@@ -42,7 +51,7 @@ if (length(prev) && !identical(tolower(prev), tolower(concept))) {
 # searches; validated and passed on in result.json for other workflows.
 desired_direction <- tolower(inp$desired_direction %||% "")
 if (!desired_direction %in% c("increase", "decrease"))
-  stop('inputs/step1_concept.json: "desired_direction" must be "increase" or "decrease"', call. = FALSE)
+  stop(IN, ': "desired_direction" must be "increase" or "decrease"', call. = FALSE)
 survey_item <- sprintf("%s (%s)", question,
                        paste(sprintf("%s = %s", options$label, options$score), collapse = "; "))
 
@@ -162,7 +171,7 @@ if (!gen_kept || gen_unchecked) gen <- tryCatch({
   gen0 })
 
 # ---- Direction check: the concept and the survey item must run the same way, a higher score meaning MORE of
-#      the concept (inputs/templates/README.md). Step 5 tells the model how the item is scored, and other
+#      the concept (inputs/templates/README.md). Step 7 tells the model how the item is scored, and other
 #      workflows read desired_direction, so an item that runs the other way turns results round (2026-12-18:
 #      "support for phoneless schools" with 1 = strong support). The model is asked once; when the item is
 #      reversed, the scores are turned round here and the desired direction with them. The input file is left
@@ -177,7 +186,7 @@ dir_chk <- generate_cached(file.path(OUT, "direction_check.json"),
   schema = obj_schema(list(higher_score_means = list(type = "string", enum = list("more", "less", "unclear")),
                            reason = list(type = "string"))))
 # A failed request stops the step here (run_workflow.R starts it again): going on unchecked could turn the item
-# round in a later run, after step 5 has coded with the other scoring.
+# round in a later run, after step 7 has coded with the other scoring.
 dir_chk$higher_score_means <- as.character(unlist(dir_chk$higher_score_means))[1]
 if (!isTRUE(dir_chk$higher_score_means %in% c("more", "less"))) dir_chk$higher_score_means <- "unclear"
 dir_chk$reason <- paste(as.character(unlist(dir_chk$reason)), collapse = " ")
@@ -331,20 +340,34 @@ pool <- pool %>% arrange(desc(citations)) %>%
            measurement, review, cited_by_n_core, authors, venue, doi)
 save_csv(pool, file.path(OUT, "all_papers.csv"))
 
-# ---- Step 2: what explains the concept (sections 10-16 of the report)
-# Step 2 of the workflow. run_workflow.R sets LIT_CODED=0 when only step 1 was asked for: step 2's last report
+# ---- Step 1, continued: a map of the field from a reading of the papers on the concept or close to its definition,
+#      a quarter each of reviews, theoretical, qualitative and other papers (R/topic.R). Reused per paper.
+message("\n[T/6] Reading the field broadly (", TIER, " tier: at most ", TOPIC_MAX[[TIER]], " papers)")
+topic <- explore_topic(filter(pool, names_concept | sim_definition + sim_item >= close_sum),
+                       list(name = concept, definition = definition, kind = "concept"), OUT, TIER)
+
+t_step[["1"]] <- Sys.time()
+# ---- Step 2: the concept at the level of the individual person (R/step2_outcome_concept.R).
+#      With LIT_FOCUS=0 (only step 1 asked for) the saved scope is used if there is one.
+focus_file <- file.path(OUT, "concept_focus.json")
+if (Sys.getenv("LIT_FOCUS", "1") != "0" || file.exists(focus_file)) source("R/step2_outcome_concept.R", local = TRUE) else focus <- NULL
+t_step[["2"]] <- Sys.time()
+
+# ---- Step 3: what explains the concept (its sections follow those of steps 1 and 2 in the report)
+# Step 3 of the workflow. run_workflow.R sets LIT_CODED=0 when only step 1 was asked for: step 3's last report
 # part and result are then reused as they were saved.
 stage_file <- file.path(OUT, "explanations_stage.rds")
 if (Sys.getenv("LIT_CODED", "1") != "0") {
-  source("R/step2_explanations.R", local = TRUE)
+  source("R/step3_explanations.R", local = TRUE)
   saveRDS(list(report = report_expl, result = expl_result), stage_file)
 } else if (file.exists(stage_file)) {
   st <- readRDS(stage_file); report_expl <- st$report; expl_result <- st$result
-  message("\nStep 2 (explanations) not asked for: its report part and result are kept from the last run")
+  message("\nStep 3 (explanations) not asked for: its report part and result are kept from the last run")
 } else {
-  report_expl <- c("# Step 2 EXPLANATIONS — What explains the concept?", "", "_Not run yet: `Rscript run_workflow.R 2`._"); expl_result <- NULL
+  report_expl <- c("# Step 3 EXPLANATIONS — What explains the concept?", "", "_Not run yet: `Rscript run_workflow.R 3`._"); expl_result <- NULL
 }
 
+t_step[["3"]] <- Sys.time()
 # ---- 6. Report
 message("\n[6/6] Writing report")
 on_topic <- pool %>% filter(names_concept)
@@ -366,7 +389,7 @@ sec <- list(
 first_use <- on_topic %>% filter(!is.na(year)) %>% arrange(year) %>% head(5)
 
 report <- c(
-  paste("# Steps 1 and 2 — Literature review:", concept), "",
+  paste("# Steps 1 to 3 — Literature review:", concept), "",
   sprintf("_Generated %s from Semantic Scholar and OpenAlex. %d papers collected; %d use the concept's name(s). %s_",
           Sys.Date(), nrow(pool), nrow(on_topic), oa_note()), "",
   if (no_core) c("**No paper uses any of the names searched.** The papers below are the ones closest to the definition; none of them names the concept, so read every count as 'near the concept', not 'on it'.", ""),
@@ -377,37 +400,41 @@ report <- c(
   paste0("_", direction_note, " ", aim, "_"), "",
   "**Names searched** _(concept + synonyms generated by a language model, see generated.json)_: ",
   paste(names_all, collapse = "; "), "",
-  "# Step 1 CONCEPT — The concept", "",
-  "## 1. Most-cited papers on the concept", cite_md(sec$most_cited), "",
-  "## 2. Foundational works",
+  "# Step 1 OUTCOME TOPIC — The literature on the concept, broadly", "",
+  "_Every approach and level: theoretical, qualitative and quantitative work; persons, groups, institutions and societies. Step 2 then narrows to the individual person._", "",
+  topic_report(topic$read, topic$sample, topic$map, TIER, first = 1)$lines,
+  "## 5. Most-cited papers on the concept", cite_md(sec$most_cited), "",
+  "## 6. Foundational works",
   sprintf("_Papers most often cited by the most-cited papers on the concept (the field's classics). Based on the %d of the top 100 papers with a reference list available (%d from OpenAlex, %d from Semantic Scholar)._",
           n_reflists, n_by_src[["openalex"]], n_by_src[["semantic_scholar"]]), "",
   cite_md(sec$foundational, if (nrow(sec$foundational))
     sprintf("cited by %d of %d", sec$foundational$cited_by_n, n_reflists)), "",
-  "## 3. Reviews and overviews", cite_md(sec$reviews), "",
-  "## 4. Papers closest to your definition",
-  paste0("_Ranked by ", sim_by, " between your definition and the title+abstract. Read these to see how others define it._"), "",
-  cite_md(sec$definition), "",
-  "## 5. Measurement",
-  "_Papers on measuring the concept, closest to your survey item first. Check these for existing scales and items._", "",
-  cite_md(sec$measurement), "",
-  "### Abstracts closest to your survey item", cite_md(sec$item_close), "",
-  "## 6. Same idea, different name",
-  "_Close to your definition but not using the names searched. Possible synonyms or neighbouring concepts._", "",
-  cite_md(sec$other_names), "",
-  "## 7. Recent work (last 3 years), most cited", cite_md(sec$recent), "",
-  "## 8. Found through OpenAlex only",
-  "_Works using the concept's name(s) that the Semantic Scholar searches missed, most cited first. Often books, chapters and non-English work; many have no abstract, so they are not scored in sections 4-6._", "",
+  "## 7. Reviews and overviews", cite_md(sec$reviews), "",
+  "## 8. Recent work (last 3 years), most cited", cite_md(sec$recent), "",
+  "## 9. Found through OpenAlex only",
+  "_Works using the concept's name(s) that the Semantic Scholar searches missed, most cited first. Often books, chapters and non-English work; many have no abstract, so they are not scored in sections 12-14._", "",
   if (nrow(sec$openalex)) cite_md(sec$openalex, sprintf("[%s%s]", sec$openalex$oa_type,
     ifelse(is.na(sec$openalex$language) | sec$openalex$language == "en", "", paste0(", ", sec$openalex$language))))
   else "_None._", "",
-  "## 9. Growth of the literature",
+  "## 10. Growth of the literature",
   "Papers per year using the concept's name(s) (in this sample):", "", "```", year_bars(on_topic$year), "```", "",
   "Earliest papers in the sample using the name(s):", "", cite_md(first_use), "",
+  "# Step 2 OUTCOME CONCEPT — The concept at the level of the individual person", "",
+  if (is.null(focus)) c("## 11. The concept as used in this review", "", "_Not run yet: `Rscript run_workflow.R 2`._", "") else focus_report(focus, "concept", 11, definition),
+  "## 12. Papers closest to your definition",
+  paste0("_Ranked by ", sim_by, " between your definition and the title+abstract. Read these to see how others define it._"), "",
+  cite_md(sec$definition), "",
+  "## 13. Measurement",
+  "_Papers on measuring the concept, closest to your survey item first. Check these for existing scales and items._", "",
+  cite_md(sec$measurement), "",
+  "### Abstracts closest to your survey item", cite_md(sec$item_close), "",
+  "## 14. Same idea, different name",
+  "_Close to your definition but not using the names searched. Possible synonyms or neighbouring concepts._", "",
+  cite_md(sec$other_names), "",
   "---",
-  paste0("_Caveats: closeness (sections 4-6) is ", sim_by, ", not a judgement of relevance. Semantic Scholar covers books and"),
-  "non-English work poorly; section 8 adds what OpenAlex has of them. The core search returns the most-cited papers first, so it is capped at",
-  sprintf("%d; very recent or rarely cited work is under-represented in section 1._", max_core))
+  paste0("_Caveats for steps 1 and 2: closeness (sections 12-14) is ", sim_by, ", not a judgement of relevance. Semantic Scholar covers books and"),
+  "non-English work poorly; section 9 adds what OpenAlex has of them. The core search returns the most-cited papers first, so it is capped at",
+  sprintf("%d; very recent or rarely cited work is under-represented in section 5. The map in section 1 rests on abstracts of a sample._", max_core))
 report <- c(report, "", report_expl)
 writeLines(report, file.path(OUT, "report.md"))
 
@@ -415,13 +442,14 @@ key_ids <- unique(unlist(map(sec, "paperId")))
 save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
 
 # ---- Result for the next steps
-write_json(list(step = "1-2", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
+write_json(list(step = "1-3", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 inputs = inp, desired_direction = desired_direction,
                 direction_check = list(higher_score_means = dir_chk$higher_score_means %||% NA, reason = dir_chk$reason %||% NA,
                                        item_reversed = item_reversed),
                 generated = gen, names_all = I(names_all),
-                n_papers = nrow(pool), explanations = expl_result,
-                files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
+                minutes = as.list(round(setNames(as.numeric(diff(t_step), units = "mins"), names(t_step)[-1]), 1)),
+                n_papers = nrow(pool), topic = topic$summary, focus = focus, explanations = expl_result,
+                files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib", focus = if (!is.null(focus)) "concept_focus.json") %>% compact()),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 
-message(sprintf("\nSteps 1-2 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))
+message(sprintf("\nSteps 1-3 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))

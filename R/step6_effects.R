@@ -1,8 +1,8 @@
-# step4_effects.R -- STEP 4: what does the predictor affect? (sourced by step3_predictor.R)
+# step6_effects.R -- STEP 6: what does the predictor affect? (sourced by step4_predictor_topic.R)
 #
-# Sourced by step3_predictor.R (uses its variables: pool, gen, predictor, OUT, TIER, outcome).
+# Sourced by step4_predictor_topic.R (uses its variables: pool, gen, predictor, OUT, TIER, outcome).
 # Covers the studies on the predictor or its opposite that step 4 found; the papers found only through
-# the mechanism stay in step 3. Works like step 2, with the same code (R/coding.R):
+# the mechanism stay in step 4. Works like step 3, with the same code (R/coding.R):
 #   1. The language model codes each study: every effect of the predictor (or its opposite) it tests,
 #      on which outcome, with evidence type and result.
 #   2. Sorts the outcomes with a codebook (R/codebook.R).
@@ -10,14 +10,14 @@
 #      a result for its opposite is turned round, and so is one for a reversed outcome (distrust under
 #      trust); when both hold, it stands as reported.
 #   4. Reads the future research the authors suggest, and writes a discussion.
-# Output (in output/steps34_predictor/):
-#   effects_coded.json, effects_coded_fulltext.json   the codings (cached per paper); step 5 reuses them
+# Output (in output/predictor/):
+#   effects_coded.json, effects_coded_fulltext.json   the codings (cached per paper); step 7 reuses them
 #   outcome_clusters.json    the outcomes and which measured outcome goes where (editable)
 #   outcome_clusters.csv     one row per outcome with the evidence counts and verdict
 #   effect_findings.csv      one row per study x effect
 #   future_directions.json, effects_synthesis.json, directions_themes.json
 
-EFFECTS_VERSION <- 3       # bump when the coding schema or instructions change
+EFFECTS_VERSION <- 4       # bump when the coding schema or instructions change
 STEP2_FIELDS <- list(items = "effects", label = "outcome", texts = c("outcome_as_studied", "predictor_as_studied", "finding"), extra = "tested",
   roles = "tests_effects", no_role = "not_about_predictor", word = "effect", bears = "tests effects of the predictor")
 
@@ -66,6 +66,8 @@ eff_spec <- list(
   version = EFFECTS_VERSION,
   instructions = paste0(
     "The predictor: ", predictor, ".\nDefinition: ", predictor_definition, "\n",
+    focus_lines(focus, "predictor"),
+    if (!is.null(focus)) "A study of one of the neighbours listed is a study of a variant: tested = 'variant'.\n",
     "Phrases that were searched to find studies of its opposite (they also find other things, so they say nothing about a single study): ",
     paste(gen$opposite_terms, collapse = ", "), ".\n\n",
     "For each study, set role: 'tests_effects' if it reports an effect or association of the predictor, a close variant of it, ",
@@ -168,21 +170,21 @@ syn <- if (!nrow(effects)) list(discussion_markdown = "_No study with a coded ef
     "6. Gaps: outcomes that are rarely tested, tested only correlationally, or only in few contexts."),
   schema = obj_schema(list(discussion_markdown = list(type = "string")))),
   error = function(e) list(discussion_markdown = paste0(
-    "_The discussion could not be written (", conditionMessage(e), "). Run step 4 again to retry; everything else is reused._")))
+    "_The discussion could not be written (", conditionMessage(e), "). Run step 6 again to retry; everything else is reused._")))
 
-# ---- Report sections and result, used by step3_predictor.R
+# ---- Report sections and result, used by step4_predictor_topic.R
 q <- out_cl$quality
 out_none <- out_asg$label[out_asg$cluster == NO_FIT]
 eff_tables <- function(causal_only) findings_md(effects, out_clusters, causal_only,
   c("Predictor as studied" = "predictor_as_studied", "Outcome as studied" = "outcome_as_studied"), "effect_findings.csv")
 report_effects <- c(
-  "# Step 4 EFFECTS — What does the predictor affect?", "",
+  "# Step 6 EFFECTS — What does the predictor affect?", "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases for the future directions",
             slow = "abstracts + studies coded again from database full texts and open-access PDFs")[[TIER]]), "",
   sprintf(paste0("_%d of the %d studies that mention the predictor or its opposite, or that a search on its definition found (%d of them; the model says which are about the predictor), were coded by a language model from their abstracts%s; ",
                  "%d test effects of either, with %d findings (%d on the opposite, %d on a variant of the predictor, marked in the tables) on %d distinct outcomes, sorted into %d. ",
-                 "Studies naming %s are left to steps 1 and 3._"),
+                 "Studies naming %s are left to steps 3 and 7._"),
           nrow(eff_cands), sel$n_mention, n_meant, if (eff_n_ft) sprintf(" (%d of them from the full text)", eff_n_ft) else "",
           nrow(eff_papers), nrow(effects), sum(effects$tested == "opposite"), sum(effects$tested == "variant"), n_distinct(effects$outcome), sum(out_clusters$cluster != NO_FIT), outcome), "",
   sprintf("_Selection: %s%s. %s%d repeated records were merged; %d studies without an abstract could not be coded._", sel$shares_txt,
@@ -191,7 +193,7 @@ report_effects <- c(
           sel$n_merged, sel$n_no_abstract), "",
   if (nrow(eff_cands)) c(sprintf("_Coded by: %s. %d codings failed the consistency checks and were redone or corrected._", models_txt(coded[eff_cands$paperId]),
                                  sum(map_lgl(coded[eff_cands$paperId], ~ length(.x$problems) > 0))), ""),
-  "## 11. Outcomes", "",
+  "## 16. Outcomes", "",
   paste0(sprintf("_Outcomes sorted by %s: families in capitals, specific outcomes below them. See outcome_clusters.json (editable)._", out_cl$method %||% "a language model"),
          if (!is.null(q)) sprintf(" _%d of %d measured outcomes fit none and are left out of the verdicts. A second sorting of a sample, from the definitions alone, agreed for %.0f%%%s._",
                                   q$ungrouped, q$predictors, 100 * q$first_agreement,
@@ -201,21 +203,21 @@ report_effects <- c(
   clusters_md(out_clusters, ev$family_n, "Outcome", "_No studies of effects found._"), "",
   "### Codebook", "", codebook_md(out_clusters, out_desc), "",
   if (length(out_none)) c("### Outcomes that fit none", "", paste0(paste(out_none, collapse = "; "), "."), ""),
-  "## 12. Confident, mixed and mostly null effects", "",
+  "## 17. Confident, mixed and mostly null effects", "",
   "### Confident", highlight_md(out_clusters, "^confident"), "",
   "### Mixed", highlight_md(out_clusters, "^mixed"), "",
   "### Mostly null", highlight_md(out_clusters, "^mostly null"), "",
-  "## 13. Discussion",
+  "## 18. Discussion",
   "_Written by a language model from the coded findings. Check claims against the studies before using them._", "",
   syn$discussion_markdown, "",
-  "## 14. Causal evidence (randomized and quasi-experimental)", "", eff_tables(TRUE), "",
-  "## 15. Correlational evidence", "", eff_tables(FALSE), "",
-  "## 16. Future directions suggested by the authors",
+  "## 19. Causal evidence (randomized and quasi-experimental)", "", eff_tables(TRUE), "",
+  "## 20. Correlational evidence", "", eff_tables(FALSE), "",
+  "## 21. Future directions suggested by the authors",
   sprintf(paste0("_%s tier. Directions extracted by a language model from %d full texts, full-text passages of %d papers ",
                  "and %d abstracts; %d studies had none. Limitations the authors acknowledge are in future_directions.json._"), tools::toTitleCase(TIER),
           sum(startsWith(eff_src, "full text")), sum(eff_src == "full-text passages"), sum(eff_src == "abstract"), sum(eff_src == "none")), "",
   themes_md(themes), "",
-  "## 17. References for step 4", "", refs_md(filter(eff_papers, key %in% c(effects$key, eff_dirs$key))), "")
+  "## 22. References for step 6", "", refs_md(filter(eff_papers, key %in% c(effects$key, eff_dirs$key))), "")
 
 eff_result <- list(
   tier = TIER, n_coded = nrow(eff_cands), n_testing = nrow(eff_papers), n_findings = nrow(effects), n_opposite = sum(effects$tested == "opposite"), n_variant = sum(effects$tested == "variant"),

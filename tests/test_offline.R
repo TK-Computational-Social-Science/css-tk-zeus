@@ -4,7 +4,7 @@
 #
 # 1. Unit checks of pieces that broke before (combining parallel answers, reshaping model
 #    answers, clustering, mock answers that echo study ids).
-# 2. A complete steps 1-2 (fast tier) on 15 studies with mock model answers (LLM_MOCK=1) and
+# 2. A complete steps 1-3 (fast tier) on 15 studies with mock model answers (LLM_MOCK=1) and
 #    no network (OFFLINE=1), in a temporary folder, with made-up saved searches.
 #    It must produce a report with all sections. Needs nothing in output/.
 # Runs in about a minute. Nothing in output/ is changed.
@@ -137,12 +137,12 @@ c2 <- suppressMessages(search_cache(cache_dir, list(names = "a"))); r4 <- c2("do
 c3 <- suppressMessages(search_cache(cache_dir, list(names = "b"))); r5 <- c3("down", search(tibble(paperId = "new")))
 check(r4$paperId == "p" && r5$paperId == "new", "saved searches survive a rerun and are cleared when what they are based on changes")
 
-cat("2. Steps 1-2, fast tier, 15 studies, mock model, no network\n")
+cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
 {
-  # Made-up generated.json and saved searches, in the form steps 1-2 writes them.
+  # Made-up generated.json and saved searches, in the form steps 1-3 writes them.
   tmp <- file.path(tempdir(), "offline_test"); unlink(tmp, recursive = TRUE)
-  out <- file.path(tmp, "steps12_concept"); dir.create(out, recursive = TRUE)
-  inp1 <- jsonlite::read_json("inputs/step1_concept.json", simplifyVector = TRUE)
+  out <- file.path(tmp, "outcome"); dir.create(out, recursive = TRUE)
+  inp1 <- jsonlite::read_json("inputs/outcome.json", simplifyVector = TRUE)
   invisible(suppressMessages(generate_cached(file.path(out, "generated.json"), inp1[setdiff(names(inp1), "desired_direction")],
     "x", obj_schema(list(synonyms = str_array("x"))))))
   concept <- tolower(gsub("\\s+", " ", trimws(inp1$concept)))
@@ -155,41 +155,42 @@ cat("2. Steps 1-2, fast tier, 15 studies, mock model, no network\n")
   save("foundational", mutate(toy[1:5, ], cited_by_n = 5:1)); save("recommended", mutate(toy[26:30, ], found_by = "recommended"))
   save("openalex", tibble(toy[31, ], oa_type = "book", language = "en", found_by = "openalex")); save("explanations", mutate(toy, found_by = "explanations"))
   jsonlite::write_json(list(n_lists = 10, by_source = list(openalex = 5, semantic_scholar = 5)), file.path(sc, "foundational_lists.json"), auto_unbox = TRUE)
-  # meta.json must match what steps 1-2 bases its searches on: take the lines from steps 1-2 itself.
-  env <- new.env(parent = globalenv()); L <- readLines("R/step1_concept.R")
+  # meta.json must match what steps 1-3 bases its searches on: take the lines from steps 1-3 itself.
+  env <- new.env(parent = globalenv()); L <- readLines("R/step1_outcome_topic.R")
   env$concept <- gsub("\\s+", " ", trimws(inp1$concept)); env$definition <- gsub("\\s+", " ", trimws(inp1$definition)); env$question <- gsub("\\s+", " ", trimws(inp1$survey_item$question))
   env$gen <- jsonlite::read_json(file.path(out, "generated.json"), simplifyVector = TRUE)$generated; env$OUT <- out
   block <- function(from, to) eval(parse(text = L[grep(from, L)[1]:(grep(to, L)[1] - 1)]), env)
   block("^max_core <- ", "^TIER <- "); block("^names_all <- ", "^phrase_q "); block("^SEARCH_VERSION <- ", "^cached <- search_cache")
   jsonlite::write_json(list(created = "toy", based_on = env$search_basis), file.path(sc, "meta.json"), auto_unbox = TRUE, pretty = TRUE)
   log <- file.path(tmp, "run.log")
-  status <- system2("Rscript", c("run_workflow.R", "1", "2", "--tier", "fast"), stdout = log, stderr = log,
+  status <- system2("Rscript", c("run_workflow.R", "1", "2", "3", "--tier", "fast"), stdout = log, stderr = log,
                     env = c(paste0("LIT_OUTPUT=", tmp), "EXPL_LIMIT=15", "LLM_MOCK=1", "OFFLINE=1"))
-  check(status == 0, "steps 1-2 runs to the end")
-  check(any(grepl("Reusing the searches", readLines(log))), "steps 1-2 uses the saved searches")
-  rep <- file.path(tmp, "steps12_concept", "report.md")
-  sections <- if (file.exists(rep)) sum(grepl("^## (1[0-6]|[1-9])\\. ", readLines(rep))) else 0
-  check(sections == 16, sprintf("report has all 16 sections (found %d)", sections))
-  check(file.exists(file.path(tmp, "steps12_concept", "explanation_clusters.csv")), "cluster table written")
+  check(status == 0, "steps 1-3 runs to the end")
+  check(any(grepl("Reusing the searches", readLines(log))), "steps 1-3 uses the saved searches")
+  rep <- file.path(tmp, "outcome", "report.md")
+  sections <- if (file.exists(rep)) sum(grepl("^## (2[01]|1[0-9]|[1-9])\\. ", readLines(rep))) else 0
+  check(sections == 21, sprintf("report has all 21 sections (found %d)", sections))
+  check(file.exists(file.path(tmp, "outcome", "topic_papers.csv")) && file.exists(file.path(tmp, "outcome", "concept_focus.json")), "step 1 wrote its reading, step 2 its scope")
+  check(file.exists(file.path(tmp, "outcome", "explanation_clusters.csv")), "cluster table written")
   if (status != 0) cat(tail(readLines(log), 15), sep = "\n")
 
   # A changed concept: the old results are moved aside, and none of the old searches is reused
   # (the run then stops, as there is no network).
-  inp2 <- jsonlite::read_json("inputs/step1_concept.json"); inp2$concept <- "social trust"
+  inp2 <- jsonlite::read_json("inputs/outcome.json"); inp2$concept <- "social trust"
   f2 <- file.path(tmp, "other.json"); jsonlite::write_json(inp2, f2, auto_unbox = TRUE)
   suppressWarnings(system2("Rscript", c("run_workflow.R", "1"), stdout = log, stderr = log,
                            env = c(paste0("LIT_OUTPUT=", tmp), paste0("LIT_INPUT=", f2), "LLM_MOCK=1", "OFFLINE=1", "STEP_TRIES=1")))
   check(length(list.files(file.path(tmp, "archive"), "report.md", recursive = TRUE)) == 1 &&
-        !length(list.files(file.path(tmp, "steps12_concept", "search_cache"), "csv$")), "a new concept archives the old results and reuses none of its searches")
+        !length(list.files(file.path(tmp, "outcome", "search_cache"), "csv$")), "a new concept archives the old results and reuses none of its searches")
 }
 sch <- obj_schema(list(main_text = list(type = "string"), papers = list(type = "array", items = obj_schema(list(paperId = list(type = "string"),
   effects = list(type = "array", items = obj_schema(list(as_studied = list(type = "string"), result = list(type = "string")))))))))
 fx <- fix_field_names(jsonlite::fromJSON('{"maintext":"a","papers":[{"paperId":"1","effects":[{"As studied":"x","result":"y"}]},{"paperId":"2","effects":[]}]}'), sch)
 ok1 <- jsonlite::fromJSON('{"main_text":"a","papers":[{"paperId":"1","effects":[{"as_studied":"x","result":"y"}]},{"paperId":"2","effects":[]}]}')
 check(fx$main_text == "a" && fx$papers$effects[[1]]$as_studied == "x" && identical(fix_field_names(ok1, sch), ok1), "misspelled field names are repaired, right answers left alone")
-cat("3. Steps 1-2 when no study explains the concept (toy studies)\n")
-rec <- tempfile("none_"); st <- system2("Rscript", c("tests/record_steps12.R", ".", rec, "none"), stdout = FALSE, stderr = FALSE)
+cat("3. Steps 1-3 when no study explains the concept (toy studies)\n")
+rec <- tempfile("none_"); st <- system2("Rscript", c("tests/record_outcome.R", ".", rec, "none"), stdout = FALSE, stderr = FALSE)
 check(st == 0 && any(grepl("nothing to discuss", readLines(file.path(rec, "none", "report.md")))) &&
-        !any(grepl("senior social scientist", readLines(file.path(rec, "none", "requests.txt")))), "steps 1-2 runs to the end and asks for no discussion")
+        !any(grepl("writing the literature section", readLines(file.path(rec, "none", "requests.txt")))), "steps 1-3 runs to the end and asks for no discussion")
 cat(if (fails == 0) "\nAll offline checks passed.\n" else sprintf("\n%d check(s) failed.\n", fails))
 quit(status = if (fails == 0) 0 else 1)

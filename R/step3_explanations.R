@@ -1,6 +1,6 @@
-# step2_explanations.R -- STEP 2: what explains the concept? (sourced by step1_concept.R)
+# step3_explanations.R -- STEP 3: what explains the concept? (sourced by step1_outcome_topic.R)
 #
-# Sourced by step1_concept.R (uses its variables: pool, concept, definition,
+# Sourced by step1_outcome_topic.R (uses its variables: pool, concept, definition,
 # names_all, phrase_q, OUT). Covers studies where the concept is the outcome, or a
 # link in a causal chain that starts with a predictor; not what the concept predicts.
 #   1. Finds studies that try to explain the concept and has the language model
@@ -14,7 +14,7 @@
 #      passages for the rest) for the future research the authors suggest.
 #   5. The language model writes a discussion of the explanations and groups the
 #      future directions into themes.
-# Output (in output/steps12_concept/):
+# Output (in output/outcome/):
 #   explanations_coded.json    the model's coding of each study (cached per paper)
 #   explanations_coded_fulltext.json   slow tier: the same coding made from the full text
 #   predictor_clusters.json    the clusters and which predictor goes where (editable)
@@ -28,7 +28,7 @@ source("R/fulltext.R")
 source("R/codebook.R")
 source("R/coding.R")
 
-EXPL_VERSION <- 4          # bump when the coding schema or instructions change
+EXPL_VERSION <- 5          # bump when the coding schema or instructions change
 expl_batch   <- 5          # studies per coding request (small: each finishes quickly even when the server is busy)
 
 # ---- E1. Studies that try to explain the concept
@@ -66,7 +66,11 @@ expl_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(
   future_directions = DIRECTIONS_FIELD)))))
 expl_instructions <- paste0(
   "The concept: ", concept, " (also called: ", paste(setdiff(names_all, concept), collapse = ", "), ").\n",
-  "Definition: ", definition, "\n\n",
+  "Definition: ", definition, "\n",
+  focus_lines(focus, "concept"),
+  if (!is.null(focus)) paste0("A study is about the concept when it measures it in individual persons, also when their answers are averaged. A study in which it is ",
+    "only a property of groups, organizations or societies, or which is only about one of the neighbours listed and not about the concept, is 'not_about_concept'.\n"),
+  "\n",
   "For each study, set role: 'outcome' if the study explains the concept (the concept is the outcome or ",
   "dependent variable, including interventions meant to change it); 'mediator' if the concept is a link in a ",
   "causal chain that starts with a predictor (X affects the concept, which affects something else); ",
@@ -176,12 +180,12 @@ syn_e <- if (!nrow(findings)) list(discussion_markdown = "_No study that explain
     "6. Gaps: explanations that are rarely tested, tested only correlationally, or only in few contexts."),
   schema = obj_schema(list(discussion_markdown = list(type = "string")))),
   error = function(e) list(discussion_markdown = paste0(
-    "_The discussion could not be written (", conditionMessage(e), "). Run step 2 again to retry; ",
+    "_The discussion could not be written (", conditionMessage(e), "). Run step 3 again to retry; ",
     "everything else is reused._")))
 
 themes <- write_themes(directions, file.path(OUT, "directions_themes.json"), EXPL_VERSION, concept)
 
-# ---- Report sections and result, used by step1_concept.R
+# ---- Report sections and result, used by step1_outcome_topic.R
 ungrouped <- asg$label[asg$cluster == NO_FIT]
 q <- cl$quality
 evidence_tables <- function(causal_only) findings_md(findings, clusters, causal_only,
@@ -189,7 +193,7 @@ evidence_tables <- function(causal_only) findings_md(findings, clusters, causal_
 e_refs <- refs_md(expl_papers %>% filter(key %in% c(findings$key, directions$key)))
 
 report_expl <- c(
-  "# Step 2 EXPLANATIONS — What explains the concept?", "",
+  "# Step 3 EXPLANATIONS — What explains the concept?", "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases",
             slow = "abstracts + database full texts + open-access PDFs read paper by paper")[[TIER]]), "",
@@ -206,7 +210,7 @@ report_expl <- c(
           sel$n_merged, n_no_abstract), "",
   sprintf("_Coded by: %s. %d codings failed the consistency checks and were redone or corrected._", models_coding,
           sum(map_lgl(coded[expl_cands$paperId], ~ length(.x$problems) > 0))), "",
-  "## 10. Explanations", "",
+  "## 15. Explanations", "",
   paste0(sprintf("_Predictors sorted by %s: families in capitals, specific explanations below them. See predictor_clusters.json (editable)._", cl$method %||% "a language model"),
          if (!is.null(q)) sprintf(" _%d of %d predictors fit no explanation and are left out of the verdicts. A second sorting of a sample, from the definitions alone, agreed for %.0f%%%s._",
                                   q$ungrouped, q$predictors, 100 * q$first_agreement,
@@ -216,23 +220,23 @@ report_expl <- c(
   clusters_md(clusters, family_n, "Explanation", "_No explanatory studies found._"), "",
   "### Codebook", "", codebook_md(clusters, cl_desc), "",
   if (length(ungrouped)) c("### Predictors that fit no explanation", "", paste0(paste(ungrouped, collapse = "; "), "."), ""),
-  "## 11. Confident, mixed and mostly null explanations", "",
+  "## 16. Confident, mixed and mostly null explanations", "",
   "### Confident", highlight_md(clusters, "^confident"), "",
   "### Mixed", highlight_md(clusters, "^mixed"), "",
   "### Mostly null", highlight_md(clusters, "^mostly null"), "",
-  "## 12. Discussion",
+  "## 17. Discussion",
   "_Written by a language model from the coded findings. Check claims against the studies before using them._", "",
   syn_e$discussion_markdown, "",
-  "## 13. Causal explanations (randomized and quasi-experimental)", "", evidence_tables(TRUE),
-  "## 14. Correlational explanations", "", evidence_tables(FALSE),
-  "## 15. Future directions suggested by the authors",
+  "## 18. Causal explanations (randomized and quasi-experimental)", "", evidence_tables(TRUE),
+  "## 19. Correlational explanations", "", evidence_tables(FALSE),
+  "## 20. Future directions suggested by the authors",
   sprintf(paste0("_%s tier. Directions extracted by a language model from %d full texts, full-text passages of %d papers ",
                  "and %d abstracts; %d explanatory studies had none. Limitations the authors acknowledge are in ",
                  "future_directions.json._"), tools::toTitleCase(TIER),
           sum(startsWith(fd_sources, "full text")), sum(fd_sources == "full-text passages"),
           sum(fd_sources == "abstract"), sum(fd_sources == "none")), "",
   themes_md(themes),
-  "## 16. References for step 2", "", e_refs, "")
+  "## 21. References for step 3", "", e_refs, "")
 
 expl_result <- list(
   tier = TIER, n_coded = nrow(expl_cands), n_explanatory = nrow(expl_papers),

@@ -105,7 +105,7 @@ label_is_empty <- function(x) is.na(x) | nchar(trimws(x)) < 3 | grepl(EMPTY_LABE
 # What the parts of a coding are called. items: the list of findings; label: the short label that is
 # sorted; texts: what must be written out, the first standing in for the label's wording; extra: further
 # labels with permitted values; roles: the roles of studies that have findings; no_role: used when the
-# role is unusable; word, bears: for the messages. Step 4's are in R/step4_effects.R.
+# role is unusable; word, bears: for the messages. Step 6's are in R/step6_effects.R.
 STEP1_FIELDS <- list(items = "explanations", label = "predictor", texts = c("predictor_as_studied", "finding"), extra = character(),
   roles = c("outcome", "mediator"), no_role = "not_about_concept", word = "explanation", bears = "explains the concept")
 
@@ -137,7 +137,7 @@ coding_problems <- function(p, allowed, f = STEP1_FIELDS) {
 # What still cannot be used after the second try is taken out: explanations without a
 # usable label or with values outside the lists; a 'null' without a result becomes 'not reported'.
 # A missing text (predictor_as_studied) is taken from a misnamed field, else from the label (a model once
-# wrote it under "predictor_as_studied prevalence", which stopped step 5's comparison of that study).
+# wrote it under "predictor_as_studied prevalence", which stopped step 7's comparison of that study).
 clean_coding <- function(p, allowed, f = STEP1_FIELDS) {
   one <- function(x) if (length(x)) as.character(x)[1] else NA_character_
   p[[f$items]] <- unname(keep(p[[f$items]], function(e)

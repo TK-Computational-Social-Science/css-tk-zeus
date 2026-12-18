@@ -1,20 +1,20 @@
-# record_steps12.R -- record what steps 1-2 asks the model and writes, on toy data, to compare two versions
+# record_outcome.R -- record what steps 1-3 asks the model and writes, on toy data, to compare two versions
 # of the code (about a minute; no network, no model).
 #
-#   Rscript tests/record_steps12.R <code folder> <folder for the recording>
+#   Rscript tests/record_outcome.R <code folder> <folder for the recording>
 #   diff -r <recording of the old code> <recording of the new code>
-#   With a third argument "none", no study explains the concept and steps 1-2 runs once (used by test_offline.R).
+#   With a third argument "none", no study explains the concept and steps 1-3 runs once (used by test_offline.R).
 #
-# Runs the real steps 1-2 of <code folder> on 420 made-up studies with stand-ins for every service:
+# Runs the real steps 1-3 of <code folder> on 420 made-up studies with stand-ins for every service:
 # fast, then middle, then slow in one folder (caches shared, as in real use), then slow from nothing.
 # Saves every request (prompt, system, schema, effort), every search and full-text call, and all output
-# files. If a change is meant to leave steps 1-2 alone, diff must print nothing: a changed prompt or cache
+# files. If a change is meant to leave steps 1-3 alone, diff must print nothing: a changed prompt or cache
 # format would make existing results be coded again.
 
 a <- commandArgs(trailingOnly = TRUE)
-if (!length(a) %in% 2:3) stop("Usage: Rscript tests/record_steps12.R <code folder> <folder for the recording>")
+if (!length(a) %in% 2:3) stop("Usage: Rscript tests/record_outcome.R <code folder> <folder for the recording>")
 dir.create(a[2], recursive = TRUE, showWarnings = FALSE); rec <- normalizePath(a[2]); setwd(a[1])
-Sys.setenv(LLM_MOCK = "1", OFFLINE = "1", LLM_PARALLEL = "1", EXPL_LIMIT = "0", REFRESH_SEARCHES = "0", LIT_INPUT = "inputs/step1_concept.json")
+Sys.setenv(LLM_MOCK = "1", OFFLINE = "1", LLM_PARALLEL = "1", EXPL_LIMIT = "0", REFRESH_SEARCHES = "0", LIT_INPUT = "inputs/outcome.json")
 suppressPackageStartupMessages({ library(dplyr); library(purrr); library(tibble); library(jsonlite) })
 
 # ---- Toy studies. Number n decides everything about study Pn.
@@ -48,6 +48,12 @@ answer <- function(prompt, schema) {
   if ("higher_score_means" %in% p) return(list(higher_score_means = "more", reason = "toy"))
   if ("same_concept" %in% p) return(list(same_concept = list("affective polarization")))
   if ("synonyms" %in% p) return(list(synonyms = list("affective polarization", "partisan animosity")))
+  if ("about" %in% pp) return(list(papers = lapply(ids, function(i) list(paperId = i, about = c("the subject", "a neighbouring subject", "something else")[num(i) %% 7 %/% 3 + 1],
+    approach = c("theoretical", "qualitative", "quantitative", "review")[num(i) %% 4 + 1], level = c("individual", "society or system", "interpersonal or group")[num(i) %% 3 + 1],
+    understanding = paste("Understanding", i), tradition = if (num(i) %% 2) "social identity theory" else "", claim = paste("Claim", i)))))
+  if ("map_markdown" %in% p) return(list(map_markdown = "### 1. How the subject is understood\nToy map [T1].", understandings = list("Dislike of the other side.", "Distance between camps."), traditions = list("social identity theory")))
+  if ("individual_definition" %in% p) return(list(individual_definition = "A person's dislike of the other side.", includes = list("feelings toward the other party's supporters"),
+    excludes = list("polarization of party systems"), variants = list("ideological polarization: distance in positions, not feelings"), departs_from_input = "It does not."))
   if ("explanations" %in% pp) {
     skip <- ids[num(ids) %% 23 == 0 & !num(ids) %in% seen]; seen <<- c(seen, num(skip))       # left out once
     how <- list(told = grepl("An earlier coding of this study", prompt), full = grepl("Full text (shortened)", prompt, fixed = TRUE))
@@ -103,13 +109,13 @@ run <- function(tier, out, name) {
   Sys.setenv(LIT_TIER = tier, LIT_OUTPUT = out); log <<- character(); seen <<- integer()
   e <- new.env(parent = globalenv())
   e$source <- function(f, local = FALSE, ...) { base::source(f, local = if (isTRUE(local)) e else FALSE); install() }
-  base::source("R/step1_concept.R", local = e)
+  base::source("R/step1_outcome_topic.R", local = e)
   to <- file.path(rec, name); unlink(to, recursive = TRUE); dir.create(to)
   clean <- function(x) { x <- gsub(out, "<out>", x, fixed = TRUE); x <- gsub('"(created|generated_at)": ?"[^"]*"', '"\\1": "-"', x); x <- gsub('"models": "[^"]*"', '"models": "-"', x); gsub("_Generated [0-9-]+", "_Generated -", x) }
   writeLines(clean(log), file.path(to, "requests.txt"))
-  for (f in list.files(file.path(out, "steps12_concept"), recursive = TRUE)) {
+  for (f in list.files(file.path(out, "outcome"), recursive = TRUE)) {
     dir.create(dirname(file.path(to, f)), recursive = TRUE, showWarnings = FALSE)
-    writeLines(clean(readLines(file.path(out, "steps12_concept", f), warn = FALSE)), file.path(to, f))
+    writeLines(clean(readLines(file.path(out, "outcome", f), warn = FALSE)), file.path(to, f))
   }
   cat(sprintf("%-12s %d requests to the model, %d other calls, %d files\n", name, sum(startsWith(log, "LLM ")), sum(!startsWith(log, "LLM ")), length(list.files(to, recursive = TRUE))))
 }

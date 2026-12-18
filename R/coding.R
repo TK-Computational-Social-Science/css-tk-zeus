@@ -1,6 +1,6 @@
-# coding.R -- have the language model code studies, and judge what they find (steps 1-4).
+# coding.R -- have the language model code studies, and judge what they find (steps 1-6).
 #
-# Step 2 codes what explains the concept, step 4 what the predictor affects. Both give a `spec` of
+# Step 3 codes what explains the concept, step 6 what the predictor affects. Both give a `spec` of
 # their coding to these functions. Everything is passed as an argument: source() puts the
 # functions in the global environment, where a step's own variables are not visible.
 #
@@ -189,7 +189,7 @@ code_fulltexts <- function(spec, studies, coded, tier) {
     save_ft()
     message(sprintf("  coded %d / %d from the full text", sum(todo$paperId %in% names(ft_coded)), nrow(todo)))
   }
-  ft_coded <- lapply(ft_coded, clean_coding, allowed_values(spec), spec$fields)      # also those from earlier runs; step 5 reads this file
+  ft_coded <- lapply(ft_coded, clean_coding, allowed_values(spec), spec$fields)      # also those from earlier runs; step 7 reads this file
   if (length(ft_coded)) save_ft()
   for (id in intersect(studies$paperId, names(ft_coded))) {
     fdirs <- coded[[id]]$future_directions
