@@ -5,9 +5,9 @@
     python3 explain.py <map> write                                            # codebook, verdicts, effect sizes, future directions, discussion, all files
     python3 explain.py <map> link "<a mechanism in plain words>" [--name x]   # step 3: who has tested this, how close, with which effect
 
-`code` and `write` fill <map>/workflow/step1_concept/ with the names and columns that step 1 of the workflow writes, so that its step 3 and everything else that
+`code` and `write` fill <map>/workflow/steps12_concept/ with the names and columns that step 1 of the workflow writes, so that its step 3 and everything else that
 reads it can start from the map instead of a new search, and <map>/workflow/literature_review.md, the free text for the idea prompt: what has been tested a lot,
-with what result and how large, and what nobody has tested. `link` fills <map>/workflow/step3_link/<name>/.
+with what result and how large, and what nobody has tested. `link` fills <map>/workflow/step5_link/<name>/.
 
 The questions put to the model, the rules of the codebook and the rules of the verdicts are those of the workflow (R/step1_explanations.R, R/codebook.R,
 R/studies.R, R/step3_link.R). The map adds what the workflow does not have: keys that stay the same (E12 is the study's ref in the map, R07 a review), effect
@@ -25,6 +25,7 @@ import requests
 
 import concept_names
 import derive_structure as DS
+import workflow_dirs as WD
 import lit_search as LS
 import wiki as W
 
@@ -67,7 +68,7 @@ def read_json(path, default=None):
 class Review:
     def __init__(self, where):
         self.w = W.Wiki(where); self.map = self.w.map
-        self.dir = self.map / "workflow" / "step1_concept"; self.dir.mkdir(parents=True, exist_ok=True)
+        self.dir = WD.folder(self.map); self.dir.mkdir(parents=True, exist_ok=True)
         self.inputs = DS.INPUTS
         self.studies = {r: e for r, e in self.w.studies.items() if r not in self.w.twin}
         self.names = self.name_it(); self.add_pool(); self.meta = self.papers()
@@ -596,7 +597,7 @@ The theory's outcome is '{concept}' (also called: {', '.join(self.names[1:])}).
 Return {{"predictor": "<3-7 words>", "predictor_definition": "<one or two sentences saying what the predictor is, as this mechanism conceptualizes it, with concrete examples of what counts>", "predictor_terms": ["<6-10 phrases of 2-4 words that studies use for it>"], "opposite_terms": ["<3-6 phrases for its opposite or absence>"], "mechanism_terms": ["<4-8 phrases naming the theoretical pathway>"]}}""", "explain_predictor", ROOM * 4000)
         if not g:
             raise SystemExit("the model gave no predictor")
-        out = self.map / "workflow" / "step3_link" / (name or W.slug(g["predictor"])); out.mkdir(parents=True, exist_ok=True)
+        out = WD.folder(self.map, WD.STEP5) / (name or W.slug(g["predictor"])); out.mkdir(parents=True, exist_ok=True)
         coded, F = self.findings(); by = defaultdict(list)
         for f in F:
             by[f["key"]].append(f)
@@ -641,7 +642,7 @@ Return a JSON list, one object per study, with its paperId exactly as given: {{"
             x["key"] = f"S{k}"
         write_csv(out / "coded_studies.csv", rows, ("key", "paperId")); write_csv(out / "candidates.csv", [{"paperId": self.meta[r]["paperId"], "title": self.meta[r]["title"], "year": self.meta[r]["year"], "doi": self.meta[r]["doi"], "step1_key": r, "closeness": round(near[r], 4), "relevance": got.get(r, {}).get("relevance", "no answer")} for r in cands])
         (out / "key_papers.bib").write_text("\n".join(bib(self.meta[x["step1_key"]]) for x in rows), encoding="utf-8")
-        write_json(out / "result.json", {"step": 3, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "step1": "../../step1_concept/result.json", "inputs": {"mechanism": mechanism}, "generated": g, "n_candidates": len(cands), "n_coded": len(got), "n_coded_in_step1": len(got), "n_relevant": len(rows), "n_flagged": sum(bool(x["flags"]) for x in rows),
+        write_json(out / "result.json", {"step": 3, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "step1": f"../../{WD.STEPS12}/result.json", "inputs": {"mechanism": mechanism}, "generated": g, "n_candidates": len(cands), "n_coded": len(got), "n_coded_in_step1": len(got), "n_relevant": len(rows), "n_flagged": sum(bool(x["flags"]) for x in rows),
                    "n_by_relevance": dict(Counter(x["relevance_used"] for x in rows)), "n_causal": sum(x["causal"] for x in rows), "files": {"report": "report.md", "studies": "coded_studies.csv", "candidates": "candidates.csv", "bibtex": "key_papers.bib"}})
         heads = {"direct": "Direct tests (predictor → outcome)", "direct_opposite": "Opposite of the predictor → outcome", "adjacent_outcome": "Predictor → adjacent outcome", "adjacent_predictor": "Adjacent predictor → outcome", "mechanism_only": "Mechanism → outcome (not via this predictor)"}
         cell = lambda x: one(x).replace("|", "/") or "–"                                                                                                                        # noqa: E731

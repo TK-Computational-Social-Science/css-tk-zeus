@@ -22,6 +22,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import requests
 
+import workflow_dirs as WD
+
 API = "https://api.semanticscholar.org"
 FIELDS = "paperId,corpusId,title,abstract,year,venue,citationCount,authors,externalIds,url,openAccessPdf,s2FieldsOfStudy"
 COLUMNS = ("paperId", "ref", "title", "year", "venue", "citations", "authors", "doi", "found_by")
@@ -233,9 +235,9 @@ def serve(pool, port):
 
 
 def fill(pool):
-    """The map's own studies, and every paper that uses a name of the concept (the names in workflow/step1_concept/generated.json)."""
+    """The map's own studies, and every paper that uses a name of the concept (the names in workflow/steps12_concept/generated.json)."""
     pool.by_id([f"DOI:{d}" for d in pool.refs], "map")
-    g = json.loads((pool.map / "workflow" / "step1_concept" / "generated.json").read_text(encoding="utf-8"))
+    g = json.loads((WD.folder(pool.map) / "generated.json").read_text(encoding="utf-8"))
     names = list(dict.fromkeys(n.lower() for n in [g["based_on"]["concept"], *g["generated"]["synonyms"]]))
     both = list(dict.fromkeys(x for n in names for x in (n, re.sub(r"iz(ation|e|ed|ing)\b", r"is\1", n))))
     got = pool.bulk("(" + " | ".join(f'"{n}"' for n in both) + ")"); pool.save()

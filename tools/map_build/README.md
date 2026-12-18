@@ -242,9 +242,9 @@ python3 explain.py <map> link "Seeing leaders of both sides treat each other war
 | file in `<map>/workflow/` | for whom | what the map adds |
 |---|---|---|
 | `literature_review.md` | the idea step, which reads a file of this name from the run folder | over-studied links, what was tested only by surveys or only a few times, what authors ask for and nobody did, how large effects are. Made by the script from the counts |
-| `step1_concept/result.json`, `all_papers.csv`, `explanations_coded.json`, `explanation_findings.csv`, `explanation_clusters.csv`, `predictor_clusters.json`, `future_directions.json`, `directions_themes.json`, `explanations_synthesis.json`, `key_papers.bib`, `report.md` | step 3 of the workflow, and whoever reads step 1 | keys that stay (E12, R07); the quote; a flag when the map had read a study the other way round, and such a study is not counted |
-| `step1_concept/explanation_effects.csv`, and the columns `lowered_by_*` of the clusters | treatment making, power calculations | effect sizes under the explanation that the treatment changes |
-| `step3_link/<name>/` (`result.json`, `coded_studies.csv`, `candidates.csv`, `key_papers.bib`, `report.md`) | the review of one idea | effect sizes beside each study |
+| `steps12_concept/result.json`, `all_papers.csv`, `explanations_coded.json`, `explanation_findings.csv`, `explanation_clusters.csv`, `predictor_clusters.json`, `future_directions.json`, `directions_themes.json`, `explanations_synthesis.json`, `key_papers.bib`, `report.md` | step 3 of the workflow, and whoever reads step 1 | keys that stay (E12, R07); the quote; a flag when the map had read a study the other way round, and such a study is not counted |
+| `steps12_concept/explanation_effects.csv`, and the columns `lowered_by_*` of the clusters | treatment making, power calculations | effect sizes under the explanation that the treatment changes |
+| `step5_link/<name>/` (`result.json`, `coded_studies.csv`, `candidates.csv`, `key_papers.bib`, `report.md`) | the review of one idea | effect sizes beside each study |
 
 `gaps.json` gets for each gap its number, year, theme, and `worked_on`: later studies of the map that did what it asks for. Abstracts are not written to the files; with
 `--abstracts` they are, for use on your own machine.
@@ -261,10 +261,10 @@ script); all three steps then retrieve from the map. What the map lacks is fetch
 | Step of the workflow | What it gets from the map |
 |---|---|
 | 1.2 search, 1.3 the concept | every paper that names the concept (`pool.csv`), reference lists, recommendations |
-| 1.4 what explains it | `workflow/step1_concept/explanations_coded.json`, under Semantic Scholar's ids and the workflow's own instructions, so that it is taken as already coded |
+| 1.4 what explains it | `workflow/steps12_concept/explanations_coded.json`, under Semantic Scholar's ids and the workflow's own instructions, so that it is taken as already coded |
 | 1.4 future directions | `gaps.json`: number, year, theme, later studies that worked on it |
 | 2.2 search for the predictor | the same service |
-| 3.3 comparison | the same codings; with effect sizes in `workflow/step3_link/` |
+| 3.3 comparison | the same codings; with effect sizes in `workflow/step5_link/` |
 
 `rebuild.py <map>` turns the papers of the pool that the map has no record of into studies of the map.
 

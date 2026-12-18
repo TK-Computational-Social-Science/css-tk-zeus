@@ -54,14 +54,14 @@ r = X.Review("map"); r.code(); r.read_full(); r.write(); r.link("Facts lower thr
 r2 = X.Review("map"); before = dict(CALLS); r2.code()
 rows = lambda f: list(csv.DictReader(open("map/workflow/" + f)))
 text = lambda f: open("map/workflow/" + f).read()
-print("RESULT", json.dumps({"coded": json.loads(text("step1_concept/explanations_coded.json"))["coded"], "F": rows("step1_concept/explanation_findings.csv"), "C": rows("step1_concept/explanation_clusters.csv"), "E": rows("step1_concept/explanation_effects.csv"), "P": rows("step1_concept/all_papers.csv"),
-    "result": json.loads(text("step1_concept/result.json")), "themes": json.loads(text("step1_concept/directions_themes.json")), "full": json.loads(text("step1_concept/explanations_coded_fulltext.json")), "gaps": json.load(open("map/gaps.json")), "review": text("literature_review.md"), "bib": text("step1_concept/key_papers.bib"), "talk": json.loads(text("step1_concept/explanations_synthesis.json")),
-    "link": rows("step3_link/facts/coded_studies.csv"), "three": json.loads(text("step3_link/facts/result.json")), "again": CALLS["explain_code"] - before["explain_code"], "all": "".join(p.read_text() for p in __import__("pathlib").Path("map/workflow").rglob("*") if p.is_file())}))
+print("RESULT", json.dumps({"coded": json.loads(text("steps12_concept/explanations_coded.json"))["coded"], "F": rows("steps12_concept/explanation_findings.csv"), "C": rows("steps12_concept/explanation_clusters.csv"), "E": rows("steps12_concept/explanation_effects.csv"), "P": rows("steps12_concept/all_papers.csv"),
+    "result": json.loads(text("steps12_concept/result.json")), "themes": json.loads(text("steps12_concept/directions_themes.json")), "full": json.loads(text("steps12_concept/explanations_coded_fulltext.json")), "gaps": json.load(open("map/gaps.json")), "review": text("literature_review.md"), "bib": text("steps12_concept/key_papers.bib"), "talk": json.loads(text("steps12_concept/explanations_synthesis.json")),
+    "link": rows("step5_link/facts/coded_studies.csv"), "three": json.loads(text("step5_link/facts/result.json")), "again": CALLS["explain_code"] - before["explain_code"], "all": "".join(p.read_text() for p in __import__("pathlib").Path("map/workflow").rglob("*") if p.is_file())}))
 '''.replace("\\\\\\\\", "\\\\")
 
 
 def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
-    [shutil.copy(ROOT / "tools" / "map_build" / f, folder) for f in ("explain.py", "concept_names.py")]
+    [shutil.copy(ROOT / "tools" / "map_build" / f, folder) for f in ("explain.py", "concept_names.py", "workflow_dirs.py")]
     (folder / "study.yaml").write_text("dv_name: partisan animosity\nconcept_definition: dislike of the other party\nsurvey_question: How warm?\nresponse_options: [Cold, Warm]\n")
     d = run(folder, DRIVER.replace("\\\\", "\\"))
     # a study read the other way round than the map, and a label that names nothing, are asked again
@@ -85,7 +85,7 @@ def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
 
 
 def test_a_key_the_model_made_up_is_dropped_from_the_discussion(folder):  # noqa: F811
-    for f in ("explain.py", "concept_names.py"):
+    for f in ("explain.py", "concept_names.py", "workflow_dirs.py"):
         shutil.copy(ROOT / "tools" / "map_build" / f, folder)
     got = run(folder, '''
 import explain
@@ -95,7 +95,7 @@ print("RESULT", json.dumps(explain.known_keys("Contact helps [P3, E2339] and tal
 
 
 def test_a_predictor_that_is_the_concept_itself_is_flagged(folder):  # noqa: F811
-    for f in ("explain.py", "concept_names.py"):
+    for f in ("explain.py", "concept_names.py", "workflow_dirs.py"):
         shutil.copy(ROOT / "tools" / "map_build" / f, folder)
     got = run(folder, '''
 import explain

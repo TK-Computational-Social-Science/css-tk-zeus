@@ -15,7 +15,7 @@ def table(path, rows):
 
 
 def test_the_codebook_becomes_the_cards(tmp_path):
-    m = tmp_path / "map"; here = m / "workflow" / "step1_concept"; here.mkdir(parents=True)
+    m = tmp_path / "map"; here = m / "workflow" / "step1_concept"; here.mkdir(parents=True)      # the old name: renamed by the script
     (here / "predictor_clusters.json").write_text(json.dumps({"generated": {"clusters": [
         {"family": "talk", "name": "deliberative discussion", "description": "structured talk", "excludes": "chats", "agreement": 0.9},
         {"family": "identity", "name": "social group identification", "description": "attachment to a group", "excludes": "", "agreement": 0.8},
@@ -39,3 +39,12 @@ def test_the_codebook_becomes_the_cards(tmp_path):
     assert claims == {"E1": ["K02"], "E2": ["K01", "K02"], "E3": ["K01"], "E4": [], "E5": []}        # an unfit predictor and a flagged finding file nothing
     assert [r["cards"] for r in csv.DictReader(open(m / "findings.csv"))] == ["K01;K02", ""]
     assert yaml.safe_load((tmp_path / "old" / "cards.yaml").read_text())["cards"][0]["id"] == "T01" and (tmp_path / "old" / "README.md").exists()
+
+
+def test_a_workflow_folder_of_the_old_name_is_renamed_once(tmp_path):
+    sys.path.insert(0, str(ROOT / "tools" / "map_build"))
+    import workflow_dirs as WD
+    (tmp_path / "workflow" / "step1_concept").mkdir(parents=True); (tmp_path / "workflow" / "step1_concept" / "result.json").write_text("{}")
+    assert WD.folder(tmp_path) == tmp_path / "workflow" / "steps12_concept" and (tmp_path / "workflow" / "steps12_concept" / "result.json").exists()
+    (tmp_path / "workflow" / "step3_link").mkdir(); (tmp_path / "workflow" / "step5_link").mkdir()
+    assert WD.folder(tmp_path, WD.STEP5).exists() and (tmp_path / "workflow" / "step3_link").exists()        # both there: nothing is moved

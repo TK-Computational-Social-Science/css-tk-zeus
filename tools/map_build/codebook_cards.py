@@ -3,7 +3,7 @@
 
     python3 codebook_cards.py <map> <archive folder>
 
-Reads <map>/workflow/step1_concept/ (predictor_clusters.json, explanation_clusters.csv, explanation_findings.csv), written by explain.py write.
+Reads <map>/workflow/steps12_concept/ (predictor_clusters.json, explanation_clusters.csv, explanation_findings.csv), written by explain.py write.
 Writes <map>/cards.yaml and the card column of <map>/findings.csv and the claims of <map>/evidence.json. What stood there before (the categories taken
 from the field's reviews) is copied to the archive folder first, once: running it again keeps the first copy. No model.
 
@@ -14,6 +14,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import yaml
+
+import workflow_dirs as WD
 
 NO_FIT = "ungrouped"
 
@@ -53,7 +55,7 @@ def cards(here):
 
 
 def main(m, archive):
-    here = m / "workflow" / "step1_concept"
+    here = WD.folder(m)
     C, found = cards(here)
     if not C:
         raise SystemExit("no codebook in " + str(here) + ": run explain.py <map> write first")

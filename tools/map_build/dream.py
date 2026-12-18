@@ -60,7 +60,7 @@ def used(w):
     """How often each study has been drawn on: {ref: the questions, reviews, notes and comparisons that name it}. Dreams do not count: a dream that cites itself would
     confirm itself."""
     out = defaultdict(set)
-    for f in [*w.map.glob("wiki/answers/*.md"), *w.map.glob("idea_notes/*.md"), *w.map.glob("reviews/**/*.md"), *w.map.glob("workflow/step3_link/*/coded_studies.csv")]:
+    for f in [*w.map.glob("wiki/answers/*.md"), *w.map.glob("idea_notes/*.md"), *w.map.glob("reviews/**/*.md"), *w.map.glob("workflow/step5_link/*/coded_studies.csv")]:
         if f.suffix == ".csv":
             rs = {r["step1_key"] for r in csv.DictReader(open(f, encoding="utf-8"))}
         else:

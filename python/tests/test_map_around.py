@@ -41,7 +41,7 @@ print("RESULT", json.dumps({"topic": json.load(open(d + "topic.json")), "F": row
 
 
 def test_a_neighbouring_topic_keeps_the_outcome_that_was_measured(folder):  # noqa: F811
-    for f in ("explain.py", "concept_names.py", "around.py"):
+    for f in ("explain.py", "concept_names.py", "around.py", "workflow_dirs.py"):
         shutil.copy(ROOT / "tools" / "map_build" / f, folder)
     d = run(folder, DRIVER.replace("\\\\", "\\"))
     assert d["topic"]["terms"] == ["attack ads"] and d["topic"]["terms_no_paper_uses"] == ["mudslinging"]      # a term that no paper uses is not searched
