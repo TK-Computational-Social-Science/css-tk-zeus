@@ -21,7 +21,8 @@ CONFIDENCE_ELEMENTS = (
     "decision",
 )
 VALID_DECISIONS = ("keep", "reject")
-N_POINTS = 3                                   # strengths and weaknesses asked for per idea (see validate_review)
+N_POINTS = 2                                   # strengths and weaknesses asked for per idea (see validate_review)
+POINT_WORDS, POINT_WORDS_TOL = 20, 3           # words asked for per point; outside +-TOL is a format warning
 SEVERITIES = ("fatal", "major", "minor")
 
 
@@ -302,6 +303,11 @@ def validate_review(
     # weakness_points, weakness_severity). "strengths"/"weaknesses" stay as before (points joined with " | ") so
     # reviews.csv, report.md and older readers do not change. A different number of points is NOT an error (no
     # re-ask is spent on it); it is listed in format_warnings. Old paragraph answers are still accepted.
+    # PRELIMINARY RUN (2026-12-18, Yujin): 3 + 3 points of 17-30 words each gave the BT judges uneven amounts of
+    # text per idea and per side, and the overall ranking matched intended quality less well than with 2 + 2 points
+    # (.42 vs .64 over the 9 good test ideas). Cutting the points to one length afterwards would cut most of them
+    # mid-sentence, often losing the key clause. Fix: the prompt asks for EXACTLY 2 + 2 points of EXACTLY 20 words
+    # each (examples rewritten to match); a point outside 20 +- 3 words is a format warning, not a re-ask.
     strength_points = _normalize_point_list(parsed.get("strengths"))
     weakness_points = _normalize_point_list(parsed.get("weaknesses"))
     strengths = " | ".join(strength_points)
@@ -317,6 +323,10 @@ def validate_review(
     elif (len(strength_points), len(weakness_points)) != (N_POINTS, N_POINTS):
         format_warnings.append(f"{len(strength_points)} strength(s) / {len(weakness_points)} weakness(es), "
                                f"asked for {N_POINTS} each")
+    off = [len(p.split()) for p in strength_points + weakness_points
+           if is_list and abs(len(p.split()) - POINT_WORDS) > POINT_WORDS_TOL]
+    if off:
+        format_warnings.append(f"{len(off)} point(s) not about {POINT_WORDS} words ({', '.join(map(str, off))} words)")
     raw_sev = parsed.get("weakness_severity")
     sev_list = raw_sev if isinstance(raw_sev, list) else []
     weakness_severity = [_normalize_severity(x) for x in sev_list[: len(weakness_points)]]

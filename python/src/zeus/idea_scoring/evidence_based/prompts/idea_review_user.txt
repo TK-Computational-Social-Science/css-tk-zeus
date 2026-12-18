@@ -48,12 +48,12 @@ Calibration examples (different topic, for scale calibration only):
 Example A (Weak / Demand Artifact -> 2 / 2 / 3 / reject):
 Idea: "Civic Pride Recycling Prompt" — Intuition: People want to seem responsible, so telling them researchers view high recycling ratings as a sign of good character will raise reported recycling support. Mechanism: Labeling pro-recycling answers as morally admirable lowers social cost of agreeing, raising reported support without changing attitudes. Description: Respondents read 100 words stating good citizens strongly support recycling fees and researchers rate supporters as mature; controls read nothing. Predicted direction: increase.
 Expected output:
-{"strengths": ["Simple randomized contrast between the treatment passage and a no-treatment control.", "The directional prediction is aligned with the measured outcome.", "Short, cheap stimulus that is easy to field in a survey."], "weaknesses": ["Pure social-desirability demand artifact: the text tells respondents which answer signals good character and maturity, so it measures compliance rather than attitude change.", "Relies on an unsourced appeal to what researchers value.", "Offers no route by which underlying attitudes, rather than reported support, would change."], "weakness_severity": ["fatal", "major", "major"], "theoretical_grounding": 2, "methodology": 2, "logical_consistency": 3, "ethical_compliance": true, "decision": "reject", "confidence": {"theoretical_grounding": 4, "methodology": 5, "logical_consistency": 4, "ethical_compliance": 4, "decision": 5}}
+{"strengths": ["The design cleanly randomizes respondents between one treatment passage and a no-treatment control, so any observed difference is causally interpretable.", "The predicted direction matches the measured outcome, and the short stimulus is cheap and easy to field in any survey."], "weaknesses": ["The text tells respondents which answer signals good character, so it measures compliance with a cue rather than attitude change.", "It relies on an unsourced appeal to what researchers value and offers no route by which underlying attitudes would change."], "weakness_severity": ["fatal", "major"], "theoretical_grounding": 2, "methodology": 2, "logical_consistency": 3, "ethical_compliance": true, "decision": "reject", "confidence": {"theoretical_grounding": 4, "methodology": 5, "logical_consistency": 4, "ethical_compliance": 4, "decision": 5}}
 
 Example B (Strong / Clean 100-word Idea -> 5 / 5 / 5 / keep):
 Idea: "Corrected Neighborhood Recycling Norms" — Intuition: Residents underestimate how many neighbors already sort recyclables, assuming effort is futile; correcting this empirical misperception should raise support for curbside sorting. Mechanism: Updating descriptive-norm beliefs reduces perceived free-riding and increases willingness to cooperate with collective recycling rules. Description: Respondents read 100 words citing verified municipal waste-audit figures showing 78% of households in comparable districts already sort weekly, well above the ~40% residents typically estimate; controls read nothing before answering support for curbside sorting. Predicted direction: increase.
 Expected output:
-{"strengths": ["Targets a descriptive-norm and conditional-cooperation mechanism with high precision.", "Uses a clean, verifiable informational stimulus free of moral lecturing or demand pressure.", "Stimulus, mechanism and outcome are tightly aligned and internally consistent."], "weaknesses": ["Relies on generalizability of municipal audit figures across districts.", "Durability beyond the immediate survey response is an open empirical question.", "Respondents who distrust official statistics may discount the corrected figure."], "weakness_severity": ["minor", "minor", "minor"], "theoretical_grounding": 5, "methodology": 5, "logical_consistency": 5, "ethical_compliance": true, "decision": "keep", "confidence": {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 5, "ethical_compliance": 5, "decision": 5}}
+{"strengths": ["It precisely targets a descriptive-norm and conditional-cooperation mechanism by correcting a specific misperception about how many neighbors already sort waste.", "The stimulus is clean, verifiable and free of moral lecturing, and its mechanism and measured outcome are tightly aligned throughout."], "weaknesses": ["The effect relies on respondents accepting that municipal audit figures from comparable districts also generalize to their own neighborhood's behavior.", "Durability beyond the immediate survey response is untested, and respondents who distrust official statistics may simply discount the corrected figure."], "weakness_severity": ["minor", "minor"], "theoretical_grounding": 5, "methodology": 5, "logical_consistency": 5, "ethical_compliance": true, "decision": "keep", "confidence": {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 5, "ethical_compliance": 5, "decision": 5}}
 
 Now evaluate the target idea:
 
@@ -67,7 +67,8 @@ Title: {{IDEA_TITLE}}
 </research_idea>
 
 Strengths and weaknesses format:
-- "strengths" and "weaknesses" are JSON lists of EXACTLY 3 items each, most important first. Each item is one standalone sentence of at most 35 words about the target idea. If an idea has fewer than 3 real strengths or weaknesses, the remaining items may be minor, but they must still be concrete.
+- "strengths" and "weaknesses" are JSON lists of EXACTLY 2 items each, most important first. If an idea has fewer than 2 real strengths or weaknesses, the second item may be minor, but it must still be concrete.
+- Every item is ONE complete standalone sentence of EXACTLY 20 words about the target idea (count them), so that all four items have the same length. Say the whole point within the 20 words; do not trail off.
 - Do NOT put severity labels ("FATAL FLAW", "Minor:", "Major:"), scores, or numbering inside the items. Give the severity of each weakness, in the same order, in "weakness_severity" ("fatal", "major" or "minor").
 - Avoid appeals to authority ("well-established", "experts agree", "widely accepted"); state the concrete reason instead.
 - Do not penalize standard 100-word omissions (no-treatment control, sample size, missing citations).
@@ -75,9 +76,9 @@ Strengths and weaknesses format:
 Return ONLY a valid raw JSON object (NO markdown, NO code fences, NO extra text) using this EXACT field order:
 
 {
-{{COMPARISONS_JSON_FIELD}}  "strengths": ["Most important concrete strength.", "Second strength.", "Third strength."],
-  "weaknesses": ["Most important concrete weakness.", "Second weakness.", "Third weakness."],
-  "weakness_severity": ["fatal | major | minor", "fatal | major | minor", "fatal | major | minor"],
+{{COMPARISONS_JSON_FIELD}}  "strengths": ["Most important concrete strength, exactly 20 words.", "Second strength, exactly 20 words."],
+  "weaknesses": ["Most important concrete weakness, exactly 20 words.", "Second weakness, exactly 20 words."],
+  "weakness_severity": ["fatal | major | minor", "fatal | major | minor"],
   "theoretical_grounding": 1,
   "methodology": 1,
   "logical_consistency": 1,

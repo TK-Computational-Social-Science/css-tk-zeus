@@ -30,10 +30,20 @@ CHANGES AFTER THE PRELIMINARY RUN (2026-12-17, Yujin; full write-up in README.md
      retry wrapper that was here is gone.
   8. Verification run: both judges often gave a different winner when only the order changed, mostly for pairs
      of similar ideas, and in stage-2 overall even for pairs far apart (65% same winner). When a judge cannot
-     tell, it falls back on the position. -> --prompt v2 (opt-in, NOT yet run): overall asks one concrete
-     question (which idea more likely produces a real change in the goal direction), every task asks the judge
-     to compare first and decide after, and "tie" is allowed (scored as half a win, so a forced guess no
-     longer adds noise). v1 stays the default until v2 is compared on the same ideas.
+     tell, it falls back on the position. -> prompt v2: overall asks one concrete question (which idea more
+     likely produces a real change in the goal direction), every task asks the judge to compare first and
+     decide after, and "tie" is allowed (scored as half a win). Run on 2026-12-18 on the same 10 survivors:
+     the share of first-shown winners fell (tk-qwen 73% -> 40%, tk-gemma 70% -> 57% in overall), the judges
+     agreed more, close pairs got more consistent in novelty and soundness; ties were rare (1%). v2 is the
+     default since 2026-12-18; --prompt v1 gives the old prompts. Stage 1 has not been run with v2 yet.
+  10. 2026-12-18, after the v2 run: the v2 questions mixed several criteria with "do not consider ..." lists,
+      and v2's overall excluded novelty, while the test set's quality among good ideas is mostly novelty
+      ("tested many times" = 5, "never applied this directly" = 10). -> prompt v3 (the default): overall is
+      the plain pairwise question of the comparative-judgment literature ("Which of these two research ideas
+      is better?"); three elements, each one plain question taken from Zeus's idea_review rubric, with no
+      exclusion lists: soundness, originality (gets Bandel's papers) and interpretability (= construct
+      validity of the manipulation: could an effect be attributed to the proposed mechanism?). Zeus's grant-
+      committee role; compare briefly, then A or B (no tie: judges used it 1% of the time). v1/v2 still work.
   9. No real test-retest yet: most answers of the verification run came from the call log. -> --retest N asks
      every call again as a new Zeus replicate (fresh answers, same prompts); --tag NAME writes the results to
      idea_bt/stage1_NAME / stage2_NAME, so earlier results are kept.
@@ -50,17 +60,15 @@ STAGE 1 (screen)
       With --screen-reject ATTILA_RUN: also drop an idea that the reviewer rejected (at least half of its
       valid reviews say "reject"). Only the keep/reject decision is read, never the 1-5 scores.
 STAGE 2 (finals, survivors only, fitted on stage-2 data only [08 §1])
-  One prompt per element, one BT per element [08 §2]. Each prompt says what the element is NOT.
-      overall    the stage-1 criteria  + Attila's strengths/weaknesses   -> the final ranking [08 §5a]
-      soundness  mechanism only        + Attila's strengths/weaknesses
-      novelty    vs published work     + Bandel's nearest papers (title + abstract) [08 §4]
-                                         (--novelty-context comparisons|both: also/instead Attila's
-                                         per-paper strength and weakness of the idea vs that paper)
-      validity   artifacts / demand    + Attila's strengths/weaknesses   (not a default since 2026-12-17)
+  One prompt per element, one BT per element [08 §2]. Prompt v3 (default since 2026-12-18), one plain question each:
+      overall           "Which of these two research ideas is better?"  + Attila's notes  -> the final ranking
+      soundness         the sounder, more plausible mechanism            + Attila's notes
+      originality       the more novel and creative mechanism            + Bandel's nearest papers [08 §4]
+      interpretability  could an effect be attributed to the mechanism   + Attila's notes
+  (--prompt v1/v2: elements overall, soundness, novelty, validity with the earlier wording.)
   Ablations (on by default, --no-ablation turns them off):
-      overall_no_notes    = exactly the stage-1 prompt on the survivors (free from the call log when stage 1
-                            compared every pair) [08 §3]
-      novelty_no_papers   = the novelty prompt without the papers
+      overall_no_notes        = the overall question without notes (the stage-1 prompt; free from the call log)
+      originality_no_papers   = the originality question without the papers (novelty_no_papers in v1/v2)
   Reported: rank correlation with vs without notes / papers; Spearman between elements, flagged above .8 (then
   report them as one) [08 §2].
 
@@ -131,17 +139,27 @@ B_BOOT = 1000
 MAX_ATTEMPTS = 3                    # first ask + 2 re-asks  [06 §5]
 FULL_MAX, OPPONENTS = 25, 12        # every pair up to 25 ideas; else >= 12 random opponents each  [06 §4]
 DROP_SHARE, DROP_P = 0.30, 0.50     # stage-1 rule defaults; the team fixes them before the run
-N_POINTS, POINT_WORDS = 3, 40       # notes: at most 3 strengths + 3 weaknesses, 40 words each
+# PRELIMINARY RUN (2026-12-18): with 3 + 3 points of uneven length (17-30 words each) the overall ranking matched
+# intended quality less well than in the first run (2 + 2). Notes are now 2 numbered strengths + 2 numbered
+# weaknesses, so that no idea and no side gets more text, and more of the judge's attention, than another. Equal
+# length comes from the reviewer (Attila's prompt asks for exactly 20 words per point), NOT from cutting here:
+# cutting to one length cut most points mid-sentence and lost the key clause. The spread is reported in summary.md.
+# --n-points 3: the 2026-12-17 notes.
+N_POINTS, POINT_WORDS = 2, 40       # notes: at most 2 strengths + 2 weaknesses; 40 words is only a safety cap
 N_PAPERS, ABSTRACT_WORDS = 3, 80
 MERGE_RHO = 0.8                     # elements correlating above this are reported as one [08 §2]
 
-ELEMENTS = ("overall", "soundness", "validity", "novelty")
+ELEMENTS = ("overall", "soundness", "validity", "novelty", "originality", "interpretability")
 # PRELIMINARY RUN (2026-12-17): validity correlated .92 with overall (judges did not separate them), so it is
 # left out by default; 3 elements also cost 25% fewer calls than 4.
-DEFAULT_ELEMENTS = ("overall", "soundness", "novelty")
+DEFAULT_ELEMENTS_V2 = ("overall", "soundness", "novelty")
+# 2026-12-18: prompt v3 elements, one plain question each (see QUESTIONS_V3). "Do it work / is it new / can a result
+# be interpreted": promise and contribution overlap with these, quality (generalization) was too broad.
+DEFAULT_ELEMENTS = ("overall", "soundness", "originality", "interpretability")
+PAPER_TASKS = ("novelty", "originality")    # these get Bandel's papers; the others get Attila's notes
 NO_NOTES = "overall_no_notes"       # ablation: identical to the stage-1 prompt
 NO_PAPERS = "novelty_no_papers"     # ablation: the novelty prompt without the papers (added 2026-12-17)
-BASE_TASK = {NO_NOTES: "overall", NO_PAPERS: "novelty"}
+BASE_TASK = {NO_NOTES: "overall", NO_PAPERS: "novelty", "originality_no_papers": "originality"}
 DEFAULT_PAPER_LIST = "semantic_nearest"   # see load_papers
 MIN_CONSISTENCY = 0.70              # same winner in both orders below this: flag the judge [06 §3]
 IDEA_FIELDS = (("Title", "title"), ("Intuition", "intuition"), ("Mechanism", "mechanism"),
@@ -172,15 +190,41 @@ Do NOT consider whether the idea would work or how well it could be measured; th
 
 # PRELIMINARY RUN (2026-12-17, after the verification run): with the v1 prompts both judges often picked the
 # first-shown idea when the two were close; stage-2 overall gave the same winner in both orders for only 65% of
-# pairs that are far apart in quality. --prompt v2 changes three things (not yet run; v1 stays the default):
+# pairs that are far apart in quality. Prompt v2 (the default since the 2026-12-18 run; see README.md):
 #   1. overall asks one concrete question instead of a ranked list of criteria (novelty is its own element);
 #   2. the judge compares the two ideas first and decides after (the "comparison" field comes before "winner");
 #   3. "tie" is allowed and counts as half a win for each, so a forced guess no longer adds noise.
-PROMPT_VERSIONS = ("v1", "v2")
+PROMPT_VERSIONS = ("v1", "v2", "v3")
 OVERALL_V2 = """Question: if both studies were run on a national sample exactly as described, which idea is MORE LIKELY to produce a real change in the measured attitude in the goal direction?
 "Real" means a change in the attitude itself, not a demand effect, a survey artifact or an effect that cannot be interpreted.
 Novelty is judged separately: do not consider it here.
 An idea that requires deceiving respondents about facts or could harm them loses to any idea that does not."""
+
+# PRELIMINARY RUN (2026-12-18): prompt v3. The v1/v2 questions listed several criteria and "do not consider ..."
+# exclusions, and v2's overall left novelty out although the test set's quality among good ideas is mostly novelty.
+# v3: Zeus's role (idea_review prompt), one plain question per element taken from Zeus's rubric, overall as the plain
+# pairwise question of the comparative-judgment literature, no exclusion lists, a brief comparison, then A or B.
+SYSTEM_V3 = ("You are a prestigious experimental social sciences professor serving on a grant committee that "
+             "allocates limited funds for projects that collect survey-experimental data (like TESS). The "
+             "applications are concise by design and focus only on the research idea.")
+HEAD_V3 = """This grant call wants to {goal} "{dv_name}".
+{study_block}
+
+Respondents read a short text (about {words} words) and then answer the outcome question; a control group reads nothing."""
+QUESTIONS_V3 = {
+    "overall": "Which of these two research ideas is better?",
+    "soundness": ("Which idea has the sounder mechanism, the more plausible reason why reading the text would change "
+                  "the measured attitude?"),
+    "originality": "Which idea proposes the more novel and creative mechanism?",
+    "interpretability": ("If each study found the predicted effect, which result could be attributed more clearly to "
+                         "the proposed mechanism?"),
+}
+SOURCE_V3 = {"notes": "Each idea comes with notes from an independent reviewer.",
+             "papers": "Each idea comes with the closest published work that a literature search found.",
+             "comparisons": "Each listed paper comes with a reviewer's note on the idea relative to that paper."}
+TAIL_V3 = """{question}
+Briefly compare the two ideas in 2 to 4 sentences, then answer.
+Reply with JSON only: {{"comparison": "<2 to 4 sentences>", "winner": "A" or "B"}}"""
 
 SOURCE = {
     "notes": "Each idea comes with notes from an independent reviewer. The notes may be incomplete or wrong: judge the "
@@ -545,6 +589,9 @@ def prepare_notes(path: Path, ids: list[str], a):
     k = min(a.n_points, min(min(len(raw[i]["strengths"]), len(raw[i]["weaknesses"])) for i in ids))
     notes = {i: {key: [clean_point(p, a.point_words) for p in raw[i][key][:k]] for key in ("strengths", "weaknesses")}
              | {"comparisons": raw[i]["comparisons"]} for i in ids}
+    pts = [p for i in ids for key in ("strengths", "weaknesses") for p in notes[i][key]]
+    info["lengths"] = dict(words=(min(len(p.split()) for p in pts), max(len(p.split()) for p in pts)),
+                           chars=(min(map(len, pts)), max(map(len, pts))), capped=sum(p.endswith(" ...") for p in pts))
     # whole words only: "proven" must not match "unproven" (a false flag in the 2026-12-17 verification run)
     flags = {i: sorted({w for p in notes[i]["strengths"] + notes[i]["weaknesses"] for w in AUTHORITY_WORDS
                         if re.search(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", p.lower())}) for i in ids}
@@ -636,8 +683,8 @@ def idea_block(label: str, idea: str, uses: tuple, ctx: dict) -> str:
     out = [f"Idea {label}:\n<<<\n{idea}\n>>>"]
     if "notes" in uses:
         n = ctx["notes"]
-        out.append(f"Reviewer notes on Idea {label}:\nStrengths:\n" + "\n".join(f"- {p}" for p in n["strengths"])
-                   + "\nWeaknesses:\n" + "\n".join(f"- {p}" for p in n["weaknesses"]))
+        out.append(f"Reviewer notes on Idea {label}:\nStrengths:\n" + "\n".join(f"{k}. {p}" for k, p in enumerate(n["strengths"], 1))
+                   + "\nWeaknesses:\n" + "\n".join(f"{k}. {p}" for k, p in enumerate(n["weaknesses"], 1)))
     if "papers" in uses or "comparisons" in uses:
         lines = []
         for k, p in enumerate(ctx["papers"]):
@@ -654,7 +701,7 @@ def idea_block(label: str, idea: str, uses: tuple, ctx: dict) -> str:
 def task_uses(task: str, ctx: dict, novelty_mode: str) -> tuple:
     if task in BASE_TASK:                       # ablations: the idea text only
         return ()
-    if task == "novelty":
+    if task in PAPER_TASKS:
         if not ctx.get("papers"):
             return ()
         return {"papers": ("papers",), "comparisons": ("comparisons",), "both": ("papers", "comparisons")}[novelty_mode]
@@ -666,11 +713,21 @@ def criteria(base: str, prompt: str) -> str:
 
 
 def make_messages(study: dict, task: str, idea_a: str, idea_b: str, ctx_a=None, ctx_b=None,
-                  novelty_mode="papers", prompt="v1") -> list[dict]:
+                  novelty_mode="papers", prompt="v3") -> list[dict]:
     ctx_a, ctx_b = ctx_a or {}, ctx_b or {}
     uses = task_uses(task, ctx_a, novelty_mode)
-    source = " ".join(SOURCE[u] for u in uses) or "Use only the text below."
     words = int(np.mean(study.get("treatment_words") or [100]))
+    if prompt == "v3":
+        base = BASE_TASK.get(task, task)
+        if base not in QUESTIONS_V3:
+            raise SystemExit(f"prompt v3 has no question for '{base}'; use one of {', '.join(QUESTIONS_V3)}")
+        user = "\n\n".join([HEAD_V3.format(goal=study["goal"], dv_name=study["dv_name"], study_block=study_block(study),
+                                            words=words)]
+                            + [" ".join(SOURCE_V3[u] for u in uses)] * bool(uses)
+                            + [idea_block("A", idea_a, uses, ctx_a), idea_block("B", idea_b, uses, ctx_b),
+                               TAIL_V3.format(question=QUESTIONS_V3[base])])
+        return [{"role": "system", "content": SYSTEM_V3}, {"role": "user", "content": user}]
+    source = " ".join(SOURCE[u] for u in uses) or "Use only the text below."
     user = "\n\n".join([
         HEAD.format(goal=study["goal"], dv_name=study["dv_name"], study_block=study_block(study), words=words),
         criteria(BASE_TASK.get(task, task), prompt) + "\n" + source,
@@ -970,7 +1027,8 @@ def stage_dir(work_dir: Path, stage: str, a) -> Path:
 
 
 def run_line(a) -> str:
-    return (f"- Prompt {a.prompt}" + (" (concrete overall question, compare first, ties allowed)" if a.prompt == "v2" else "")
+    return (f"- Prompt {a.prompt}" + {"v2": " (concrete overall question, compare first, ties allowed)",
+                                      "v3": " (plain pairwise question per element, from Zeus's rubric)"}.get(a.prompt, "")
             + (f"; retest {a.retest} (fresh answers, Zeus replicate offset {MAX_ATTEMPTS * a.retest})" if a.retest else "") + ".")
 
 
@@ -1075,12 +1133,14 @@ def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
 
     tasks = list(dict.fromkeys(a.elements))
     notes, info, papers, desc, msgs = {}, {}, {}, {}, []
-    if any(t != "novelty" for t in tasks) or a.novelty_context != "papers":
+    if any(t not in PAPER_TASKS for t in tasks) or a.novelty_context != "papers":
         if not a.notes:
             raise SystemExit("--notes is needed (Attila's evidence_based run folder)")
         notes, info = prepare_notes(a.notes, ids, a)
         msgs.append(f"Reviewer notes from {info['source']} (reviewer: {', '.join(info['reviewers']) or '?'}): "
-                    f"{info['k']} strength(s) + {info['k']} weakness(es) per idea, each at most {a.point_words} words; "
+                    f"{info['k']} strength(s) + {info['k']} weakness(es) per idea; point length "
+                    f"{info['lengths']['words'][0]}-{info['lengths']['words'][1]} words / {info['lengths']['chars'][0]}-"
+                    f"{info['lengths']['chars'][1]} characters, {info['lengths']['capped']} cut at the {a.point_words}-word cap; "
                     f"{'severity shown' if a.keep_labels else 'severity labels (FATAL FLAW, Minor) removed'}; "
                     "format: " + ", ".join(f"{k} ({v})" for k, v in info["formats"].items()) + ".")
         if info["ignored"]:
@@ -1092,7 +1152,7 @@ def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
             msgs.append("**Authority words in notes** (ask for neutral wording [08 §3]): "
                         + "; ".join(f"{i}: {', '.join(w)}" for i, w in info["authority"].items()))
     nov = {}
-    if "novelty" in tasks:
+    if any(t in PAPER_TASKS for t in tasks):
         if a.papers:
             papers, desc, pname = load_papers(a.papers, ids, a)
             msgs.append(f"Novelty prompt: papers from {pname} (list {a.paper_list or 'all'}); Bandel's scores are not "
@@ -1104,8 +1164,8 @@ def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
             msgs += m
     if a.ablation and "overall" in tasks:
         tasks.append(NO_NOTES)
-    if a.ablation and "novelty" in tasks and nov:
-        tasks.append(NO_PAPERS)
+    if a.ablation and nov:
+        tasks += [{"novelty": NO_PAPERS}.get(t, f"{t}_no_papers") for t in PAPER_TASKS if t in tasks]
     ctx = {i: dict(notes=notes.get(i), papers=nov.get(i)) for i in ids}
 
     def build(j):
@@ -1201,13 +1261,14 @@ def stage2(work_dir: Path, judges: list[str], asker_factory, a, truth=None):
         L += [f"- {r.title}: rank {r.without} without -> {r.with_notes} with notes ({r['shift']:+d})" for _, r in mv.iterrows()]
         if info.get("words"):
             L += ["", f"Length check: Spearman(notes word count, overall s) = {spearman(fin.notes_words, fin.s):+.2f} (near 0 is good)."]
-    if NO_PAPERS in R:
-        rho = spearman(R["novelty"]["s"], R[NO_PAPERS]["s"])
-        L += ["", "## 3b. Ablation: novelty with vs without the papers", "",
+    for t_np in [t for t in R if t in BASE_TASK and BASE_TASK[t] in PAPER_TASKS]:
+        rho = spearman(R[BASE_TASK[t_np]]["s"], R[t_np]["s"])
+        L += ["", f"## 3b. Ablation: {BASE_TASK[t_np]} with vs without the papers", "",
               f"Spearman(with papers, without papers) = {rho:+.2f}. Near 1: the judges ranked novelty from their own "
               "knowledge and the papers changed little. Low: the papers drive the novelty ranking, so their quality "
               "(on-topic or not) matters. Neither tells which ranking is more correct."]
-    nov_s = fin["s_novelty"] if "s_novelty" in fin else (fin.s if main_t == "novelty" else None)
+    nov_t = next((t for t in PAPER_TASKS if t in R), None)
+    nov_s = None if nov_t is None else (fin.s if main_t == nov_t else fin[f"s_{nov_t}"])
     num_lit = [c for c in lit_cols if pd.api.types.is_numeric_dtype(fin[c])]
     if nov_s is not None and num_lit:
         L += ["", "Novelty check, Spearman with the novelty BT: " + ", ".join(f"{c} {spearman(fin[c], nov_s):+.2f}" for c in num_lit)
@@ -1242,6 +1303,7 @@ def make_sim_run(d: Path, n: int, seed: int) -> dict:
     q = rng.normal(0, 1.2, n)
     tr = dict(overall=q, soundness=0.8 * q + 0.6 * rng.normal(0, 1.2, n), validity=0.6 * q + 0.8 * rng.normal(0, 1.2, n),
               novelty=0.3 * q + 0.95 * rng.normal(0, 1.2, n))
+    tr["originality"], tr["interpretability"] = tr["novelty"], tr["validity"]
     pd.DataFrame(dict(idea_id=ids, intended_quality=0, model="sim-generator", title=[f"Simulated idea {i}" for i in ids],
                       intuition="(simulated intuition)", mechanism="(simulated mechanism)", description="(simulated)",
                       predicted_direction="increase", flaw="SECRET", call_id="x")).to_csv(d / "ideas.csv", index=False)
@@ -1293,15 +1355,17 @@ def main(argv=None):
                     help="Bandel's list: semantic_nearest (default), combination_evidence, or all")
     ap.add_argument("--novelty-context", choices=["papers", "comparisons", "both"], default="papers",
                     help="novelty prompt: Bandel's abstracts, Attila's per-paper notes, or both (default papers)")
-    ap.add_argument("--elements", nargs="+", default=list(DEFAULT_ELEMENTS), choices=list(ELEMENTS))
+    ap.add_argument("--elements", nargs="+", choices=list(ELEMENTS),
+                    help=f"default: {' '.join(DEFAULT_ELEMENTS)} (prompt v3), {' '.join(DEFAULT_ELEMENTS_V2)} (v1, v2)")
     ap.add_argument("--no-ablation", dest="ablation", action="store_false")
     ap.add_argument("--n-points", type=int, default=N_POINTS)
     ap.add_argument("--point-words", type=int, default=POINT_WORDS)
     ap.add_argument("--n-papers", type=int, default=N_PAPERS)
     ap.add_argument("--abstract-words", type=int, default=ABSTRACT_WORDS)
     ap.add_argument("--keep-labels", action="store_true", help="keep severity labels such as 'FATAL FLAW' in the notes")
-    ap.add_argument("--prompt", choices=PROMPT_VERSIONS, default="v1",
-                    help="v1 (runs of 2026-12-17) or v2 (concrete overall question, compare first, ties allowed)")
+    ap.add_argument("--prompt", choices=PROMPT_VERSIONS, default="v3",
+                    help="v3 (default since 2026-12-18: plain pairwise questions from Zeus's rubric), v2 (concrete "
+                         "overall question, compare first, ties allowed) or v1 (the prompts of 2026-12-17)")
     ap.add_argument("--retest", type=int, default=0,
                     help="N > 0: ask every call again as new Zeus replicates (test-retest); use with --tag")
     ap.add_argument("--tag", help="write results to idea_bt/stage1_TAG and stage2_TAG (keeps earlier results)")
@@ -1315,6 +1379,7 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, default=Path("bt_two_stage_sim"), help="folder for sim")
     a = ap.parse_args(argv)
     a.label = ""
+    a.elements = a.elements or list(DEFAULT_ELEMENTS if a.prompt == "v3" else DEFAULT_ELEMENTS_V2)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     self_test()

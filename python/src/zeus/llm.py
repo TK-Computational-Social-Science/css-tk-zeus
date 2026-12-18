@@ -400,10 +400,10 @@ def mock_answer(stage: str, key: str, hint: dict) -> str:
         l_score = rng.randint(1, 5)
         ethical = rng.random() >= 0.05
         keep = ethical and ((t_score + m_score + l_score) / 3.0) >= 3.0
-        payload = {     # list format asked for since the 2026-12-17 preliminary run (see validate_review)
-            "strengths": [_text(rng, 8, 14) for _ in range(3)],
-            "weaknesses": [_text(rng, 8, 14) for _ in range(3)],
-            "weakness_severity": [rng.choice(["fatal", "major", "minor"]) for _ in range(3)],
+        payload = {     # list format (2026-12-17); 2 + 2 points of 20 words since 2026-12-18 (see validate_review)
+            "strengths": [_text(rng, 20, 20) for _ in range(2)],
+            "weaknesses": [_text(rng, 20, 20) for _ in range(2)],
+            "weakness_severity": [rng.choice(["fatal", "major", "minor"]) for _ in range(2)],
             "theoretical_grounding": t_score,
             "methodology": m_score,
             "logical_consistency": l_score,

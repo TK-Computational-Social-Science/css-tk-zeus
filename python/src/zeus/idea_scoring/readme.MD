@@ -119,9 +119,10 @@ See [`embedding_novelty/README.md`](embedding_novelty/README.md) and [`embedding
 
 The model returns raw JSON ([`prompts/idea_review_user.txt`](evidence_based/prompts/idea_review_user.txt)):
 - `comparisons` *(only when `--compare-csv` is provided and matched)*: list of `{"compared_to_title", "compared_to_id", "strengths": [...], "weaknesses": [...]}` objects for every matched `arxiv_id`.
-- `strengths`, `weaknesses`: JSON lists of exactly 3 evidence-grounded points each, most important first, with no
-  severity labels in the text; `weakness_severity`: `fatal` / `major` / `minor` for each weakness, in the same order.
-  *(Changed 2026-12-17 after the preliminary two-stage run: paragraphs with inline `FATAL FLAW` / `Minor notes:`
+- `strengths`, `weaknesses`: JSON lists of exactly 2 evidence-grounded points each, most important first, each one
+  sentence of exactly 20 words, with no severity labels in the text; `weakness_severity`: `fatal` / `major` / `minor` for each weakness, in the same order.
+  *(2026-12-18: 2 + 2 points of exactly 20 words, so every idea gives the pairwise judges the same amount of text;
+  a count or length off target is a format warning. Changed 2026-12-17 after the preliminary two-stage run: paragraphs with inline `FATAL FLAW` / `Minor notes:`
   labels had to be split by regex downstream. `parsed_review` now keeps `strength_points`, `weakness_points`,
   `weakness_severity` and `format_warnings`; `strengths` / `weaknesses` are the points joined with ` | `, as before.
   Older paragraph answers are still accepted.)*
@@ -227,20 +228,20 @@ A lightweight, single-LLM gate completely decoupled from novelty checks and qual
 
 ## 4. `pairwise_bt/` — Two-Stage Pairwise (Bradley-Terry) Review
 
-See [`pairwise_bt/README.md`](pairwise_bt/README.md) for how to run it, every change and the full results.
+See [`pairwise_bt/README.md`](pairwise_bt/README.md) for the protocol figure, how to run it, every change and the
+results.
 
 - **Purpose:** the team's plan of 2026-12-16. Stage 1: LLM judges compare every pair of ideas and the weakest
-  are dropped (BT, plus the `evidence_based` reviewer's reject). Stage 2: the survivors are compared again per
-  element, with the reviewer's strengths/weaknesses and `embedding_novelty`'s nearest papers as context.
-- **Status (2026-12-17), on the 17 test ideas, 2 judges (tk-qwen, tk-gemma):**
-  - Two runs so far: a preliminary run, then a re-test after fixing what it showed (rate limits, the notes
-    format, the answer key in a deliverable, weak ideas surviving stage 1). This was not a test-retest of the
-    judges: most stage-1 answers came from the call log. `--retest` now allows a real one.
-  - Stage 1 works: +0.90 Spearman with intended quality; with the reviewer's reject, 7 of the 8 weak ideas dropped.
-  - Stage 2 does not yet rank the good ideas well: final score +0.42 over the 9 good ideas (first run +0.64).
-  - Main problem: position bias. For close pairs, judges often name a different winner when only the order
-    changes. `--prompt v2` (concrete question, compare first, ties allowed) is added but not yet run.
-  - Still needed: a third judge.
+  are dropped (BT, plus the `evidence_based` reviewer's reject). Stage 2: the survivors are compared again, one
+  plain question per element (overall = "Which of these two research ideas is better?", soundness, originality,
+  interpretability), with the reviewer's notes and `embedding_novelty`'s nearest papers as context.
+- **Status (2026-12-18, prompt v3), on the 17 test ideas, 2 judges (tk-qwen, tk-gemma):**
+  - Stage 1 drops 7 of the 8 weak ideas and none of the good ones.
+  - Judges are more consistent than at the start (same winner in both orders: 75% -> 83% for clearly
+    different pairs).
+  - Originality matches the test set's intended quality best (Spearman +0.85 over the 9 good ideas); overall
+    does not yet (+0.44). Whether to add originality to the final score is open until the second test set.
+  - Still needed: a third judge, and the second test set (`scicloud-glm`).
 
 ---
 

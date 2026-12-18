@@ -43,15 +43,16 @@ def test_sim_end_to_end(tmp_path):
     assert {"bt_drop", "reviewer", "keep"} <= set(s1.columns)
     assert "reviewer" in json.loads((tmp_path / "idea_bt" / "stage1" / "rule.json").read_text())["rule"]
     tasks = set(pd.read_csv(tmp_path / "idea_bt" / "stage2" / "scores_long.csv")["task"])
-    assert tasks == {"overall", "soundness", "novelty", "overall_no_notes", "novelty_no_papers"}
-    assert "novelty with vs without the papers" in (tmp_path / "idea_bt" / "stage2" / "summary.md").read_text(encoding="utf-8")
+    assert tasks == {"overall", "soundness", "originality", "interpretability", "overall_no_notes",
+                     "originality_no_papers"}                                # prompt v3 defaults (2026-12-18)
+    assert "originality with vs without the papers" in (tmp_path / "idea_bt" / "stage2" / "summary.md").read_text(encoding="utf-8")
 
 
 def test_prompt_v2_ties_and_compare_first():
-    """--prompt v2 (added after the verification run, not yet run on real judges): concrete overall question,
-    compare first, ties allowed and scored as half a win."""
+    """Prompt v2 (the default since 2026-12-18): concrete overall question, compare first, ties allowed and
+    scored as half a win. v1 stays available."""
     study = dict(goal="decrease", dv_name="X", survey_question="Q?")
-    v1 = bt.make_messages(study, "overall", "idea one", "idea two")[1]["content"]
+    v1 = bt.make_messages(study, "overall", "idea one", "idea two", prompt="v1")[1]["content"]
     v2 = bt.make_messages(study, "overall", "idea one", "idea two", prompt="v2")[1]["content"]
     assert '"tie"' not in v1 and "MORE LIKELY to produce a real change" not in v1
     assert '"tie"' in v2 and "MORE LIKELY to produce a real change" in v2
@@ -70,3 +71,19 @@ def test_sim_v2_with_tag(tmp_path):
     assert (jt.ties > 0).any() and jt.order_consistency.notna().all()
     assert "Prompt v2" in (tmp_path / "idea_bt" / "stage2_v2" / "summary.md").read_text(encoding="utf-8")
     assert not (tmp_path / "idea_bt" / "stage2").exists()
+
+
+def test_prompt_v3_plain_questions():
+    """Prompt v3 (default since 2026-12-18): Zeus's grant-committee role, one plain question per element, no
+    exclusion lists, no tie; originality gets the papers, the other elements get the notes."""
+    study = dict(goal="decrease", dv_name="X", survey_question="Q?")
+    notes = dict(notes=dict(strengths=["s1", "s2"], weaknesses=["w1", "w2"]),
+                 papers=[dict(title="P", year=2020, abstract="abs")])
+    for task, q in bt.QUESTIONS_V3.items():
+        m = bt.make_messages(study, task, "idea one", "idea two", notes, notes)
+        user = m[1]["content"]
+        assert "grant committee" in m[0]["content"] and user.rstrip().splitlines()[-3] == q
+        assert "do not" not in user.lower() and '"tie"' not in user
+        assert ("Closest published work" in user) == (task == "originality")
+        assert ("Reviewer notes" in user) == (task != "originality")
+        assert "1. s1" in user or task == "originality"

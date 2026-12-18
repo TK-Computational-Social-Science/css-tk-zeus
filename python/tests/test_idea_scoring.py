@@ -637,16 +637,19 @@ def test_list_format_points_and_severity():
     base = {"theoretical_grounding": 4, "methodology": 4, "logical_consistency": 4, "ethical_compliance": True,
             "decision": "keep", "confidence": {k: 4 for k in ("theoretical_grounding", "methodology",
                                                                 "logical_consistency", "ethical_compliance", "decision")}}
-    v = validate_review({**base, "strengths": ["S1", "S2", "S3"], "weaknesses": ["W1", "- W2", "W3"],
-                         "weakness_severity": ["Fatal", "minor", "major"]})
+    # 2026-12-18: exactly 2 + 2 points of 20 words each
+    w20 = lambda t: " ".join([t] + ["word"] * 19)  # noqa: E731
+    S, W = [w20("S1"), w20("S2")], [w20("W1"), "- " + w20("W2")]
+    v = validate_review({**base, "strengths": S, "weaknesses": W, "weakness_severity": ["Fatal", "minor"]})
     r = v["normalized_review"]
     assert v["schema_valid"] and r["format_warnings"] == []
-    assert r["strength_points"] == ["S1", "S2", "S3"] and r["weakness_points"] == ["W1", "W2", "W3"]
-    assert r["weakness_severity"] == ["fatal", "minor", "major"]
-    assert r["strengths"] == "S1 | S2 | S3"                     # joined text kept for reviews.csv / report.md
-    v = validate_review({**base, "strengths": ["S1"], "weaknesses": ["W1", "W2"]})
-    assert v["schema_valid"]                                    # wrong count: a warning, not a re-ask
-    assert any("asked for 3" in w for w in v["normalized_review"]["format_warnings"])
+    assert r["strength_points"] == S and r["weakness_points"] == [w20("W1"), w20("W2")]
+    assert r["weakness_severity"] == ["fatal", "minor"]
+    assert r["strengths"] == " | ".join(S)                     # joined text kept for reviews.csv / report.md
+    v = validate_review({**base, "strengths": [w20("S1")], "weaknesses": [w20("W1"), "Too short."]})
+    assert v["schema_valid"]                                    # wrong count or length: a warning, not a re-ask
+    fw = v["normalized_review"]["format_warnings"]
+    assert any("asked for 2" in w for w in fw) and any("not about 20 words" in w for w in fw)
     assert v["normalized_review"]["weakness_severity"] == [None, None]
     v = validate_review({**base, "strengths": "Old paragraph.", "weaknesses": "FATAL FLAW: old paragraph."})
     assert v["schema_valid"] and v["normalized_review"]["strength_points"] == ["Old paragraph."]
