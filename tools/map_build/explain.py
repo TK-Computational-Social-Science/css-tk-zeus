@@ -502,9 +502,9 @@ Write a discussion in Markdown, citing studies only by their keys, e.g. [E12]. U
 4. Mixed findings: what the disagreement seems to depend on (designs, contexts, measures), where the findings suggest it.
 5. Mostly null findings.
 6. Gaps: explanations that are rarely tested, tested only correlationally, or only in few contexts.""", "explain_discussion", ROOM * 12000)[0] or "_The discussion could not be written. Run `write` again: everything else is kept._"
-        text = re.sub(r" ?\[(?:E\d+[,; ]*)+\]", lambda m: " [" + ", ".join(r for r in re.findall(r"E\d+", m[0]) if r in self.studies) + "]", text).replace(" []", "")
+        text = known_keys(text, self.studies)
         w, n = self.w, "workflow-discussion"; w.pages[n] = text                                                                # each sentence is compared with the records once more
-        known = "\n".join(map(w.record, W.by_number(W.refs(text)))); W.second_look(w, n, [{"find": "", "replace": s, "why": ""} for _, s in w.statements([n]) if W.refs(s)], known, known)
+        known = "\n".join(map(w.record, W.by_number([r for r in W.refs(text) if r in w.studies]))); W.second_look(w, n, [{"find": "", "replace": s, "why": ""} for _, s in w.statements([n]) if W.refs(s)], known, known)
         return w.pages.pop(n)
 
     def report(self, F, C, E, themes, lines, talk, cl, coded):
@@ -621,6 +621,12 @@ Return a JSON list, one object per study, with its paperId exactly as given: {{"
             L += [f"## {title}\n"] + (["| Key | Study | Predictor as studied (match) | Design | Finding | Effect sizes | Difference |", "|---|---|---|---|---|---|---|"] + [f"| {x['key']} ({x['step1_key']}) | [{self.studies[x['step1_key']]['short']}](https://doi.org/{x['doi']}) | {cell(x['predictor_as_studied'])} ({x['predictor_match']}) | {x['design']} | {x['direction']}: {cell(x['key_finding'])} | {cell(x['effect_sizes'].replace(' | ', '; '))} | {cell(x['note'])} |" for x in mine] if mine else ["_None in the map._"]) + [""]
         (out / "report.md").write_text("\n".join(L), encoding="utf-8")
         print("LINK", g["predictor"], "|", len(cands), "candidates,", len(got), "compared |", dict(Counter(x["relevance_used"] for x in rows)), "|", sum(bool(x["effect_sizes"]) for x in rows), "with effect sizes |", out)
+
+
+def known_keys(text, studies):
+    """The text without keys that name no study: a model writing about many studies sometimes makes one up (E2339 on 18 December 2026, beside a real key)."""
+    text = re.sub(r" ?\[(?:[EP]\d+[,; ]*)+\]", lambda m: " [" + ", ".join(r for r in re.findall(r"[EP]\d+", m[0]) if r in studies) + "]", text).replace(" []", "")
+    return re.sub(r"\b[EP]\d+\b", lambda m: m[0] if m[0] in studies else "", text)
 
 
 def shortened(text, n=FULL):

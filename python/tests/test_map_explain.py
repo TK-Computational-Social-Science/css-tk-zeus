@@ -82,3 +82,13 @@ def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
     assert "@article{E1," in d["bib"] and "author = {Ann One and Bo Two}" in d["bib"]
     used = {x["step1_key"]: x for x in d["link"]}; assert "E7" not in used and used["E1"]["effect_sizes"].startswith("Facts: -4.2 pp") and used["E5"]["relevance_used"] == "adjacent_predictor" and used["E5"]["flags"]
     assert d["three"]["n_relevant"] == len(used) == 6 and d["link"][0]["key"] == "S1"
+
+
+def test_a_key_the_model_made_up_is_dropped_from_the_discussion(folder):  # noqa: F811
+    for f in ("explain.py", "concept_names.py"):
+        shutil.copy(ROOT / "tools" / "map_build" / f, folder)
+    got = run(folder, '''
+import explain
+print("RESULT", json.dumps(explain.known_keys("Contact helps [P3, E2339] and talk too [E1; E99]. E2339 says so.", {"E1": 1, "P3": 1})))
+''')
+    assert "E2339" not in got and "E99" not in got and "[P3]" in got and "[E1]" in got
