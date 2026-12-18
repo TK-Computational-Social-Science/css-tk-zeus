@@ -1,0 +1,9 @@
+{
+  "n_candidates": 1,
+  "n_coded": 1,
+  "n_relevant": 1,
+  "files": {
+    "candidates": "candidates.csv",
+    "studies": "coded_studies.csv"
+  }
+}

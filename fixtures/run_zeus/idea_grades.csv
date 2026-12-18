@@ -1,0 +1,6 @@
+idea_id,title,status,grade,label,expected_grade,p_bad,p_ok,p_great,complete,closest,earlier,scorer,error,call_id
+mock-a_r0_1,Mock idea d80c-1,ok,1,ok,1.1421,0.2386,0.3807,0.3807,True,,,mock,,
+mock-a_r0_2,Mock idea d80c-2,ok,1,ok,0.9586,0.3181,0.4052,0.2767,True,,,mock,,
+mock-b_r0_1,Mock idea 077a-1,ok,2,great,1.5226,0.0427,0.392,0.5653,True,,,mock,,
+mock-b_r0_2,Mock idea 077a-2,ok,2,great,1.0449,0.3948,0.1655,0.4397,True,,,mock,,
+mock-a_r1_1,Mock idea 11f5-1,ok,2,great,1.2675,0.2014,0.3299,0.4688,False,,,mock,,

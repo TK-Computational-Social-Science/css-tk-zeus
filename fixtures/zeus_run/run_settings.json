@@ -1,0 +1,48 @@
+{
+  "mode": "mock",
+  "n_ideas": 1,
+  "batches": 1,
+  "review_replicates": 1,
+  "min_valid_reviews": 1,
+  "iteration_rounds": 0,
+  "eligible_target": 0,
+  "top_k": 1,
+  "n_per_idea": 2,
+  "placebo": true,
+  "max_calls": 400,
+  "max_search_requests": 1500,
+  "max_code": 150,
+  "max_pair_judgments": 60,
+  "pair_bootstrap": 0,
+  "workers": 4,
+  "idea_prompts": [
+    "propose_mechanisms",
+    "design_experiments"
+  ],
+  "idea_novelty_attempts": 0,
+  "structured_outputs": false,
+  "root": "<fixtures>",
+  "run_id": "zeus_run",
+  "population": "<repo>/examples/population_synthetic_us.csv",
+  "n_personas": 8,
+  "room_pilot": 4,
+  "env_file": "<fixtures>/no.env",
+  "study": "affective_polarization",
+  "literature_backend": "fixture",
+  "treatment_backend": "python",
+  "generators": [
+    "mock-a"
+  ],
+  "reviewers": [
+    "mock-a"
+  ],
+  "pairwise_judges": [
+    "mock-a"
+  ],
+  "report_model": "mock-a",
+  "respondent_design": "within",
+  "seed": 1,
+  "respondents": [
+    "mock-a"
+  ]
+}

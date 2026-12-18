@@ -39,7 +39,8 @@ keep working. This lets several teams work on different steps at the same time.
 | [integration handoffs](examples/integration_handoffs.contract.yaml) | Multiple pinned branches | Proposed idea revisions, evidence and selection adapters |
 | [template](examples/TEMPLATE.contract.yaml) | Authoring example | Not a pipeline contract |
 | `example_run/` | predictions branch offline mock | CSV fixture with testability extension |
-| `check_contract.py` | Current workspace | CSV shape, supported types, keys and references only |
+| `check_contract.py` | Current workspace | CSV and Parquet shape, supported types, keys and references only; `<placeholder>` paths check every match |
+| `fixtures.yaml` | step 1.10 | Which contract is checked on which fixture in `../fixtures/` (`python tools/check_fixtures.py`), and why the others are not yet |
 
 ```bash
 pip install pandas pyyaml

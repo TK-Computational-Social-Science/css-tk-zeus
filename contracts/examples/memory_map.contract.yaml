@@ -16,8 +16,10 @@ parameters:
   out_dir: {default: null, nullable: true}
 outputs:
   - file: memory_maps/<map>/added.jsonl
+    optional: true
     note: "Optional append-only added evidence; title and finding required, source required, ref allocated map-locally; duplicate DOI or normalized title skipped; invalid batch writes nothing."
   - file: memory_maps/<map>/notes.jsonl
+    optional: true
     note: "Optional append-only notes: local id N<number>, kind, text, source, time and optional fields; refs must exist in map. recall returns score and fields; no global identity."
   - file: literature_review.md
     note: "Optional out_dir digest or generated narrative."
@@ -26,6 +28,7 @@ outputs:
   - file: literature_review.json
     note: "status ok/digest/digest_fallback/not_covered, kind depvar/idea/question, topic, map, domain, coverage, covered, model nullable, cited and checks. Status ok can still contain fallback parts; inspect checks."
   - file: calls.jsonl
+    optional: true
     note: "With model and out_dir, model calls recorded there; no model call for offline digest."
 rules:
   - id: M1

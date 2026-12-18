@@ -1,6 +1,6 @@
 # Zeus in diagrams
 
-How the code on `balint-integration` works today (17 December 2026, after step 1.9 of the
+How the code on `balint-integration` works today (18 December 2026, after step 1.10 of the
 [roadmap](integration/08_ROADMAP.md)): what the system is made of, what the pipeline does step by
 step, how the "AI scientist" runs one study, what was integrated from which branch, and what is
 still missing. The target design (platform, gateway, evidence store) is in
@@ -373,6 +373,7 @@ gitGraph
   commit id: "1.7 scorer code" type: HIGHLIGHT
   commit id: "1.8 literature workflow pinned"
   commit id: "1.9 experiment in zeus-run"
+  commit id: "1.10 fixtures, contracts in CI"
 ```
 
 The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions` and
@@ -390,6 +391,7 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 1.7 | `Gena_branch` | idea grader (opt-in in `run_zeus`), citation predictor, the scorer service | code only, file by file |
 | 1.8 | `levente/lit-review-v2` | the literature workflow v2 for `zeus-run`'s `r` backend, with tiers | pinned commit, fetched; adapter |
 | 1.9 | (this branch) | sample, room check, responses and analysis as `zeus-run` stages | new code |
+| 1.10 | (this branch) | module fixtures from mock runs, contracts checked in CI (`contracts`, `mock-e2e`) | new code |
 
 ## 9. What the code can do today, and what comes next
 

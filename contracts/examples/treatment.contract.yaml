@@ -1,9 +1,10 @@
-# Placeholder: baseline artifacts and integration questions for later review.
+# Treatment generation, Michelle's pairwise review and design selection, as both languages do them
+# since step 1.0 (the Python port of R's review). Checked on fixtures/run_zeus/ (step 1.10).
 contract: treatment
-version: '0.1'
+version: '0.2'
 step: '3, 4, 4b'
-owner: TBD
-status: placeholder
+owner: Michelle (review), integration maintainers
+status: draft
 source_revision:
   branch: main
   commit: 1415b08157b9e750de73299ff2394f1d32aa290f
@@ -45,14 +46,39 @@ outputs:
       model: {type: string, required: true, nullable: true}
       call_id: {type: string, required: true, nullable: true, references: calls.jsonl/call_id}
   - file: treatment_reviews.csv
-    key: [arm_id, reviewer, replicate]
-    note: 'Reviews of treatment arms; exact columns and failure rules require review.'
+    key: [arm_a, arm_b, reviewer, replicate]
+    note: 'One row per ordered pairwise comparison of two texts of one idea; ethics-flagged texts are not compared.'
+    columns:
+      idea_id: {type: string, required: true, references: ideas.csv/idea_id}
+      arm_a: {type: string, required: true, references: treatments.csv/arm_id}
+      arm_b: {type: string, required: true, references: treatments.csv/arm_id}
+      reviewer: {type: string, required: true}
+      replicate: {type: integer, required: true, min: 1}
+      winner_mechanism: {type: string, required: true, nullable: true, allowed: [A, B, TIE]}
+      winner_purity: {type: string, required: true, nullable: true, allowed: [A, B, TIE]}
+      winner: {type: string, required: true, nullable: true, allowed: [A, B, TIE], note: 'Empty when the answer was unreadable.'}
+      reason: {type: string, required: false, nullable: true}
+      call_id: {type: string, required: true, references: calls.jsonl/call_id}
   - file: treatment_ranking.csv
     key: [arm_id]
-    note: 'Aggregated reviews and idea_id used by design selection; exact schema requires review.'
+    note: 'Win share per text within its idea; only the winner of each idea is accepted.'
+    columns:
+      arm_id: {type: string, required: true, references: treatments.csv/arm_id}
+      idea_id: {type: string, required: true, references: ideas.csv/idea_id}
+      n_matches: {type: integer, required: true, min: 0}
+      wins: {type: number, required: true, min: 0}
+      mean_score: {type: number, required: true, nullable: true, range: [0, 1], note: 'Share of comparisons won.'}
+      ethics_flags: {type: integer, required: true, min: 0}
+      rank: {type: integer, required: true, min: 1}
+      status: {type: string, required: true, allowed: [accepted, rejected]}
   - file: design.csv
     key: [arm_id]
-    note: 'Selected arm_id, role, idea_id and text for simulation; can be edited by hand.'
+    note: 'The arms of the experiment; can be edited by hand.'
+    columns:
+      arm_id: {type: string, required: true}
+      role: {type: string, required: true, allowed: [best, worst, placebo, control]}
+      idea_id: {type: string, required: true, nullable: true, references: ideas.csv/idea_id}
+      text: {type: string, required: true, nullable: true, note: 'The control text is empty.'}
   - file: calls.jsonl
     note: 'Call log for model-generated treatments and reviews, where available.'
 observed_baseline:
@@ -64,4 +90,5 @@ open_questions:
   - 'Resolve how evidence-based or pairwise review maps to treatment selection and stable idea revisions.'
   - 'Agree on acceptance policy, placebo and control eligibility, failure handling and invalidation on reruns.'
 checks:
-  note: 'Placeholder only: generic CSV and cross-file checks have not been run against treatment outputs.'
+  command: 'python contracts/check_contract.py contracts/examples/treatment.contract.yaml fixtures/run_zeus'
+  note: 'Generic checks on the fixture; the rules (one control arm, no ethics-flagged arm in design) are in validate_handoffs and the tests.'

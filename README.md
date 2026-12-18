@@ -47,7 +47,7 @@ stages and typed Parquet tables between them; it calls the merged modules, not c
 [The unified runner](#the-unified-runner-zeus-run-python)). Gena's memory maps are in as code: the
 map store, the literature review written from a map, the search over it and the tools that build a
 map; the maps themselves are data and are fetched (see [Memory maps](#memory-maps-and-the-literature-review-from-a-map-python)).
-`zeus-run` now goes on from the registered reports to
+Every module that runs offline has a fixture checked against its contract in CI. `zeus-run` now goes on from the registered reports to
 the silicon experiment and its analysis when given a population. Levente's literature workflow v2 is pinned at
 a commit and run by `zeus-run`'s `r` backend, with its tiers (see [The unified runner](#the-unified-runner-zeus-run-python)).
 Gena's two trained scorers are in as clients (from `Gena_branch`): the idea grader (bad / ok / great),
@@ -60,9 +60,9 @@ citation predictor for a finished paper, with the service that serves both (see
   it makes no new model calls and writes the same `treatment_reviews.csv`, `treatment_ranking.csv`
   and `design.csv`. Steps 0b and 7 exist in Python only.
 - **Michelle's prompts are in effect in both languages.** See [Prompts](#prompts).
-- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 170 of 170, including the
+- **Tests pass** (17 December, Python 3.10 and 3.13, R 4.3, offline): Python 184 of 184, including the
   test in which Python continues an R run through the treatment review, complete `zeus-run` mock
-  runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader), 6 of the literature workflow's adapter and 2 of the experiment stages in `zeus-run` (6 more skip: 3 need a checkout of Ricsi's v1 literature
+  runs, Gena's 53 tests of the memory maps and her 16 tests of the scorers (and one of the YAML launcher with the grader), 6 of the literature workflow's adapter 2 of the experiment stages in `zeus-run` and 14 of the contracts on the module fixtures (6 more skip: 3 need a checkout of Ricsi's v1 literature
   workflow, 1 needs R and the workflow's R packages, 2 need `run_zeus(memory_map=)` from `Gena_branch`); R 44 of 44,
   including one in a C locale. Both examples run end to end. On `main` itself, before this branch,
   `test_prompts_in_sync` fails and R's treatment review stops with "prompt needs {{treatment}}".
@@ -606,7 +606,11 @@ each arm against the control (t-tests, Holm, Bayes factors; `analysis.parquet`, 
 changes: the run ends with the reports.
 
 The contracts of the steps are in [`contracts/`](contracts/README.md): what each stage reads and
-writes, and `check_contract.py`, which checks a run folder against a contract.
+writes, and `check_contract.py`, which checks a run folder against a contract. Every module that
+runs offline has a fixture in `fixtures/`, a small run folder made by the real code with mock models
+(`python tools/make_fixtures.py`); `contracts/fixtures.yaml` says which contract is checked on which
+fixture, and `python tools/check_fixtures.py` checks them all (the CI jobs `contracts` and
+`mock-e2e`, which also makes them afresh).
 
 ## Files of a run
 
@@ -650,7 +654,8 @@ python/             Python package (src/zeus/, tests/; src/zeus/templates/: the 
                     src/zeus/memory_map.py, map_review.py, map_search.py, idea_evidence.py: maps;
                     src/zeus/idea_grader.py, citation_predictor.py, served_scorer.py: our scorers)
 tests/idea_test_set/  20 ideas of known quality (the answer key for the reviewers)
-contracts/          draft contracts of the steps: examples, template, check_contract.py
+contracts/          contracts of the steps: examples, template, check_contract.py, fixtures.yaml
+fixtures/           module fixtures made with mock models (tools/make_fixtures.py), checked against contracts
 tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_hygiene.py,
                     make_synthetic_population.py, fetch_idea_scoring_data.py (+ its manifest),
                     render_zeus_run.py + zeus_run.html (run viewer), run_zeus_live,

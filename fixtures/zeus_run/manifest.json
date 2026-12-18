@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "study_id": "affective_polarization",
+  "run_id": "zeus_run",
+  "fingerprint": "ef8bcc7f568d57e90811f6bd10ba15275b03960957223a4bb3bae9b4896d7240",
+  "source_revisions": {
+    "main": "17635400ebb0568f176e5e05a873c5986416c349",
+    "idea-generation": "6085a4369b0c1cf633f7bba225423c9aa7a1958c",
+    "ideas_review": "d2ddc18cb1e345bd514f2eb45bac582ae3d9dec1",
+    "Yujin_branch": "3a9f471db067c168490c51f6ab1513d2f21b4dbe",
+    "report-writing": "753e77fd00f3891c53d864187b30fc30a1c891e6",
+    "michelle": "aed8145f4a4b8376c0be76514fc1de51964d1221",
+    "balint/dienes-predictions": "ce476eaccd5166551588d1ba688d470a4880d8cf",
+    "ricsi/contract-examples": "ba444964851c1e9525d023d2065697e57e5f0882"
+  },
+  "stages": {
+    "setup": "complete",
+    "concept": "complete",
+    "ideas": "complete",
+    "review": "complete",
+    "treatments": "complete",
+    "reports": "complete",
+    "sample": "complete",
+    "room": "complete",
+    "responses": "complete",
+    "analysis": "complete"
+  },
+  "reports": {
+    "mock-a_r0_1": {
+      "idea_id": "mock-a_r0_1",
+      "revision": 1,
+      "evidence_id": "idea-0536e741c8225c16f6bf",
+      "evidence_status": "complete",
+      "concept_evidence_id": "concept-115a8e338434c9db0f42",
+      "call_id": "77da6be298ba7439",
+      "tex": "reports/idea-e038ff6b28c929103ebb.tex",
+      "status": "complete"
+    }
+  },
+  "model_calls": 42,
+  "review_round": 0,
+  "iteration_stop": "round_cap",
+  "selected_ideas": [
+    "mock-a_r0_1"
+  ],
+  "room_flags": {
+    "floor": 0,
+    "exceeds_room": 0
+  }
+}

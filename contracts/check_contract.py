@@ -9,6 +9,7 @@ pyyaml and, for Parquet files, pyarrow.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,15 +24,24 @@ TYPES = {
 }
 
 
-def read_table(path: Path) -> pd.DataFrame:
+def read_table(path: Path, strings=()) -> pd.DataFrame:
+    """A table; in a CSV the columns the contract declares as strings are read as text (a class label
+    such as "3" is text, though CSV cannot say so)."""
     if path.suffix == ".parquet":
         return pd.read_parquet(path, engine="pyarrow")
-    return pd.read_csv(path)
+    return pd.read_csv(path, dtype={col: str for col in strings})
 
 
 def check_file(spec: dict, run: Path, problems: list[str]) -> None:
     name = spec.get("file")
     if name is None:
+        return
+    if "<" in name:                      # a placeholder such as reports/<idea_id>.tex: every match is checked
+        matches = sorted(run.glob(re.sub(r"<[^>]+>", "*", name)))
+        if not matches and not spec.get("optional"):
+            problems.append(f"{name}: missing")
+        for match in matches:
+            check_file({**spec, "file": str(match.relative_to(run))}, run, problems)
         return
     path = run / name
     if not path.exists():
@@ -50,8 +60,9 @@ def check_file(spec: dict, run: Path, problems: list[str]) -> None:
         return
     if path.suffix not in {".csv", ".parquet"}:
         return
-    df = read_table(path)
-    for col, c in (spec.get("columns") or {}).items():
+    columns = spec.get("columns") or {}
+    df = read_table(path, [col for col, c in columns.items() if c.get("type") == "string"])
+    for col, c in columns.items():
         if col not in df.columns:
             if c.get("required"):
                 problems.append(f"{name}: required column '{col}' is missing")
@@ -78,7 +89,7 @@ def check_file(spec: dict, run: Path, problems: list[str]) -> None:
             if rfile.endswith(".jsonl"):
                 known = {str(json.loads(x)[rcol]) for x in (run / rfile).read_text().splitlines() if x.strip()}
             else:
-                known = set(read_table(run / rfile)[rcol].astype(str))
+                known = set(read_table(run / rfile, [rcol])[rcol].astype(str))
             missing = set(s.astype(str)) - known
             if missing:
                 problems.append(f"{name}.{col}: {len(missing)} value(s) not found in {ref}")
@@ -92,9 +103,10 @@ def check_file(spec: dict, run: Path, problems: list[str]) -> None:
             problems.append(f"{name}: key {key} is not unique ({int(df.duplicated(key).sum())} duplicates)")
 
 
-def main() -> int:
-    contract = yaml.safe_load(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    run = Path(sys.argv[2])
+def check(contract_path, run) -> tuple[dict, list[str], list[str]]:
+    """The contract, the problems found in the run folder and the sources that need stage checks."""
+    contract = yaml.safe_load(Path(contract_path).read_text(encoding="utf-8"))
+    run = Path(run)
     problems: list[str] = []
     skipped = []
     for spec in contract.get("inputs", []) + contract.get("outputs", []):
@@ -104,6 +116,15 @@ def main() -> int:
             check_file(spec, run, problems)
         except (KeyError, OSError, ValueError, TypeError, yaml.YAMLError) as exc:
             problems.append(f"{spec.get('file', 'source')}: {exc}")
+    return contract, problems, skipped
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        print(__doc__, file=sys.stderr)
+        return 2
+    run = Path(sys.argv[2])
+    contract, problems, skipped = check(sys.argv[1], run)
     head = f"{contract['contract']} v{contract['version']} on {run}"
     if problems:
         print(f"FAIL {head}\n  " + "\n  ".join(problems))

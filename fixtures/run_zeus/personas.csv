@@ -1,0 +1,9 @@
+persona_id,id,gender,age,race,education,income,party,region,weight
+S02110,S02110,female,21,Black,high school or less,32000,Republican,South,1.086
+S03605,S03605,female,67,Asian,high school or less,86000,Democrat,West,1.051
+S00001,S00001,female,79,Asian,some college,47000,Democrat,South,0.598
+S01531,S01531,female,32,Hispanic,graduate degree,90000,Independent,West,1.26
+S00743,S00743,female,73,White,high school or less,135000,Independent,Midwest,0.953
+S00466,S00466,female,31,Asian,high school or less,119000,Democrat,West,1.159
+S00945,S00945,male,30,White,some college,25000,Democrat,Northeast,0.824
+S01750,S01750,female,34,White,graduate degree,66000,Republican,West,1.087

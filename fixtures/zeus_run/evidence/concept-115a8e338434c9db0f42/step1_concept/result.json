@@ -1,0 +1,39 @@
+{
+  "n_papers": 1,
+  "files": {
+    "papers": "all_papers.parquet"
+  },
+  "inputs": {
+    "concept": "Affective polarization",
+    "definition": "Affective polarization is the tendency of people who identify with a political party to dislike and distrust the supporters of opposing parties while feeling warmly towards their own side (Iyengar, Sood and Lelkes 2012; Iyengar et al. 2019). It is usually expressed as the gap between the positive feelings people have for their own party and its supporters and the negative feelings they have for the other side. This study targets the second part: the negative feelings towards opponents.\nThe concept comes from the social identity account of partisanship: attachment to a party works as a group identity, so that people favour their own group and feel animosity towards the other one, whether or not the two disagree much on substance (Iyengar, Sood and Lelkes 2012; Mason 2015). It shows in three ways (Druckman and Levendusky 2019). People feel cold, angry or contemptuous towards the other side; they believe that its supporters are closed-minded, dishonest, selfish or a danger to the country; and they keep their distance, reluctant to have opponents as friends, neighbours, colleagues or relatives by marriage and ready to treat them less favourably in everyday decisions (Iyengar and Westwood 2015).\nAffective polarization is distinct from ideological polarization, the distance between the policy positions of the two sides: people can dislike opponents more without disagreeing with them more (Mason 2015). It is also not the same as the strength of a person's own party attachment, or as support for breaking democratic rules or for political violence, and whether those move with it is disputed (Kingzette et al. 2021; Broockman, Kalla and Westwood 2023). The target matters: people are usually colder towards the other side's politicians than towards its ordinary voters (Druckman and Levendusky 2019), and where more than two parties compete the sharpest hostility is usually reserved for one party or bloc (Reiljan 2020; Wagner 2021; Kekkonen and Ylä-Anttila 2021). This is why the survey question asks about the people who vote for the party the respondent likes least.",
+    "desired_direction": "decrease",
+    "survey_item": {
+      "question": "Think about the people who vote for the party you like the least. How warm or cold do you feel towards them?",
+      "response_options": [
+        {
+          "label": "Very cold",
+          "score": 1
+        },
+        {
+          "label": "Somewhat cold",
+          "score": 2
+        },
+        {
+          "label": "Neither warm nor cold",
+          "score": 3
+        },
+        {
+          "label": "Somewhat warm",
+          "score": 4
+        },
+        {
+          "label": "Very warm",
+          "score": 5
+        }
+      ]
+    }
+  },
+  "names_all": [
+    "Affective polarization"
+  ]
+}

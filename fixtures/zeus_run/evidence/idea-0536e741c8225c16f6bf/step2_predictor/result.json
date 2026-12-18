@@ -1,0 +1,6 @@
+{
+  "n_papers": 1,
+  "files": {
+    "papers": "all_papers.parquet"
+  }
+}

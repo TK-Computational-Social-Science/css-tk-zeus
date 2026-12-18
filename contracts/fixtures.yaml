@@ -1,0 +1,22 @@
+# Which contract is checked on which fixture (step 1.10 of docs/integration/08_ROADMAP.md).
+# The fixtures are small run folders made by the real code with mock models: python tools/make_fixtures.py.
+# python/tests/test_contracts.py checks every pair below on fixtures/, and the CI job mock-e2e checks them on
+# freshly made fixtures. A contract that no fixture covers yet is listed under uncovered, with the reason.
+checked:
+  setup: [run_zeus, zeus_run]
+  idea_generation: [run_zeus]
+  idea_review: [run_zeus]
+  idea_grade: [run_zeus]
+  treatment: [run_zeus]
+  room_check: [run_zeus]
+  report_writing: [run_zeus]
+  citation_prediction: [run_zeus]
+  unified_pipeline: [zeus_run]
+  memory_map: [memory_map]
+  pairwise_bt: [pairwise_bt]
+uncovered:
+  TEMPLATE: "an authoring example, not a step"
+  evidence_idea_review: "Attila's reviewer writes ideas_review/ only from its own CLI; a mock run of it is the next fixture"
+  idea_evidence: "needs run_zeus(memory_map=), which is still on Gena_branch"
+  integration_handoffs: "a proposal for adapters that do not exist yet"
+  literature_review: "describes v1 of Levente's workflow (levente/lit-review-workflow); v2 is checked by its own offline test (CI job literature-workflow) and the zeus.literature adapter tests"

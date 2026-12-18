@@ -1,0 +1,4 @@
+model,arm_id,role,idea_id,n_pilot,mean_control,sd_control,room_to_move,n_per_arm,expected_se,predicted_effect,max_effect,flags
+mock-c,mock-b_r0_2_t1,best,mock-b_r0_2,8,3.875,1.5526475085202969,1.125,8,0.7763237542601484,0.42,1.31,floor exceeds_room
+mock-c,mock-b_r0_2_t2,worst,mock-b_r0_2,8,3.875,1.5526475085202969,1.125,8,0.7763237542601484,0.42,1.31,floor exceeds_room
+mock-c,placebo,placebo,,8,3.875,1.5526475085202969,1.125,8,0.7763237542601484,,,floor

@@ -18,7 +18,8 @@ outputs:
     note: "Per-idea TeX template with title, Introduction, Theory, Methods and bibliography reference; no PDF. Model JSON requires research_idea_title, introduction_text, theory_text and methods_text strings; empty strings accepted."
   - file: reports/<idea_id>.bib
     key: [idea_id]
-    note: "Placeholder comment created only if absent; existing bibliography preserved. Not a source merge."
+    optional: true
+    note: "Not written on balint-integration: the bibliography code of report-writing stays off (step 1.5). Placeholder comment created only if absent; existing bibliography preserved. Not a source merge."
   - file: calls.jsonl
     note: "Report requests and answers logged; no section provenance manifest."
 rules:

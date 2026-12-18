@@ -143,6 +143,12 @@ sketch in three ways:
 - `hygiene` (`tools/check_hygiene.py`) rejects every IPv4 address, not only private ones: the TK machines have
   public addresses, and they belong in `.env` and in the private documentation site.
 
+Step 1.10 (18 December) added `contracts` (every module fixture in `fixtures/` against its contract, as
+`contracts/fixtures.yaml` pairs them), `mock-e2e` (`zeus-run examples/zeus_mock.yaml` from the study to the analysis,
+then fresh fixtures from `tools/make_fixtures.py`, checked again) and, with 1.8, `literature-workflow` (Levente's
+offline test at the pinned commit). `port-check` is the replay step of `r-tests`: Python continues an R run with zero
+new model calls.
+
 **Mock mode makes CI possible.** Zeus's `mock-a/b/c` models, Levente's `LLM_MOCK=1` and Ricsi's `r-mock`
 backend mean every stage can run in CI without a model and without a key. The rule from
 [04](04_TARGET_ARCHITECTURE.md), section 4 (every module supports `mock`) is what keeps CI meaningful.
