@@ -57,23 +57,27 @@ beforehand: the only thing given is the concept and its definition (three paragr
 
 1. **Find the field's reviews.** Reviews, meta-analyses, megastudies, handbooks and their chapters
    are searched in Semantic Scholar, OpenAlex and Crossref, then followed through reference lists
-   and citations. A model screens each candidate against the definition.
+   and citations. A model screens each candidate against the definition
+   ([prompts 1-2](tools/map_build/PROMPTS.md#1-finding-the-literature)).
 2. **Read each review**, in full where a text can be had. Taken from it: the schemes by which it
-   sorts the literature, what it calls established, contested or open, and the gaps it names.
+   sorts the literature, what it calls established, contested or open, and the gaps it names
+   (prompts [4](tools/map_build/PROMPTS.md#2-the-categories-of-the-map) and [8](tools/map_build/PROMPTS.md#3-reviews-what-is-known-pooled-effects-gaps)).
 3. **Code every paper of the pool** from its abstract with no list of categories: what it varies,
-   what it explains, whether it tests a treatment, the design, the countries.
+   what it explains, whether it tests a treatment, the design, the countries (prompt 3). Its main
+   finding is taken from the abstract and compared with the abstract again by a second model
+   ([prompts 9-12](tools/map_build/PROMPTS.md#4-studies-one-finding-each)).
 4. **Build the frame.** The categories of the reviews' own schemes are grouped by meaning and
    named. What papers study and no review names is kept apart and marked as such. A category
-   therefore always names the reviews that use it, with a quote from each.
+   therefore always names the reviews that use it, with a quote from each
+   ([prompts 5-7](tools/map_build/PROMPTS.md#2-the-categories-of-the-map)).
 5. **Read the experiments in full**: what each group was given, the wording, the outcome
-   questions, the estimates.
+   questions, the estimates ([prompt 13](tools/map_build/PROMPTS.md#5-treatments-and-effect-sizes)).
 6. **Write the files and the page.**
 
 The model screens, extracts with quotes, names groups and places items into categories that are
 given to it. It is never asked what the categories of a field are. An item stays only if its
 quote is found in the source by a script. Commands, settings and what cannot be rebuilt from this
-folder alone: [`tools/map_build/README.md`](tools/map_build/README.md). Every prompt, word for
-word: [`tools/map_build/PROMPTS.md`](tools/map_build/PROMPTS.md).
+folder alone: [`tools/map_build/README.md`](tools/map_build/README.md).
 
 ## How a map stays alive
 
@@ -88,7 +92,7 @@ python3 wiki.py <map> check                  # no model: dead links, pages nobod
 python3 dream.py <map>                       # repairs the wiki, looks for disagreements, has ideas
 ```
 
-**A paper comes in.** It is read, in full where possible, and the model names the pages it
+**A paper comes in** ([prompts 17-23](tools/map_build/PROMPTS.md#6-the-wiki); a question: prompts 24-25). It is read, in full where possible, and the model names the pages it
 changes. On each page it replaces exact sentences. Scripts make sure that no study falls off a
 page, that every new number is printed in the paper, that the change names its source and that a
 page gains at most 60 words. Each changed sentence is then compared with the paper once more, and
@@ -96,18 +100,40 @@ a wrong one is corrected or taken back.
 
 **A dream** has three phases. Only the last one changes the wiki.
 
-| Phase | What happens |
-|---|---|
-| Light | counts how often each study has been used since the map exists, and finds studies stored twice |
-| REM | reads sentences from different pages side by side and says which cannot both be right; looks for patterns across questions; proposes ideas |
-| Deep | checks every page that changed since the last dream against the records, settles contradictions or keeps them as open puzzles, files studies that no page cites, reads up to five new papers, and turns a fault seen three times into a rule of the wiki |
+| Phase | What happens | Prompts |
+|---|---|---|
+| Light | counts how often each study has been used since the map exists, and finds studies stored twice | [26](tools/map_build/PROMPTS.md#7-dreams-light-sleep) |
+| REM | reads sentences from different pages side by side and says which cannot both be right; looks for patterns across questions; proposes ideas | [27-37](tools/map_build/PROMPTS.md#8-dreams-rem) |
+| Deep | checks every page that changed since the last dream against the records, settles contradictions or keeps them as open puzzles, files studies that no page cites, reads up to five new papers, and turns a fault seen three times into a rule of the wiki | [38-46](tools/map_build/PROMPTS.md#9-dreams-deep-sleep) |
 
-**Has somebody done this idea?** Every idea of a dream is compared with the four closest studies
+**Has somebody done this idea?** (prompts 34-37) Every idea of a dream is compared with the four closest studies
 of the map and the 14 nearest papers of a search on Semantic Scholar. A judge says for each
 whether it is the same treatment, a step beside it, the same cause by other means, or only the
 same topic, and has to quote the paper. Of the first 15 ideas, eight had been done, seven of them
 by studies that stood in the map: a model that has all studies before it does not notice that it
 repeats one.
+
+## Which model does what, and where the prompts are
+
+Every question put to a model is in one file, word for word and numbered 1 to 57:
+[`tools/map_build/PROMPTS.md`](tools/map_build/PROMPTS.md). The numbers below are its numbers.
+
+The rule: **Gemma reads, GLM 5.3 and other strong models do everything above reading.**
+
+| Kind of work | Model | Prompts |
+|---|---|---|
+| Reading: is this work a review and on the topic; coding a paper from its abstract; reading a review, an abstract, an experiment in full, a paper that comes in; coding what explains the concept | Gemma 4 (26B), on the TK's own servers | [2-3](tools/map_build/PROMPTS.md#1-finding-the-literature), [8](tools/map_build/PROMPTS.md#3-reviews-what-is-known-pooled-effects-gaps), [9, 12](tools/map_build/PROMPTS.md#4-studies-one-finding-each), [13](tools/map_build/PROMPTS.md#5-treatments-and-effect-sizes), [17-18](tools/map_build/PROMPTS.md#6-the-wiki), [48](tools/map_build/PROMPTS.md#10-leventes-files) |
+| Checking a reading | a second model, never the one that read | [10-11](tools/map_build/PROMPTS.md#4-studies-one-finding-each) |
+| The frame of the map: search words, how a review sorts its literature, naming and placing categories | GLM 5.3 | [1](tools/map_build/PROMPTS.md#1-finding-the-literature), [4-7](tools/map_build/PROMPTS.md#2-the-categories-of-the-map) |
+| The wiki: planning and writing pages, deciding which pages a paper changes, changing them, second looks, answers to questions | GLM 5.3 | [14-16, 19-25](tools/map_build/PROMPTS.md#6-the-wiki) |
+| Dreams: disagreements, patterns, ideas, whether an idea has been done, repairs | GLM 5.3, Codex | [26](tools/map_build/PROMPTS.md#7-dreams-light-sleep), [27-37](tools/map_build/PROMPTS.md#8-dreams-rem), [38-46](tools/map_build/PROMPTS.md#9-dreams-deep-sleep) |
+| The workflow's files: names of the concept, codebook, verdicts, gaps, discussion, linking a mechanism | GLM 5.3 | [47, 49-57](tools/map_build/PROMPTS.md#10-leventes-files) |
+
+How it is set today: a script takes one model for a whole run, named by `MAP_TEXT_MODEL` (GLM 5.3
+when it is not set; `vllm/...` for a model on the TK's servers; `codex/...` for Codex). The split is
+therefore made command by command. `take_in` reads a paper and changes the pages in one run, so
+both happen on the model it was started with. Each dream folder carries the name of its model;
+three of the seven dreams so far are Gemma's, made before this rule.
 
 ## How to use it
 
@@ -167,6 +193,7 @@ the workflow takes the map's codings as already done instead of asking a model a
 | `tools/map_build/around.py <map> "<topic>"` | a neighbouring topic (negative campaigning, intergroup contact, incivility) and what it does to any outcome: the question of the workflow's step 2 |
 
 The files that `explain.py` and `around.py` write are made on request and are not in git at present.
+The prompts of `explain.py` are the workflow's own questions, used as they are: [prompts 47-57](tools/map_build/PROMPTS.md#10-leventes-files).
 
 ## How far to trust it
 
