@@ -343,8 +343,15 @@ save_csv(pool, file.path(OUT, "all_papers.csv"))
 # ---- Step 1, continued: a map of the field from a reading of the papers on the concept or close to its definition,
 #      a quarter each of reviews, theoretical, qualitative and other papers (R/topic.R). Reused per paper.
 message("\n[T/6] Reading the field broadly (", TIER, " tier: at most ", TOPIC_MAX[[TIER]], " papers)")
-topic <- explore_topic(filter(pool, names_concept | sim_definition + sim_item >= close_sum),
-                       list(name = concept, definition = definition, kind = "concept"), OUT, TIER)
+# The core search returns the most-cited papers, many of them old and without an abstract (2026-12-19: 172 of 1,352
+# papers could be read). So one more search looks for theoretical, qualitative and review work that names the concept.
+topic_q <- paste(phrase_q, "+ (theor* | concept* | framework* | qualitative | interview* | ethnograph* | discourse* | narrative* |",
+                 "critique | critical | meaning* | histor* | review)")
+topic_found <- cached("topic", search_bulk(topic_q, max_results = 2000) %>% mutate(found_by = "topic"))
+topic_cands <- bind_rows(filter(pool, names_concept | sim_definition + sim_item >= close_sum),
+                         if (nrow(topic_found)) filter(topic_found, !paperId %in% pool$paperId, has_name(paste(title, coalesce(abstract, "")), names_all))) %>%
+  distinct(paperId, .keep_all = TRUE)
+topic <- explore_topic(topic_cands, list(name = concept, definition = definition, kind = "concept"), OUT, TIER)
 
 t_step[["1"]] <- Sys.time()
 # ---- Step 2: the concept at the level of the individual person (R/step2_outcome_concept.R).

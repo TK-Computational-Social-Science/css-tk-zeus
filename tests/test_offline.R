@@ -153,7 +153,7 @@ cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
   save <- function(name, d) write.csv(d, file.path(sc, paste0(name, ".csv")), row.names = FALSE)
   for (x in c("core", "measurement", "definition", "item")) save(x, mutate(toy[1:25, ], src = x))
   save("foundational", mutate(toy[1:5, ], cited_by_n = 5:1)); save("recommended", mutate(toy[26:30, ], found_by = "recommended"))
-  save("openalex", tibble(toy[31, ], oa_type = "book", language = "en", found_by = "openalex")); save("explanations", mutate(toy, found_by = "explanations"))
+  save("openalex", tibble(toy[31, ], oa_type = "book", language = "en", found_by = "openalex")); save("explanations", mutate(toy, found_by = "explanations")); save("topic", mutate(toy[1:30, ], found_by = "topic"))
   jsonlite::write_json(list(n_lists = 10, by_source = list(openalex = 5, semantic_scholar = 5)), file.path(sc, "foundational_lists.json"), auto_unbox = TRUE)
   # meta.json must match what steps 1-3 bases its searches on: take the lines from steps 1-3 itself.
   env <- new.env(parent = globalenv()); L <- readLines("R/step1_outcome_topic.R")
