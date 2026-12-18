@@ -66,7 +66,9 @@ a commit and run by `zeus-run`'s `r` backend, with its tiers (see [The unified r
 Gena's two trained scorers are in as clients (from `Gena_branch`): the idea grader (bad / ok / great),
 which `run_zeus(..., idea_grader="tk-idea-grader")` can let count in the order of the ideas, and the
 citation predictor for a finished paper, with the service that serves both (see
-[Our own scorers](#our-own-scorers-idea-grader-and-citation-predictor-python)). So today:
+[Our own scorers](#our-own-scorers-idea-grader-and-citation-predictor-python)). Phase 2, the Zeus Lab platform,
+has started in [`platform/`](platform/README.md): its trace store imports run folders, so every run, stage, model
+call and file so far can be listed and a `call_id` in a table followed to its prompt and answer. So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zeus-lab"
+version = "0.1.0"
+description = "Zeus Lab: the platform around the Zeus pipeline (trace store, API, UI, jobs)"
+requires-python = ">=3.10"
+dependencies = [
+    "sqlalchemy>=2.0",
+    "pyyaml>=6.0",
+    "pandas>=2.0",      # contract checks (contracts/check_contract.py)
+    "pyarrow>=16",      # row counts and contract checks of Parquet artifacts
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+zeus-lab = "zeus_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

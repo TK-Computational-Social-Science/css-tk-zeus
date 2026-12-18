@@ -1,0 +1,133 @@
+"""The trace store: the tables of docs/integration/04_TARGET_ARCHITECTURE.md, section 3.6.
+
+One schema for Postgres (deployment: a database on Orc) and SQLite (development, tests, and the MVP
+fallback of docs/integration/06_COMPUTE_AND_DEPLOYMENT.md, section 2). Only metadata lives here. Prompts,
+answers and result tables stay in the run folder; `llm_call.request_path` and `response_path` point to
+the line of the file that holds them ("calls.jsonl:12").
+
+Beyond 3.6, three things were added because the importer and the run page need them:
+- run: run_id (the folder's own name for the run), folder, layout, source, fingerprint, manifest_json,
+  model_calls, imported_at;
+- stage_run.position (the stage order of the pipeline), llm_call.cache_key;
+- the table contract_check: one row per contract checked on a run, with its problems, so that a failed
+  check that names a missing file (no artifact row to hang it on) still shows on the run page.
+
+Times are stored in UTC.
+"""
+from __future__ import annotations
+
+from sqlalchemy import (JSON, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, MetaData,
+                        String, Table, Text, UniqueConstraint)
+
+metadata = MetaData()
+
+release = Table(
+    "release", metadata,
+    Column("id", String(64), primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True)),
+    Column("manifest_json", JSON, nullable=False),      # module or branch name -> commit
+)
+
+run = Table(
+    "run", metadata,
+    Column("id", String(64), primary_key=True),
+    Column("run_id", Text),                              # the name the run gave itself (manifest run_id)
+    Column("study_id", Text),
+    Column("release_id", String(64), ForeignKey("release.id")),
+    Column("folder", Text, nullable=False, unique=True),
+    Column("layout", String(32)),                        # zeus_run | run_zeus | idea_review | folder
+    Column("source", String(16), nullable=False),        # import | platform
+    Column("fingerprint", Text),
+    Column("config_json", JSON),
+    Column("manifest_json", JSON),
+    Column("mode", String(16)),                          # live | mock | replay | fixture | mixed
+    Column("status", String(16)),                        # complete | partial | failed | running | unknown
+    Column("created_by", Text),
+    Column("started_at", DateTime(timezone=True)),
+    Column("ended_at", DateTime(timezone=True)),
+    Column("error", Text),
+    Column("model_calls", Integer),
+    Column("imported_at", DateTime(timezone=True)),
+)
+
+stage_run = Table(
+    "stage_run", metadata,
+    Column("id", String(128), primary_key=True),
+    Column("run_id", String(64), ForeignKey("run.id"), nullable=False, index=True),
+    Column("stage", Text, nullable=False),
+    Column("position", Integer),
+    Column("module", Text),
+    Column("module_sha", Text),
+    Column("mode", String(16)),
+    Column("status", String(16)),
+    Column("started_at", DateTime(timezone=True)),
+    Column("ended_at", DateTime(timezone=True)),
+    Column("error", Text),
+    Column("attempt", Integer, nullable=False, default=1),
+)
+
+span = Table(
+    "span", metadata,
+    Column("id", String(160), primary_key=True),
+    Column("parent_id", String(160), ForeignKey("span.id")),
+    Column("run_id", String(64), ForeignKey("run.id"), nullable=False),
+    Column("stage_run_id", String(128), ForeignKey("stage_run.id")),
+    Column("kind", String(16), nullable=False),          # module | step | llm | http | subprocess
+    Column("name", Text),
+    Column("started_at", DateTime(timezone=True)),
+    Column("ended_at", DateTime(timezone=True)),
+    Column("status", String(16)),
+    Column("attrs_json", JSON),
+    Index("ix_span_run", "run_id", "started_at"),
+)
+
+llm_call = Table(
+    "llm_call", metadata,
+    Column("span_id", String(160), ForeignKey("span.id"), primary_key=True),
+    Column("upstream", Text),                            # provider (models.yaml) or gateway upstream
+    Column("model", Text),                               # the name in models.yaml
+    Column("model_id", Text),                            # the upstream's model id
+    Column("token_id", Text),                            # gateway token (none for imported calls)
+    Column("ttfb_ms", Float),
+    Column("latency_ms", Float),
+    Column("prompt_tokens", Integer),
+    Column("completion_tokens", Integer),
+    Column("reasoning_tokens", Integer),
+    Column("retries", Integer),
+    Column("cache_hit", Boolean),
+    Column("request_path", Text),
+    Column("response_path", Text),
+    Column("call_id", String(64), index=True),
+    Column("cache_key", String(128)),
+)
+
+artifact = Table(
+    "artifact", metadata,
+    Column("id", String(160), primary_key=True),
+    Column("run_id", String(64), ForeignKey("run.id"), nullable=False),
+    Column("stage", Text),
+    Column("path", Text, nullable=False),
+    Column("sha256", String(64)),
+    Column("bytes", Integer),
+    Column("rows", Integer),
+    Column("contract", Text),
+    Column("contract_ok", Boolean),
+    Column("produced_by_span", String(160), ForeignKey("span.id")),
+    Column("created_at", DateTime(timezone=True)),
+    UniqueConstraint("run_id", "path", name="uq_artifact_run_path"),
+)
+
+contract_check = Table(
+    "contract_check", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("run_id", String(64), ForeignKey("run.id"), nullable=False, index=True),
+    Column("contract", Text, nullable=False),
+    Column("version", Text),
+    Column("ok", Boolean, nullable=False),
+    Column("problems_json", JSON, nullable=False),
+    Column("checked_at", DateTime(timezone=True)),
+)
+
+# Children before parents: the order in which a run's rows are deleted before a re-import.
+RUN_CHILDREN = (contract_check, artifact, llm_call, span, stage_run)

@@ -85,6 +85,31 @@ jobs:
           python tools/make_fixtures.py --out "$RUNNER_TEMP/fixtures"
           python tools/check_fixtures.py --root "$RUNNER_TEMP/fixtures"
 
+  platform:
+    # Zeus Lab (platform/): the trace store and the importer on the module fixtures, on SQLite and Postgres 16.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: zeus, POSTGRES_DB: zeus_lab, POSTGRES_HOST_AUTH_METHOD: trust}   # a throwaway CI database
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: platform/pyproject.toml}
+      - run: pip install -e "platform[dev,postgres]"
+      - name: SQLite
+        run: pytest -q platform/tests
+      - name: Postgres 16
+        run: pytest -q platform/tests
+        env:
+          ZEUS_LAB_TEST_DB: postgresql+psycopg://zeus@localhost:5432/zeus_lab
+      - name: The command line on the fixtures
+        run: |
+          zeus-lab --db "sqlite:///$RUNNER_TEMP/lab.db" import fixtures
+          zeus-lab --db "sqlite:///$RUNNER_TEMP/lab.db" runs
+
   python-tests:
     runs-on: ubuntu-latest
     strategy:

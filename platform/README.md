@@ -1,0 +1,71 @@
+# Zeus Lab (platform)
+
+The platform around the Zeus pipeline: Phase 2 of [the roadmap](../docs/integration/08_ROADMAP.md),
+specified in [05](../docs/integration/05_PLATFORM_SPEC.md) and
+[04](../docs/integration/04_TARGET_ARCHITECTURE.md). It lives here, in `platform/` on `balint-integration`
+(decision of 18 December 2026, in place of the separate repository A1 proposed). This repository is public,
+so nothing in `platform/` names a machine, an address or a key: those go into the deployment's secret files.
+
+The run folder stays the source of truth (A2). The platform indexes run folders; it never becomes the
+only place where a result lives.
+
+## What is here
+
+| Step | Part | State |
+|---|---|---|
+| 2.3 | Trace store (`zeus_lab.schema`) and importer (`zeus_lab.importer`) | done |
+| 2.5 | API | next |
+| 2.6 | UI | after the API |
+| 2.4 | Jobs and workers | after the UI |
+| 2.1, 2.2, 2.7, 2.8 | Gateway, HTTP cache, deployment, sandbox | need the TK machines |
+
+## The trace store
+
+The tables of 04, section 3.6: `run`, `stage_run`, `span`, `llm_call`, `artifact`, `release`, plus
+`contract_check` (one row per contract checked on a run, so that a missing file shows too). One schema
+for Postgres (the deployment: a database on Orc) and SQLite (development, tests, and the MVP fallback of
+06, section 2). Only metadata is stored. A call's prompt and answer stay in the run folder;
+`llm_call.request_path` points to the line that holds them (`calls.jsonl:12`).
+
+`llm_call.call_id` is the `call_id` that Zeus writes into its tables, so a number in `analysis.parquet`
+or `ideas.csv` leads to the prompt and the answer behind it (`zeus-lab call <call_id>`).
+
+## The importer
+
+Runs made before the platform become visible at once. For each run folder it reads:
+
+| File | Gives |
+|---|---|
+| `manifest.json`, `run_settings.json` (`zeus-run`) | run id, study, fingerprint, stage statuses, last error, config, mode; the source revisions become a release |
+| `study.yaml` (`tools/run_zeus.py` folders) | the study; stages are inferred from the calls and files, with status `found` |
+| `calls.jsonl` | one `llm` span per call, under the stage it belongs to; `time` is the end, `latency_s` the duration |
+| `literature_llm_requests.jsonl`, `literature_llm_answers.jsonl` | the R workflow's calls (v1 convention), paired by `request_id` |
+| `reviews_raw.jsonl`, at any depth | calls of the evidence-based reviewer that `calls.jsonl` does not hold |
+| every other file | an artifact: path, SHA-256, bytes, rows, stage |
+| `contracts/fixtures.yaml` | the contracts checked on folders of that layout; the result per contract and per file |
+
+Importing a folder again replaces its rows. Hidden files and folders (`.literature-work/`, `.lock`) are
+left out. Nothing in the run folder is changed.
+
+## Use
+
+```bash
+pip install -e "platform[dev]"           # add [postgres] for a Postgres store
+zeus-lab import runs/ fixtures/          # every run folder at or below each path
+zeus-lab runs                            # the runs, newest first
+zeus-lab calls <run key>                 # one run's calls in time order
+zeus-lab call <call_id>                  # the prompt and answer behind a call_id
+```
+
+The store is `--db` or `ZEUS_LAB_DB`; the default is `sqlite:///zeus_lab.db` in the current folder. For
+Postgres: `postgresql+psycopg://zeus@<host>/zeus_lab`, with the password in `PGPASSWORD` or `~/.pgpass`.
+
+## Tests
+
+```bash
+pytest -q platform/tests                                       # SQLite
+ZEUS_LAB_TEST_DB=postgresql+psycopg://... pytest -q platform/tests   # the same tests on Postgres
+```
+
+The tests run on the module fixtures of step 1.10 (`fixtures/`). The CI job `platform` runs them on
+Postgres 16.

@@ -375,6 +375,7 @@ gitGraph
   commit id: "1.9 experiment in zeus-run"
   commit id: "1.10 fixtures, contracts in CI"
   commit id: "1.11 README, language rule"
+  commit id: "2.3 platform trace store"
 ```
 
 The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions` and
@@ -394,6 +395,7 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 1.9 | (this branch) | sample, room check, responses and analysis as `zeus-run` stages | new code |
 | 1.10 | (this branch) | module fixtures from mock runs, contracts checked in CI (`contracts`, `mock-e2e`) | new code |
 | 1.11 | (this branch) | the README on the integrated pipeline and the language rule (D6) | docs |
+| 2.3 | (this branch) | Zeus Lab trace store and importer (`platform/`): old run folders become runs, stages, calls and files in Postgres or SQLite | new code |
 
 ## 9. What the code can do today, and what comes next
 
@@ -429,7 +431,7 @@ flowchart TB
     B1["Gena_branch: map evidence in the idea prompt<br/>(1.7 scorers: done)"]
     B2["Levente's workflow v2: call log and budget,<br/>Bifrost header (1.8 pin: done)"]
     B3["zeus-run on the TK machines:<br/>a live study to analysis (1.9 wiring: done)"]
-    B4["platform: model gateway, trace store,<br/>jobs, UI"]
+    B4["platform: model gateway, jobs, API, UI<br/>(2.3 trace store and importer: done)"]
     B5["S13 results paper, S14 paper review"]
     B6["selection policy across the reviewers"]
   end
@@ -443,8 +445,8 @@ flowchart TB
 
   class A1,A2,A3,A4,A5,A6,A7,A8,A9 done
   class A10 frozen
-  class B1,B2,B3,B6 part
-  class B4,B5 gap
+  class B1,B2,B3,B4,B6 part
+  class B5 gap
 ```
 
 The details of each step, its inputs and outputs: [`integration/02_PIPELINE_REFERENCE.md`](integration/02_PIPELINE_REFERENCE.md).

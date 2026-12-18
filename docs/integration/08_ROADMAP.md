@@ -91,14 +91,14 @@ deployed to the platform's `dev` instance once phase 2 provides one.
 
 ## 5. Phase 2: platform MVP (weeks 2-4)
 
-New private repository `css-tk-zeus-lab` (decision A1). Specification: [05](05_PLATFORM_SPEC.md); deployment:
+In `platform/` on `balint-integration` (Bálint's decision of 18 December 2026, in place of the private repository `css-tk-zeus-lab` that A1 proposed; the repository is public, so `platform/` holds no machine names with addresses and no keys). Specification: [05](05_PLATFORM_SPEC.md); deployment:
 [06](06_COMPUTE_AND_DEPLOYMENT.md).
 
 | # | Component | Work | Effort |
 |---|---|---|---|
 | 2.1 | Model gateway | one-day LiteLLM spike (run tags, streaming, per-upstream concurrency, priorities); then LiteLLM config or an own thin proxy; trace writer; gateway tokens | 3-4 days |
 | 2.2 | Scholarly HTTP cache | caching proxy with per-host rate gates and keys; base-URL patches in Levente's R, Gena's `lit_search.py`, agu's `literature_search.py` | 1-2 days |
-| 2.3 | Trace store | Postgres schema of [04](04_TARGET_ARCHITECTURE.md), 3.6; importer for `calls.jsonl`, `literature_llm_requests.jsonl`, `reviews_raw.jsonl`, `manifest.json` (old runs become visible on day one) | 2 days |
+| 2.3 | Trace store | Postgres schema of [04](04_TARGET_ARCHITECTURE.md), 3.6; importer for `calls.jsonl`, `literature_llm_requests.jsonl`, `reviews_raw.jsonl`, `manifest.json` (old runs become visible on day one). **Done on `balint-integration` (18 Dec)**: `platform/` package `zeus_lab` (SQLAlchemy; Postgres or SQLite); the six tables of 3.6 plus `contract_check`; the importer also reads `run_settings.json`, `study.yaml` and every file (SHA-256, rows, stage), and runs the contracts that `contracts/fixtures.yaml` checks on the folder's layout; command `zeus-lab import / runs / calls / call`; 10 tests on the fixtures, CI job `platform` on SQLite and Postgres 16 | 2 days |
 | 2.4 | Jobs and workers | job table, three queues, leases, cancel, subprocess limits; release environments (venv + R library per release) | 3 days |
 | 2.5 | API | runs, stages, calls, artifacts, launch, live updates (server-sent events) | 2 days |
 | 2.6 | UI | Runs, Run detail (timeline), Calls explorer, Artifacts, Launch; RCA "Hivatalos kék" tokens, light and dark | 4-5 days |

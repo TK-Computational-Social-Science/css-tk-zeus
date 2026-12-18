@@ -1,0 +1,93 @@
+"""zeus-lab: the platform's command line.
+
+    zeus-lab init                         make the tables (SQLite file or Postgres database)
+    zeus-lab import runs/ fixtures/       import every run folder at or below each path (again)
+    zeus-lab runs                         list the imported runs
+    zeus-lab calls <run key>              the model calls of one run
+    zeus-lab call <call_id>               where a call_id cited in a result table was traced
+
+The store is chosen with --db or ZEUS_LAB_DB (default: sqlite:///zeus_lab.db in the current folder).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import importer, store
+
+
+def _fmt(value) -> str:
+    if value is None:
+        return "-"
+    if hasattr(value, "strftime"):
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(value, float):
+        return f"{value:.0f}"
+    return str(value)
+
+
+def _table(rows: list[dict], columns: list[str]) -> str:
+    cells = [[_fmt(r.get(c)) for c in columns] for r in rows]
+    widths = [max([len(c)] + [len(row[i]) for row in cells]) for i, c in enumerate(columns)]
+    line = lambda values: "  ".join(v.ljust(w) for v, w in zip(values, widths)).rstrip()  # noqa: E731
+    return "\n".join([line(columns)] + [line(row) for row in cells])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="zeus-lab", description=__doc__.split("\n\n")[0])
+    parser.add_argument("--db", help="database URL (default: ZEUS_LAB_DB or sqlite:///zeus_lab.db)")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("init", help="make the tables")
+    imp = sub.add_parser("import", help="import run folders")
+    imp.add_argument("paths", nargs="+")
+    imp.add_argument("--no-contracts", action="store_true", help="skip the contract checks")
+    sub.add_parser("runs", help="list runs")
+    calls = sub.add_parser("calls", help="the model calls of a run")
+    calls.add_argument("run")
+    call = sub.add_parser("call", help="find a call_id")
+    call.add_argument("call_id")
+    args = parser.parse_args(argv)
+
+    engine = store.connect(args.db)
+    if args.command == "init":
+        print(f"tables ready in {engine.url.render_as_string(hide_password=True)}")
+    elif args.command == "import":
+        found = 0
+        for path in args.paths:
+            if not Path(path).is_dir():
+                print(f"not a folder: {path}", file=sys.stderr)
+                return 1
+            for summary in importer.import_tree(engine, path, contracts=not args.no_contracts):
+                found += 1
+                failed = [name for name, ok in summary["contracts"].items() if not ok]
+                print(f"{summary['key']}  {summary['run_id']}  {summary['layout']}  {summary['status']}  "
+                      f"{summary['calls']} calls  {summary['artifacts']} files"
+                      + (f"  contracts failed: {', '.join(failed)}" if failed else ""))
+        if not found:
+            print("no run folders found", file=sys.stderr)
+            return 1
+    elif args.command == "runs":
+        print(_table(store.list_runs(engine),
+                     ["id", "run_id", "study_id", "layout", "mode", "status", "started_at", "calls", "folder"]))
+    elif args.command == "calls":
+        print(_table(store.run_calls(engine, args.run),
+                     ["started_at", "stage", "name", "model", "status", "latency_ms", "prompt_tokens",
+                      "completion_tokens", "call_id"]))
+    elif args.command == "call":
+        rows = store.find_call(engine, args.call_id)
+        if not rows:
+            print(f"no traced call with call_id {args.call_id}", file=sys.stderr)
+            return 1
+        for row in rows:
+            record = importer.read_pointer(row["folder"], row["request_path"])
+            print(json.dumps({"run": row["run_id"], "folder": row["folder"], "stage": row["name"],
+                              "model": row["model"], "request_path": row["request_path"],
+                              "messages": (record or {}).get("messages"),
+                              "output": (record or {}).get("output")}, indent=2, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -222,7 +222,7 @@ A module that wants to be part of the pipeline:
 
 | # | Decision | Options | Recommendation | Why |
 |---|---|---|---|---|
-| A1 | Where the platform code lives | (a) inside `css-tk-zeus`; (b) new private repo `css-tk-zeus-lab` | **(b)** | `css-tk-zeus` is public and merged only by its owners; the platform contains infrastructure details and changes at its own pace; it consumes pinned releases of the pipeline |
+| A1 | Where the platform code lives | (a) inside `css-tk-zeus`; (b) new private repo `css-tk-zeus-lab` | **(b)**; decided 18 December 2026: **(a)**, in `platform/` on `balint-integration` | `css-tk-zeus` is public and merged only by its owners; the platform contains infrastructure details and changes at its own pace; it consumes pinned releases of the pipeline. With (a), infrastructure details stay in the deployment's secret files, never in `platform/` |
 | A2 | Source of truth for results | run folders vs database | **run folders**, indexed by the platform | today's design; works offline, in R and Python, in Excel |
 | A3 | Model traffic | direct per module vs gateway | **gateway** | the only way to trace R, agu, Gena's tools and agents without rewriting them; keys out of sandboxes; cross-run budgets |
 | A4 | Gateway implementation | LiteLLM / own / Bifrost only | **spike LiteLLM, else own** | section 3.2 |

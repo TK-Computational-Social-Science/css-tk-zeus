@@ -35,3 +35,6 @@ map_builds/
 # Levente's literature workflow, pinned in tools/literature_workflow.json and restored by
 # tools/fetch_literature_workflow.py (step 1.8); its own history stays on levente/lit-review-v2
 modules/literature_workflow/
+
+# the trace store of zeus-lab when it is a local SQLite file (platform/)
+zeus_lab.db
