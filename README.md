@@ -15,7 +15,7 @@ in the order in which a map is made, each with the script that sends it. The sec
 **Models.** GLM 5.3 (HUN-REN science cloud) does everything upper-level: the categories and the codebook, themes, discussions,
 planning and writing the wiki, and in a dream the clashes, patterns, ideas and rules. Gemma 4 26B reads: one paper, abstract or
 sentence at a time. Each call goes to its model by its name (`UPPER_TAGS` in `tools/map_build/lit_search.py`; `MAP_UPPER_MODEL`,
-`MAP_TEXT_MODEL`). Search by meaning uses embeddinggemma. The four dreams in the map so far ran on Gemma alone.
+`MAP_TEXT_MODEL`). Search by meaning uses embeddinggemma. The dreams in the map so far (16 to 18 December) ran on Gemma alone.
 
 ## What a map is for
 
