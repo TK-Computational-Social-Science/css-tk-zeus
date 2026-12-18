@@ -1,7 +1,7 @@
 # Zeus Lab telepítése Portainerrel (felhasználói fiók nélkül)
 
 Ez az út akkor kell, ha a gépeken még nincs saját fiókod: Orcot és Faramirt Portainerben kezelitek, és a
-Portainer a stacket egyenesen a GitHubról, a `balint-integration` ágról építi. Nem kell hozzá SSH, sudo vagy
+Portainer a stacket egyenesen a GitHubról, a `balint-integration` ágról telepíti. Nem kell hozzá SSH, sudo vagy
 mappa a gépeken. Ha később lesz fiókod, a [INSTALL_HU.md](INSTALL_HU.md) a parancssoros út, és ugyanazt
 telepíti.
 
@@ -78,10 +78,11 @@ Portainerben: a **Faramir** környezet, majd **Stacks → + Add stack**.
    és `GENAI4SCI_API_KEY` (GenAI4Science), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `S2_API_KEY`,
    `OPENALEX_API_KEY`, `CORE_API_KEY`, `CROSSREF_MAILTO` (a szakirodalmi cache-nek), illetve
    `ZEUS_UI_PORT`, `ZEUS_GATEWAY_PORT`, `ZEUS_CACHE_PORT`, ha az alapportok foglaltak.
-5. **Deploy the stack.** Az első telepítéskor a Portainer a repóból építi az image-et, ez néhány percig
-   tart.
+5. **Deploy the stack.** Image-et nem kell építeni, mert a TK Portainer-agentjein keresztül az építés nem
+   megy. Helyette a `setup` konténer letölti a kódot a GitHubról, és telepíti egy volume-ba. Ez az első
+   alkalommal 2-4 percig tart, utána `Exited (0)` állapotban marad, és ez így rendben van.
 
-Ellenőrzés: **Containers** alatt négy konténer fut: `lab` (*healthy*), `worker`, `gateway` és `httpcache`.
+Ellenőrzés: **Containers** alatt a `setup` kilépett (0), és négy konténer fut: `lab` (*healthy*), `worker`, `gateway` és `httpcache`.
 A `lab` naplójának elején ez a két sor áll: `tables ready in ...` és `token worker (service): created`.
 
 A laptopodon, VPN-en: böngészőben `http://<faramir>:8100`, felhasználó `zeus`, és a jelszavad. Első
@@ -134,11 +135,10 @@ rendezni, nem ennek a stacknek a dolga.
 
 ## 7. Frissítés
 
-Új commit után a balint-integrationön: **Stacks → zeus-lab → Pull and redeploy**. Ha a változás nem
-jelenik meg, mert a Portainer a régi image-et használta, kapcsold be a re-pull/újraépítés opciót a
-párbeszédablakban, vagy töröld a `zeus-lab:balint-integration` image-et (**Images**), és telepíts újra.
-Ha egy adott verziót akarsz rögzíteni, a `ZEUS_RELEASE` változóval nevezheted el az image-et (például a
-commit rövid azonosítójával).
+Új commit után a balint-integrationön: **Stacks → zeus-lab → Pull and redeploy**. A `setup` minden
+telepítéskor újra letölti a kódot, a többi konténer utána újraindul. Ha egy adott verziót akarsz rögzíteni,
+add meg a `ZEUS_REF` változót (egy commit azonosítóját vagy egy taget). Alapból a `balint-integration`
+ág legfrissebb állapotát telepíti.
 
 ## 8. Mentések és visszaállítás
 

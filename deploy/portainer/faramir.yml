@@ -1,22 +1,61 @@
 # Zeus Lab as a Portainer stack on Faramir: Stacks > Add stack > Repository, this file as the compose path,
 # the variables below under "Environment variables" (step by step: deploy/PORTAINER_HU.md).
-# Nothing here needs a user account or a folder on the host: the image is built from the repository,
-# the data lives in named volumes, keys and passwords only in the stack's variables in Portainer.
+# Nothing here needs a user account, a folder on the host or an image build: the TK's Portainer agents cannot
+# build (BuildKit through the agent tunnel fails), so the stock python image is used and the one-shot `setup`
+# service downloads the code of ZEUS_REF from GitHub into the zeus-code volume and installs it there, at
+# every (re)deploy. The data lives in named volumes, keys and passwords only in the stack's variables.
 #
 # Ports: the pages on ZEUS_UI_PORT (VPN reaches 8000-15000 only), the gateway on ZEUS_GATEWAY_PORT (Elrond
 # and laptops on the VPN), the cache on ZEUS_CACHE_PORT, outside that range: only the server room needs it.
 x-zeus: &zeus
-  image: zeus-lab:${ZEUS_RELEASE:-balint-integration}
-  build:
-    context: ../..
-    dockerfile: deploy/Dockerfile
-  pull_policy: build
+  image: python:3.12-slim
   restart: unless-stopped
+  working_dir: /opt/zeus
   volumes:
+    - zeus-code:/opt/zeus
     - zeus-runs:/zeus/runs
     - zeus-cache:/zeus/cache
+  depends_on:
+    setup: {condition: service_completed_successfully}
 
 services:
+  # the code of ZEUS_REF (a branch, a tag or a commit) into /opt/zeus, installed into /opt/zeus/venv
+  setup:
+    image: python:3.12-slim
+    restart: "no"
+    volumes:
+      - zeus-code:/opt/zeus
+    environment:
+      ZEUS_REPO: ${ZEUS_REPO:-TK-Computational-Social-Science/css-tk-zeus}
+      ZEUS_REF: ${ZEUS_REF:-balint-integration}
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        python - <<'PY'
+        import io, os, shutil, tarfile, urllib.request
+        repo, ref, root = os.environ["ZEUS_REPO"], os.environ["ZEUS_REF"], "/opt/zeus"
+        data = urllib.request.urlopen(f"https://codeload.github.com/{repo}/tar.gz/{ref}", timeout=300).read()
+        new = os.path.join(root, ".new")
+        shutil.rmtree(new, ignore_errors=True)
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            tar.extractall(new, filter="data")
+        top = os.path.join(new, os.listdir(new)[0])
+        for name in os.listdir(root):
+            if name not in {"venv", ".new"}:
+                path = os.path.join(root, name)
+                shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+        for name in os.listdir(top):
+            shutil.move(os.path.join(top, name), os.path.join(root, name))
+        shutil.rmtree(new)
+        print(f"code of {repo}@{ref} in {root}")
+        PY
+        [ -x /opt/zeus/venv/bin/python ] || python -m venv /opt/zeus/venv
+        /opt/zeus/venv/bin/pip install -q --disable-pip-version-check -e /opt/zeus/python -e "/opt/zeus/platform[postgres]"
+        cd /opt/zeus && /opt/zeus/venv/bin/python tools/fetch_literature_workflow.py code || echo "literature workflow not fetched"
+        echo "installed"
+
   lab:
     <<: *zeus
     # makes the tables and the worker's gateway token at every start (both no-ops when they exist)
@@ -25,9 +64,9 @@ services:
       - -c
       - >-
         mkdir -p /zeus/cache/home /zeus/runs &&
-        zeus-lab init &&
-        zeus-lab token ensure worker --kind service --from-env ZEUS_WORKER_TOKEN &&
-        exec zeus-lab serve --host 0.0.0.0 --port 8100
+        /opt/zeus/venv/bin/zeus-lab init &&
+        /opt/zeus/venv/bin/zeus-lab token ensure worker --kind service --from-env ZEUS_WORKER_TOKEN &&
+        exec /opt/zeus/venv/bin/zeus-lab serve --host 0.0.0.0 --port 8100
     environment:
       ZEUS_LAB_DB: ${ZEUS_LAB_DB:?the database URL, see PORTAINER_HU.md}
       ZEUS_WORKER_TOKEN: ${ZEUS_WORKER_TOKEN:?a long random string}
@@ -35,6 +74,7 @@ services:
       ZEUS_UI_PASSWORD_HASH: ${ZEUS_UI_PASSWORD_HASH:?from zeus-lab hash-password}
       ZEUS_LAB_SECRET_KEY: ${ZEUS_LAB_SECRET_KEY:-}     # zeus-lab secret-key: encrypts the Models page's keys
       ZEUS_LAB_RUN_ROOTS: /zeus/runs
+      ZEUS_LAB_CONTRACTS: /opt/zeus/contracts
     ports: ["${ZEUS_UI_PORT:-8100}:8100"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/api/health')"]
@@ -44,7 +84,7 @@ services:
 
   worker:
     <<: *zeus
-    command: ["zeus-lab", "worker", "--runs", "/zeus/runs", "--queues", "pipeline,background",
+    command: ["/opt/zeus/venv/bin/zeus-lab", "worker", "--runs", "/zeus/runs", "--queues", "pipeline,background",
               "--memory-mb", "${ZEUS_JOB_MEMORY_MB:-6000}"]
     environment:
       ZEUS_LAB_DB: ${ZEUS_LAB_DB}
@@ -52,13 +92,16 @@ services:
       ZEUS_GATEWAY_URL: http://gateway:8200
       ZEUS_GATEWAY_TOKEN: ${ZEUS_WORKER_TOKEN}
       ZEUS_HTTP_CACHE: http://httpcache:15100
+      ZEUS_LAB_CONTRACTS: /opt/zeus/contracts
       HOME: /zeus/cache/home
+      PATH: /opt/zeus/venv/bin:/usr/local/bin:/usr/bin:/bin       # zeus-run for the jobs
     depends_on:
+      setup: {condition: service_completed_successfully}
       lab: {condition: service_healthy}
 
   gateway:
     <<: *zeus
-    command: ["zeus-lab", "gateway", "--config", "/opt/zeus/deploy/portainer/gateway.yaml",
+    command: ["/opt/zeus/venv/bin/zeus-lab", "gateway", "--config", "/opt/zeus/deploy/portainer/gateway.yaml",
               "--host", "0.0.0.0", "--port", "8200"]
     # the only container with provider keys (MVP criterion 6)
     environment:
@@ -75,11 +118,12 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports: ["${ZEUS_GATEWAY_PORT:-8200}:8200"]
     depends_on:
+      setup: {condition: service_completed_successfully}
       lab: {condition: service_healthy}
 
   httpcache:
     <<: *zeus
-    command: ["zeus-lab", "cache", "--config", "/opt/zeus/deploy/portainer/httpcache.yaml",
+    command: ["/opt/zeus/venv/bin/zeus-lab", "cache", "--config", "/opt/zeus/deploy/portainer/httpcache.yaml",
               "--host", "0.0.0.0", "--port", "15100"]
     environment:
       S2_API_KEY: ${S2_API_KEY:-}
@@ -89,5 +133,6 @@ services:
     ports: ["${ZEUS_CACHE_PORT:-15100}:15100"]
 
 volumes:
+  zeus-code:
   zeus-runs:
   zeus-cache:
