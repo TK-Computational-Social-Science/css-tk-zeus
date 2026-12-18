@@ -1,0 +1,111 @@
+% Zeus idea review protocol (two-stage pairwise Bradley-Terry). Compile: pdflatex protocol.tex
+% Every element is taken from ../bt_two_stage.py (prompt v3, 2026-12-18), ../../evidence_based and
+% ../../embedding_novelty. Change the figure when the protocol changes.
+\documentclass[border=5pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+
+\definecolor{accent}{RGB}{31,95,145}
+\definecolor{soft}{RGB}{233,241,248}
+\definecolor{grey}{RGB}{105,105,105}
+
+\tikzset{
+  box/.style={draw=black!65, rounded corners=2pt, align=flush left, font=\footnotesize, inner sep=5pt, fill=white},
+  input/.style={box, fill=black!4},
+  stage/.style={draw=accent, very thick, rounded corners=3pt, fill=soft},
+  elem/.style={box, anchor=north west},
+  title/.style={font=\small\bfseries, text=accent, anchor=north west, inner sep=5pt},
+  arr/.style={-{Stealth[length=2.3mm]}, thick, black!70},
+  ctx/.style={-{Stealth[length=2mm]}, densely dashed, grey},
+  lab/.style={font=\scriptsize, text=grey},
+}
+
+\newcommand{\elem}[1]{\begin{minipage}[t][2.25cm][t]{3.45cm}\raggedright #1\end{minipage}}
+
+\begin{document}
+\begin{tikzpicture}
+
+% --- inputs ------------------------------------------------------------------------------------
+\node[input, text width=5.2cm] (ideas) at (0,0) {\textbf{Research ideas} (Zeus idea generation)\\
+  title, intuition, mechanism, description, predicted direction};
+
+\node[input, text width=6.2cm, anchor=north east] (rev) at (-0.6,-1.45) {%
+  \textbf{Reviewer LLM} {\color{grey}\texttt{evidence\_based}}\\[1pt]
+  per idea: \emph{keep} or \emph{reject};\\
+  2 strengths and 2 weaknesses, exactly 20 words each, most important first; severity in a separate field
+  (not shown to the judges)};
+
+\node[input, text width=6.2cm, anchor=north west] (nov) at (0.6,-1.45) {%
+  \textbf{Nearest published work} {\color{grey}\texttt{embedding\_novelty}}\\[1pt]
+  the 3 arXiv abstracts closest to the idea's own text (\texttt{semantic\_nearest});\\
+  novelty scores are not shown to the judges};
+
+\draw[arr] (ideas.south) ++(0,0) |- ($(rev.north)+(0,2.5mm)$) -- (rev.north);
+\draw[arr] (ideas.south) |- ($(nov.north)+(0,2.5mm)$) -- (nov.north);
+
+% --- stage 1 -------------------------------------------------------------------------------------
+\node[box, text width=15.39cm, anchor=north] (s1) at (0,-4.55) {%
+  Every pair of ideas, in \textbf{both orders}, by every judge, with the idea text only:\\[1pt]
+  \hspace*{1.2em}\textit{``Which of these two research ideas is better?''}\\[2pt]
+  Bradley--Terry model with a position term per judge; cluster bootstrap over pairs.\\[2pt]
+  \textbf{Drop} an idea if $P(\text{among the weakest }30\%)\ge .5$, \textbf{or} if the reviewer rejects it.
+  The rule is written to \texttt{rule.json} before any call.};
+\node[title] (t1) at ($(s1.north west)+(-0.25,0.62)$) {Stage 1 \textperiodcentered\ Screen};
+\begin{scope}[on background layer]
+  \node[stage, fit=(t1)(s1), inner xsep=6pt, inner ysep=4pt] (S1) {};
+\end{scope}
+
+\draw[arr] (ideas.south) -- (ideas.south |- S1.north);
+\draw[ctx] (rev.south) -- node[lab, left]{keep / reject} (rev.south |- S1.north);
+
+% --- stage 2 -------------------------------------------------------------------------------------
+\path (S1.south) ++(0,-1.35) coordinate (rowy);
+\coordinate (row) at (-7.87,0 |- rowy);
+\node[elem] (e1) at (row) {\elem{\textbf{overall} \hfill {\color{grey}+ notes}\\[2pt]
+  \textit{Which of these two research ideas is better?}\\[3pt]
+  {\color{accent}$\Rightarrow$ the final ranking}}};
+\node[elem] (e2) at ($(e1.north east)+(0.18,0)$) {\elem{\textbf{soundness} \hfill {\color{grey}+ notes}\\[2pt]
+  \textit{Which idea has the sounder mechanism, the more plausible reason why reading the text would change
+  the measured attitude?}}};
+\node[elem] (e3) at ($(e2.north east)+(0.18,0)$) {\elem{\textbf{originality} \hfill {\color{grey}+ papers}\\[2pt]
+  \textit{Which idea proposes the more novel and creative mechanism?}}};
+\node[elem] (e4) at ($(e3.north east)+(0.18,0)$) {\elem{\textbf{interpretability} \hfill {\color{grey}+ notes}\\[2pt]
+  \textit{If each study found the predicted effect, which result could be attributed more clearly to the
+  proposed mechanism?}}};
+\node[box, draw=none, fill=none, text width=15.39cm, anchor=north west, font=\scriptsize] (s2note)
+  at ($(e1.south west)+(0,-0.05)$) {%
+  Survivors only. Every pair, both orders, every judge; one prompt and one Bradley--Terry model per element.
+  Each judge compares the two ideas in 2--4 sentences, then answers A or B. Notes are the reviewer's points;
+  papers are the nearest published work.};
+\node[title] (t2) at ($(e1.north west)+(-0.25,0.62)$) {Stage 2 \textperiodcentered\ Finals, one question per element};
+\begin{scope}[on background layer]
+  \node[stage, fit=(t2)(e1)(e2)(e3)(e4)(s2note), inner xsep=6pt, inner ysep=4pt] (S2) {};
+\end{scope}
+
+\draw[arr] (S1.south) -- node[lab, right]{survivors} (S1.south |- S2.north);
+\path (S1.west) ++(-0.4,0) coordinate (xl);  \path (S1.east) ++(0.4,0) coordinate (xr);
+\draw[ctx] (rev.west) -- (rev.west -| xl) -- node[lab, rotate=90, above, pos=.35]{notes} ($(xl |- S2.north)!0.3!(xl |- S2.south)$) -- ($(S2.north west)!0.3!(S2.south west)$);
+\draw[ctx] (nov.east) -- (nov.east -| xr) -- node[lab, rotate=-90, above, pos=.35]{papers} ($(xr |- S2.north)!0.3!(xr |- S2.south)$) -- ($(S2.north east)!0.3!(S2.south east)$);
+
+% --- outputs -------------------------------------------------------------------------------------
+\node[input, text width=6.6cm, anchor=north west] (out) at ($(S2.south west)+(0,-0.6)$) {%
+  \textbf{Output}\\[1pt]
+  ranking on \emph{overall}, with 95\% rank intervals and $P(\text{top }3)$;
+  the other elements give a profile of each idea};
+\node[input, text width=6.6cm, anchor=north east] (chk) at ($(S2.south east)+(0,-0.6)$) {%
+  \textbf{Checks reported with every run}\\[1pt]
+  same winner in both orders, per judge; agreement between judges; correlations between elements;
+  ranking with vs without notes and papers};
+\draw[arr] (S2.south -| out.north) -- (out.north);
+\draw[arr] (S2.south -| chk.north) -- (chk.north);
+
+\node[lab, text width=14.6cm, align=flush left, anchor=north] at ($(out.south west)!0.5!(chk.south east)+(0,-0.15)$) {%
+  Judges: at least 3 LLMs from model families other than the idea writer's and the reviewer's, at temperature 0
+  (pilot: Qwen3.6-27B and Gemma-4-26B). Role in every prompt: a member of a grant committee for survey
+  experiments (like TESS).};
+
+\end{tikzpicture}
+\end{document}
