@@ -92,3 +92,16 @@ import explain
 print("RESULT", json.dumps(explain.known_keys("Contact helps [P3, E2339] and talk too [E1; E99]. E2339 says so.", {"E1": 1, "P3": 1})))
 ''')
     assert "E2339" not in got and "E99" not in got and "[P3]" in got and "[E1]" in got
+
+
+def test_a_predictor_that_is_the_concept_itself_is_flagged(folder):  # noqa: F811
+    for f in ("explain.py", "concept_names.py"):
+        shutil.copy(ROOT / "tools" / "map_build" / f, folder)
+    got = run(folder, '''
+import explain
+r = explain.Review.__new__(explain.Review); r.names = ["affective political polarization", "partisan animosity", "affective polarization"]
+said = ["election-specific affective polarization", "level of affective polarisation (thermometer gap)", "partisan animosity.", "traditional media fostering affective polarization",
+        "interventions aimed at reducing partisan animosity", "exposure to content showing partisan animosity", "affective polarization among elites", "ideological distance"]
+print("RESULT", json.dumps([r.is_concept(t) for t in said]))
+''')
+    assert got == [True, True, True, False, False, False, False, False]

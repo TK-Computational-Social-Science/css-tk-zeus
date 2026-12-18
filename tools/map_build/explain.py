@@ -121,6 +121,14 @@ class Review:
         rx = "|".join(re.sub(r"[ -]+", r"[\\s-]*", re.sub(r"i[sz](ation|e|ed|ing)\b", r"i[sz]\1", re.escape(n).replace("\\ ", " ").replace("\\-", "-"))) for n in self.names)
         return bool(re.search(rf"\b(?:{rx})\b", text, re.I))
 
+    def is_concept(self, predictor):
+        """The predictor IS the concept ("election-specific affective polarization"): a study of what the concept does, read as a cause of it. Only when a name of
+        the concept ends it and nothing before it names something that acts on it: "traditional media fostering affective polarization" and "interventions aimed at
+        reducing partisan animosity" are causes."""
+        rx = "|".join(re.sub(r"[ -]+", r"[\\s-]*", re.sub(r"i[sz](ation|e|ed|ing)\b", r"i[sz]\1", re.escape(n).replace("\\ ", " ").replace("\\-", "-"))) for n in self.names)
+        m = re.search(rf"\b(?:{rx})\W*$", re.sub(r"\([^)]*\)", "", predictor or "").strip(), re.I)
+        return bool(m) and not re.search(r"\b(to|for|by|foster\w*|reduc\w*|increas\w*|lower\w*|rais\w*|interven\w*|manipulat\w*|alter\w*|factors?|caus\w*|driv\w*|exposure|content)\b", m.string[:m.start()], re.I)
+
     # -------------------------------------------------------------- the coding of the studies
     def question(self, full=False):
         i = self.inputs
@@ -487,7 +495,7 @@ Name what they ask for together. Return one JSON object: {{"theme": "<short name
         for f in F:
             a, m = home[f["predictor"]], self.meta[f["key"]]; rev = a["polarity"] == "reversed"
             f.update({"cluster": a["cluster"], "polarity": a["polarity"], "cluster_result": flip.get(f["result"], f["result"]) if rev else f["result"], "causal": f["evidence"].startswith("causal"), **{k: m[k] for k in ("title", "year", "authors", "venue", "citations", "doi")},
-                      "quote": self.studies[f["key"]].get("quote"), "flag": "the map read this study the other way round" if self.against(f["key"], coded[f["key"]]) else ""})
+                      "quote": self.studies[f["key"]].get("quote"), "flag": "the map read this study the other way round" if self.against(f["key"], coded[f["key"]]) else "the predictor is the concept itself" if self.is_concept(f["predictor_as_studied"]) else ""})
         E = self.effects(book); C = self.tally([f for f in F if not f["flag"]], book, E); themes, lines = self.directions(coded)
         write_csv(self.dir / "explanation_findings.csv", F); write_csv(self.dir / "explanation_effects.csv", E)
         write_csv(self.dir / "explanation_clusters.csv", C, ("cluster", "family", "studies"))
