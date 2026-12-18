@@ -22,13 +22,14 @@ kívül. Az adatok named volume-okban vannak (Orcon `zeus-pgdata` és `zeus-pgba
 
 ## 1. Előkészítés a saját gépeden
 
-Három értéket kell előre elkészíteni. Mindhármat egy jelszókezelőbe vagy biztonságos jegyzetbe tedd, chatbe
+Négy értéket kell előre elkészíteni. Mindet egy jelszókezelőbe vagy biztonságos jegyzetbe tedd, chatbe
 ne.
 
 ```bash
 python3 -c 'import secrets; print(secrets.token_hex(24))'    # 1) az adatbázis jelszava
 python3 -c 'import secrets; print(secrets.token_hex(24))'    # 2) a worker gateway-tokenje
 zeus-lab hash-password                                        # 3) a felület jelszavának hash-e
+zeus-lab secret-key                                           # 4) ezzel titkosítja a Models oldalon megadott API kulcsokat
 ```
 
 A harmadikhoz a saját venv-edben kell lennie a `zeus-lab` parancsnak (`pip install -e platform`). Kétszer
@@ -68,6 +69,7 @@ Portainerben: a **Faramir** környezet, majd **Stacks → + Add stack**.
    ZEUS_WORKER_TOKEN=<az 1. lépés második értéke>
    ZEUS_UI_USER=zeus
    ZEUS_UI_PASSWORD_HASH=<a pbkdf2:... sor>
+   ZEUS_LAB_SECRET_KEY=<a zeus-lab secret-key kimenete>
    BIFROST_BASE_URL=<a Bifrost címe a belső dokumentációból, /v1-gyel a végén>
    BIFROST_VIRTUAL_KEY=<a saját Bifrost virtuális kulcsod>
    ```
@@ -86,13 +88,23 @@ A laptopodon, VPN-en: böngészőben `http://<faramir>:8100`, felhasználó `zeu
 próbának a **Launch** oldalon indítsd el az alapértelmezett mock konfigurációt. Ez modellhívás nélkül
 végigmegy az elemzésig, és a **Jobs** oldalon `done` lesz.
 
-## 4. További tokenek (a konténer konzoljából)
+## 4. Saját végpontok és API kulcsok: a Models oldal
+
+A felület **Models** oldalán bárki felvehet egy OpenAI-kompatibilis végpontot (név, cím `/v1`-gyel a végén,
+hogyan megy a kulcs: `bearer`, `x-bf-vk` vagy `x-api-key`, és maga a kulcs), majd modellneveket rajta. A kulcs
+titkosítva kerül az adatbázisba (a `ZEUS_LAB_SECRET_KEY`-jel), és az oldal soha többé nem mutatja meg, csak
+az utolsó négy karakterét. A gateway néhány másodpercen belül használja, egy futás konfigurációjában pedig
+a megadott névvel (`generators: [elte-llama-70b]`) vagy `<végpont>:<modell id>` alakban hivatkozhatsz rá.
+A GenAI4Science modelljei (`sci-glm` = GLM 5.3, `sci-qwen`, `sci-gemma`, `sci-gpt-oss`, `sci-mistral`)
+és a TK modelljei (`tk-*`, Bifrost) eleve ott vannak, nekik csak a stack változói kellenek.
+
+## 5. További tokenek (a konténer konzoljából)
 
 **Containers → `zeus-lab-lab-1` → Console** (>_), `/bin/sh`, **Connect**:
 
 ```sh
 zeus-lab token create balint --kind person                   # neked, a laptopos futásokhoz
-zeus-lab token create gena --kind sandbox --daily-cap 3000    # Gena sandboxa (5. lépés)
+zeus-lab token create gena --kind sandbox --daily-cap 3000    # Gena sandboxa (6. lépés)
 zeus-lab token list
 zeus-lab token revoke <név>                                   # visszavonás
 ```
@@ -101,7 +113,7 @@ A tokent a parancs csak egyszer írja ki. A laptopod `.env`-jébe ez kerül:
 `ZEUS_GATEWAY_URL=http://<faramir>:8200` és `ZEUS_GATEWAY_TOKEN=<a token>`. Így a laptopos
 futásaid is a gateway-en mennek át, és látszanak a felületen.
 
-## 5. Gena sandboxa Elrondon
+## 6. Gena sandboxa Elrondon
 
 Gena a saját környezetében (Elrondon) ezt állítja be:
 
@@ -120,7 +132,7 @@ napi keret után a gateway másnapig 429-et ad. Gena nem lát szolgáltatói kul
 a felületen. Hogy a Docker-konténerek rootként futnak, és ez Elrondon mit jelent, azt a rendszergazdával kell
 rendezni, nem ennek a stacknek a dolga.
 
-## 6. Frissítés
+## 7. Frissítés
 
 Új commit után a balint-integrationön: **Stacks → zeus-lab → Pull and redeploy**. Ha a változás nem
 jelenik meg, mert a Portainer a régi image-et használta, kapcsold be a re-pull/újraépítés opciót a
@@ -128,7 +140,7 @@ párbeszédablakban, vagy töröld a `zeus-lab:balint-integration` image-et (**I
 Ha egy adott verziót akarsz rögzíteni, a `ZEUS_RELEASE` változóval nevezheted el az image-et (például a
 commit rövid azonosítójával).
 
-## 7. Mentések és visszaállítás
+## 8. Mentések és visszaállítás
 
 - **Adatbázis**: Orcon a `zeus-db-backup-1` konténer naponta ment a `zeus-pgbackups` volume-ba. A
   visszaállítás a `zeus-db` konténer konzoljából:

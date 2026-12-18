@@ -48,6 +48,7 @@ from sqlalchemy.engine import Engine
 from . import schema as s
 
 QUEUE_PRIORITY = {"pipeline": 30, "background": 20, "sandbox": 10}
+REFRESH_S = 5.0                 # how often the gateway rereads the Models page's endpoints
 HOP_HEADERS = {"host", "content-length", "authorization", "x-bf-vk", "connection", "accept-encoding",
                "transfer-encoding", "keep-alive"}
 RESPONSE_DROP = {"content-length", "content-encoding", "transfer-encoding", "connection"}
@@ -141,6 +142,15 @@ class GatewayConfig:
     concurrency: dict = field(default_factory=dict)     # "<provider>:<model id>" or model name -> limit
     sandbox_share: float = 0.5                           # share of a model's slots a sandbox token may hold
     timeout: float = 600.0
+    base: dict = field(default_factory=dict)             # models.yaml and the file's secrets, before refresh()
+
+    def refresh(self, engine: Engine) -> None:
+        """Add the endpoints and models of the Models page (zeus_lab.endpoints) to models.yaml's."""
+        from .endpoints import registry
+        if not self.base:
+            self.base = {"models": self.models, "providers": self.providers, "secrets": self.secrets}
+        providers, models, keys = registry(engine, self.base, with_keys=True)
+        self.providers, self.models, self.secrets = providers, models, {**self.base["secrets"], **keys}
 
     @classmethod
     def load(cls, path) -> "GatewayConfig":
@@ -309,6 +319,13 @@ def create_gateway(engine: Engine, config: GatewayConfig, transport: httpx.Async
 
     app = FastAPI(title="Zeus Lab model gateway", docs_url="/docs", lifespan=lifespan)
     limiters: dict[tuple[str, str], PriorityLimiter] = {}
+    refreshed = [float("-inf")]
+
+    def refresh() -> None:
+        """Endpoints added on the Models page count within a few seconds."""
+        if time.monotonic() - refreshed[0] > REFRESH_S:
+            config.refresh(engine)
+            refreshed[0] = time.monotonic()
 
     def token_of(request: Request) -> dict:
         auth = request.headers.get("authorization", "")
@@ -384,6 +401,7 @@ def create_gateway(engine: Engine, config: GatewayConfig, transport: httpx.Async
         if not isinstance(body, dict) or not body.get("model"):
             raise HTTPException(400, "the body needs a model")
         model = str(body["model"])
+        refresh()
         provider, model_id, settings = config.resolve(provider_in_path, model)
         upstream = dict(body, model=model_id)
         for key, value in (settings.get("extra_body") or {}).items():
@@ -474,6 +492,7 @@ def create_gateway(engine: Engine, config: GatewayConfig, transport: httpx.Async
     @app.get("/v1/models")
     def models(request: Request):
         token_of(request)
+        refresh()
         return {"object": "list", "data": [{"id": name, "object": "model", "owned_by": m.get("provider")}
                                            for name, m in config.models.items()
                                            if not (config.providers.get(m.get("provider")) or {}).get("mock")]}
@@ -481,6 +500,7 @@ def create_gateway(engine: Engine, config: GatewayConfig, transport: httpx.Async
     @app.get("/{provider}/v1/models")
     async def provider_models(provider: str, request: Request):
         token_of(request)
+        refresh()
         resp = await client.get(config.base_url(provider) + "/models", headers=config.upstream_headers(provider))
         return Response(content=resp.content, status_code=resp.status_code,
                         media_type=resp.headers.get("content-type", "application/json"))

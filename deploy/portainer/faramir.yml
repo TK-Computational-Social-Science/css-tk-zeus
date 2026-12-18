@@ -33,6 +33,7 @@ services:
       ZEUS_WORKER_TOKEN: ${ZEUS_WORKER_TOKEN:?a long random string}
       ZEUS_UI_USER: ${ZEUS_UI_USER:-zeus}
       ZEUS_UI_PASSWORD_HASH: ${ZEUS_UI_PASSWORD_HASH:?from zeus-lab hash-password}
+      ZEUS_LAB_SECRET_KEY: ${ZEUS_LAB_SECRET_KEY:-}     # zeus-lab secret-key: encrypts the Models page's keys
       ZEUS_LAB_RUN_ROOTS: /zeus/runs
     ports: ["${ZEUS_UI_PORT:-8100}:8100"]
     healthcheck:
@@ -61,6 +62,7 @@ services:
     # the only container with provider keys (MVP criterion 6)
     environment:
       ZEUS_LAB_DB: ${ZEUS_LAB_DB}
+      ZEUS_LAB_SECRET_KEY: ${ZEUS_LAB_SECRET_KEY:-}     # decrypts the keys of the Models page's endpoints
       BIFROST_BASE_URL: ${BIFROST_BASE_URL:?the institute Bifrost address, ending in /v1}
       BIFROST_VIRTUAL_KEY: ${BIFROST_VIRTUAL_KEY:?your Bifrost virtual key}
       ZEUS_SCORER_URL: ${ZEUS_SCORER_URL:-}

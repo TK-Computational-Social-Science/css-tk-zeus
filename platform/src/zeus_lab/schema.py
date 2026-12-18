@@ -195,5 +195,30 @@ gateway_token = Table(
     Column("last_used_at", UTCDateTime()),
 )
 
+# Endpoints and models added on the Models page (zeus_lab.endpoints), next to models.yaml. The key is
+# encrypted with the deployment's ZEUS_LAB_SECRET_KEY; the pages never show it again.
+endpoint = Table(
+    "endpoint", metadata,
+    Column("name", String(64), primary_key=True),        # the provider name: "<name>:<model id>" in configs
+    Column("base_url", Text, nullable=False),            # OpenAI-compatible, ending in /v1
+    Column("auth_header", String(64), nullable=False),   # Authorization | x-bf-vk | x-api-key | none
+    Column("auth_prefix", String(16), nullable=False),   # "Bearer " for Authorization, else ""
+    Column("key_encrypted", Text),                       # Fernet token; none: no key
+    Column("key_hint", String(16)),                      # the key's last 4 characters, to tell keys apart
+    Column("note", Text),
+    Column("created_by", Text),
+    Column("created_at", UTCDateTime(), nullable=False),
+)
+
+custom_model = Table(
+    "custom_model", metadata,
+    Column("name", String(64), primary_key=True),        # a short name like models.yaml's (tk-mistral)
+    Column("provider", String(64), nullable=False),      # an endpoint or a models.yaml provider
+    Column("model", Text, nullable=False),               # the provider's own model id
+    Column("settings_json", JSON),                       # temperature, max_tokens, max_concurrency, extra_body
+    Column("created_by", Text),
+    Column("created_at", UTCDateTime(), nullable=False),
+)
+
 # Children before parents: the order in which a run's rows are deleted before a re-import.
 RUN_CHILDREN = (contract_check, artifact, llm_call, span, stage_run)

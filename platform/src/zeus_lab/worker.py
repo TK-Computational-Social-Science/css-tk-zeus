@@ -45,6 +45,9 @@ def pipeline_config(spec: dict, runs_root: Path, job_id: str) -> dict:
         value = config.get(key)
         if isinstance(value, str) and value and not Path(value).is_absolute():
             config[key] = str((base / value).resolve())
+    study = config.get("study")              # a topic name stays; a study file is a path like the others
+    if isinstance(study, str) and study.lower().endswith((".yaml", ".yml")) and not Path(study).is_absolute():
+        config["study"] = str((base / study).resolve())
     config["root"] = str(runs_root)
     config.setdefault("run_id", f"lab-{job_id}")
     return config
@@ -102,6 +105,19 @@ class Worker:
         self.zeus_run = zeus_run or shutil.which("zeus-run") or "zeus-run"
 
     # ------------------------------------------------------------------------------------------ one job
+    def _add_page_models(self, config: dict, folder: Path) -> None:
+        """Endpoints and models of the Models page: the job gets a models.yaml with them added (no keys;
+        its calls reach those endpoints through the gateway, ZEUS_GATEWAY_URL)."""
+        from zeus.config import load_models
+
+        from .endpoints import list_endpoints_raw, list_models, registry
+        if not (list_endpoints_raw(self.engine) or list_models(self.engine)):
+            return
+        providers, models, _ = registry(self.engine, load_models(config.get("models")))
+        path = folder / "models.yaml"
+        path.write_text(yaml.safe_dump({"providers": providers, "models": models}, sort_keys=False), encoding="utf-8")
+        config["models"] = str(path)
+
     def prepare(self, job: dict) -> tuple[list[str], Path, Path | None, dict]:
         """argv, working folder, run folder (pipeline jobs) and extra environment of a job."""
         spec = job["spec_json"]
@@ -110,6 +126,7 @@ class Worker:
         env = {"ZEUS_LAB_JOB": job["id"]}
         if spec["kind"] == "pipeline":
             config = pipeline_config(spec, self.runs_root, job["id"])
+            self._add_page_models(config, folder)
             (folder / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
             argv = [self.zeus_run, str(folder / "config.yaml")]
             if spec.get("through"):

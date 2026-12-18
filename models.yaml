@@ -85,6 +85,23 @@ models:
     max_tokens: 32768
     max_concurrency: 2
 
+  # HUN-REN GenAI4Science (science cloud, GENAI4SCI_BASE_URL and GENAI4SCI_API_KEY). Ids as the team's
+  # code calls them (memory map builder, pairwise judges); check them with list_models("genai4sci").
+  sci-glm:              # GLM 5.3: the memory map builder's text model
+    provider: genai4sci
+    model: scicloud/glm-5.3
+    temperature: 1.0
+    max_concurrency: 4
+  sci-qwen:             # Qwen 3.8 27B, thinking off (2.8 s per call instead of 29 s)
+    provider: genai4sci
+    model: "qwen3.8:27b"
+    temperature: 1.0
+    max_concurrency: 4
+    extra_body: {chat_template_kwargs: {enable_thinking: false}}
+  sci-gemma:   {provider: genai4sci, model: "gemma4:31b", temperature: 1.0, max_concurrency: 4}
+  sci-gpt-oss: {provider: genai4sci, model: "gpt-oss:120b", temperature: 1.0, max_concurrency: 2}   # slow at times (80+ s per call)
+  sci-mistral: {provider: genai4sci, model: "mistral-small-4:119b", temperature: 1.0, max_concurrency: 4}
+
   # Our own trained scorers. They are classifiers, not chat models: use them through
   # zeus.idea_grader.grade_ideas() and zeus.citation_predictor.predict_citations().
   tk-idea-grader:  {provider: scorer, model: idea-grader, max_concurrency: 2}    # ideas: bad / ok / great

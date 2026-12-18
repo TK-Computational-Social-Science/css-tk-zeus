@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Models{% endblock %}{% block nav_models %}active{% endblock %}
+{% block main %}
+<h1>Models</h1>
+<p class="muted">The models a run can use: those of <code>models.yaml</code> (the TK's on Bifrost, GenAI4Science, the public APIs) and the endpoints and names added here. A run names a model by its short name (<code>sci-glm</code>) or as <code>&lt;provider&gt;:&lt;model id&gt;</code>. Every call goes through the gateway, which holds the keys; runs never see them.</p>
+{% if error %}<div class="card error"><strong>Not saved</strong><pre>{{ error }}</pre></div>{% endif %}
+
+<h2>Your endpoints</h2>
+{% if endpoints %}
+<table class="data">
+  <thead><tr><th>Name</th><th>Address</th><th>Key sent as</th><th>Key</th><th>Note</th><th></th></tr></thead>
+  <tbody>{% for e in endpoints %}
+  <tr><td class="mono">{{ e.name }}</td><td class="mono">{{ e.base_url }}</td><td class="mono">{{ e.auth_header }}</td>
+      <td class="mono">{% if e.has_key %}…{{ e.key_hint }}{% else %}–{% endif %}</td><td>{{ e.note or "" }}</td>
+      <td><form method="post" action="/models/endpoint/{{ e.name }}/delete"><button type="submit">Remove</button></form></td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<div class="card muted">None yet.</div>{% endif %}
+
+<form method="post" action="/models/endpoint" class="card">
+  <strong>Add an endpoint</strong> <span class="muted">(OpenAI-compatible; adding a name again replaces it)</span>
+  <div class="filters" style="margin:.5rem 0 0">
+    <label>Name <input name="name" placeholder="elte-llama" value="{{ form.name or '' }}" required></label>
+    <label>Address <input name="base_url" size="40" placeholder="https://…/v1" value="{{ form.base_url or '' }}" required></label>
+    <label>Key sent as <select name="auth">{% for a in auth_styles %}<option{% if form.auth == a %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></label>
+    <label>Key <input name="key" type="password" autocomplete="off" {% if not can_store_keys %}disabled placeholder="no ZEUS_LAB_SECRET_KEY"{% endif %}></label>
+    <label>Note <input name="note" value="{{ form.note or '' }}"></label>
+    <button class="primary" type="submit">Save</button>
+  </div>
+  {% if not can_store_keys %}<p class="muted">Keys cannot be stored: the deployment has no <code>ZEUS_LAB_SECRET_KEY</code> (make one with <code>zeus-lab secret-key</code>). Endpoints without a key work.</p>{% endif %}
+  <p class="muted">The key is encrypted before it is stored and never shown again (only its last four characters).</p>
+</form>
+
+<h2>Your model names</h2>
+{% if custom %}
+<table class="data">
+  <thead><tr><th>Name</th><th>Provider</th><th>Model id</th><th>Settings</th><th></th></tr></thead>
+  <tbody>{% for m in custom %}
+  <tr><td class="mono">{{ m.name }}</td><td class="mono">{{ m.provider }}</td><td class="mono">{{ m.model }}</td>
+      <td class="mono">{% for k, v in (m.settings_json or {}).items() %}{{ k }}={{ v }} {% endfor %}</td>
+      <td><form method="post" action="/models/model/{{ m.name }}/delete"><button type="submit">Remove</button></form></td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<div class="card muted">None yet.</div>{% endif %}
+
+<form method="post" action="/models/model" class="card">
+  <strong>Add a model name</strong> <span class="muted">(on one of your endpoints or a provider of models.yaml)</span>
+  <div class="filters" style="margin:.5rem 0 0">
+    <label>Name <input name="name" placeholder="elte-llama-70b" value="{{ form.name or '' }}" required></label>
+    <label>Provider <select name="provider">{% for e in endpoints %}<option>{{ e.name }}</option>{% endfor %}{% for p in yaml_providers %}<option>{{ p }}</option>{% endfor %}</select></label>
+    <label>Model id <input name="model" placeholder="as /v1/models lists it" value="{{ form.model or '' }}" required></label>
+    <label>Temperature <input name="temperature" size="4" value="{{ form.temperature or '' }}"></label>
+    <label>Max tokens <input name="max_tokens" size="6" value="{{ form.max_tokens or '' }}"></label>
+    <label>Parallel <input name="max_concurrency" size="3" value="{{ form.max_concurrency or '' }}"></label>
+    <button class="primary" type="submit">Save</button>
+  </div>
+</form>
+
+<h2>From models.yaml</h2>
+<table class="data">
+  <thead><tr><th>Name</th><th>Provider</th><th>Model id</th><th class="num">Parallel</th></tr></thead>
+  <tbody>{% for name, m in yaml_models.items() %}
+  <tr><td class="mono">{{ name }}</td><td class="mono">{{ m.provider }}</td><td class="mono">{{ m.model }}</td><td class="num">{{ m.max_concurrency or "–" }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+<p class="muted">Providers: {% for p, v in yaml_providers.items() %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. Their addresses and keys are set where the gateway runs (gateway.env or the stack's variables), not here.</p>
+{% endblock %}

@@ -232,6 +232,58 @@ def mount(app: FastAPI, engine: Engine) -> None:
             raise HTTPException(404, f"no action {action!r}")
         return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
+    # ------------------------------------------------------------------ models: models.yaml + the page's own
+    def models_page_data(error=None, form=None):
+        from zeus.config import load_models
+
+        from . import endpoints as ep
+        base = load_models(None)
+        return dict(yaml_providers={k: v for k, v in (base.get("providers") or {}).items() if not v.get("mock")},
+                    yaml_models={k: v for k, v in (base.get("models") or {}).items()
+                                 if not ((base.get("providers") or {}).get(v.get("provider")) or {}).get("mock")},
+                    endpoints=ep.list_endpoints(engine), custom=ep.list_models(engine),
+                    can_store_keys=ep.can_store_keys(), auth_styles=list(ep.AUTH_STYLES), error=error,
+                    form=form or {})
+
+    @app.get("/models", response_class=HTMLResponse, include_in_schema=False)
+    def models_page(request: Request):
+        return page(request, "models.html", **models_page_data())
+
+    @app.post("/models/{what}", include_in_schema=False)
+    async def models_add(request: Request, what: str):
+        from zeus.config import load_models
+
+        from . import endpoints as ep
+        form = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8")).items()}
+        base = load_models(None)
+        yaml_providers = set(base.get("providers") or {})
+        try:
+            if what == "endpoint":
+                ep.add_endpoint(engine, form.get("name", ""), form.get("base_url", ""), form.get("auth", "bearer"),
+                                form.get("key"), form.get("note"), created_by="page", reserved=yaml_providers)
+            elif what == "model":
+                providers = yaml_providers | {e["name"] for e in ep.list_endpoints(engine)}
+                ep.add_model(engine, form.get("name", ""), form.get("provider", ""), form.get("model", ""),
+                             {k: form.get(k) for k in ep.SETTINGS}, providers=providers,
+                             reserved=set(base.get("models") or {}), created_by="page")
+            else:
+                raise HTTPException(404, f"nothing to add as {what!r}")
+        except ep.EndpointError as exc:
+            form.pop("key", None)                     # never echo a key back into the page
+            return page(request, "models.html", **models_page_data(str(exc), form))
+        return RedirectResponse("/models", status_code=303)
+
+    @app.post("/models/{what}/{name}/delete", include_in_schema=False)
+    def models_delete(what: str, name: str):
+        from . import endpoints as ep
+        if what == "endpoint":
+            ep.remove_endpoint(engine, name)
+        elif what == "model":
+            ep.remove_model(engine, name)
+        else:
+            raise HTTPException(404, f"nothing to remove as {what!r}")
+        return RedirectResponse("/models", status_code=303)
+
     @app.exception_handler(HTTPException)
     async def not_found(request: Request, exc: HTTPException):
         if request.url.path.startswith("/api/"):

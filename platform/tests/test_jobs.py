@@ -98,6 +98,11 @@ def test_pipeline_settings_are_made_absolute_and_written_under_the_runs_folder(t
     config = pipeline_config(spec, tmp_path, "job1")
     assert config["population"] == str((REPO / "examples" / "population_synthetic_us.csv").resolve())
     assert config["root"] == str(tmp_path) and config["run_id"] == "lab-job1"
+    # a study file (examples/zeus_live.yaml) is read from the base folder too; a topic name stays a name
+    live = pipeline_config({"kind": "pipeline", "config": {"study": "affective_polarization/study.yaml"},
+                            "base_dir": str(REPO / "examples")}, tmp_path, "job2")
+    assert live["study"] == str((REPO / "examples" / "affective_polarization" / "study.yaml").resolve())
+    assert pipeline_config({"kind": "pipeline", "config": {"study": "school_funding"}}, tmp_path, "j3")["study"] == "school_funding"
 
 
 def test_the_path_settings_match_zeus_run():

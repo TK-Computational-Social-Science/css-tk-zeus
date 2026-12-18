@@ -17,7 +17,7 @@ only place where a result lives.
 | 2.5 | API (`zeus_lab.api`) | done; live updates are page reloads for now, server-sent events later |
 | 2.6 | UI (`zeus_lab.ui`): Runs, Run detail with the stage timeline, Calls explorer, one call, Files, a file viewer, Launch, Jobs | done |
 | 2.4 | Jobs and workers (`zeus_lab.jobs`, `zeus_lab.worker`) | done; the release environment is the Docker image of 2.7 |
-| 2.1 | Model gateway (`zeus_lab.gateway`, `zeus-lab gateway`, `zeus-lab token`) | code and tests done; first real run on Faramir |
+| 2.1 | Model gateway (`zeus_lab.gateway`, `zeus-lab gateway`, `zeus-lab token`) and the Models page (`zeus_lab.endpoints`: own endpoints and keys) | code and tests done; first real run on Faramir |
 | 2.2 | Scholarly HTTP cache (`zeus_lab.httpcache`, `zeus-lab cache`) | code and tests done; the base-URL patches in Levente's and Gena's search code are still open |
 | 2.7 | Deployment ([`deploy/`](../deploy/INSTALL_HU.md): image, Compose, Caddy login, Postgres on Orc, backups; Portainer stacks in `deploy/portainer/`) | files and Hungarian guides done; the Faramir stack runs end to end in Docker; not yet started on the machines |
 | 2.8 | Sandbox (Gena on Elrond: sandbox token with a daily cap, cache, draft evidence folder) | described in [INSTALL_HU.md](../deploy/INSTALL_HU.md), section 11 |
@@ -142,6 +142,25 @@ and an `llm_call` row (time to first byte, latency, tokens, queue wait, token na
 stage when the client sends `X-Zeus-Run` and `X-Zeus-Stage` (`zeus-run` does when the platform starts it);
 the request and answer go to a compressed file under `bodies_dir`. Calls without a run tag are grouped per
 token and day into runs with the layout `gateway`.
+
+## The Models page: your own endpoints and keys
+
+`/models` lists the models of `models.yaml` (the TK's on Bifrost, GenAI4Science as `sci-glm` (GLM 5.3),
+`sci-qwen`, `sci-gemma`, `sci-gpt-oss`, `sci-mistral`, the public APIs) and lets anyone add an
+OpenAI-compatible endpoint (name, base URL, how the key is sent: `bearer`, `x-bf-vk` or `x-api-key`, the
+key) and model names on it (`zeus_lab.endpoints`, tables `endpoint` and `custom_model`). The key is
+encrypted with the deployment's `ZEUS_LAB_SECRET_KEY` (`zeus-lab secret-key`, Fernet) and never shown again,
+only its last four characters. The gateway rereads the endpoints every few seconds and decrypts the key when
+it forwards a call; the worker gives each run a `models.yaml` with the page's names added (no keys), so a
+config can say `generators: [elte-llama-70b]` or `elte:<model id>`.
+
+## Zeus Lab on your own computer
+
+```bash
+tools/zeus_lab_local.sh setup     # once: venv, database, secret files in ~/zeus-lab-local
+tools/zeus_lab_local.sh start     # pages http://127.0.0.1:8100, gateway :8200, a worker
+tools/zeus_lab_local.sh restart   # after editing ~/zeus-lab-local/secrets/gateway.env (provider keys)
+```
 
 ## The scholarly HTTP cache
 

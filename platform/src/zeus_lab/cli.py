@@ -13,6 +13,7 @@
     zeus-lab token create <name> --kind person|run|sandbox|service [--daily-cap N]   prints the token once
     zeus-lab token ensure <name> --from-env VAR [--kind service]                 a token whose value the environment holds
     zeus-lab token list | revoke <name>
+    zeus-lab secret-key                                                            the key that encrypts the Models page's API keys
     zeus-lab hash-password                                                         the pages' login (ZEUS_UI_PASSWORD_HASH)
     zeus-lab cache --config httpcache.yaml   the scholarly HTTP cache (port 15100)
 
@@ -95,12 +96,17 @@ def main(argv: list[str] | None = None) -> int:
     tr = tok_sub.add_parser("revoke")
     tr.add_argument("name")
     sub.add_parser("hash-password", help="hash a password for ZEUS_UI_PASSWORD_HASH (the pages' login)")
+    sub.add_parser("secret-key", help="a new ZEUS_LAB_SECRET_KEY (encrypts the keys of the Models page)")
     hc = sub.add_parser("cache", help="run the scholarly HTTP cache")
     hc.add_argument("--config", required=True)
     hc.add_argument("--host", default="127.0.0.1")
     hc.add_argument("--port", type=int, default=15100)
     args = parser.parse_args(argv)
 
+    if args.command == "secret-key":          # needs no database
+        from .endpoints import new_secret_key
+        print(new_secret_key())
+        return 0
     if args.command == "hash-password":       # needs no database
         import getpass
 
