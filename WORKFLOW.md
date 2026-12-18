@@ -47,8 +47,8 @@ Three tiers set how much is read:
 
 | Tier | Studies coded | What is read |
 |---|---|---|
-| Fast | up to 350 | Abstracts |
-| Middle | up to 1,500 | Abstracts, plus full texts available in the databases for future directions |
+| Fast | up to 500 | Abstracts |
+| Middle | up to 2,000 | Abstracts, plus full texts available in the databases for future directions |
 | Slow | All | Also downloaded open-access PDFs; explanatory studies are coded again from the full text where there is one |
 
 When there are more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments and
@@ -73,7 +73,7 @@ the selection, not the field.
      counts as civility raising trust. The tables show which results were turned round.
    - The model writes a discussion and groups the future directions.
 
-The tiers are the same as in steps 1-2. Many predictors have fewer than 350 studies: then every tier codes
+The tiers are the same as in steps 1-2. Many predictors have fewer than 500 studies: then every tier codes
 the same ones, and only the text read differs.
 
 ## Step 5: predictor → concept

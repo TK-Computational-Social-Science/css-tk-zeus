@@ -19,8 +19,8 @@
 # stopped; run_status.json in the output folder lists the steps, their starts and minutes, and the last error.
 #
 # Tiers (how much is read; steps 1 and 3 are the same in every tier):
-#   fast    steps 2 and 4: at most 350 studies each, step 5: at most 150; abstracts only (default)
-#   middle  steps 2 and 4: at most 1,500 each, step 5: at most 500; + full texts the databases return directly
+#   fast    steps 2 and 4: at most 500 studies each, step 5: at most 150; abstracts only (default)
+#   middle  steps 2 and 4: at most 2,000 each, step 5: at most 500; + full texts the databases return directly
 #             (CORE, Europe PMC) and Semantic Scholar full-text passages, several papers per request
 #   slow    all studies; + open-access PDFs; studies are coded again from their full text
 # Use the same tier for all steps: step 5 relies on the codings of steps 2 and 4.

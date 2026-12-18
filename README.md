@@ -291,12 +291,12 @@ where it stopped. Model requests run in parallel: 3 at a time by default (see "U
 considerately").
 
 **Tiers** (`--tier`): in steps 1-4 they differ in steps 2 and 4 only, and share their caches. The table holds for both.
-Steps 3-4 often finds fewer than 350 studies to code; its tiers then differ only in the text read. Step 5's are below.
+Steps 3-4 often finds fewer than 500 studies to code; its tiers then differ only in the text read. Step 5's are below.
 
 | Tier | Studies coded | Text used |
 |---|---|---|
-| `fast` (default) | at most 350 | abstracts; stops starting requests after 30 minutes (`FAST_BUDGET_MIN`) |
-| `middle` | at most 1,500 | abstracts; future directions from full texts the databases return (CORE, Europe PMC) and passages |
+| `fast` (default) | at most 500 | abstracts; stops starting requests after 30 minutes (`FAST_BUDGET_MIN`) |
+| `middle` | at most 2,000 | abstracts; future directions from full texts the databases return (CORE, Europe PMC) and passages |
 | `slow` | all | also downloads open-access PDFs, and codes the studies that explain the concept (steps 3-4: that test an effect) again from their full texts, one per request |
 
 When there are more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments, 3/7

@@ -42,7 +42,7 @@ DIRECTIONS_FIELD <- str_array("Directions for future research that the abstract 
 # ---- Which studies to code. Fast and middle code at most MAX_CODE studies, in fixed shares so that
 # no kind of evidence crowds out the others: reviews, experiments and quasi-experiments, and all other
 # (mostly observational) studies, each the most cited first. Slow codes all of them.
-FAST_MAX_CODE <- 350; MIDDLE_MAX_CODE <- 1500
+FAST_MAX_CODE <- 500; MIDDLE_MAX_CODE <- 2000
 CODE_SHARES <- c(review = 1/7, experiment = 3/7, other = 3/7)
 # d: studies about the subject. keep_ids: studies already coded. rank: a number per study, for EXPL_LIMIT. Returns studies (to code) and counts.
 select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$citations, d$paperId)) {
