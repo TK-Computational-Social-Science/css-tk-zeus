@@ -3,7 +3,7 @@
  "source": {
   "repository": "TK-Computational-Social-Science/css-tk-zeus",
   "branch": "levente/lit-review-v2",
-  "commit": "792aac19a5c095dc8a790c8eaf118b768a7e0740"
+  "commit": "70c8029baf4f888091fb362411b8d97b90b72798"
  },
  "target": "modules/literature_workflow",
  "files": [
@@ -46,8 +46,8 @@
   {
    "path": "CLAUDE.md",
    "group": "docs",
-   "bytes": 8610,
-   "sha256": "f6bfe78f37c83fc87df1cef26b174ca62266af00103745b57c73083eb6546985"
+   "bytes": 9822,
+   "sha256": "daa8c170d9a1ae147ac5e241f67e4a99881adbb7c12bc6e62c55b2889bc0f99f"
   },
   {
    "path": "R/cache.R",
@@ -64,8 +64,14 @@
   {
    "path": "R/codebook.R",
    "group": "code",
-   "bytes": 21158,
-   "sha256": "a37b132b845c92e8a671e8f0f7be7e75f3947da2193626513b1ee890899f4d56"
+   "bytes": 24626,
+   "sha256": "584ad6eafd138d176da7b95d37b8956c02e2d9772ea6ad2ed43098d07869ff9e"
+  },
+  {
+   "path": "R/coding.R",
+   "group": "code",
+   "bytes": 32675,
+   "sha256": "7da1f8cfa0b897ad516da0d93e9d8e3d80dc8afab3a48e8ba826c787d2c2c48e"
   },
   {
    "path": "R/core.R",
@@ -82,8 +88,8 @@
   {
    "path": "R/llm.R",
    "group": "code",
-   "bytes": 23899,
-   "sha256": "c1869e86f9a4609dc6a962f9ce8110453d7b60c753ea2c06d76b78b8f4b15267"
+   "bytes": 25412,
+   "sha256": "78d83da5b13647a962418dda3a70269c327b43407b0545280587059587b8a34e"
   },
   {
    "path": "R/openalex.R",
@@ -94,8 +100,8 @@
   {
    "path": "R/semantic_scholar_lit_review.R",
    "group": "code",
-   "bytes": 19490,
-   "sha256": "eb62c7fda9b79e9566e8eb5563eda3d4502aaffb50c1c5885d18da85972849b9"
+   "bytes": 19856,
+   "sha256": "9f6acf44c97789d74accbbaa34e00ddbe3f5d83e9c2d8e628b7a7058ba3f3b18"
   },
   {
    "path": "R/step1_concept.R",
@@ -106,38 +112,44 @@
   {
    "path": "R/step1_explanations.R",
    "group": "code",
-   "bytes": 45434,
-   "sha256": "dda21920b5f4316ab82d962f6c3ee77b1c567e46240e7b52eb71fcbe3ee2303a"
+   "bytes": 19288,
+   "sha256": "da41471895ccba1e9f4ee84a69c1b3ab3b91db845f4b9dd188c02f59e50ffb49"
+  },
+  {
+   "path": "R/step2_effects.R",
+   "group": "code",
+   "bytes": 18406,
+   "sha256": "472f0aa299de0472149886b8fb93e5f4d93b14dde158e176163d5d1d81c466d1"
   },
   {
    "path": "R/step2_predictor.R",
    "group": "code",
-   "bytes": 23155,
-   "sha256": "c13da658c9d6445e0fcb78adfab867150f56e03d436d94ff7efe49372fab758e"
+   "bytes": 26292,
+   "sha256": "980377bcf0412190bb163af09b29420bbd5421135b18869437a83da3b23df14e"
   },
   {
    "path": "R/step3_link.R",
    "group": "code",
-   "bytes": 42405,
-   "sha256": "9bccb1688c538835ca17fcc13bcfca5c0c20977b91465c0dcf48254f54939bf5"
+   "bytes": 44774,
+   "sha256": "4c3fea5f5baf06f1e81ca64664776ddf26fdb7e460c1d3377d548c2ee6941a06"
   },
   {
    "path": "R/studies.R",
    "group": "code",
-   "bytes": 9351,
-   "sha256": "c1b901e73ecffe3beb114c35d39ef4fe24167411f912c7e4153c36c175fa6cf4"
+   "bytes": 10160,
+   "sha256": "f74cf15a25f6a0ddb16af2031b4bb4a4e08a151257e09a96c926458f2eb6eca0"
   },
   {
    "path": "README.md",
    "group": "docs",
-   "bytes": 18988,
-   "sha256": "a73859df575f93e15d6a1eeab2e7ba1917f192a62708a107ecaa03857ba58e85"
+   "bytes": 20660,
+   "sha256": "961ed2b4262a1c1079a90788e346f90b9665e0b6fa13ee21375752e158ea5524"
   },
   {
    "path": "WORKFLOW.md",
    "group": "docs",
-   "bytes": 5895,
-   "sha256": "1229b59fab87f996474b654bf2c985a17d9b80ae5df9a362add71d36cf7ffca7"
+   "bytes": 6929,
+   "sha256": "c29b8ce77fa2aa3d8ffba468b5905e9647ebd2dd66050cf8021b3ef92f35bfe3"
   },
   {
    "path": "check_setup.R",
@@ -148,8 +160,8 @@
   {
    "path": "examples/README.md",
    "group": "docs",
-   "bytes": 4586,
-   "sha256": "edc399da2985ef439a9c2dcc64bfbf2ecfb6d41c1f48ba8fa988da446695d920"
+   "bytes": 4963,
+   "sha256": "a1ecc929d3cd4b5f429ca01902da61d433f74dedde7333a01515bbabd1cd4236"
   },
   {
    "path": "inputs/step1_concept.json",
@@ -172,8 +184,8 @@
   {
    "path": "run_workflow.R",
    "group": "code",
-   "bytes": 3086,
-   "sha256": "1eb5d268d778a2eb356fd03d23c6d0d4d1c58ca0a4a27113df1186555bdcfde6"
+   "bytes": 3077,
+   "sha256": "6e192bf890ebf6e844ee395eb4d2ceef3b15e50e0d3a6c61c970ca420d3d7754"
   },
   {
    "path": "test_key.py",
@@ -184,20 +196,20 @@
   {
    "path": "tests/record_step1.R",
    "group": "tests",
-   "bytes": 9890,
-   "sha256": "c0ab39ddd978ca3ec8643d3c9632408fa75df8e73b77f9634ff7861ee88e5d21"
+   "bytes": 10139,
+   "sha256": "a8e70052401117da1fc217c85ab9b6a8b12cea4cfb1d5fe13bce8adcda16bf71"
   },
   {
    "path": "tests/test_offline.R",
    "group": "tests",
-   "bytes": 17449,
-   "sha256": "c67a141423d6094c145cdca9178d260ce2e79da5f54027f4d812d755432d6d8d"
+   "bytes": 18670,
+   "sha256": "8337ce0107e3066ef0082bae21e68a4e38426badd08d57d9dc14f738e2fdbd38"
   },
   {
    "path": "tests/test_steps23.R",
    "group": "tests",
-   "bytes": 16457,
-   "sha256": "6f71dcf87f44e3bed79c0a1f838784ada0d573ffb6c6899c804a762ba1d3dd4e"
+   "bytes": 25419,
+   "sha256": "9876e79517a4c37fcee590ca6915c56a3c7cb3b95c317663e0b0d05156347b9e"
   }
  ]
 }

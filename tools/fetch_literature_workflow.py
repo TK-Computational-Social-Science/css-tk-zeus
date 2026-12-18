@@ -7,7 +7,7 @@ modules/literature_workflow/, byte for byte: every file is checked against its S
 does not match is not written. The source is this repository's git objects (after
 `git fetch origin levente/lit-review-v2`), else GitHub, else --base-url.
 
-    python tools/fetch_literature_workflow.py            # the code, inputs, docs and tests (330 KB)
+    python tools/fetch_literature_workflow.py            # the code, inputs, docs and tests (about 380 KB)
     python tools/fetch_literature_workflow.py code       # one or more groups: code, inputs, docs, tests
     python tools/fetch_literature_workflow.py --check    # what is missing or different
 
