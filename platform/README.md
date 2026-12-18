@@ -15,8 +15,8 @@ only place where a result lives.
 |---|---|---|
 | 2.3 | Trace store (`zeus_lab.schema`) and importer (`zeus_lab.importer`) | done |
 | 2.5 | API, read side (`zeus_lab.api`) | done; launch, cancel and live events come with 2.4 |
-| 2.6 | UI | next |
-| 2.4 | Jobs and workers | after the UI |
+| 2.6 | UI (`zeus_lab.ui`): Runs, Run detail with the stage timeline, Calls explorer, one call, Files and a file viewer | done; the Launch page comes with 2.4 |
+| 2.4 | Jobs and workers, Launch | next |
 | 2.1, 2.2, 2.7, 2.8 | Gateway, HTTP cache, deployment, sandbox | need the TK machines |
 
 ## The trace store
@@ -77,6 +77,23 @@ Postgres: `postgresql+psycopg://zeus@<host>/zeus_lab`, with the password in `PGP
 
 `{run}` is the run's key or its `run_id` when that is unique. There is no login yet (it comes with the
 deployment, step 2.7), so the API listens on 127.0.0.1 only unless `--host` says otherwise.
+
+## The pages
+
+`zeus-lab serve` also serves the pages, at `/`:
+
+| Page | Shows |
+|---|---|
+| Runs | every run: study, kind, mode, status, start, duration, model calls, release; filters by study and status |
+| Run | status, metrics, the error a run stopped with, the stage timeline (a bar per stage, a tick per call, failed calls in red), stages with calls, failed calls and files, contract checks with their problems, settings and pinned sources |
+| Calls | a run's calls with filters by stage, model and status: time, latency, tokens, `call_id` |
+| Call | the prompt as messages, the answer (JSON pretty-printed), timing and tokens, and the table rows that cite its `call_id` |
+| Files | every file with stage, rows, size, contract result and hash; failed contracts on top |
+| File | tables page by page (a cited row highlighted, each `call_id` a link to its call), JSON and text, images |
+
+Server-rendered with Jinja (A11) in the "Hivatalos kék" tokens of `elte-tk-rca`, light and dark by the
+system setting; status is a label with a glyph, never colour alone. Jost and Open Sans are to be
+self-hosted with the deployment (2.7); until then system fonts stand in.
 
 ## Tests
 

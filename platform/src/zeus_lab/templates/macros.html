@@ -1,0 +1,5 @@
+{% macro badge(status) -%}
+{%- set g = STATUS.get(status or 'unknown', ('○', 'muted')) -%}
+<span class="badge {{ g[1] }}"><span aria-hidden="true">{{ g[0] }}</span>{{ (status or 'unknown') | replace('_', ' ') }}</span>
+{%- endmacro %}
+{% macro run_link(run) -%}<a href="/runs/{{ run.id }}">{{ run.run_id or run.id }}</a>{%- endmacro %}

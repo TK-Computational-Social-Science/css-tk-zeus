@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}Calls · {{ run.run_id }}{% endblock %}{% block nav_runs %}active{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/">Runs</a> / <a href="/runs/{{ run.id }}">{{ run.run_id }}</a> / calls</div>
+<h1>Model calls</h1>
+<form class="filters" method="get">
+  {% for key in ('stage', 'model', 'status') %}
+  <label>{{ key | capitalize }} <select name="{{ key }}"><option value="">all</option>
+    {% for v in options[key] %}<option {{ 'selected' if v == selected[key] }}>{{ v }}</option>{% endfor %}</select></label>
+  {% endfor %}
+  <button class="secondary" type="submit">Filter</button>
+</form>
+<p class="muted">{{ calls | length | number }} of {{ total | number }} calls · {{ tokens | number }} tokens (prompt and completion, where the provider reported them)</p>
+<div class="scroll">
+<table class="data">
+  <thead><tr><th>Ended (UTC)</th><th>Stage</th><th>Step</th><th>Model</th><th>Status</th><th class="num">Latency (s)</th><th class="num">Prompt tokens</th><th class="num">Completion tokens</th><th>call_id</th></tr></thead>
+  <tbody>
+  {% for c in calls %}
+  <tr>
+    <td>{{ c.ended_at | when }}</td><td>{{ c.stage or '–' }}</td><td>{{ c.name }}</td>
+    <td>{{ c.model }}<div class="muted">{{ c.upstream or '' }}</div></td><td>{{ badge(c.status) }}</td>
+    <td class="num">{{ '%.1f' % (c.latency_ms / 1000) if c.latency_ms is not none else '–' }}</td>
+    <td class="num">{{ c.prompt_tokens | number }}</td><td class="num">{{ c.completion_tokens | number }}</td>
+    <td class="mono"><a href="/calls/{{ c.id }}">{{ c.call_id or 'open' }}</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

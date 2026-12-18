@@ -14,6 +14,7 @@ dependencies = [
     "pyarrow>=16",      # row counts and contract checks of Parquet artifacts
     "fastapi>=0.110",
     "uvicorn>=0.29",
+    "jinja2>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +26,9 @@ zeus-lab = "zeus_lab.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+zeus_lab = ["templates/*.html", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

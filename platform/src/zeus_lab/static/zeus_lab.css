@@ -1,0 +1,94 @@
+/* Zeus Lab: ELTE TK CSS design system, theme "Hivatalos kék" (docs/integration/05_PLATFORM_SPEC.md, section 7).
+   Tokens copied from elte-tk-rca as CSS variables; dark variant by the system setting. Square identity, no
+   shadows, no italics; status by label and glyph, never by colour alone; tabular numbers in tables.
+   Jost and Open Sans are to be self-hosted with the deployment (step 2.7); until then the system fonts stand in. */
+:root {
+  --css: #00659a; --css-mely: #003e60; --css-050: #eef5fa; --css-100: #d3e5f0; --css-300: #6fa8c9;
+  --turkiz: #196976; --turkiz-050: #e8f1f2; --turkiz-300: #8cbcc4;
+  --tk-szurke: #706f6f; --ink: #232226; --ink-halk: #5e5c61;
+  --felulet: #ffffff; --felulet-alt: #f4f3f4; --papir: #efece6; --vonal: #dad7db;
+  --jelzes-hiba: #b42318; --jelzes-siker: #1e6b3a; --jelzes-figyelem: #8a5a00;
+  --focus: #00659a; --link: #196976;
+  --font-head: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
+  --font-text: "Open Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --css-050: #0f2130; --css-100: #123349; --css-300: #2f7fae;
+    --turkiz-050: #16282b; --turkiz-300: #3f8a96;
+    --tk-szurke: #a8a6a6; --ink: #f3f1f2; --ink-halk: #b4b1b6;
+    --felulet: #17161a; --felulet-alt: #222025; --papir: #24221f; --vonal: #3a373d;
+    --jelzes-hiba: #f28b82; --jelzes-siker: #7bc896; --jelzes-figyelem: #e3b55a;
+    --focus: #6fa8c9; --link: #8cbcc4;   /* turkiz-300 of the light set: readable on the dark surface */
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--felulet-alt); color: var(--ink); font: 15px/1.5 var(--font-text); }
+body { margin: 0; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 500; line-height: 1.2; margin: 0 0 .5rem; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; margin-top: 1.75rem; } h3 { font-size: 1rem; }
+a { color: var(--link); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+em, i { font-style: normal; }
+code, pre { font-family: var(--font-mono); font-size: .85rem; }
+
+header.band { background: var(--css-mely); color: #fff; }
+header.band .inner { display: flex; align-items: baseline; gap: 2rem; max-width: 1280px; margin: 0 auto; padding: .75rem 1.5rem; }
+header.band .brand { font-family: var(--font-head); font-size: 1.2rem; font-weight: 500; color: #fff; text-decoration: none; }
+header.band nav a { color: #fff; text-decoration: none; margin-right: 1.25rem; opacity: .85; }
+header.band nav a.active, header.band nav a:hover { opacity: 1; border-bottom: 2px solid #fff; }
+main { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+footer { max-width: 1280px; margin: 0 auto; padding: 1rem 1.5rem 2rem; color: var(--ink-halk); font-size: .8rem; }
+
+.crumbs { color: var(--ink-halk); font-size: .85rem; margin-bottom: .25rem; }
+.card { background: var(--felulet); border: 1px solid var(--vonal); border-radius: 2px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.25rem; margin: 0; }
+.meta dt { color: var(--ink-halk); } .meta dd { margin: 0; overflow-wrap: anywhere; }
+.metrics { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+.metric { background: var(--felulet); border: 1px solid var(--vonal); border-left: 4px solid var(--css); padding: .5rem 1rem; min-width: 9rem; }
+.metric .v { font-family: var(--font-head); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.metric .k { color: var(--ink-halk); font-size: .8rem; }
+
+table.data { width: 100%; border-collapse: collapse; background: var(--felulet); border: 1px solid var(--vonal); font-variant-numeric: tabular-nums; }
+table.data th, table.data td { text-align: left; padding: .45rem .75rem; border-bottom: 1px solid var(--vonal); vertical-align: top; }
+table.data td { min-width: 4rem; max-width: 32rem; }
+.scroll table.data td { min-width: 7rem; }
+table.data th { background: var(--felulet-alt); font-weight: 600; font-size: .85rem; position: sticky; top: 0; }
+table.data td.num, table.data th.num { text-align: right; }
+table.data tr:hover td { background: var(--css-050); }
+table.data tr.hl td { background: var(--css-100); }
+.scroll { overflow: auto; max-height: 70vh; border: 1px solid var(--vonal); }
+.scroll table.data { border: 0; }
+.muted { color: var(--ink-halk); }
+.mono { font-family: var(--font-mono); font-size: .85rem; }
+
+.badge { display: inline-flex; align-items: center; gap: .35rem; padding: .05rem .5rem; border: 1px solid currentColor; border-radius: 2px; font-size: .8rem; white-space: nowrap; }
+.badge.ok { color: var(--jelzes-siker); } .badge.fail { color: var(--jelzes-hiba); }
+.badge.warn { color: var(--jelzes-figyelem); } .badge.run { color: var(--css); } .badge.muted { color: var(--tk-szurke); }
+
+form.filters { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1rem 0; }
+form.filters label { display: flex; flex-direction: column; font-size: .8rem; color: var(--ink-halk); }
+select, input, button { font: inherit; color: var(--ink); background: var(--felulet); border: 1px solid var(--vonal); border-radius: 2px; padding: .3rem .5rem; }
+button.primary { background: var(--css); border-color: var(--css); color: #fff; cursor: pointer; }
+button.secondary { border-color: var(--turkiz); color: var(--turkiz); cursor: pointer; }
+
+.error { border-left: 4px solid var(--jelzes-hiba); }
+.error pre { white-space: pre-wrap; margin: .5rem 0 0; }
+
+/* timeline */
+svg.gantt { width: 100%; height: auto; display: block; font: 12px var(--font-text); }
+svg.gantt .label { fill: var(--ink); } svg.gantt .axis { fill: var(--ink-halk); }
+svg.gantt .grid { stroke: var(--vonal); } svg.gantt .row { fill: var(--felulet-alt); }
+svg.gantt .bar { fill: var(--css-100); stroke: var(--css-300); }
+svg.gantt .call.ok { fill: var(--css); } svg.gantt .call.fail { fill: var(--jelzes-hiba); }
+svg.gantt .call.warn { fill: var(--jelzes-figyelem); } svg.gantt .call.muted { fill: var(--tk-szurke); }
+
+/* a call */
+.message { border: 1px solid var(--vonal); background: var(--felulet); margin-bottom: .75rem; }
+.message .role { background: var(--felulet-alt); padding: .3rem .75rem; font-size: .8rem; font-weight: 600; border-bottom: 1px solid var(--vonal); }
+.message pre, pre.block { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: .75rem; max-height: 32rem; overflow: auto; }
+pre.block { background: var(--felulet); border: 1px solid var(--vonal); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+img.view { max-width: 100%; background: #fff; border: 1px solid var(--vonal); }

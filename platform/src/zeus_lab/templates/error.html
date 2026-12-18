@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}{{ status }}{% endblock %}
+{% block main %}<h1>{{ 'Not found' if status == 404 else 'Something went wrong' }}</h1><div class="card error"><pre>{{ detail }}</pre></div><p><a href="/">Back to the runs</a></p>{% endblock %}

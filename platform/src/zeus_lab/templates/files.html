@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}Files · {{ run.run_id }}{% endblock %}{% block nav_runs %}active{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/">Runs</a> / <a href="/runs/{{ run.id }}">{{ run.run_id }}</a> / files</div>
+<h1>Files</h1>
+<p class="muted">{{ files | length }} files in <span class="mono">{{ run.folder }}</span>. Contract results come from the checks of <code>contracts/fixtures.yaml</code> for this kind of folder.</p>
+{% for c in checks if not c.ok %}<div class="card error"><strong>{{ c.contract }} {{ c.version }} failed</strong><pre>{{ c.problems_json | join('\n') }}</pre></div>{% endfor %}
+<table class="data">
+  <thead><tr><th>Path</th><th>Stage</th><th class="num">Rows</th><th class="num">Size</th><th>Contract</th><th>SHA-256</th></tr></thead>
+  <tbody>
+  {% for f in files %}
+  <tr>
+    <td><a href="/runs/{{ run.id }}/files/{{ f.path }}">{{ f.path }}</a></td><td>{{ f.stage or '–' }}</td>
+    <td class="num">{{ f.rows | number }}</td><td class="num">{{ f.bytes | size }}</td>
+    <td>{% if f.contract %}{{ badge('complete' if f.contract_ok else 'failed') }} <span class="muted">{{ f.contract }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+    <td class="mono muted">{{ f.sha256[:12] }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

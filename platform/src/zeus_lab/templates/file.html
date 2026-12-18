@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}{{ rel }}{% endblock %}{% block nav_runs %}active{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/">Runs</a> / <a href="/runs/{{ run.id }}">{{ run.run_id }}</a> / <a href="/runs/{{ run.id }}/files">files</a> / {{ rel }}</div>
+<h1>{{ rel }}</h1>
+<p>{% if meta %}{{ meta.rows | number }} rows · {{ meta.bytes | size }} · <span class="mono">{{ meta.sha256[:16] }}</span>{% if meta.contract %} · {{ badge('complete' if meta.contract_ok else 'failed') }} {{ meta.contract }}{% endif %} · {% endif %}<a href="/api/runs/{{ run.id }}/artifacts/{{ rel }}">download</a></p>
+{% if table %}
+<p class="muted">Rows {{ table.offset + 1 }} to {{ table.offset + table.rows | length }} of {{ table.total }}.
+{% if table.offset > 0 %}<a href="?offset={{ [table.offset - 100, 0] | max }}">previous</a>{% endif %}
+{% if table.offset + table.rows | length < table.total %}<a href="?offset={{ table.offset + 100 }}">next</a>{% endif %}</p>
+<div class="scroll"><table class="data">
+  <thead><tr><th class="num">#</th>{% for c in table.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in table.rows %}{% set i = table.offset + loop.index0 %}
+  <tr class="{{ 'hl' if i == highlight }}" id="row-{{ i }}"><td class="num muted">{{ i }}</td>{% for v in row %}<td>{% if table.columns[loop.index0] == 'call_id' and v %}<a class="mono" href="/find-call?call_id={{ v }}">{{ v }}</a>{% else %}{{ v if v is not none else '' }}{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}</tbody>
+</table></div>
+{% elif text is not none %}<pre class="block">{{ text }}</pre>
+{% elif image %}<img class="view" src="/api/runs/{{ run.id }}/artifacts/{{ rel }}" alt="{{ rel }}">
+{% else %}<div class="card muted">No preview for this file; use download.</div>{% endif %}
+{% endblock %}

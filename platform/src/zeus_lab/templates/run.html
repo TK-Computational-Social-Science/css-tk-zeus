@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}{{ run.run_id }}{% endblock %}{% block nav_runs %}active{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/">Runs</a> / {{ run.run_id }}</div>
+<h1>{{ run.run_id }} {{ badge(run.status) }}</h1>
+<div class="metrics">
+  <div class="metric"><div class="v">{{ stages | length }}</div><div class="k">stages</div></div>
+  <div class="metric"><div class="v">{{ stages | sum(attribute='calls') | number }}</div><div class="k">model calls</div></div>
+  <div class="metric"><div class="v">{{ stages | sum(attribute='failed_calls') | number }}</div><div class="k">failed calls</div></div>
+  <div class="metric"><div class="v">{{ (run.started_at, run.ended_at) | duration }}</div><div class="k">duration</div></div>
+  <div class="metric"><div class="v">{{ contract_checks | selectattr('ok') | list | length }} / {{ contract_checks | length }}</div><div class="k">contracts passed</div></div>
+</div>
+{% if run.error %}<div class="card error"><strong>The run stopped with an error</strong><pre>{{ run.error }}</pre></div>{% endif %}
+<p><a href="/runs/{{ run.id }}/calls">Calls explorer</a> · <a href="/runs/{{ run.id }}/files">Files and contracts</a> · <a href="/api/runs/{{ run.id }}">JSON</a></p>
+
+<h2>Timeline</h2>
+{% if gantt.empty %}
+<div class="card muted">No timing recorded: this run made no model calls.</div>
+{% else %}
+<div class="card">
+<svg class="gantt" viewBox="0 0 {{ gantt.width }} {{ gantt.height }}" role="img" aria-label="Stages of the run over time, with each model call as a tick">
+  {% for t in gantt.ticks %}
+  <line class="grid" x1="{{ t.x }}" x2="{{ t.x }}" y1="20" y2="{{ gantt.height - 4 }}"/>
+  <text class="axis" x="{{ t.x }}" y="14" text-anchor="{{ 'start' if loop.first else ('end' if loop.last else 'middle') }}">{{ t.label }}</text>
+  {% endfor %}
+  {% for row in gantt.rows %}
+  <rect class="row" x="0" y="{{ row.y }}" width="{{ gantt.width }}" height="{{ gantt.row_h - 4 }}"/>
+  <text class="label" x="8" y="{{ row.y + 16 }}">{{ STATUS.get(row.status, ('○',''))[0] }} {{ row.stage }}</text>
+  {% if row.bar %}<rect class="bar" x="{{ row.bar.x }}" y="{{ row.y + 4 }}" width="{{ row.bar.w }}" height="{{ gantt.row_h - 12 }}"/>{% endif %}
+  {% for c in row.calls %}<a href="/calls/{{ c.id }}"><rect class="call {{ c.status }}" x="{{ c.x }}" y="{{ row.y + 7 }}" width="{{ c.w }}" height="{{ gantt.row_h - 18 }}"><title>{{ c.title }}</title></rect></a>{% endfor %}
+  {% endfor %}
+</svg>
+<p class="muted">Bars run from a stage's first model call to its last; each tick is one call (red: failed). Gaps are time spent outside model calls. Started {{ gantt.start | when }} UTC.</p>
+</div>
+{% endif %}
+
+<h2>Stages</h2>
+<table class="data">
+  <thead><tr><th>Stage</th><th>Status</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Files</th><th>First call (UTC)</th><th class="num">Duration</th></tr></thead>
+  <tbody>
+  {% for st in stages %}
+  <tr>
+    <td>{{ st.stage }}</td><td>{{ badge(st.status) }}</td>
+    <td class="num">{% if st.calls %}<a href="/runs/{{ run.id }}/calls?stage={{ st.stage }}">{{ st.calls | number }}</a>{% else %}0{% endif %}</td>
+    <td class="num">{% if st.failed_calls %}<a href="/runs/{{ run.id }}/calls?stage={{ st.stage }}&status=error">{{ st.failed_calls | number }}</a>{% else %}0{% endif %}</td>
+    <td class="num">{{ st.files | number }}</td>
+    <td>{{ st.started_at | when }}</td><td class="num">{{ (st.started_at, st.ended_at) | duration }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Contract checks</h2>
+{% if contract_checks %}
+<table class="data">
+  <thead><tr><th>Contract</th><th>Version</th><th>Result</th><th>Problems</th></tr></thead>
+  <tbody>
+  {% for c in contract_checks %}
+  <tr><td>{{ c.contract }}</td><td>{{ c.version }}</td><td>{{ badge('complete' if c.ok else 'failed') }}</td>
+      <td>{% if c.problems_json %}<ul>{% for p in c.problems_json %}<li class="mono">{{ p }}</li>{% endfor %}</ul>{% else %}<span class="muted">none</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="card muted">No contract applies to this kind of folder ({{ run.layout }}).</div>{% endif %}
+
+<h2>Run</h2>
+<div class="card"><dl class="meta">
+  <dt>Key</dt><dd class="mono">{{ run.id }}</dd>
+  <dt>Study</dt><dd>{{ run.study_id or '–' }}</dd>
+  <dt>Kind</dt><dd>{{ run.layout }}, {{ run.mode or 'mode unknown' }}</dd>
+  <dt>Folder</dt><dd class="mono">{{ run.folder }}</dd>
+  <dt>Fingerprint</dt><dd class="mono">{{ run.fingerprint or '–' }}</dd>
+  <dt>Imported</dt><dd>{{ run.imported_at | when }} UTC</dd>
+  {% if release %}<dt>Release</dt><dd><span class="mono">{{ release.id }}</span>
+    <details><summary>{{ release.manifest_json | length }} pinned sources</summary><dl class="meta">
+    {% for name, sha in release.manifest_json.items() %}<dt>{{ name }}</dt><dd class="mono">{{ sha }}</dd>{% endfor %}
+    </dl></details></dd>{% endif %}
+</dl>
+{% if run.config_json %}<details><summary>Settings</summary><pre class="block">{{ run.config_json | tojson(indent=2) }}</pre></details>{% endif %}
+</div>
+{% endblock %}

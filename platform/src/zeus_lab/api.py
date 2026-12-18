@@ -61,28 +61,149 @@ def _json_rows(df) -> dict:
     return {"columns": data["columns"], "rows": data["data"]}
 
 
-def create_app(engine: Engine | None = None, roots: list[Path] | None = None) -> FastAPI:
+def get_run(conn, ref: str) -> dict:
+    """A run by its key, or by its run_id when that names one run."""
+    found = _rows(conn, select(s.run).where(s.run.c.id == ref))
+    if not found:
+        found = _rows(conn, select(s.run).where(s.run.c.run_id == ref))
+    if not found:
+        raise HTTPException(404, f"no run {ref!r}")
+    if len(found) > 1:
+        raise HTTPException(409, f"run_id {ref!r} names {len(found)} runs; use the key: "
+                                 + ", ".join(r["id"] for r in found))
+    return found[0]
+
+
+def file_of(run: dict, rel: str) -> Path:
+    """A file of the run folder; nothing outside it."""
+    base = Path(run["folder"]).resolve()
+    path = (base / rel).resolve()
+    if base not in path.parents or not path.is_file():
+        raise HTTPException(404, f"no file {rel!r} in run {run['id']}")
+    return path
+
+
+def list_runs(engine: Engine, study=None, status=None, layout=None) -> list[dict]:
+    out = store.list_runs(engine)
+    for key, value in (("study_id", study), ("status", status), ("layout", layout)):
+        if value:
+            out = [r for r in out if r[key] == value]
+    for r in out:
+        r.pop("manifest_json", None)
+        r.pop("config_json", None)
+    return out
+
+
+def run_detail(engine: Engine, ref: str) -> dict:
+    with engine.connect() as conn:
+        run = get_run(conn, ref)
+        stages = _rows(conn, select(s.stage_run).where(s.stage_run.c.run_id == run["id"])
+                       .order_by(s.stage_run.c.position))
+        per_stage = dict(conn.execute(
+            select(s.stage_run.c.stage, func.count(s.span.c.id))
+            .join(s.span, s.span.c.stage_run_id == s.stage_run.c.id)
+            .where(s.stage_run.c.run_id == run["id"], s.span.c.kind == "llm")
+            .group_by(s.stage_run.c.stage)).all())
+        errors = dict(conn.execute(
+            select(s.stage_run.c.stage, func.count(s.span.c.id))
+            .join(s.span, s.span.c.stage_run_id == s.stage_run.c.id)
+            .where(s.stage_run.c.run_id == run["id"], s.span.c.kind == "llm", s.span.c.status != "ok")
+            .group_by(s.stage_run.c.stage)).all())
+        files = dict(conn.execute(
+            select(s.artifact.c.stage, func.count()).where(s.artifact.c.run_id == run["id"])
+            .group_by(s.artifact.c.stage)).all())
+        checks = _rows(conn, select(s.contract_check).where(s.contract_check.c.run_id == run["id"])
+                       .order_by(s.contract_check.c.contract))
+        release = None
+        if run["release_id"]:
+            release = (_rows(conn, select(s.release).where(s.release.c.id == run["release_id"])) or [None])[0]
+    for st in stages:
+        st["calls"] = per_stage.get(st["stage"], 0)
+        st["failed_calls"] = errors.get(st["stage"], 0)
+        st["files"] = files.get(st["stage"], 0)
+    return {"run": run, "release": release, "stages": stages, "contract_checks": checks}
+
+
+def timeline(engine: Engine, ref: str) -> dict:
+    with engine.connect() as conn:
+        run = get_run(conn, ref)
+        stages = _rows(conn, select(s.stage_run.c.id, s.stage_run.c.stage, s.stage_run.c.status,
+                                    s.stage_run.c.started_at, s.stage_run.c.ended_at)
+                       .where(s.stage_run.c.run_id == run["id"]).order_by(s.stage_run.c.position))
+        spans = _rows(conn, select(s.span.c.id, s.span.c.stage_run_id, s.span.c.kind, s.span.c.name,
+                                   s.span.c.started_at, s.span.c.ended_at, s.span.c.status,
+                                   s.llm_call.c.model, s.llm_call.c.latency_ms)
+                      .outerjoin(s.llm_call, s.llm_call.c.span_id == s.span.c.id)
+                      .where(s.span.c.run_id == run["id"], s.span.c.kind != "module")
+                      .order_by(s.span.c.started_at, s.span.c.id))
+    return {"run": {k: run[k] for k in ("id", "run_id", "status", "started_at", "ended_at")},
+            "stages": stages, "spans": spans}
+
+
+def run_calls(engine: Engine, ref: str, stage=None, model=None, status=None) -> list[dict]:
+    with engine.connect() as conn:
+        run = get_run(conn, ref)
+    out = store.run_calls(engine, run["id"])
+    for key, value in (("stage", stage), ("model", model), ("status", status)):
+        if value:
+            out = [c for c in out if c[key] == value]
+    return out
+
+
+def call_detail(engine: Engine, span_id: str) -> dict:
+    with engine.connect() as conn:
+        found = _rows(conn, select(s.span, s.llm_call, s.run.c.folder, s.stage_run.c.stage)
+                      .join(s.llm_call, s.llm_call.c.span_id == s.span.c.id)
+                      .join(s.run, s.run.c.id == s.span.c.run_id)
+                      .outerjoin(s.stage_run, s.stage_run.c.id == s.span.c.stage_run_id)
+                      .where(s.span.c.id == span_id))
+        if not found:
+            raise HTTPException(404, f"no call {span_id!r}")
+        call = found[0]
+        tables = _rows(conn, select(s.artifact.c.path).where(
+            s.artifact.c.run_id == call["run_id"], s.artifact.c.bytes <= MAX_TABLE_BYTES))
+    folder = call.pop("folder")
+    request = importer.read_pointer(folder, call["request_path"])
+    response = None
+    if call["response_path"] and call["response_path"] != call["request_path"]:
+        response = importer.read_pointer(folder, call["response_path"])
+    cited_by = []
+    if call["call_id"]:
+        for t in tables:
+            if Path(t["path"]).suffix not in TABLE_SUFFIXES:
+                continue
+            try:
+                df = _read_table(Path(folder) / t["path"], columns=["call_id"])
+            except Exception:  # noqa: BLE001  a table without the column, or unreadable: not citing
+                continue
+            if "call_id" not in df.columns:
+                continue
+            hits = [int(i) for i in df.index[df["call_id"].astype(str) == call["call_id"]]]
+            if hits:
+                cited_by.append({"path": t["path"], "rows": hits})
+    return {"call": call, "request": request, "response": response, "cited_by": cited_by}
+
+
+def artifacts(engine: Engine, ref: str) -> list[dict]:
+    with engine.connect() as conn:
+        run = get_run(conn, ref)
+        return _rows(conn, select(s.artifact).where(s.artifact.c.run_id == run["id"])
+                     .order_by(s.artifact.c.path))
+
+
+def table_rows(path: Path, offset: int = 0, limit: int = 200) -> dict:
+    if path.suffix not in TABLE_SUFFIXES:
+        raise HTTPException(400, "format=rows needs a .csv or .parquet file")
+    if path.stat().st_size > MAX_TABLE_BYTES:
+        raise HTTPException(413, "table too large to show; download it with format=file")
+    df = _read_table(path)
+    return {"total": len(df), "offset": offset, **_json_rows(df.iloc[offset:offset + limit])}
+
+
+def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui: bool = True) -> FastAPI:
     engine = engine or store.connect()
     roots = run_roots() if roots is None else roots
     app = FastAPI(title="Zeus Lab", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
-
-    def get_run(conn, ref: str) -> dict:
-        found = _rows(conn, select(s.run).where(s.run.c.id == ref))
-        if not found:
-            found = _rows(conn, select(s.run).where(s.run.c.run_id == ref))
-        if not found:
-            raise HTTPException(404, f"no run {ref!r}")
-        if len(found) > 1:
-            raise HTTPException(409, f"run_id {ref!r} names {len(found)} runs; use the key: "
-                                     + ", ".join(r["id"] for r in found))
-        return found[0]
-
-    def file_of(run: dict, rel: str) -> Path:
-        base = Path(run["folder"]).resolve()
-        path = (base / rel).resolve()
-        if base not in path.parents or not path.is_file():
-            raise HTTPException(404, f"no file {rel!r} in run {run['id']}")
-        return path
 
     @app.get("/api/health")
     def health():
@@ -91,135 +212,47 @@ def create_app(engine: Engine | None = None, roots: list[Path] | None = None) ->
         return {"status": "ok", "version": __version__, "database": engine.dialect.name, "runs": runs}
 
     @app.get("/api/runs")
-    def runs(study: str | None = None, status: str | None = None, layout: str | None = None):
-        out = store.list_runs(engine)
-        for key, value in (("study_id", study), ("status", status), ("layout", layout)):
-            if value:
-                out = [r for r in out if r[key] == value]
-        for r in out:
-            r.pop("manifest_json", None)
-            r.pop("config_json", None)
-        return out
+    def api_runs(study: str | None = None, status: str | None = None, layout: str | None = None):
+        return list_runs(engine, study, status, layout)
 
     @app.get("/api/runs/{ref}")
-    def run_detail(ref: str):
-        with engine.connect() as conn:
-            run = get_run(conn, ref)
-            stages = _rows(conn, select(s.stage_run).where(s.stage_run.c.run_id == run["id"])
-                           .order_by(s.stage_run.c.position))
-            per_stage = dict(conn.execute(
-                select(s.stage_run.c.stage, func.count(s.span.c.id))
-                .join(s.span, s.span.c.stage_run_id == s.stage_run.c.id)
-                .where(s.stage_run.c.run_id == run["id"], s.span.c.kind == "llm")
-                .group_by(s.stage_run.c.stage)).all())
-            errors = dict(conn.execute(
-                select(s.stage_run.c.stage, func.count(s.span.c.id))
-                .join(s.span, s.span.c.stage_run_id == s.stage_run.c.id)
-                .where(s.stage_run.c.run_id == run["id"], s.span.c.kind == "llm", s.span.c.status != "ok")
-                .group_by(s.stage_run.c.stage)).all())
-            files = dict(conn.execute(
-                select(s.artifact.c.stage, func.count()).where(s.artifact.c.run_id == run["id"])
-                .group_by(s.artifact.c.stage)).all())
-            checks = _rows(conn, select(s.contract_check).where(s.contract_check.c.run_id == run["id"])
-                           .order_by(s.contract_check.c.contract))
-            release = None
-            if run["release_id"]:
-                release = (_rows(conn, select(s.release).where(s.release.c.id == run["release_id"])) or [None])[0]
-        for st in stages:
-            st["calls"] = per_stage.get(st["stage"], 0)
-            st["failed_calls"] = errors.get(st["stage"], 0)
-            st["files"] = files.get(st["stage"], 0)
-        return {"run": run, "release": release, "stages": stages, "contract_checks": checks}
+    def api_run(ref: str):
+        return run_detail(engine, ref)
 
     @app.get("/api/runs/{ref}/timeline")
-    def timeline(ref: str):
-        with engine.connect() as conn:
-            run = get_run(conn, ref)
-            stages = _rows(conn, select(s.stage_run.c.id, s.stage_run.c.stage, s.stage_run.c.status,
-                                        s.stage_run.c.started_at, s.stage_run.c.ended_at)
-                           .where(s.stage_run.c.run_id == run["id"]).order_by(s.stage_run.c.position))
-            spans = _rows(conn, select(s.span.c.id, s.span.c.stage_run_id, s.span.c.kind, s.span.c.name,
-                                       s.span.c.started_at, s.span.c.ended_at, s.span.c.status,
-                                       s.llm_call.c.model, s.llm_call.c.latency_ms)
-                          .outerjoin(s.llm_call, s.llm_call.c.span_id == s.span.c.id)
-                          .where(s.span.c.run_id == run["id"], s.span.c.kind != "module")
-                          .order_by(s.span.c.started_at, s.span.c.id))
-        return {"run": {k: run[k] for k in ("id", "run_id", "status", "started_at", "ended_at")},
-                "stages": stages, "spans": spans}
+    def api_timeline(ref: str):
+        return timeline(engine, ref)
 
     @app.get("/api/runs/{ref}/calls")
-    def run_calls(ref: str, stage: str | None = None, model: str | None = None, status: str | None = None):
-        with engine.connect() as conn:
-            run = get_run(conn, ref)
-        out = store.run_calls(engine, run["id"])
-        for key, value in (("stage", stage), ("model", model), ("status", status)):
-            if value:
-                out = [c for c in out if c[key] == value]
-        return out
+    def api_run_calls(ref: str, stage: str | None = None, model: str | None = None, status: str | None = None):
+        return run_calls(engine, ref, stage, model, status)
 
     @app.get("/api/calls")
-    def calls_by_id(call_id: str = Query(..., min_length=1)):
+    def api_calls_by_id(call_id: str = Query(..., min_length=1)):
         return store.find_call(engine, call_id)
 
     @app.get("/api/calls/{span_id:path}")
-    def call_detail(span_id: str):
-        with engine.connect() as conn:
-            found = _rows(conn, select(s.span, s.llm_call, s.run.c.folder, s.stage_run.c.stage)
-                          .join(s.llm_call, s.llm_call.c.span_id == s.span.c.id)
-                          .join(s.run, s.run.c.id == s.span.c.run_id)
-                          .outerjoin(s.stage_run, s.stage_run.c.id == s.span.c.stage_run_id)
-                          .where(s.span.c.id == span_id))
-            if not found:
-                raise HTTPException(404, f"no call {span_id!r}")
-            call = found[0]
-            tables = _rows(conn, select(s.artifact.c.path).where(
-                s.artifact.c.run_id == call["run_id"], s.artifact.c.bytes <= MAX_TABLE_BYTES))
-        folder = call.pop("folder")
-        request = importer.read_pointer(folder, call["request_path"])
-        response = None
-        if call["response_path"] and call["response_path"] != call["request_path"]:
-            response = importer.read_pointer(folder, call["response_path"])
-        cited_by = []
-        if call["call_id"]:
-            for t in tables:
-                if Path(t["path"]).suffix not in TABLE_SUFFIXES:
-                    continue
-                try:
-                    df = _read_table(Path(folder) / t["path"], columns=["call_id"])
-                except Exception:  # noqa: BLE001  a table without the column, or unreadable: not citing
-                    continue
-                if "call_id" not in df.columns:
-                    continue
-                hits = [int(i) for i in df.index[df["call_id"].astype(str) == call["call_id"]]]
-                if hits:
-                    cited_by.append({"path": t["path"], "rows": hits})
-        return {"call": call, "request": request, "response": response, "cited_by": cited_by}
+    def api_call(span_id: str):
+        return call_detail(engine, span_id)
 
     @app.get("/api/runs/{ref}/artifacts")
-    def artifacts(ref: str):
-        with engine.connect() as conn:
-            run = get_run(conn, ref)
-            return _rows(conn, select(s.artifact).where(s.artifact.c.run_id == run["id"])
-                         .order_by(s.artifact.c.path))
+    def api_artifacts(ref: str):
+        return artifacts(engine, ref)
 
     @app.get("/api/runs/{ref}/artifacts/{rel:path}")
-    def artifact_file(ref: str, rel: str, format: str = "file", offset: int = Query(0, ge=0),
-                      limit: int = Query(200, ge=1, le=5000)):
+    def api_artifact_file(ref: str, rel: str, format: str = "file", offset: int = Query(0, ge=0),
+                          limit: int = Query(200, ge=1, le=5000)):
         with engine.connect() as conn:
             run = get_run(conn, ref)
         path = file_of(run, rel)
         if format == "file":
             return FileResponse(path, filename=path.name)
-        if format != "rows" or path.suffix not in TABLE_SUFFIXES:
-            raise HTTPException(400, "format=rows needs a .csv or .parquet file")
-        if path.stat().st_size > MAX_TABLE_BYTES:
-            raise HTTPException(413, "table too large to show; download it with format=file")
-        df = _read_table(path)
-        out = _json_rows(df.iloc[offset:offset + limit])
-        return {"path": rel, "total": len(df), "offset": offset, **out}
+        if format != "rows":
+            raise HTTPException(400, "format is file or rows")
+        return {"path": rel, **table_rows(path, offset, limit)}
 
     @app.post("/api/import")
-    def reimport():
+    def api_reimport():
         if not roots:
             raise HTTPException(400, "no run roots configured (ZEUS_LAB_RUN_ROOTS)")
         out = []
@@ -228,4 +261,7 @@ def create_app(engine: Engine | None = None, roots: list[Path] | None = None) ->
                 out.extend(importer.import_tree(engine, root))
         return {"imported": out}
 
+    if ui:
+        from .ui import mount
+        mount(app, engine)
     return app

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}Call {{ call.call_id }}{% endblock %}{% block nav_runs %}active{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/">Runs</a> / <a href="/runs/{{ call.run_id }}" class="mono">{{ call.run_id }}</a> / <a href="/runs/{{ call.run_id }}/calls">calls</a> / {{ call.call_id }}</div>
+<h1>{{ call.name }} {{ badge(call.status) }}</h1>
+<div class="card"><dl class="meta">
+  <dt>call_id</dt><dd class="mono">{{ call.call_id or '–' }}</dd>
+  <dt>Stage</dt><dd>{{ call.stage or '–' }}</dd>
+  <dt>Model</dt><dd>{{ call.model }} ({{ call.model_id }}, {{ call.upstream or 'upstream unknown' }})</dd>
+  <dt>Started, ended</dt><dd>{{ call.started_at | when }} – {{ call.ended_at | when }} UTC</dd>
+  <dt>Latency</dt><dd>{{ '%.2f s' % (call.latency_ms / 1000) if call.latency_ms is not none else '–' }}{% if call.ttfb_ms is not none %}, first byte after {{ '%.2f s' % (call.ttfb_ms / 1000) }}{% endif %}</dd>
+  <dt>Tokens</dt><dd>{{ call.prompt_tokens | number }} prompt · {{ call.completion_tokens | number }} completion · {{ call.reasoning_tokens | number }} reasoning</dd>
+  <dt>Recorded in</dt><dd class="mono">{{ call.request_path }}{% if call.response_path and call.response_path != call.request_path %} · {{ call.response_path }}{% endif %}</dd>
+  {% if call.attrs_json and call.attrs_json.error %}<dt>Error</dt><dd class="mono">{{ call.attrs_json.error }}</dd>{% endif %}
+</dl></div>
+
+<h2>Cited by</h2>
+{% if cited_by %}<ul>{% for c in cited_by %}<li><a href="/runs/{{ call.run_id }}/files/{{ c.path }}?highlight={{ c.rows[0] }}">{{ c.path }}</a>, row{{ 's' if c.rows | length > 1 }} {{ c.rows | join(', ') }}</li>{% endfor %}</ul>
+{% else %}<p class="muted">No table of this run cites this call_id.</p>{% endif %}
+
+<div class="two">
+<section><h2>Prompt</h2>
+{% if messages %}{% for m in messages %}<div class="message"><div class="role">{{ m.role }}</div><pre>{{ m.content if m.content is string else (m.content | tojson(indent=2)) }}</pre></div>{% endfor %}
+{% elif record %}<pre class="block">{{ record | tojson(indent=2) }}</pre>
+{% else %}<p class="muted">The record is no longer in the run folder.</p>{% endif %}
+</section>
+<section><h2>Answer</h2>
+{% if output is not none %}<pre class="block">{{ output }}</pre>{% else %}<p class="muted">No answer recorded.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

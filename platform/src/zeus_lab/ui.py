@@ -1,0 +1,199 @@
+"""The platform's pages (step 2.6; 05, sections 2 and 7): Runs, Run detail with the stage timeline, Calls
+explorer, one call, Artifacts and a file viewer. Server-rendered with Jinja (decision A11), in the TK's
+"Hivatalos kék" tokens, light and dark. The pages read the same functions as the API.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.engine import Engine
+
+from . import __version__, api, store
+
+HERE = Path(__file__).parent
+TEXT_SUFFIXES = {".json", ".jsonl", ".md", ".txt", ".yaml", ".yml", ".tex", ".bib", ".log", ".csv"}
+MAX_TEXT_BYTES = 2_000_000
+
+# Status -> (glyph, CSS class). Status is never shown by colour alone (05, section 7).
+STATUS = {
+    "complete": ("●", "ok"), "ok": ("●", "ok"), "no_design": ("●", "ok"), "no_eligible_ideas": ("●", "ok"),
+    "running": ("◐", "run"),
+    "partial": ("▲", "warn"), "budget_exhausted": ("▲", "warn"), "stalled": ("▲", "warn"),
+    "no answer": ("▲", "warn"),
+    "failed": ("✕", "fail"), "error": ("✕", "fail"),
+    "found": ("◇", "muted"), "pending": ("○", "muted"), "unknown": ("○", "muted"),
+}
+
+
+def _aware(t):
+    if t is None:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def duration(start, end) -> str:
+    if not start or not end:
+        return "–"
+    seconds = (_aware(end) - _aware(start)).total_seconds()
+    if seconds < 60:
+        return f"{seconds:.0f} s"
+    if seconds < 3600:
+        return f"{seconds // 60:.0f} min {seconds % 60:.0f} s"
+    return f"{seconds // 3600:.0f} h {seconds % 3600 // 60:.0f} min"
+
+
+def when(t) -> str:
+    """A time in UTC (the pages label it so)."""
+    return _aware(t).strftime("%Y-%m-%d %H:%M:%S") if t else "–"
+
+
+def size(n) -> str:
+    if n is None:
+        return "–"
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+    return str(n)
+
+
+def number(n) -> str:
+    return "–" if n is None else f"{n:,.0f}".replace(",", " ")
+
+
+def gantt(data: dict, width: int = 960) -> dict:
+    """Positions for the stage timeline: one row per stage, a bar from its first to its last call, a tick
+    per call. Times without a recorded start (stages that made no call) get no bar."""
+    label_w, pad, row_h = 128, 16, 28
+    spans = [sp for sp in data["spans"] if sp["started_at"]]
+    times = [_aware(t) for sp in spans for t in (sp["started_at"], sp["ended_at"]) if t]
+    times += [_aware(t) for st in data["stages"] for t in (st["started_at"], st["ended_at"]) if t]
+    if not times:
+        return {"rows": [], "ticks": [], "height": 0, "width": width, "empty": True}
+    t0, t1 = min(times), max(times)
+    total = max((t1 - t0).total_seconds(), 1.0)
+    plot_w = width - label_w - pad
+    x = lambda t: label_w + plot_w * ((_aware(t) - t0).total_seconds() / total)  # noqa: E731
+    rows = []
+    for i, st in enumerate(data["stages"]):
+        y = 32 + i * row_h
+        bar = None
+        if st["started_at"] and st["ended_at"]:
+            x0, x1 = x(st["started_at"]), x(st["ended_at"])
+            bar = {"x": x0, "w": max(x1 - x0, 3)}
+        ticks = [{"x": x(sp["started_at"]), "w": max(x(sp["ended_at"]) - x(sp["started_at"]), 1.5)
+                  if sp["ended_at"] else 1.5, "status": STATUS.get(sp["status"] or "", ("", "muted"))[1],
+                  "title": f"{sp['name']} · {sp['model'] or ''} · {sp['status']}", "id": sp["id"]}
+                 for sp in spans if sp["stage_run_id"] == st["id"]]
+        rows.append({"stage": st["stage"], "status": st["status"], "y": y, "bar": bar, "calls": ticks})
+    axis = []
+    for k in range(5):
+        seconds = total * k / 4
+        label = f"+{seconds:.1f} s" if total < 10 else "+" + duration(t0, t0 + dt.timedelta(seconds=seconds))
+        axis.append({"x": label_w + plot_w * k / 4, "label": label})
+    return {"rows": rows, "ticks": axis, "height": 32 + len(rows) * row_h + 8, "width": width,
+            "label_w": label_w, "row_h": row_h, "empty": False, "start": t0, "total": total}
+
+
+def mount(app: FastAPI, engine: Engine) -> None:
+    templates = Jinja2Templates(directory=str(HERE / "templates"))
+    env = templates.env
+    env.filters.update(duration=lambda pair: duration(*pair), when=when, size=size, number=number)
+    env.globals.update(STATUS=STATUS, version=__version__)
+    app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
+
+    def page(request: Request, name: str, **context) -> HTMLResponse:
+        return templates.TemplateResponse(request, name, context)
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def runs_page(request: Request, study: str | None = None, status: str | None = None):
+        runs = api.list_runs(engine)
+        studies = sorted({r["study_id"] for r in runs if r["study_id"]})
+        statuses = sorted({r["status"] for r in runs if r["status"]})
+        shown = [r for r in runs if (not study or r["study_id"] == study) and (not status or r["status"] == status)]
+        return page(request, "runs.html", runs=shown, studies=studies, statuses=statuses, study=study,
+                    status=status, total=len(runs))
+
+    @app.get("/runs/{ref}", response_class=HTMLResponse, include_in_schema=False)
+    def run_page(request: Request, ref: str):
+        detail = api.run_detail(engine, ref)
+        chart = gantt(api.timeline(engine, ref))
+        return page(request, "run.html", gantt=chart, **detail)
+
+    @app.get("/runs/{ref}/calls", response_class=HTMLResponse, include_in_schema=False)
+    def calls_page(request: Request, ref: str, stage: str | None = None, model: str | None = None,
+                   status: str | None = None):
+        detail = api.run_detail(engine, ref)
+        every = api.run_calls(engine, ref)
+        shown = [c for c in every if (not stage or c["stage"] == stage) and (not model or c["model"] == model)
+                 and (not status or c["status"] == status)]
+        options = {key: sorted({c[key] for c in every if c[key]}) for key in ("stage", "model", "status")}
+        tokens = sum((c["prompt_tokens"] or 0) + (c["completion_tokens"] or 0) for c in shown)
+        return page(request, "calls.html", run=detail["run"], calls=shown, options=options, total=len(every),
+                    selected={"stage": stage, "model": model, "status": status}, tokens=tokens)
+
+    @app.get("/calls/{span_id:path}", response_class=HTMLResponse, include_in_schema=False)
+    def call_page(request: Request, span_id: str):
+        detail = api.call_detail(engine, span_id)
+        record = detail["request"] or {}
+        answer = detail["response"] or record
+        output = answer.get("output") if "output" in answer else answer.get("raw_response_text")
+        pretty = output
+        if isinstance(output, str):
+            try:
+                pretty = json.dumps(json.loads(output), indent=2, ensure_ascii=False)
+            except (ValueError, TypeError):
+                pretty = output
+        elif output is not None:
+            pretty = json.dumps(output, indent=2, ensure_ascii=False)
+        messages = record.get("messages") if isinstance(record.get("messages"), list) else None
+        return page(request, "call.html", call=detail["call"], cited_by=detail["cited_by"], messages=messages,
+                    output=pretty, record=record)
+
+    @app.get("/find-call", include_in_schema=False)
+    def find_call(call_id: str):
+        found = store.find_call(engine, call_id)
+        if not found:
+            raise HTTPException(404, f"no traced call with call_id {call_id!r}")
+        return RedirectResponse(f"/calls/{found[0]['span_id']}", status_code=303)
+
+    @app.get("/runs/{ref}/files", response_class=HTMLResponse, include_in_schema=False)
+    def files_page(request: Request, ref: str):
+        detail = api.run_detail(engine, ref)
+        return page(request, "files.html", run=detail["run"], files=api.artifacts(engine, ref),
+                    checks=detail["contract_checks"])
+
+    @app.get("/runs/{ref}/files/{rel:path}", response_class=HTMLResponse, include_in_schema=False)
+    def file_page(request: Request, ref: str, rel: str, offset: int = Query(0, ge=0),
+                  highlight: int | None = None):
+        detail = api.run_detail(engine, ref)
+        path = api.file_of(detail["run"], rel)
+        meta = next((a for a in api.artifacts(engine, ref) if a["path"] == rel), None)
+        table = text = None
+        if path.suffix in api.TABLE_SUFFIXES and path.stat().st_size <= api.MAX_TABLE_BYTES:
+            if highlight is not None:
+                offset = max(highlight - highlight % 100, 0)
+            table = api.table_rows(path, offset, 100)
+        elif path.suffix in TEXT_SUFFIXES and path.stat().st_size <= MAX_TEXT_BYTES:
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if path.suffix == ".json":
+                try:
+                    text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
+                except ValueError:
+                    pass
+        return page(request, "file.html", run=detail["run"], rel=rel, meta=meta, table=table, text=text,
+                    highlight=highlight, image=path.suffix in {".png", ".svg", ".jpg"})
+
+    @app.exception_handler(HTTPException)
+    async def not_found(request: Request, exc: HTTPException):
+        if request.url.path.startswith("/api/"):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+        return templates.TemplateResponse(request, "error.html", {"status": exc.status_code, "detail": exc.detail},
+                                          status_code=exc.status_code)

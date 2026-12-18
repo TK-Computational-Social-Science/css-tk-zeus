@@ -377,6 +377,7 @@ gitGraph
   commit id: "1.11 README, language rule"
   commit id: "2.3 platform trace store"
   commit id: "2.5 platform API"
+  commit id: "2.6 platform pages"
 ```
 
 The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions` and
@@ -398,6 +399,7 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 1.11 | (this branch) | the README on the integrated pipeline and the language rule (D6) | docs |
 | 2.3 | (this branch) | Zeus Lab trace store and importer (`platform/`): old run folders become runs, stages, calls and files in Postgres or SQLite | new code |
 | 2.5 | (this branch) | Zeus Lab API, read side: runs, timeline, calls with their prompts and citing rows, artifacts | new code |
+| 2.6 | (this branch) | Zeus Lab pages: runs, run with timeline and contract checks, calls, one call, files | new code |
 
 ## 9. What the code can do today, and what comes next
 
@@ -433,7 +435,7 @@ flowchart TB
     B1["Gena_branch: map evidence in the idea prompt<br/>(1.7 scorers: done)"]
     B2["Levente's workflow v2: call log and budget,<br/>Bifrost header (1.8 pin: done)"]
     B3["zeus-run on the TK machines:<br/>a live study to analysis (1.9 wiring: done)"]
-    B4["platform: model gateway, jobs, API, UI<br/>(2.3 trace store, 2.5 API read side: done)"]
+    B4["platform: model gateway, jobs, launch<br/>(2.3 store, 2.5 API, 2.6 pages: done)"]
     B5["S13 results paper, S14 paper review"]
     B6["selection policy across the reviewers"]
   end
