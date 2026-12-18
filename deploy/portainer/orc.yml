@@ -17,6 +17,8 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "zeus", "-d", "zeus_lab"]
       interval: 10s
+      start_period: 120s          # the first start initialises the database, which takes a while on Orc
+      retries: 10
 
   # a pg_dump at start and then every 24 hours into the zeus-pgbackups volume, kept 14 days (no crontab or host folder needed)
   backup:
@@ -31,14 +33,14 @@ services:
       - sh
       - -c
       - |
+        until pg_isready -h db -U zeus -d zeus_lab; do sleep 10; done
         while true; do
           f=/backups/zeus_lab-$$(date +%Y%m%d-%H%M).dump
           pg_dump -h db -U zeus -d zeus_lab -Fc > "$$f.part" && mv "$$f.part" "$$f" && echo "backup $$f"
           find /backups -name 'zeus_lab-*.dump' -mtime +$$KEEP_DAYS -delete
           sleep 86400
         done
-    depends_on:
-      db: {condition: service_healthy}
+    depends_on: [db]              # waits itself (pg_isready), so a slow first start fails nothing
 
 volumes:
   zeus-pgdata:

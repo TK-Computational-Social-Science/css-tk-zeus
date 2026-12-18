@@ -39,7 +39,8 @@ services:
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/api/health')"]
       interval: 15s
-      start_period: 30s
+      start_period: 120s
+      retries: 10
 
   worker:
     <<: *zeus
