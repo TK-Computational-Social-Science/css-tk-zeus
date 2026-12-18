@@ -5,7 +5,10 @@
     zeus-lab runs                         list the imported runs
     zeus-lab calls <run key>              the model calls of one run
     zeus-lab call <call_id>               where a call_id cited in a result table was traced
-    zeus-lab serve [--port 8100]          the API (docs at /api/docs); binds to 127.0.0.1 until login exists
+    zeus-lab serve [--port 8100]          the pages and the API (docs at /api/docs); 127.0.0.1 until login exists
+    zeus-lab launch config.yaml           queue a zeus-run job (the config's relative paths: from its folder)
+    zeus-lab jobs                         the jobs, newest first
+    zeus-lab worker --runs <folder>       take jobs and run them (--once: one job, then stop)
 
 The store is chosen with --db or ZEUS_LAB_DB (default: sqlite:///zeus_lab.db in the current folder).
 """
@@ -53,6 +56,17 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8100)
     serve.add_argument("--roots", help="run folders that POST /api/import scans (default: ZEUS_LAB_RUN_ROOTS)")
+    launch = sub.add_parser("launch", help="queue a zeus-run job")
+    launch.add_argument("config")
+    launch.add_argument("--through", help="the last stage")
+    launch.add_argument("--queue", default="pipeline")
+    sub.add_parser("jobs", help="list jobs")
+    worker = sub.add_parser("worker", help="run jobs")
+    worker.add_argument("--runs", required=True, help="the folder runs are written to")
+    worker.add_argument("--queues", default="pipeline,background,sandbox")
+    worker.add_argument("--once", action="store_true", help="run one job if there is one, then stop")
+    worker.add_argument("--memory-mb", type=int, help="memory limit per job")
+    worker.add_argument("--cpu-seconds", type=int, help="CPU time limit per job")
     args = parser.parse_args(argv)
 
     engine = store.connect(args.db)
@@ -91,6 +105,33 @@ def main(argv: list[str] | None = None) -> int:
                               "model": row["model"], "request_path": row["request_path"],
                               "messages": (record or {}).get("messages"),
                               "output": (record or {}).get("output")}, indent=2, default=str))
+    elif args.command == "launch":
+        import yaml
+
+        from .api import launch_spec
+        from . import jobs
+        from fastapi import HTTPException
+        path = Path(args.config).resolve()
+        try:
+            spec = launch_spec(yaml.safe_load(path.read_text(encoding="utf-8")), args.through, str(path.parent))
+        except HTTPException as exc:
+            print(exc.detail, file=sys.stderr)
+            return 1
+        job = jobs.submit(engine, spec, queue=args.queue)
+        print(f"job {job['id']} queued ({job['queue']})")
+    elif args.command == "jobs":
+        from . import jobs
+        print(_table(jobs.list_jobs(engine), ["id", "queue", "status", "attempts", "created_at", "ended_at",
+                                              "exit_code", "run_key"]))
+    elif args.command == "worker":
+        from .worker import Worker
+        w = Worker(engine, args.runs, queues=[q for q in args.queues.split(",") if q],
+                   memory_mb=args.memory_mb, cpu_seconds=args.cpu_seconds)
+        if args.once:
+            done = w.run_once()
+            print(f"job {done['id']}: {done['status']}" if done else "no job queued")
+            return 0 if done is None or done["status"] == "done" else 1
+        w.run_forever()
     elif args.command == "serve":
         import uvicorn
 

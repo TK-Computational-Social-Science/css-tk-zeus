@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Launch{% endblock %}{% block nav_launch %}active{% endblock %}
+{% block main %}
+<h1>Launch a run</h1>
+<p class="muted">The settings of <code>zeus-run</code>, as in <code>examples/*.yaml</code>. Relative paths are read from <span class="mono">{{ base }}</span>; the worker writes the run into its runs folder and fixes a run_id per job unless you name one. Start with <code>mode: mock</code>: it costs no model calls.</p>
+{% if error %}<div class="card error"><strong>Not launched</strong><pre>{{ error }}</pre></div>{% endif %}
+<form method="post" action="/launch" class="card">
+  <label for="config"><strong>Settings (YAML)</strong></label>
+  <textarea id="config" name="config" rows="18" style="width:100%; font-family: var(--font-mono); margin:.5rem 0 1rem">{{ config }}</textarea>
+  <div class="filters" style="margin:0">
+    <label>Last stage <select name="through"><option value="">default (analysis with a population, else reports)</option>{% for s in stages %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <label>Queue <select name="queue"><option>pipeline</option><option>background</option><option>sandbox</option></select></label>
+    <button class="primary" type="submit">Queue the run</button>
+  </div>
+</form>
+<p class="muted">A worker (<code>zeus-lab worker --runs &lt;folder&gt;</code>) must be running to take the job.</p>
+{% endblock %}

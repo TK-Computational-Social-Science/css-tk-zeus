@@ -14,25 +14,31 @@
 | GET /api/runs/{run}/artifacts | the run's files with hash, rows, stage and contract result |
 | GET /api/runs/{run}/artifacts/{path}?format=rows&offset=&limit= | a file, or a table as JSON rows |
 | POST /api/import | import the configured run roots again (ZEUS_LAB_RUN_ROOTS) |
+| POST /api/runs | launch a run: a zeus-run config, the last stage, the queue; returns the job |
+| GET /api/jobs, /api/jobs/{id}, /api/jobs/{id}/log | jobs, one job, the end of its log |
+| POST /api/jobs/{id}/cancel, /retry | stop a job (running: at the worker's next heartbeat); queue it again |
 
-{run} is the run's key (16 hex characters) or its run_id when that is unique. Launching, cancelling and
-live events come with the jobs (step 2.4); login comes with the deployment (step 2.7), until then the API
-binds to 127.0.0.1.
+{run} is the run's key (16 hex characters) or its run_id when that is unique. Jobs are run by
+`zeus-lab worker` (step 2.4). Login and roles come with the deployment (step 2.7); until then the API binds
+to 127.0.0.1.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 
-from . import __version__, importer, store
+from . import __version__, importer, jobs, store
 from . import schema as s
 
+STAGES = ("setup", "concept", "ideas", "review", "treatments", "reports", "sample", "room", "responses",
+          "analysis")                            # zeus.unified.STAGES
 TABLE_SUFFIXES = {".csv", ".parquet"}
 MAX_TABLE_BYTES = 50_000_000
 
@@ -200,6 +206,45 @@ def table_rows(path: Path, offset: int = 0, limit: int = 200) -> dict:
     return {"total": len(df), "offset": offset, **_json_rows(df.iloc[offset:offset + limit])}
 
 
+def launch_spec(config, through: str | None = None, base_dir: str | None = None) -> dict:
+    """A pipeline job's spec from a zeus-run config (a mapping or YAML text). zeus-run checks the settings
+    themselves; here only what the worker relies on."""
+    import yaml
+    if isinstance(config, str):
+        try:
+            config = yaml.safe_load(config)
+        except yaml.YAMLError as exc:
+            raise HTTPException(400, f"the config is not valid YAML: {exc}") from exc
+    if not isinstance(config, dict):
+        raise HTTPException(400, "the config must be a mapping of zeus-run settings")
+    if config.get("mode", "mock") not in {"mock", "live"}:
+        raise HTTPException(400, "mode must be mock or live")
+    rid = config.get("run_id")
+    if rid is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", str(rid)):
+        raise HTTPException(400, "run_id must be a simple folder name")
+    config.pop("root", None)                            # the worker decides where runs are written
+    if through is not None and through not in STAGES:
+        raise HTTPException(400, f"through must be one of {', '.join(STAGES)}")
+    return {"kind": "pipeline", "config": config, "through": through, "base_dir": base_dir}
+
+
+def job_or_404(engine: Engine, job_id: str) -> dict:
+    job = jobs.get(engine, job_id)
+    if job is None:
+        raise HTTPException(404, f"no job {job_id!r}")
+    return job
+
+
+def job_log(job: dict, tail: int = 200) -> str:
+    if not job.get("log_path"):
+        return ""
+    try:
+        lines = Path(job["log_path"]).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    return "\n".join(lines[-tail:])
+
+
 def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui: bool = True) -> FastAPI:
     engine = engine or store.connect()
     roots = run_roots() if roots is None else roots
@@ -260,6 +305,34 @@ def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui
             if root.is_dir():
                 out.extend(importer.import_tree(engine, root))
         return {"imported": out}
+
+    @app.post("/api/runs")
+    def api_launch(body: dict = Body(...)):
+        """Launch a run: {"config": {...} or "YAML text", "through": "analysis", "queue": "pipeline"}."""
+        spec = launch_spec(body.get("config"), body.get("through"))
+        return jobs.submit(engine, spec, queue=body.get("queue", "pipeline"), created_by=body.get("created_by"))
+
+    @app.get("/api/jobs")
+    def api_jobs(status: str | None = None):
+        return jobs.list_jobs(engine, status)
+
+    @app.get("/api/jobs/{job_id}")
+    def api_job(job_id: str):
+        return job_or_404(engine, job_id)
+
+    @app.get("/api/jobs/{job_id}/log", response_class=PlainTextResponse)
+    def api_job_log(job_id: str, tail: int = Query(200, ge=1, le=20000)):
+        return job_log(job_or_404(engine, job_id), tail)
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def api_cancel(job_id: str):
+        job_or_404(engine, job_id)
+        return jobs.cancel(engine, job_id)
+
+    @app.post("/api/jobs/{job_id}/retry")
+    def api_retry(job_id: str):
+        job_or_404(engine, job_id)
+        return jobs.retry(engine, job_id)
 
     if ui:
         from .ui import mount

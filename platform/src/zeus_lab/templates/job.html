@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}Job {{ job.id }}{% endblock %}{% block nav_jobs %}active{% endblock %}
+{% block main %}
+<div class="crumbs"><a href="/jobs">Jobs</a> / {{ job.id }}</div>
+<h1>Job {{ job.id }} {{ badge(job.status) }}</h1>
+<div class="card"><dl class="meta">
+  <dt>Kind, queue</dt><dd>{{ job.kind }}, {{ job.queue }} (priority {{ job.priority }})</dd>
+  <dt>Attempts</dt><dd>{{ job.attempts }} of {{ job.max_attempts }}</dd>
+  <dt>Queued, started, ended</dt><dd>{{ job.created_at | when }} · {{ job.started_at | when }} · {{ job.ended_at | when }} UTC</dd>
+  {% if job.lease_owner %}<dt>Worker</dt><dd class="mono">{{ job.lease_owner }} (lease until {{ job.lease_until | when }})</dd>{% endif %}
+  {% if job.cancel_requested and job.status == 'running' %}<dt>Cancel</dt><dd>requested; the worker stops it at its next heartbeat</dd>{% endif %}
+  <dt>Run</dt><dd>{% if job.run_key %}<a href="/runs/{{ job.run_key }}">{{ job.run_folder }}</a>{% else %}<span class="mono">{{ job.run_folder or 'not started' }}</span>{% endif %}</dd>
+  {% if job.exit_code is not none %}<dt>Exit code</dt><dd>{{ job.exit_code }}</dd>{% endif %}
+</dl>
+<form method="post" style="display:flex; gap:.75rem; margin-top:1rem">
+  {% if job.status in ('queued', 'running') %}<button class="secondary" formaction="/jobs/{{ job.id }}/cancel">Cancel</button>{% endif %}
+  {% if job.status in ('failed', 'cancelled', 'dead', 'done') %}<button class="secondary" formaction="/jobs/{{ job.id }}/retry">Run again (resumes)</button>{% endif %}
+</form></div>
+{% if job.error %}<div class="card error"><strong>Error</strong><pre>{{ job.error }}</pre></div>{% endif %}
+<h2>Log</h2>
+{% if log %}<pre class="block">{{ log }}</pre>{% else %}<p class="muted">No output yet.</p>{% endif %}
+<details><summary>Spec</summary><pre class="block">{{ job.spec_json | tojson(indent=2) }}</pre></details>
+{% if job.status in ('queued', 'running') %}<script>setTimeout(() => location.reload(), 5000)</script>{% endif %}
+{% endblock %}

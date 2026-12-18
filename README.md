@@ -70,7 +70,8 @@ citation predictor for a finished paper, with the service that serves both (see
 has started in [`platform/`](platform/README.md): its trace store imports run folders, so every run, stage, model
 call and file so far can be listed and a `call_id` in a table followed to its prompt and answer, from the
 command line, through its API or on its pages (`zeus-lab serve`: runs, a timeline per run, every call with
-its prompt and answer, every file with its contract result). So today:
+its prompt and answer, every file with its contract result), and a mock run can be launched from its
+Launch page and run by a worker (`zeus-lab worker`). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder

@@ -14,10 +14,10 @@ only place where a result lives.
 | Step | Part | State |
 |---|---|---|
 | 2.3 | Trace store (`zeus_lab.schema`) and importer (`zeus_lab.importer`) | done |
-| 2.5 | API, read side (`zeus_lab.api`) | done; launch, cancel and live events come with 2.4 |
-| 2.6 | UI (`zeus_lab.ui`): Runs, Run detail with the stage timeline, Calls explorer, one call, Files and a file viewer | done; the Launch page comes with 2.4 |
-| 2.4 | Jobs and workers, Launch | next |
-| 2.1, 2.2, 2.7, 2.8 | Gateway, HTTP cache, deployment, sandbox | need the TK machines |
+| 2.5 | API (`zeus_lab.api`) | done; live updates are page reloads for now, server-sent events later |
+| 2.6 | UI (`zeus_lab.ui`): Runs, Run detail with the stage timeline, Calls explorer, one call, Files, a file viewer, Launch, Jobs | done |
+| 2.4 | Jobs and workers (`zeus_lab.jobs`, `zeus_lab.worker`) | done; release environments come with 2.7 |
+| 2.1, 2.2, 2.7, 2.8 | Gateway, HTTP cache, deployment, sandbox | next; they need the TK machines to be tested for real |
 
 ## The trace store
 
@@ -95,6 +95,27 @@ Server-rendered with Jinja (A11) in the "Hivatalos kék" tokens of `elte-tk-rca`
 system setting; status is a label with a glyph, never colour alone. Jost and Open Sans are to be
 self-hosted with the deployment (2.7); until then system fonts stand in.
 
+## Jobs and workers
+
+A job is a row in the `job` table: a `zeus-run` config (kind `pipeline`) or a command, in one of three
+queues (pipeline before background before sandbox). A worker claims the next job with a lease, runs it as
+a subprocess in its own session, renews the lease every few seconds and stops the process group when the
+job is cancelled. A job whose worker dies is queued again when its lease runs out, and marked `dead` after
+its last attempt. A pipeline job has a fixed run_id, so running it again resumes where it stopped.
+
+```bash
+zeus-lab worker --runs /srv/zeus/runs --memory-mb 4000      # one per machine; --once for one job
+zeus-lab launch examples/zeus_mock.yaml                      # or the Launch page, or POST /api/runs
+zeus-lab jobs
+```
+
+Each job has a folder `<runs>/.jobs/<job id>/` with its `config.yaml` and `log.txt`. While it runs, the
+worker imports the run folder every 30 seconds, so the run page follows it (the page reloads itself); at
+the end the run is imported once more with its contract checks.
+
+Not yet: release environments (a virtualenv and R library per pinned release; until the deployment, a
+worker runs the code it is installed with), a call budget check before queueing, and a login.
+
 ## Tests
 
 ```bash
@@ -102,5 +123,6 @@ pytest -q platform/tests                                       # SQLite
 ZEUS_LAB_TEST_DB=postgresql+psycopg://... pytest -q platform/tests   # the same tests on Postgres
 ```
 
-The tests run on the module fixtures of step 1.10 (`fixtures/`). The CI job `platform` runs them on
-Postgres 16.
+The tests run on the module fixtures of step 1.10 (`fixtures/`); one launches a mock run from the Launch
+page and lets a worker run it to the analysis (MVP criterion 1, on one machine). The CI job `platform` runs
+them on SQLite and Postgres 16.

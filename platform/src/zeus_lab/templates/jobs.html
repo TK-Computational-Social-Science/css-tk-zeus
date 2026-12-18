@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "macros.html" import badge %}
+{% block title %}Jobs{% endblock %}{% block nav_jobs %}active{% endblock %}
+{% block main %}
+<h1>Jobs</h1>
+<p><a href="/launch">Launch a run</a></p>
+{% if jobs %}
+<table class="data">
+  <thead><tr><th>Job</th><th>Kind</th><th>Queue</th><th>Status</th><th class="num">Attempts</th><th>Queued (UTC)</th><th class="num">Duration</th><th>Run</th></tr></thead>
+  <tbody>{% for j in jobs %}
+  <tr><td class="mono"><a href="/jobs/{{ j.id }}">{{ j.id }}</a></td><td>{{ j.kind }}</td><td>{{ j.queue }}</td><td>{{ badge(j.status) }}</td>
+      <td class="num">{{ j.attempts }} / {{ j.max_attempts }}</td><td>{{ j.created_at | when }}</td>
+      <td class="num">{{ (j.started_at, j.ended_at) | duration }}</td>
+      <td>{% if j.run_key %}<a href="/runs/{{ j.run_key }}">open</a>{% else %}–{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<div class="card muted">No jobs yet.</div>{% endif %}
+{% endblock %}

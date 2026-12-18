@@ -152,5 +152,33 @@ contract_check = Table(
     Column("checked_at", UTCDateTime()),
 )
 
+# The job table (step 2.4; 04, section 3.7): one row per thing to run, taken by workers from three queues.
+# A worker holds a lease that it renews while the job runs; a lease that runs out (a crashed worker) puts
+# the job back in its queue until max_attempts, then into "dead".
+job = Table(
+    "job", metadata,
+    Column("id", String(32), primary_key=True),
+    Column("kind", String(16), nullable=False),          # pipeline | command
+    Column("queue", String(16), nullable=False),         # pipeline | background | sandbox
+    Column("priority", Integer, nullable=False, default=0),
+    Column("status", String(16), nullable=False),        # queued | running | done | failed | cancelled | dead
+    Column("spec_json", JSON, nullable=False),           # what to run: the run config, or a command
+    Column("run_folder", Text),
+    Column("run_key", String(64)),                       # the run in the trace store, once imported
+    Column("attempts", Integer, nullable=False, default=0),
+    Column("max_attempts", Integer, nullable=False, default=2),
+    Column("lease_owner", Text),
+    Column("lease_until", UTCDateTime()),
+    Column("cancel_requested", Boolean, nullable=False, default=False),
+    Column("created_by", Text),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Column("started_at", UTCDateTime()),
+    Column("ended_at", UTCDateTime()),
+    Column("exit_code", Integer),
+    Column("error", Text),
+    Column("log_path", Text),
+    Index("ix_job_queue", "status", "queue", "priority", "created_at"),
+)
+
 # Children before parents: the order in which a run's rows are deleted before a re-import.
 RUN_CHILDREN = (contract_check, artifact, llm_call, span, stage_run)

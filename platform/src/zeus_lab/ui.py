@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -14,16 +15,18 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.engine import Engine
 
-from . import __version__, api, store
+from . import __version__, api, jobs, store
 
 HERE = Path(__file__).parent
 TEXT_SUFFIXES = {".json", ".jsonl", ".md", ".txt", ".yaml", ".yml", ".tex", ".bib", ".log", ".csv"}
 MAX_TEXT_BYTES = 2_000_000
+DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "examples" / "zeus_mock.yaml"   # the Launch form's start
 
 # Status -> (glyph, CSS class). Status is never shown by colour alone (05, section 7).
 STATUS = {
     "complete": ("●", "ok"), "ok": ("●", "ok"), "no_design": ("●", "ok"), "no_eligible_ideas": ("●", "ok"),
-    "running": ("◐", "run"),
+    "running": ("◐", "run"), "queued": ("○", "run"),
+    "done": ("●", "ok"), "cancelled": ("■", "muted"), "dead": ("✕", "fail"),
     "partial": ("▲", "warn"), "budget_exhausted": ("▲", "warn"), "stalled": ("▲", "warn"),
     "no answer": ("▲", "warn"),
     "failed": ("✕", "fail"), "error": ("✕", "fail"),
@@ -189,6 +192,45 @@ def mount(app: FastAPI, engine: Engine) -> None:
                     pass
         return page(request, "file.html", run=detail["run"], rel=rel, meta=meta, table=table, text=text,
                     highlight=highlight, image=path.suffix in {".png", ".svg", ".jpg"})
+
+    @app.get("/launch", response_class=HTMLResponse, include_in_schema=False)
+    def launch_page(request: Request):
+        example = DEFAULT_CONFIG.read_text(encoding="utf-8") if DEFAULT_CONFIG.is_file() else "mode: mock\n"
+        example = "\n".join(line for line in example.splitlines()
+                             if not line.startswith(("root:", "run_id:")))
+        return page(request, "launch.html", config=example, stages=api.STAGES, error=None, base=str(DEFAULT_CONFIG.parent))
+
+    @app.post("/launch", include_in_schema=False)
+    async def launch_submit(request: Request):
+        form = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8")).items()}
+        try:
+            spec = api.launch_spec(form.get("config", ""), form.get("through") or None)
+            job = jobs.submit(engine, spec, queue=form.get("queue", "pipeline"))
+        except (HTTPException, ValueError) as exc:
+            detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
+            return page(request, "launch.html", config=form.get("config", ""), stages=api.STAGES, error=detail,
+                        base=str(DEFAULT_CONFIG.parent))
+        return RedirectResponse(f"/jobs/{job['id']}", status_code=303)
+
+    @app.get("/jobs", response_class=HTMLResponse, include_in_schema=False)
+    def jobs_page(request: Request):
+        return page(request, "jobs.html", jobs=jobs.list_jobs(engine))
+
+    @app.get("/jobs/{job_id}", response_class=HTMLResponse, include_in_schema=False)
+    def job_page(request: Request, job_id: str):
+        job = api.job_or_404(engine, job_id)
+        return page(request, "job.html", job=job, log=api.job_log(job, 300))
+
+    @app.post("/jobs/{job_id}/{action}", include_in_schema=False)
+    def job_action(job_id: str, action: str):
+        api.job_or_404(engine, job_id)
+        if action == "cancel":
+            jobs.cancel(engine, job_id)
+        elif action == "retry":
+            jobs.retry(engine, job_id)
+        else:
+            raise HTTPException(404, f"no action {action!r}")
+        return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
     @app.exception_handler(HTTPException)
     async def not_found(request: Request, exc: HTTPException):

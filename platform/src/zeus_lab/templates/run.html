@@ -78,4 +78,5 @@
 </dl>
 {% if run.config_json %}<details><summary>Settings</summary><pre class="block">{{ run.config_json | tojson(indent=2) }}</pre></details>{% endif %}
 </div>
+{% if run.status == 'running' %}<script>setTimeout(() => location.reload(), 10000)</script>{% endif %}
 {% endblock %}

@@ -86,7 +86,8 @@ jobs:
           python tools/check_fixtures.py --root "$RUNNER_TEMP/fixtures"
 
   platform:
-    # Zeus Lab (platform/): the trace store and the importer on the module fixtures, on SQLite and Postgres 16.
+    # Zeus Lab (platform/): trace store, importer, API, pages, jobs and a mock run launched through them,
+    # on SQLite and on Postgres 16.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -97,8 +98,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
-        with: {python-version: "3.12", cache: pip, cache-dependency-path: platform/pyproject.toml}
-      - run: pip install -e "platform[dev,postgres]"
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: "platform/pyproject.toml\npython/pyproject.toml"}
+      - run: pip install -e python -e "platform[dev,postgres]"   # zeus: the launched mock run (MVP criterion 1)
       - name: SQLite
         run: pytest -q platform/tests
       - name: Postgres 16
