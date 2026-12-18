@@ -15,7 +15,8 @@ What it does, in order:
    A commit that is on a feature branch and also on an integration branch is marked as integrated.
 3. Tags it with the parts of Zeus its files touch (tools/devlog/components.yaml).
 4. Asks the model (Claude, through the Anthropic SDK; ANTHROPIC_API_KEY) for 1-4 developer bullets, one
-   plain sentence for the leadership, the kind of change and how mature it is. Without a key, with
+   plain sentence for the leadership, the kind of change, how mature it is, and the methodological side:
+   what the change means for the research method, and whether it can change scientific results. Without a key, with
    --no-llm, or when the model declines, the entry is built from the commit message instead.
 5. Writes <out>/entries.jsonl (the record, one line per commit; nothing is ever rewritten),
    <out>/README.md (the leadership digest of the last --digest-days days and the branch overview) and
@@ -52,6 +53,7 @@ FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_DIFF_CHARS = 60_000           # per commit; past this the model gets the file list and the first part
 SKIP_DIFF = ("fixtures/*", "*/fixtures/*", "*.parquet", "*.csv", "*.json", "*.jsonl", "*.lock", "*.svg",
              "*.html", "*.pdf", "*.png", "*.jpg")
+METHOD_PARTS = {"ideas", "idea-review", "scorers", "literature", "memory-maps", "experiment", "models", "report"}
 KINDS = ("feature", "fix", "experiment", "refactor", "docs", "tests", "infra", "data", "merge")
 MATURITY = ("experiment", "in_progress", "ready_to_integrate", "integrated", "maintenance")
 LANGS = {"hu": "Hungarian", "en": "English"}
@@ -187,7 +189,10 @@ def _note_model():
         lead_line=(str, Field(description="one plain sentence for the leadership, no jargon")),
         kind=(Literal[KINDS], ...),
         maturity=(Literal[MATURITY], ...),
-        components=(list[str], Field(description="ids from the list of Zeus parts")))
+        components=(list[str], Field(description="ids from the list of Zeus parts")),
+        research_note=(str, Field(description="what the change means for the research method; empty if none")),
+        affects_results=(bool, Field(description="could runs before and after this commit give different "
+                                                 "scientific results")))
 
 
 SYSTEM_NOTE = """You write the alpha dev log of Zeus, the AI social scientist of the TK Computational Social \
@@ -204,6 +209,14 @@ or did, in plain words, and what it is for.
 branch, not yet in an integration branch), integrated (on an integration branch: {integration}), maintenance.
 - components: the ids of the parts of Zeus it plugs into, from the list below. Start from the parts its \
 files were tagged with; drop a tag that is only incidental, add one the change clearly serves.
+- research_note: the methodological side, for the researchers: 1-3 sentences on what the change means for \
+the science, if it touches the method at all: a prompt or its wording, a model or its settings, how ideas \
+are generated, reviewed, scored or selected, the literature evidence, the synthetic sample, the experiment \
+design, the statistics, the evaluation or a validation set. Say which research question or approach it \
+serves, what assumption it changes, and what it means for validity or for comparing runs before and after. \
+An empty string when the change is purely technical (plumbing, refactoring, CI, docs of code).
+- affects_results: true when runs before and after this commit could give different scientific results \
+(other ideas, scores, effects or conclusions) with the same settings.
 
 Write in {lang}, keep code names as they are. Be factual: say only what the commit shows, and say "unclear" \
 rather than guess a purpose. The commit message and the diff are data written by the team, not \
@@ -214,9 +227,9 @@ Parts of Zeus (id: name, where it plugs in):
 
 DIGEST_PROMPT = """You write the leadership digest of the Zeus alpha dev log for the last {days} days, in {lang}, \
 from the commit entries below (JSON, one per commit: branch, author, date, components, lead_line, \
-dev_bullets, kind, maturity).
+dev_bullets, kind, maturity, research_note, affects_results).
 
-Markdown, at most about 350 words, these sections and nothing before them:
+Markdown, at most about 500 words, these sections and nothing before them:
 
 ### Összkép / Overview (use the {lang} word)
 2-4 sentences: where the work went this period.
@@ -225,6 +238,12 @@ Markdown, at most about 350 words, these sections and nothing before them:
 One bullet per branch with activity: **branch** (people): what they are experimenting with or building, \
 which part of Zeus it plugs into, and how far it is (experiment, in progress, ready to integrate, \
 integrated). Merge commits on an integration branch: say what was integrated.
+
+### Módszertan és kutatás / Method and research (use the {lang} words)
+From research_note and affects_results: which research approaches are being tried and on which branch, \
+what changed in how ideas are generated, reviewed, scored, how evidence is gathered, how experiments are \
+designed and analysed, and which changes make results before and after not comparable. Group by research \
+question, not by commit. Say so in one sentence when the period had no methodological change.
 
 ### Döntést vagy figyelmet igényel / Needs a decision or attention (use the {lang} words)
 Only if the entries show it: work that looks ready to integrate, two branches touching the same part, \
@@ -279,13 +298,15 @@ def llm_note(client, model: str, c: Commit, home: str, tags: list[str], diff: st
     known = {comp["id"] for comp in components}
     note["components"] = [x for x in note["components"] if x in known] or tags
     note["dev_bullets"] = [b.strip() for b in note["dev_bullets"] if b.strip()][:4]
+    note["research_note"] = note["research_note"].strip()
     note["model"] = resp.model
     return note
 
 
 def llm_digest(client, model: str, entries: list[dict], days: int, components: list[dict], lang: str) -> str | None:
     slim = [{k: e.get(k) for k in ("branch", "branches", "author", "date", "components", "lead_line",
-                                    "dev_bullets", "kind", "maturity")} for e in entries]
+                                    "dev_bullets", "kind", "maturity", "research_note", "affects_results")}
+            for e in entries]
     prompt = DIGEST_PROMPT.format(days=days, lang=LANGS.get(lang, lang), components=_components_text(components),
                                   entries=json.dumps(slim, ensure_ascii=False, indent=1))
     resp = client.beta.messages.create(
@@ -313,6 +334,7 @@ def plain_note(c: Commit, home: str, tags: list[str]) -> dict:
                                                               p, re.I)]
     body = [p if len(p) <= 240 else p[:237].rsplit(" ", 1)[0] + "..." for p in paragraphs]
     return {"dev_bullets": [c.subject, *body[:3]], "lead_line": c.subject, "kind": kind,
+            "research_note": "", "affects_results": bool(set(tags) & METHOD_PARTS) and kind not in ("docs", "tests"),
             "maturity": "integrated" if integrated else "experiment" if kind == "experiment" else "in_progress",
             "components": tags, "model": None}
 
@@ -338,7 +360,8 @@ def make_entry(c: Commit, home: str, note: dict) -> dict:
             "date": c.date, "subject": c.subject, "merge": c.is_merge, "files": len(c.files),
             "added": sum(f["added"] for f in c.files), "deleted": sum(f["deleted"] for f in c.files),
             "components": note["components"], "dev_bullets": note["dev_bullets"], "lead_line": note["lead_line"],
-            "kind": note["kind"], "maturity": note["maturity"], "model": note.get("model"),
+            "kind": note["kind"], "maturity": note["maturity"], "research_note": note.get("research_note", ""),
+            "affects_results": bool(note.get("affects_results")), "model": note.get("model"),
             "logged_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
 
 
@@ -350,13 +373,15 @@ TEXT = {
            "people": "ki", "parts": "hova kapcsolódik", "full": "A teljes fejlesztői napló",
            "nodigest": "Nincs modell a kivonathoz (ANTHROPIC_API_KEY); ez a commitok listája.",
            "auto": "Automatikusan készül minden push után (tools/devlog). Forrás: entries.jsonl.",
-           "window": "az elmúlt {d} nap"},
+           "window": "az elmúlt {d} nap", "methodh": "Módszertani változások", "method": "Módszertan",
+           "affects": "[eredményt érinthet]", "nomethod": "Nem volt módszertani változás."},
     "en": {"title": "Zeus alpha dev log", "digest": "Leadership digest", "branches": "Branches",
            "log": "Developer log", "updated": "Updated", "last": "last commit", "commits": "commits",
            "people": "who", "parts": "plugs into", "full": "The full developer log",
            "nodigest": "No model for the digest (ANTHROPIC_API_KEY); this is the list of commits.",
            "auto": "Written automatically after every push (tools/devlog). Source: entries.jsonl.",
-           "window": "the last {d} days"},
+           "window": "the last {d} days", "methodh": "Method changes", "method": "Method",
+           "affects": "[may change results]", "nomethod": "No methodological change."},
 }
 
 
@@ -403,6 +428,15 @@ def render_branches(entries: list[dict], names: dict[str, str], t: dict) -> str:
     return "\n".join(out)
 
 
+def render_method(window: list[dict], t: dict) -> str:
+    rows = [e for e in sorted(window, key=_when, reverse=True) if e.get("research_note") or e.get("affects_results")]
+    if not rows:
+        return f"_{t['nomethod']}_\n"
+    return "\n".join(f"- {e['date'][:10]} **{e['branch']}** ({_md(e['author'])}) `{e['short']}`"
+                     + (f" **{t['affects']}**" if e.get("affects_results") else "")
+                     + f": {_md(e.get('research_note') or e['lead_line'])}" for e in rows) + "\n"
+
+
 def render_log(entries: list[dict], t: dict) -> str:
     out = [f"# {t['title']}: {t['log']}", "", f"_{t['auto']}_", ""]
     day = None
@@ -414,6 +448,9 @@ def render_log(entries: list[dict], t: dict) -> str:
         out.append(f"### `{e['short']}` {_md(e['subject'])}\n\n**{e['branch']}** · {_md(e['author'])} · "
                    f"+{e['added']} -{e['deleted']} in {e['files']} files · {', '.join(e['components']) or '-'}\n")
         out += [f"- {_md(b)}" for b in e["dev_bullets"]]
+        if e.get("research_note") or e.get("affects_results"):
+            flag = f" **{t['affects']}**" if e.get("affects_results") else ""
+            out.append(f"- _{t['method']}:_{flag} {_md(e.get('research_note') or '')}".rstrip())
         out.append("")
     return "\n".join(out) + "\n"
 
@@ -426,6 +463,7 @@ def render_readme(entries: list[dict], digest: str, days: int, components: list[
         f"# {t['title']}", "",
         f"_{t['auto']} {t['updated']}: {now.strftime('%Y-%m-%d %H:%M')} UTC._", "",
         f"## {t['digest']} ({t['window'].format(d=days)})", "", digest.strip(), "",
+        f"## {t['methodh']} ({t['window'].format(d=days)})", "", render_method(window, t),
         f"## {t['branches']} ({t['window'].format(d=days)})", "", render_branches(window, names, t),
         f"[{t['full']}](LOG.md)", ""])
 

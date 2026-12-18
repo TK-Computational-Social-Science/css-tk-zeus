@@ -85,11 +85,14 @@ def test_without_a_model_every_commit_gets_one_entry_and_a_second_run_adds_nothi
     grader = by_subject["Try a new idea grader"]
     assert grader["branch"] == "gena/scorer" and "balint-integration" in grader["branches"]
     assert grader["maturity"] == "integrated" and grader["components"] == ["scorers"] and grader["model"] is None
+    assert grader["affects_results"] and grader["research_note"] == ""
+    assert not by_subject["Zeus Lab API, read side"]["affects_results"]
     merge = by_subject["Merge gena/scorer (step 1.7)"]
     assert merge["merge"] and merge["kind"] == "merge" and merge["components"] == ["scorers"]
     lit = by_subject["Pin the workflow"]
     assert lit["branch"] == "levente/lit" and lit["maturity"] == "in_progress"
     readme = (out / "README.md").read_text(encoding="utf-8")
+    assert "## Módszertani változások" in readme and "[eredményt érinthet]" in readme
     assert "Vezetői kivonat" in readme and "#### levente/lit" in readme and "Literature review" in readme
     assert "Zeus Lab API, read side" in (out / "LOG.md").read_text(encoding="utf-8")
 
@@ -126,7 +129,9 @@ class FakeMessages:
         if any(r in user for r in self.refuse):
             return SimpleNamespace(stop_reason="refusal", parsed_output=None, model=kw["model"])
         note = kw["output_format"](dev_bullets=["Adds grade()", " "], lead_line="Gena tries a new grader.",
-                                   kind="experiment", maturity="experiment", components=["scorers", "nonsense"])
+                                   kind="experiment", maturity="experiment", components=["scorers", "nonsense"],
+                                   research_note=" Grades ideas by a trained model instead of a panel. ",
+                                   affects_results=True)
         return SimpleNamespace(stop_reason="end_turn", parsed_output=note, model=kw["model"])
 
     def create(self, **kw):
@@ -144,6 +149,7 @@ def test_with_a_model(clone, tmp_path, monkeypatch):
     g = entries["Try a new idea grader"]
     assert g["model"] == "claude-opus-5-5" and g["dev_bullets"] == ["Adds grade()"]
     assert g["components"] == ["scorers"]                                     # unknown ids are dropped
+    assert g["research_note"] == "Grades ideas by a trained model instead of a panel." and g["affects_results"]
     assert entries["Pin the workflow"]["model"] is None                       # declined: from the message
     note_calls = [c for c in msgs.calls if "output_format" in c]
     assert len(note_calls) == 5
@@ -151,7 +157,11 @@ def test_with_a_model(clone, tmp_path, monkeypatch):
     assert first["fallbacks"] == "default" and first["output_config"] == {"effort": "low"}
     assert "def grade()" in first["messages"][0]["content"]                    # the diff is in the prompt
     assert "Hungarian" in first["system"]
-    assert "### Összkép\nOK" in (out / "README.md").read_text(encoding="utf-8")
+    readme = (out / "README.md").read_text(encoding="utf-8")
+    assert "### Összkép\nOK" in readme and "instead of a panel" in readme
+    assert "_Módszertan:_ **[eredményt érinthet]** Grades ideas" in (out / "LOG.md").read_text(encoding="utf-8")
+    digest_call = next(c for c in msgs.calls if "output_format" not in c)
+    assert "Módszertan és kutatás" in digest_call["messages"][0]["content"]
 
     msgs.calls.clear()
     DEVLOG["run"](args(clone, out, "--model", "claude-haiku-5-5"), client=client)
