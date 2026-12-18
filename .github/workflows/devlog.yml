@@ -1,0 +1,102 @@
+# The alpha dev log (tools/devlog/README.md): after a push, every commit on every branch that is not in
+# the log yet is summarized by Claude for developers and for the leadership.
+#
+# A push starts this only on branches that carry this file, but every run reads ALL branches of the
+# repository, so commits on the other branches come in with the next run. Run it by hand from the
+# Actions tab (workflow_dispatch) at any time.
+#
+# Settings (Settings > Secrets and variables > Actions):
+#   secret   ANTHROPIC_API_KEY   without it the entries are built from the commit messages, no model
+#   variable DEVLOG_MODEL        default claude-opus-5-5 (e.g. claude-haiku-5-5 to spend less)
+#   variable DEVLOG_LANG         hu (default) or en
+#   variable DEVLOG_BRANCH       empty (default): the log is kept as a run artifact and in the Actions
+#                                cache, nothing is written to git. A branch name: the log is committed there.
+#   variable DEVLOG_PATH         the folder on DEVLOG_BRANCH (default: the branch root)
+name: devlog
+
+on:
+  push:
+    branches-ignore: [devlog]
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "how far back to look for commits not in the log yet"
+        default: "14 days ago"
+
+permissions:
+  contents: write        # only used when DEVLOG_BRANCH is set
+
+concurrency:
+  group: devlog          # one run at a time: each run reads the log the previous one wrote
+  cancel-in-progress: false
+
+jobs:
+  devlog:
+    runs-on: ubuntu-latest
+    env:
+      DEVLOG_BRANCH: ${{ vars.DEVLOG_BRANCH }}
+      DEVLOG_PATH: ${{ vars.DEVLOG_PATH || '.' }}
+      DEVLOG_MODEL: ${{ vars.DEVLOG_MODEL || 'claude-opus-5-5' }}
+      DEVLOG_LANG: ${{ vars.DEVLOG_LANG || 'hu' }}
+      DEVLOG_SINCE: ${{ inputs.since || '14 days ago' }}
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - name: Every branch
+        run: git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install "anthropic>=2.22" pyyaml
+
+      # Where the log lives between runs
+      - name: The log so far, from the Actions cache
+        if: env.DEVLOG_BRANCH == ''
+        uses: actions/cache/restore@v4
+        with:
+          path: devlog-out
+          key: devlog-${{ github.run_id }}
+          restore-keys: devlog-
+      - name: Where the log is written
+        run: |
+          if [ -z "$DEVLOG_BRANCH" ]; then echo "OUT=devlog-out" >> "$GITHUB_ENV"
+          else echo "OUT=devlog-branch/$DEVLOG_PATH" >> "$GITHUB_ENV"; fi
+      - name: The log so far, from its branch
+        if: env.DEVLOG_BRANCH != ''
+        run: |
+          if git rev-parse -q --verify "refs/remotes/origin/$DEVLOG_BRANCH" >/dev/null; then
+            git worktree add --detach devlog-branch "origin/$DEVLOG_BRANCH"
+          else
+            git worktree add --orphan -b "$DEVLOG_BRANCH" devlog-branch    # a new branch with no history
+          fi
+          mkdir -p "devlog-branch/$DEVLOG_PATH"
+
+      - name: Summarize the new commits
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tools/devlog/devlog.py --out "$OUT"
+
+      - name: Keep the log in the Actions cache
+        if: env.DEVLOG_BRANCH == ''
+        uses: actions/cache/save@v4
+        with:
+          path: devlog-out
+          key: devlog-${{ github.run_id }}
+      - name: The log as a run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: devlog
+          path: ${{ env.OUT }}/
+      - name: Commit the log to its branch
+        if: env.DEVLOG_BRANCH != ''
+        working-directory: devlog-branch
+        run: |
+          git add -A "$DEVLOG_PATH"
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name="zeus-devlog" -c user.email="zeus-devlog@users.noreply.github.com" \
+            commit -q -m "dev log: $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git push origin "HEAD:$DEVLOG_BRANCH" && exit 0
+            git fetch -q origin "$DEVLOG_BRANCH" && git rebase -q FETCH_HEAD || git rebase --abort
+            sleep $((i * 5))
+          done
+          exit 1

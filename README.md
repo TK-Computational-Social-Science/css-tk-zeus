@@ -680,7 +680,8 @@ tools/              sync_prompts.py, run_zeus.py, check_idea_novelty.py, check_h
                     fetch_memory_map_data.py (+ its manifest), literature_parity.py, map_readme.py,
                     map_build/ (the scripts that build a memory map, and topic files for further maps),
                     scorer_service.py + scorer_backends/ (the service of our two scorers),
-                    fetch_literature_workflow.py, pin_literature_workflow.py (+ literature_workflow.json)
+                    fetch_literature_workflow.py, pin_literature_workflow.py (+ literature_workflow.json),
+                    devlog/ (the alpha dev log: every commit on every branch, summarized by a model)
 modules/literature_workflow/   Levente's workflow at its pinned commit (fetched, not in git)
 docs/ARCHITECTURE.md   Zeus in diagrams (Mermaid; GitHub draws them)
 docs/integration/   the integration plan (see below)
@@ -693,7 +694,9 @@ Tests: `Rscript -e 'testthat::test_local("r")'` and `cd python && pytest`. The P
 run R on the same run folder when R and the R package are installed. `test_prompts_in_sync` checks
 that the package copies equal `prompts/`. CI (`.github/workflows/ci.yml`) runs all of this on every
 push to `balint-integration`, both examples with the mock models, `tools/check_hygiene.py` (no large
-or data files, no machine addresses, no keys) and gitleaks.
+or data files, no machine addresses, no keys) and gitleaks. A second workflow
+(`.github/workflows/devlog.yml`) writes the alpha dev log after every push: every new commit on any
+branch, summarized for developers and as a digest for the leadership ([tools/devlog](tools/devlog/README.md)).
 
 ## Integration plan
 

@@ -1,0 +1,87 @@
+# Where a change plugs into Zeus: path patterns -> the part of the system it touches.
+# The dev log (tools/devlog/devlog.py) tags every commit with the parts whose patterns match one of
+# its files, and gives the model this list so that the leadership digest can say where an experiment
+# would plug in. The first matching part wins for a file; order specific patterns before broad ones.
+# Patterns are fnmatch globs on the path from the repository root ("*" also matches "/").
+
+components:
+  - id: ideas
+    name: Idea generation
+    plugs_in: "pipeline step 1: topics, two-step idea generation, novelty retries (zeus.pipeline, zeus.steps)"
+    paths: ["prompts/idea_*", "python/src/zeus/prompts/idea_*", "python/src/zeus/steps.py"]
+
+  - id: idea-review
+    name: Idea review panel
+    plugs_in: "pipeline step 2: evidence-based review, ethical prescreening, novelty, pairwise Bradley-Terry"
+    paths: ["python/src/zeus/idea_scoring/*", "python/src/zeus/idea_evidence.py", "tools/check_idea_novelty.py",
+            "tools/fetch_idea_scoring_data.py", "tools/idea_scoring_data.json"]
+
+  - id: scorers
+    name: Trained scorers
+    plugs_in: "the idea grader and the citation predictor behind the scorer service (opt-in in run_zeus)"
+    paths: ["python/src/zeus/idea_grader.py", "python/src/zeus/citation_predictor.py",
+            "python/src/zeus/served_scorer.py", "tools/scorer_service.py", "tools/scorer_backends/*",
+            "examples/scorers.py"]
+
+  - id: literature
+    name: Literature review
+    plugs_in: "the evidence for an idea: Levente's workflow v2 (r backend), tiers, the literature stage of zeus-run"
+    paths: ["python/src/zeus/literature.py", "tools/*literature*", "examples/literature_review*",
+            "literature_review_*"]
+
+  - id: memory-maps
+    name: Memory maps
+    plugs_in: "Gena's memory maps: the map builder, map search and the literature review from a map"
+    paths: ["python/src/zeus/memory_map.py", "python/src/zeus/map_*", "tools/map_build/*", "tools/map_readme.py",
+            "tools/fetch_memory_map_data.py", "tools/memory_map_data.json", "memory_maps/*",
+            "examples/memory_map.py"]
+
+  - id: experiment
+    name: Silicon experiment
+    plugs_in: "treatments, the experiment design, the synthetic sample, room check, responses, analysis, Bayes factors"
+    paths: ["python/src/zeus/population.py", "python/src/zeus/stats.py", "python/src/zeus/studies/*",
+            "prompts/design_experiments*", "tools/make_synthetic_population.py", "examples/population_*"]
+
+  - id: report
+    name: Report writing
+    plugs_in: "the paper or registered report at the end of a run"
+    paths: ["python/src/zeus/report_writing.py", "python/src/zeus/templates/*", "REPORT_WRITING.md"]
+
+  - id: runner
+    name: Runner and contracts
+    plugs_in: "zeus-run and run_zeus(): stages, typed tables, contracts, fixtures, the run viewer"
+    paths: ["python/src/zeus/unified.py", "python/src/zeus/run.py", "python/src/zeus/pipeline.py",
+            "python/src/zeus/artifacts.py", "python/src/zeus/config.py", "python/src/zeus/progress.py",
+            "contracts/*", "fixtures/*", "tools/*fixtures*", "tools/run_zeus*", "tools/render_zeus_run.py",
+            "tools/zeus_run.html", "examples/zeus_*", "configs/*"]
+
+  - id: models
+    name: Model access
+    plugs_in: "one model call: models.yaml, providers (Bifrost, GenAI4Science, APIs), the mock models"
+    paths: ["models.yaml", "python/src/zeus/models.yaml", "python/src/zeus/llm.py", ".env.example"]
+
+  - id: platform
+    name: Zeus Lab platform
+    plugs_in: "phase 2: trace store, importer, API, UI, jobs (platform/, package zeus_lab)"
+    paths: ["platform/*"]
+
+  - id: r-legacy
+    name: R package (frozen)
+    plugs_in: "the original R implementation, frozen by decision D6; changes here need a reason"
+    paths: ["r/*", "examples/*.R"]
+
+  - id: ci-tooling
+    name: CI and repository tooling
+    plugs_in: "checks every push must pass, the dev log, repository hygiene"
+    paths: [".github/*", "tools/check_*", "tools/sync_prompts.py", "tools/devlog/*", ".gitleaks.toml",
+            ".gitignore"]
+
+  - id: docs
+    name: Documentation and plans
+    plugs_in: "README, architecture, the integration plan and roadmap"
+    paths: ["docs/*", "*.md", "prompts/README.md"]
+
+  - id: tests
+    name: Tests
+    plugs_in: "the test suites; they say which part they guard by their names"
+    paths: ["python/tests/*", "tests/*"]
