@@ -1,0 +1,1132 @@
+{
+ "version": 2,
+ "based_on": [
+  "actual behavior",
+  "actual voting behavior",
+  "ad effectiveness",
+  "advertising effectiveness",
+  "advertising evaluations",
+  "affective polarization",
+  "algorithm performance",
+  "anti-eu positions",
+  "anxiety",
+  "anxiety about opposing candidate",
+  "attention and vote share",
+  "attitude polarization",
+  "attitudes toward foreigners",
+  "attitudes toward regulation",
+  "attitudinal, emotional and behavioral outcomes",
+  "audience perceptions",
+  "audience reaction",
+  "aversion",
+  "backlash",
+  "backlash against attacker",
+  "backlash effects",
+  "boomerang effect",
+  "brand image",
+  "cabinet support and turnout",
+  "campaign believability",
+  "campaign evaluations",
+  "campaign impact",
+  "campaign knowledge",
+  "campaign knowledge and interest",
+  "campaign satisfaction",
+  "campaign tone evaluations",
+  "candidate and ad evaluations",
+  "candidate and source evaluations",
+  "candidate assessment",
+  "candidate attacks",
+  "candidate attitudes",
+  "candidate backlash",
+  "candidate election success",
+  "candidate evaluation",
+  "candidate evaluation and vote choice",
+  "candidate evaluation and voting intention",
+  "candidate evaluations",
+  "candidate favorability",
+  "candidate favorability and vote share",
+  "candidate image discrimination",
+  "candidate knowledge",
+  "candidate likability",
+  "candidate negativity and incivility",
+  "candidate opinions",
+  "candidate or party support",
+  "candidate perception",
+  "candidate perceptions",
+  "candidate preference",
+  "candidate preference and attitudes",
+  "candidate recognition",
+  "candidate response",
+  "candidate selection",
+  "candidate support",
+  "candidate support ratings",
+  "candidate sympathy",
+  "citizen interaction",
+  "citizen participation",
+  "claim acceptance",
+  "cognitive and candidate responses",
+  "cognitive associations",
+  "cognitive process activation",
+  "cognitive responses",
+  "community animosity",
+  "community polarization",
+  "consultant decisions",
+  "correct voting",
+  "cost efficiency",
+  "cynicism",
+  "democratic credentials",
+  "effectiveness",
+  "effectiveness against target",
+  "effectiveness of attack ads",
+  "election campaign course",
+  "election integrity and legitimacy",
+  "election outcomes",
+  "election process integrity",
+  "election results",
+  "election success",
+  "electoral performance",
+  "electoral preferences",
+  "electoral punishment",
+  "electoral success",
+  "electoral support",
+  "electoral trust",
+  "elicited emotions",
+  "emotional polarization and social fragmentation",
+  "emotional responses",
+  "emotions",
+  "engagement",
+  "evaluation of the sponsor",
+  "explicit attitudes",
+  "explicit candidate evaluation",
+  "explicit political identification",
+  "fair competition",
+  "frequency of group-based attacks",
+  "gender emoji gap",
+  "group approval rating",
+  "hate speech",
+  "ideological polarization",
+  "implicit attitudes",
+  "implicit candidate evaluation",
+  "implicit political identification",
+  "impressions",
+  "incumbency advantage",
+  "incumbent electoral performance",
+  "incumbent vote share",
+  "individual turnout",
+  "information provision",
+  "information quality evaluations",
+  "information recognition",
+  "information seeking",
+  "information signaling",
+  "informational effectiveness",
+  "interest in fact-checks",
+  "interpersonal trust",
+  "issue competence evaluations",
+  "issue evaluations",
+  "issue salience",
+  "journalists' framing",
+  "judicial partisan loyalty",
+  "likeability",
+  "likelihood of use",
+  "likelihood of voting",
+  "mass attitudes",
+  "meanings of voting",
+  "media attention",
+  "media framing style",
+  "message trust",
+  "messaging efficacy",
+  "national disintegration",
+  "negative affect",
+  "negative emotions",
+  "negative public mood",
+  "negative sentiment",
+  "negativity",
+  "netizen polarization",
+  "not reported",
+  "opponent standing and credibility",
+  "partisan attitudes",
+  "party choice",
+  "party electoral success",
+  "party image",
+  "party images",
+  "party support",
+  "party/candidate support",
+  "patriotic feelings",
+  "perceived competence",
+  "perceived democratic harm",
+  "perceived effects on others",
+  "perceived media influence",
+  "perceived third-person effect",
+  "perceived warmth",
+  "perception of negativity",
+  "perceptions and attitudes",
+  "perceptions of ads",
+  "perceptions of corruption",
+  "perceptions of messages",
+  "perceptual differences",
+  "persecution and discrimination",
+  "personal votes",
+  "persuasiveness",
+  "platform divergence",
+  "plurality, tolerance, and unity",
+  "policy knowledge",
+  "political and national instability",
+  "political aspirations",
+  "political consumerism",
+  "political cynicism",
+  "political decision making",
+  "political discussion",
+  "political discussion homogeneity",
+  "political distrust",
+  "political efficacy",
+  "political engagement and trust",
+  "political interest and participation",
+  "political participation",
+  "political participation and efficacy",
+  "political polarization",
+  "political trust",
+  "political trust and efficacy",
+  "politician accountability",
+  "positive affect",
+  "post popularity",
+  "post sharing",
+  "postchoice evaluations",
+  "preference evolution",
+  "preference for honest leaders",
+  "primary turnout",
+  "prosperity",
+  "psychological distress",
+  "public confidence",
+  "public dissatisfaction",
+  "public division",
+  "public mood",
+  "public trust",
+  "public trust in government",
+  "quality of representative democracy",
+  "reactions toward sponsor",
+  "reactions toward target",
+  "receptivity",
+  "relationship satisfaction",
+  "retaliation behavior",
+  "rhetorical effectiveness",
+  "selective exposure",
+  "self-efficacy",
+  "social media engagement",
+  "societal differences and misunderstandings",
+  "spending",
+  "sponsor evaluations",
+  "sponsor image",
+  "support and favorability",
+  "support for campaign finance reform",
+  "support for political violence",
+  "support for the court",
+  "supporter departure",
+  "sympathy for target",
+  "toxicity",
+  "trust in government",
+  "trust in leaders",
+  "turnout",
+  "unintended effects",
+  "user engagement",
+  "viewer evaluation",
+  "vote choice",
+  "vote intentions",
+  "vote share",
+  "vote share and swing",
+  "vote shares",
+  "vote winning",
+  "voter behavior",
+  "voter behavior and emotions",
+  "voter choice",
+  "voter cynicism",
+  "voter demobilization",
+  "voter disengagement",
+  "voter education",
+  "voter engagement",
+  "voter familiarity",
+  "voter information",
+  "voter mobilization",
+  "voter participation",
+  "voter perception",
+  "voter perceptions",
+  "voter preferences",
+  "voter receptivity",
+  "voter response",
+  "voter targeting objectives",
+  "voter turnout",
+  "voter turnout and knowledge",
+  "voter welfare",
+  "voter welfare/accountability",
+  "votes",
+  "voting behavior",
+  "voting decisions",
+  "voting intention",
+  "voting intentions",
+  "voting likelihood",
+  "voting pattern",
+  "voting patterns",
+  "vulnerability",
+  "worker reception",
+  "youth political engagement"
+ ],
+ "kinds": [
+  {
+   "name": "voter turnout",
+   "definition": "The frequency or likelihood of citizens participating in elections and political activities.",
+   "more_means": "higher levels of participation and mobilization"
+  },
+  {
+   "name": "candidate favorability",
+   "definition": "The positive or negative assessment, image, and warmth attributed to a political candidate.",
+   "more_means": "more positive perceptions and higher support for the candidate"
+  },
+  {
+   "name": "candidate vote share",
+   "definition": "The actual or intended proportion of votes received by a candidate or party in an election.",
+   "more_means": "greater electoral success and higher number of votes"
+  },
+  {
+   "name": "political polarization",
+   "definition": "The degree of ideological, affective, or social division between different political groups.",
+   "more_means": "increased distance and animosity between opposing sides"
+  },
+  {
+   "name": "political cynicism",
+   "definition": "The level of distrust, skepticism, or negative sentiment toward political institutions and leaders.",
+   "more_means": "higher levels of distrust and perceived corruption"
+  },
+  {
+   "name": "political efficacy",
+   "definition": "The sense of individual agency and belief in the effectiveness of political participation.",
+   "more_means": "greater confidence in one's ability to influence politics"
+  },
+  {
+   "name": "political trust",
+   "definition": "The level of confidence and belief in the integrity of government and democratic institutions.",
+   "more_means": "higher levels of institutional legitimacy and social trust"
+  },
+  {
+   "name": "negative affect",
+   "definition": "The presence of unpleasant emotional states such as anxiety, anger, or distress.",
+   "more_means": "increased feelings of hostility or psychological discomfort"
+  },
+  {
+   "name": "user engagement",
+   "definition": "The level of active interaction with political content, such as sharing, liking, or discussing.",
+   "more_means": "higher levels of social media activity and information seeking"
+  },
+  {
+   "name": "message effectiveness",
+   "definition": "The degree to which a campaign message achieves its intended cognitive or persuasive goals.",
+   "more_means": "higher levels of persuasion, recognition, or belief"
+  },
+  {
+   "name": "the topic itself",
+   "definition": "Variables describing the characteristics, frequency, or tone of the negative campaigning being studied.",
+   "more_means": "increased intensity, negativity, or volume of attacks"
+  }
+ ],
+ "place": {
+  "voting intention": [
+   "candidate vote share"
+  ],
+  "voter turnout": [
+   "voter turnout"
+  ],
+  "political efficacy": [
+   "political efficacy"
+  ],
+  "vote winning": [
+   "candidate vote share"
+  ],
+  "campaign knowledge": [
+   ""
+  ],
+  "political trust and efficacy": [
+   ""
+  ],
+  "youth political engagement": [
+   "user engagement"
+  ],
+  "negative affect": [
+   "negative affect"
+  ],
+  "candidate evaluation": [
+   "candidate favorability"
+  ],
+  "perceived media influence": [
+   ""
+  ],
+  "candidate evaluations": [
+   "candidate favorability"
+  ],
+  "advertising evaluations": [
+   "message effectiveness"
+  ],
+  "candidate image discrimination": [
+   "candidate favorability"
+  ],
+  "attitude polarization": [
+   "political polarization"
+  ],
+  "political participation": [
+   "voter turnout"
+  ],
+  "campaign believability": [
+   "message effectiveness"
+  ],
+  "voter participation": [
+   "voter turnout"
+  ],
+  "candidate perceptions": [
+   "candidate favorability"
+  ],
+  "vote intentions": [
+   "candidate vote share"
+  ],
+  "backlash effects": [
+   ""
+  ],
+  "candidate election success": [
+   "candidate vote share"
+  ],
+  "information provision": [
+   ""
+  ],
+  "effectiveness": [
+   "message effectiveness"
+  ],
+  "viewer evaluation": [
+   ""
+  ],
+  "voting behavior": [
+   "voter turnout"
+  ],
+  "trust in leaders": [
+   "political trust"
+  ],
+  "perceptions of ads": [
+   "message effectiveness"
+  ],
+  "claim acceptance": [
+   "message effectiveness"
+  ],
+  "voting intentions": [
+   "candidate vote share"
+  ],
+  "positive affect": [
+   ""
+  ],
+  "relationship satisfaction": [
+   ""
+  ],
+  "voter cynicism": [
+   "political cynicism"
+  ],
+  "voter education": [
+   ""
+  ],
+  "voter receptivity": [
+   "message effectiveness"
+  ],
+  "consultant decisions": [
+   ""
+  ],
+  "media attention": [
+   ""
+  ],
+  "electoral success": [
+   "candidate vote share"
+  ],
+  "candidate preference": [
+   "candidate favorability"
+  ],
+  "user engagement": [
+   "user engagement"
+  ],
+  "candidate favorability": [
+   "candidate favorability"
+  ],
+  "likelihood of use": [
+   ""
+  ],
+  "candidate support ratings": [
+   "candidate favorability"
+  ],
+  "information recognition": [
+   "message effectiveness"
+  ],
+  "political cynicism": [
+   "political cynicism"
+  ],
+  "politician accountability": [
+   ""
+  ],
+  "ad effectiveness": [
+   "message effectiveness"
+  ],
+  "election campaign course": [
+   "the topic itself"
+  ],
+  "netizen polarization": [
+   "political polarization"
+  ],
+  "candidate and source evaluations": [
+   "candidate favorability"
+  ],
+  "primary turnout": [
+   "voter turnout"
+  ],
+  "individual turnout": [
+   "voter turnout"
+  ],
+  "mass attitudes": [
+   ""
+  ],
+  "sponsor image": [
+   "candidate favorability"
+  ],
+  "media framing style": [
+   "the topic itself"
+  ],
+  "explicit candidate evaluation": [
+   "candidate favorability"
+  ],
+  "implicit candidate evaluation": [
+   "candidate favorability"
+  ],
+  "candidate support": [
+   "candidate favorability"
+  ],
+  "perceived competence": [
+   "candidate favorability"
+  ],
+  "post sharing": [
+   "user engagement"
+  ],
+  "explicit attitudes": [
+   ""
+  ],
+  "implicit attitudes": [
+   ""
+  ],
+  "perceived warmth": [
+   "candidate favorability"
+  ],
+  "backlash": [
+   ""
+  ],
+  "candidate opinions": [
+   "candidate favorability"
+  ],
+  "party images": [
+   "candidate favorability"
+  ],
+  "advertising effectiveness": [
+   "message effectiveness"
+  ],
+  "sympathy for target": [
+   ""
+  ],
+  "campaign tone evaluations": [
+   "the topic itself"
+  ],
+  "information quality evaluations": [
+   ""
+  ],
+  "negative public mood": [
+   "negative affect"
+  ],
+  "actual voting behavior": [
+   "voter turnout"
+  ],
+  "cynicism": [
+   "political cynicism"
+  ],
+  "self-efficacy": [
+   "political efficacy"
+  ],
+  "informational effectiveness": [
+   "message effectiveness"
+  ],
+  "vote choice": [
+   "candidate vote share"
+  ],
+  "anxiety about opposing candidate": [
+   "negative affect"
+  ],
+  "political discussion homogeneity": [
+   "political polarization"
+  ],
+  "incumbent vote share": [
+   "candidate vote share"
+  ],
+  "voter turnout and knowledge": [
+   "voter turnout"
+  ],
+  "affective polarization": [
+   "political polarization"
+  ],
+  "retaliation behavior": [
+   ""
+  ],
+  "reactions toward sponsor": [
+   "candidate favorability"
+  ],
+  "reactions toward target": [
+   "candidate favorability"
+  ],
+  "audience reaction": [
+   ""
+  ],
+  "political distrust": [
+   "political cynicism"
+  ],
+  "perceived third-person effect": [
+   ""
+  ],
+  "backlash against attacker": [
+   ""
+  ],
+  "effectiveness against target": [
+   "message effectiveness"
+  ],
+  "voter information": [
+   ""
+  ],
+  "electoral preferences": [
+   "candidate vote share"
+  ],
+  "campaign impact": [
+   "message effectiveness"
+  ],
+  "toxicity": [
+   "the topic itself"
+  ],
+  "social media engagement": [
+   "user engagement"
+  ],
+  "perceptions of corruption": [
+   "political cynicism"
+  ],
+  "candidate selection": [
+   ""
+  ],
+  "trust in government": [
+   "political trust"
+  ],
+  "candidate and ad evaluations": [
+   "candidate favorability"
+  ],
+  "negativity": [
+   "the topic itself"
+  ],
+  "candidate evaluation and voting intention": [
+   "candidate vote share"
+  ],
+  "candidate assessment": [
+   "candidate favorability"
+  ],
+  "voting likelihood": [
+   "voter turnout"
+  ],
+  "cognitive and candidate responses": [
+   ""
+  ],
+  "cognitive responses": [
+   ""
+  ],
+  "political engagement and trust": [
+   ""
+  ],
+  "voter targeting objectives": [
+   ""
+  ],
+  "voter familiarity": [
+   ""
+  ],
+  "issue competence evaluations": [
+   "candidate favorability"
+  ],
+  "sponsor evaluations": [
+   "candidate favorability"
+  ],
+  "postchoice evaluations": [
+   ""
+  ],
+  "engagement": [
+   "user engagement"
+  ],
+  "likeability": [
+   "candidate favorability"
+  ],
+  "perception of negativity": [
+   "the topic itself"
+  ],
+  "issue salience": [
+   ""
+  ],
+  "issue evaluations": [
+   ""
+  ],
+  "candidate knowledge": [
+   ""
+  ],
+  "political consumerism": [
+   ""
+  ],
+  "perceived effects on others": [
+   ""
+  ],
+  "interest in fact-checks": [
+   "user engagement"
+  ],
+  "voter choice": [
+   "candidate vote share"
+  ],
+  "public trust in government": [
+   "political trust"
+  ],
+  "citizen interaction": [
+   "user engagement"
+  ],
+  "judicial partisan loyalty": [
+   "political polarization"
+  ],
+  "persuasiveness": [
+   "message effectiveness"
+  ],
+  "candidate attitudes": [
+   "candidate favorability"
+  ],
+  "anti-eu positions": [
+   ""
+  ],
+  "public mood": [
+   "negative affect"
+  ],
+  "incumbency advantage": [
+   ""
+  ],
+  "candidate perception": [
+   "candidate favorability"
+  ],
+  "cognitive associations": [
+   ""
+  ],
+  "brand image": [
+   "candidate favorability"
+  ],
+  "negative emotions": [
+   "negative affect"
+  ],
+  "political discussion": [
+   "user engagement"
+  ],
+  "receptivity": [
+   "message effectiveness"
+  ],
+  "campaign knowledge and interest": [
+   ""
+  ],
+  "interpersonal trust": [
+   "political trust"
+  ],
+  "rhetorical effectiveness": [
+   "message effectiveness"
+  ],
+  "voter welfare": [
+   ""
+  ],
+  "election results": [
+   "candidate vote share"
+  ],
+  "audience perceptions": [
+   ""
+  ],
+  "candidate attacks": [
+   "the topic itself"
+  ],
+  "policy knowledge": [
+   ""
+  ],
+  "candidate response": [
+   ""
+  ],
+  "voter response": [
+   ""
+  ],
+  "party electoral success": [
+   "candidate vote share"
+  ],
+  "correct voting": [
+   ""
+  ],
+  "unintended effects": [
+   ""
+  ],
+  "perceptual differences": [
+   ""
+  ],
+  "support for campaign finance reform": [
+   ""
+  ],
+  "actual behavior": [
+   "voter turnout"
+  ],
+  "candidate evaluation and vote choice": [
+   ""
+  ],
+  "electoral punishment": [
+   ""
+  ],
+  "candidate likability": [
+   "candidate favorability"
+  ],
+  "attention and vote share": [
+   ""
+  ],
+  "election success": [
+   "candidate vote share"
+  ],
+  "preference for honest leaders": [
+   "political trust"
+  ],
+  "electoral performance": [
+   "candidate vote share"
+  ],
+  "voter disengagement": [
+   "voter turnout"
+  ],
+  "cognitive process activation": [
+   ""
+  ],
+  "perceived democratic harm": [
+   ""
+  ],
+  "attitudes toward regulation": [
+   ""
+  ],
+  "gender emoji gap": [
+   ""
+  ],
+  "emotions": [
+   "negative affect"
+  ],
+  "voting patterns": [
+   "voter turnout"
+  ],
+  "party choice": [
+   "candidate vote share"
+  ],
+  "voter perception": [
+   "candidate favorability"
+  ],
+  "campaign satisfaction": [
+   "message effectiveness"
+  ],
+  "campaign evaluations": [
+   "message effectiveness"
+  ],
+  "patriotic feelings": [
+   ""
+  ],
+  "attitudes toward foreigners": [
+   "political polarization"
+  ],
+  "turnout": [
+   "voter turnout"
+  ],
+  "vote shares": [
+   "candidate vote share"
+  ],
+  "support for political violence": [
+   "political polarization"
+  ],
+  "information seeking": [
+   "user engagement"
+  ],
+  "support and favorability": [
+   "candidate favorability"
+  ],
+  "political polarization": [
+   "political polarization"
+  ],
+  "electoral support": [
+   "candidate vote share"
+  ],
+  "political trust": [
+   "political trust"
+  ],
+  "post popularity": [
+   "user engagement"
+  ],
+  "partisan attitudes": [
+   "political polarization"
+  ],
+  "political aspirations": [
+   "political efficacy"
+  ],
+  "party support": [
+   "candidate vote share"
+  ],
+  "election integrity and legitimacy": [
+   "political trust"
+  ],
+  "community animosity": [
+   "political polarization"
+  ],
+  "algorithm performance": [
+   ""
+  ],
+  "voter welfare/accountability": [
+   ""
+  ],
+  "voter mobilization": [
+   "voter turnout"
+  ],
+  "hate speech": [
+   "the topic itself"
+  ],
+  "citizen participation": [
+   "voter turnout"
+  ],
+  "journalists' framing": [
+   "the topic itself"
+  ],
+  "emotional responses": [
+   "negative affect"
+  ],
+  "messaging efficacy": [
+   "message effectiveness"
+  ],
+  "candidate sympathy": [
+   "candidate favorability"
+  ],
+  "voter perceptions": [
+   "candidate favorability"
+  ],
+  "voter preferences": [
+   "candidate vote share"
+  ],
+  "personal votes": [
+   "candidate vote share"
+  ],
+  "voter behavior": [
+   "voter turnout"
+  ],
+  "votes": [
+   "candidate vote share"
+  ],
+  "political participation and efficacy": [
+   "political efficacy"
+  ],
+  "evaluation of the sponsor": [
+   "candidate favorability"
+  ],
+  "ideological polarization": [
+   "political polarization"
+  ],
+  "incumbent electoral performance": [
+   "candidate vote share"
+  ],
+  "fair competition": [
+   ""
+  ],
+  "prosperity": [
+   ""
+  ],
+  "psychological distress": [
+   "negative affect"
+  ],
+  "political decision making": [
+   ""
+  ],
+  "candidate or party support": [
+   "candidate vote share"
+  ],
+  "cabinet support and turnout": [
+   "voter turnout"
+  ],
+  "anxiety": [
+   "negative affect"
+  ],
+  "selective exposure": [
+   "user engagement"
+  ],
+  "aversion": [
+   ""
+  ],
+  "election outcomes": [
+   "candidate vote share"
+  ],
+  "public dissatisfaction": [
+   "political cynicism"
+  ],
+  "voter engagement": [
+   "user engagement"
+  ],
+  "voter demobilization": [
+   "voter turnout"
+  ],
+  "group approval rating": [
+   "candidate favorability"
+  ],
+  "information signaling": [
+   "message effectiveness"
+  ],
+  "voting pattern": [
+   "candidate vote share"
+  ],
+  "emotional polarization and social fragmentation": [
+   "political polarization"
+  ],
+  "plurality, tolerance, and unity": [
+   "political polarization"
+  ],
+  "public division": [
+   "political polarization"
+  ],
+  "vulnerability": [
+   ""
+  ],
+  "explicit political identification": [
+   ""
+  ],
+  "implicit political identification": [
+   ""
+  ],
+  "candidate recognition": [
+   "candidate favorability"
+  ],
+  "message trust": [
+   "political trust"
+  ],
+  "negative sentiment": [
+   "political cynicism"
+  ],
+  "persecution and discrimination": [
+   ""
+  ],
+  "community polarization": [
+   "political polarization"
+  ],
+  "societal differences and misunderstandings": [
+   "political polarization"
+  ],
+  "candidate backlash": [
+   "candidate favorability"
+  ],
+  "national disintegration": [
+   "political polarization"
+  ],
+  "supporter departure": [
+   ""
+  ],
+  "vote share": [
+   "candidate vote share"
+  ],
+  "candidate favorability and vote share": [
+   "candidate vote share"
+  ],
+  "not reported": [
+   ""
+  ],
+  "worker reception": [
+   ""
+  ],
+  "election process integrity": [
+   "political trust"
+  ],
+  "political and national instability": [
+   "political polarization"
+  ],
+  "perceptions and attitudes": [
+   ""
+  ],
+  "voting decisions": [
+   "candidate vote share"
+  ],
+  "electoral trust": [
+   "political trust"
+  ],
+  "candidate preference and attitudes": [
+   "candidate favorability"
+  ],
+  "effectiveness of attack ads": [
+   "message effectiveness"
+  ],
+  "quality of representative democracy": [
+   ""
+  ],
+  "political interest and participation": [
+   "voter turnout"
+  ],
+  "platform divergence": [
+   "political polarization"
+  ],
+  "perceptions of messages": [
+   "message effectiveness"
+  ],
+  "voter behavior and emotions": [
+   ""
+  ],
+  "spending": [
+   ""
+  ],
+  "impressions": [
+   "candidate favorability"
+  ],
+  "cost efficiency": [
+   ""
+  ],
+  "support for the court": [
+   "political trust"
+  ],
+  "candidate negativity and incivility": [
+   "the topic itself"
+  ],
+  "meanings of voting": [
+   ""
+  ],
+  "party image": [
+   "candidate favorability"
+  ],
+  "likelihood of voting": [
+   "voter turnout"
+  ],
+  "attitudinal, emotional and behavioral outcomes": [
+   ""
+  ],
+  "frequency of group-based attacks": [
+   "the topic itself"
+  ],
+  "boomerang effect": [
+   "message effectiveness"
+  ],
+  "elicited emotions": [
+   "negative affect"
+  ],
+  "vote share and swing": [
+   "candidate vote share"
+  ],
+  "preference evolution": [
+   "candidate favorability"
+  ],
+  "party/candidate support": [
+   "candidate vote share"
+  ],
+  "democratic credentials": [
+   "political trust"
+  ],
+  "public confidence": [
+   "political trust"
+  ],
+  "opponent standing and credibility": [
+   "candidate favorability"
+  ],
+  "public trust": [
+   "political trust"
+  ]
+ }
+}

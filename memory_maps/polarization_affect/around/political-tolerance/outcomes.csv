@@ -1,0 +1,25 @@
+outcome,studies,inc,dec,nul,mix,verdict,c_studies,c_inc,c_dec,c_nul,c_mix,c_verdict,near
+democratic stability,8,2,4,2,0,mixed,1,1,0,0,0,too few studies,another outcome
+voter support,4,2,0,1,1,mixed,1,1,0,0,0,too few studies,another outcome
+political instability,4,2,2,0,0,mixed,0,0,0,0,0,too few studies,another outcome
+political repression,3,0,1,2,0,mostly null,0,0,0,0,0,too few studies,another outcome
+perceived freedom,3,1,2,0,0,mixed,0,0,0,0,0,too few studies,another outcome
+civic engagement,3,1,0,0,2,mixed,1,0,0,0,1,too few studies,another outcome
+perceived threat,2,1,1,0,0,too few studies,0,0,0,0,0,too few studies,close to it
+polarization,2,0,0,1,1,too few studies,0,0,0,0,0,too few studies,the concept itself
+media capacity,2,0,2,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+prejudice,2,1,0,1,0,too few studies,1,1,0,0,0,too few studies,close to it
+musical tolerance,1,1,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+support for social rights,1,0,1,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+informal land markets,1,1,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+contract renegotiation rates,1,1,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+willingness to reconcile,1,1,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+social well-being,1,1,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+trust,1,1,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+news avoidance,1,0,1,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+instructional quality,0,0,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+perceptions of safety,0,0,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+perceived legitimacy,0,0,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+partner selectivity,0,0,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+service delivery,0,0,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+ungrouped,3,1,2,0,0,no verdict,0,0,0,0,0,no verdict,another outcome

@@ -1,0 +1,37 @@
+{
+ "topic": "misperceptions",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "Inaccurate beliefs or distorted assessments regarding the characteristics, prevalence, or opinions of social, political, or economic groups and phenomena, often resulting in biased evaluations of reality.",
+ "terms": [
+  "misperceptions",
+  "inaccurate beliefs",
+  "false beliefs",
+  "perceptual bias",
+  "distorted beliefs",
+  "misinformed about",
+  "skewed perceptions",
+  "misinformed about political",
+  "inaccurate political information",
+  "misperception of mass-level",
+  "misperceptions of outpartisans",
+  "misperceptions about party",
+  "misperceptions about immigrants",
+  "misperceptions about election",
+  "misperceptions of rival"
+ ],
+ "domain_words": [
+  "politic*",
+  "partisan*",
+  "voter*",
+  "democrat*",
+  "republican*",
+  "citizens"
+ ],
+ "design_words": [
+  "experiment*",
+  "randomized",
+  "randomised"
+ ],
+ "terms_no_paper_uses": []
+}

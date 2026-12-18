@@ -153,6 +153,14 @@ whether cited), `cited`, `references`, `coverage`, `covered`, `map`, `model`, `c
 - A model can still misread a row. The checks catch invented papers and numbers, not a wrong
   summary of a real finding. The digest has no such risk: it is the rows' own text.
 
+## Beside the records: topics and texts
+
+`around/<topic>/` holds a neighbouring topic: a cause searched on its own, with every effect its
+studies test (`effects.csv`), the outcomes sorted (`outcomes.csv`) and a page to read (`report.md`);
+`around/README.md` lists the topics. `zeus.map_search` finds their studies as kind `around`.
+`texts.csv` lists the full texts and PDFs of the map's papers with their checksums. The files are
+outside git; `tools/map_build/texts.py pull` copies them into `private/texts/`, which git ignores.
+
 ## Adding a map
 
 Build it with `tools/map_build/build.sh` (see `tools/map_build/README.md`). Put the folder here

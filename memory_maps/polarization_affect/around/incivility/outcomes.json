@@ -1,0 +1,1126 @@
+{
+ "version": 2,
+ "based_on": [
+  "acceptance of science issues",
+  "actor characterisation",
+  "adult responses and discourse",
+  "adversarial tone and toxicity",
+  "adverse health impact",
+  "affect toward politicians",
+  "affective polarization",
+  "anger",
+  "anger and aversion",
+  "anger and incivility",
+  "antideliberative attitudes",
+  "arousal and entertainment",
+  "arousal, entertainment, and recall",
+  "attention",
+  "attention to science news",
+  "attitude certainty",
+  "attitude polarization",
+  "attitudes toward journalists",
+  "attitudes toward police",
+  "attribution of aggressive motives",
+  "bottom-up incivility",
+  "burnout",
+  "campaign behaviors",
+  "candidate evaluation",
+  "candidate evaluations",
+  "candidate incivility",
+  "candidate sympathy",
+  "citizen engagement",
+  "citizen participation",
+  "civil debate space",
+  "civil society quality",
+  "civility of response",
+  "cognitive and physiological responses",
+  "cognitive complexity",
+  "comment moderation",
+  "comment toxicity",
+  "community participation",
+  "confidence in local police",
+  "content moderation preferences",
+  "cpr performance errors",
+  "credibility",
+  "crime",
+  "critical responses",
+  "cross-cutting attention",
+  "cynicism",
+  "damaging stakeholder interactions",
+  "democratic engagement and governance",
+  "democratic functioning",
+  "democratic legitimacy",
+  "demoralization",
+  "diplomatic tone",
+  "discourse satisfaction",
+  "discourse toxicity",
+  "discussion engagement",
+  "discussion participation",
+  "disengagement and turnover intention",
+  "disgust",
+  "distrust in politicians",
+  "electoral outcome",
+  "electoral success",
+  "electoral support",
+  "emotional and behavioural responses",
+  "emotional and social consequences",
+  "emotional emoji reactions",
+  "emotional exhaustion",
+  "emotional reactions",
+  "emotional responses",
+  "employee cynicism",
+  "employee withdrawal",
+  "engagement",
+  "engagement metrics",
+  "entertainment",
+  "epistemic standards",
+  "evaluation of incivility",
+  "evaluation of politicians",
+  "evaluations of commenters",
+  "extent of intolerance",
+  "favorability",
+  "favourability",
+  "fear of crime",
+  "fear of sanctions",
+  "feelings of insecurity",
+  "freedom of expression",
+  "general well-being",
+  "going out at night",
+  "group evaluation",
+  "group-based anger",
+  "hate and hostility",
+  "hatred and conflict",
+  "health",
+  "health harm",
+  "helping behavior",
+  "helping behaviors",
+  "hostility and partisan participation",
+  "illegal protest",
+  "impunity",
+  "incivility",
+  "incivility in political expression",
+  "incivility in responses",
+  "incivility use",
+  "individual attitude",
+  "influence of critics",
+  "institutional legitimacy",
+  "insulting tweets",
+  "job insecurity",
+  "job satisfaction",
+  "job tension",
+  "judgment harshness",
+  "judgment leniency",
+  "judicial confirmation delay",
+  "knowledge hiding",
+  "knowledge hiding behavior",
+  "knowledge-sharing hostility",
+  "legislative incivility",
+  "legislative process",
+  "legislative productivity",
+  "location-based incivility",
+  "media populism",
+  "message persuasiveness",
+  "misinformation dissemination",
+  "mode of discussion",
+  "moderation acceptance",
+  "moderation of psychological mediation",
+  "moderation support and political engagement",
+  "moral civility",
+  "national integration",
+  "negative emotions",
+  "negative organizational outcomes",
+  "news credibility",
+  "news engagement",
+  "news engagement intentions",
+  "news media credibility",
+  "news outlet credibility",
+  "norms of legitimate opposition",
+  "number of interactions",
+  "number of likes",
+  "number of replies",
+  "official incivility",
+  "online civic engagement",
+  "online incivility",
+  "online incivility and intolerance",
+  "online participation",
+  "online political commenting",
+  "online political participation",
+  "open mindedness",
+  "openmindedness",
+  "organisational citizenship behaviour",
+  "organizational citizenship behavior",
+  "organizational citizenship behaviors",
+  "out-group dislike",
+  "out-party favorability",
+  "out-party hostility",
+  "outgroup rationality perceptions",
+  "partisan citizenship",
+  "party attitude",
+  "party support",
+  "perceived acceptability, emotions, intentions, and preferences",
+  "perceived humanity",
+  "perceived incivility",
+  "perceived insecurity",
+  "perceived journalistic credibility",
+  "perceived legitimacy",
+  "perceived legitimacy of opposition",
+  "perceived polarisation, open-mindedness, and engagement intentions",
+  "perceived police responsiveness",
+  "perceived safety",
+  "perceived trustworthiness",
+  "perception of civility",
+  "perception of target",
+  "perceptions and reactions",
+  "perceptions of bias",
+  "perceptions of dominance or honesty",
+  "perceptions of incivility",
+  "perceptions of opposition",
+  "perceptions of rational argument",
+  "perceptions of risk",
+  "performance in simulated crisis",
+  "persuasive power",
+  "polarizing communication",
+  "police stress",
+  "police-community mistrust",
+  "policy compliance intention",
+  "policy support",
+  "political action willingness",
+  "political cynicism and engagement",
+  "political efficacy",
+  "political engagement",
+  "political engagement and recall",
+  "political information seeking",
+  "political outcomes",
+  "political participation",
+  "political polarization",
+  "political support",
+  "political trust",
+  "political trust and legitimacy",
+  "politician trustworthiness",
+  "positive impact",
+  "professional credibility",
+  "prosocial behavior",
+  "psychological distress",
+  "psychological empowerment",
+  "psychological reactance",
+  "public approval",
+  "public incivility",
+  "public self-awareness",
+  "public service motivation",
+  "punishment",
+  "rational discourse",
+  "reciprocity",
+  "reduction in polarization",
+  "reflective thought",
+  "reputation",
+  "research participation",
+  "respect for opposing viewpoints",
+  "retention",
+  "retreat from social media use",
+  "retweet rates",
+  "retweeting",
+  "safety perceptions",
+  "satisfaction with democracy",
+  "scientific trust",
+  "selective avoidance",
+  "selective exposure",
+  "self-control",
+  "silencing intentions",
+  "social engagement",
+  "social media engagement",
+  "societal consequences",
+  "socio-political polarization",
+  "solidarity-based actions",
+  "spatial negotiation and place-making",
+  "state power",
+  "strength of mediation",
+  "student progress and empathy",
+  "support for social control",
+  "talking about politics",
+  "toxic incivility",
+  "trust and faith",
+  "trust in government",
+  "trust in journalists",
+  "trust in police",
+  "trust in politicians and process",
+  "turnover intention",
+  "turnover intentions",
+  "uncivil behavior",
+  "uncivil comments",
+  "uncivil discourse",
+  "uncivil participation",
+  "unfriending",
+  "unproductive behaviors",
+  "user engagement",
+  "viewer reactions",
+  "violence against women in politics",
+  "voting intention",
+  "warmth",
+  "willingness to participate",
+  "willingness to read more",
+  "willingness to see comments",
+  "work withdrawal",
+  "workload",
+  "workplace bullying",
+  "workplace deviance",
+  "workplace ostracism"
+ ],
+ "kinds": [
+  {
+   "name": "the topic itself",
+   "definition": "Includes all measures of the frequency, perception, or presence of incivility and uncivil behavior.",
+   "more_means": "there is more incivility present"
+  },
+  {
+   "name": "political trust",
+   "definition": "Includes trust in government, politicians, police, institutions, and democratic legitimacy.",
+   "more_means": "there is higher confidence in political and institutional actors"
+  },
+  {
+   "name": "affective polarization",
+   "definition": "Includes out-group dislike, partisan hostility, and animosity toward opposing political groups.",
+   "more_means": "there is greater emotional division between political groups"
+  },
+  {
+   "name": "political participation",
+   "definition": "Includes voting, online engagement, protesting, and other forms of civic or political action.",
+   "more_means": "there is higher involvement in political activities"
+  },
+  {
+   "name": "negative emotions",
+   "definition": "Includes anger, disgust, fear, distress, and psychological exhaustion.",
+   "more_means": "there is a higher intensity of unpleasant emotional states"
+  },
+  {
+   "name": "job satisfaction",
+   "definition": "Includes workplace well-being, organizational citizenship, and professional contentment.",
+   "more_means": "there is higher contentment and prosocial behavior in the workplace"
+  },
+  {
+   "name": "news credibility",
+   "definition": "Includes trust in journalists, media outlets, and the perceived reliability of information.",
+   "more_means": "there is higher belief in the truthfulness of news sources"
+  },
+  {
+   "name": "perceived safety",
+   "definition": "Includes feelings of security, fear of crime, and perceived risk in social or physical environments.",
+   "more_means": "there is a higher sense of being safe and secure"
+  },
+  {
+   "name": "turnover intention",
+   "definition": "Includes the desire to leave a job, work withdrawal, or employee disengagement.",
+   "more_means": "there is a higher likelihood of people quitting their roles"
+  },
+  {
+   "name": "media engagement",
+   "definition": "Includes news consumption, social media interaction, retweeting, and attention to content.",
+   "more_means": "there is more active consumption or interaction with media content"
+  },
+  {
+   "name": "openmindedness",
+   "definition": "Includes respect for opposing viewpoints, cognitive flexibility, and receptivity to diverse ideas.",
+   "more_means": "there is a greater willingness to consider different perspectives"
+  },
+  {
+   "name": "political efficacy",
+   "definition": "Includes the belief in one's ability to influence political processes and democratic functioning.",
+   "more_means": "there is a higher sense of personal and collective political power"
+  },
+  {
+   "name": "outgroup favorability",
+   "definition": "Includes positive evaluations of the opposition and perceived legitimacy of other groups.",
+   "more_means": "there is more positive regard for those outside one's own group"
+  }
+ ],
+ "place": {
+  "political trust": [
+   "political trust"
+  ],
+  "perceptions of risk": [
+   "perceived safety"
+  ],
+  "fear of crime": [
+   "perceived safety"
+  ],
+  "political engagement": [
+   "political participation"
+  ],
+  "community participation": [
+   "political participation"
+  ],
+  "anger and aversion": [
+   "negative emotions"
+  ],
+  "discourse satisfaction": [
+   ""
+  ],
+  "uncivil behavior": [
+   "the topic itself"
+  ],
+  "self-control": [
+   ""
+  ],
+  "perceived legitimacy of opposition": [
+   "outgroup favorability"
+  ],
+  "comment toxicity": [
+   "the topic itself"
+  ],
+  "perceptions of bias": [
+   ""
+  ],
+  "respect for opposing viewpoints": [
+   "openmindedness"
+  ],
+  "trust in politicians and process": [
+   "political trust"
+  ],
+  "arousal and entertainment": [
+   ""
+  ],
+  "political engagement and recall": [
+   "media engagement"
+  ],
+  "openmindedness": [
+   "openmindedness"
+  ],
+  "attitude certainty": [
+   ""
+  ],
+  "willingness to participate": [
+   "political participation"
+  ],
+  "online participation": [
+   "political participation"
+  ],
+  "news credibility": [
+   "news credibility"
+  ],
+  "engagement metrics": [
+   "media engagement"
+  ],
+  "comment moderation": [
+   ""
+  ],
+  "cognitive and physiological responses": [
+   "negative emotions"
+  ],
+  "perceptions of opposition": [
+   "affective polarization"
+  ],
+  "employee cynicism": [
+   "turnover intention"
+  ],
+  "work withdrawal": [
+   "turnover intention"
+  ],
+  "willingness to read more": [
+   "media engagement"
+  ],
+  "negative emotions": [
+   "negative emotions"
+  ],
+  "attitude polarization": [
+   ""
+  ],
+  "affective polarization": [
+   "affective polarization"
+  ],
+  "anger": [
+   "negative emotions"
+  ],
+  "incivility use": [
+   "the topic itself"
+  ],
+  "political efficacy": [
+   "political efficacy"
+  ],
+  "attitudes toward police": [
+   "political trust"
+  ],
+  "incivility in political expression": [
+   "the topic itself"
+  ],
+  "persuasive power": [
+   ""
+  ],
+  "spatial negotiation and place-making": [
+   ""
+  ],
+  "anger and incivility": [
+   "the topic itself"
+  ],
+  "partisan citizenship": [
+   "political participation"
+  ],
+  "antideliberative attitudes": [
+   ""
+  ],
+  "uncivil participation": [
+   "political participation"
+  ],
+  "incivility": [
+   "the topic itself"
+  ],
+  "reputation": [
+   ""
+  ],
+  "perceptions of dominance or honesty": [
+   ""
+  ],
+  "warmth": [
+   ""
+  ],
+  "political participation": [
+   "political participation"
+  ],
+  "policy support": [
+   ""
+  ],
+  "cynicism": [
+   ""
+  ],
+  "democratic engagement and governance": [
+   "political participation"
+  ],
+  "emotional exhaustion": [
+   "negative emotions"
+  ],
+  "organizational citizenship behaviors": [
+   "job satisfaction"
+  ],
+  "adverse health impact": [
+   ""
+  ],
+  "emotional and behavioural responses": [
+   ""
+  ],
+  "adult responses and discourse": [
+   ""
+  ],
+  "confidence in local police": [
+   "political trust"
+  ],
+  "mode of discussion": [
+   ""
+  ],
+  "prosocial behavior": [
+   ""
+  ],
+  "discussion engagement": [
+   "media engagement"
+  ],
+  "online political commenting": [
+   "political participation"
+  ],
+  "moderation of psychological mediation": [
+   ""
+  ],
+  "job satisfaction": [
+   "job satisfaction"
+  ],
+  "reduction in polarization": [
+   "affective polarization"
+  ],
+  "organizational citizenship behavior": [
+   "job satisfaction"
+  ],
+  "turnover intentions": [
+   "turnover intention"
+  ],
+  "helping behavior": [
+   ""
+  ],
+  "discourse toxicity": [
+   "the topic itself"
+  ],
+  "perception of target": [
+   ""
+  ],
+  "favourability": [
+   "outgroup favorability"
+  ],
+  "credibility": [
+   "news credibility"
+  ],
+  "out-group dislike": [
+   "affective polarization"
+  ],
+  "health": [
+   ""
+  ],
+  "emotional reactions": [
+   "negative emotions"
+  ],
+  "news engagement": [
+   "media engagement"
+  ],
+  "content moderation preferences": [
+   ""
+  ],
+  "perceptions of incivility": [
+   "the topic itself"
+  ],
+  "perceptions of rational argument": [
+   "openmindedness"
+  ],
+  "outgroup rationality perceptions": [
+   "openmindedness"
+  ],
+  "news outlet credibility": [
+   "news credibility"
+  ],
+  "strength of mediation": [
+   ""
+  ],
+  "favorability": [
+   "outgroup favorability"
+  ],
+  "out-party favorability": [
+   "outgroup favorability"
+  ],
+  "positive impact": [
+   ""
+  ],
+  "distrust in politicians": [
+   "political trust"
+  ],
+  "student progress and empathy": [
+   ""
+  ],
+  "workplace bullying": [
+   "the topic itself"
+  ],
+  "hostility and partisan participation": [
+   "affective polarization"
+  ],
+  "extent of intolerance": [
+   "affective polarization"
+  ],
+  "public incivility": [
+   "the topic itself"
+  ],
+  "burnout": [
+   "negative emotions"
+  ],
+  "psychological distress": [
+   "negative emotions"
+  ],
+  "social media engagement": [
+   "media engagement"
+  ],
+  "satisfaction with democracy": [
+   "political trust"
+  ],
+  "policy compliance intention": [
+   ""
+  ],
+  "voting intention": [
+   "political participation"
+  ],
+  "attention to science news": [
+   "media engagement"
+  ],
+  "acceptance of science issues": [
+   "openmindedness"
+  ],
+  "scientific trust": [
+   "news credibility"
+  ],
+  "workplace deviance": [
+   "the topic itself"
+  ],
+  "uncivil comments": [
+   "the topic itself"
+  ],
+  "psychological empowerment": [
+   "political efficacy"
+  ],
+  "judgment leniency": [
+   "openmindedness"
+  ],
+  "evaluation of incivility": [
+   "the topic itself"
+  ],
+  "disgust": [
+   "negative emotions"
+  ],
+  "electoral support": [
+   "political participation"
+  ],
+  "engagement": [
+   ""
+  ],
+  "message persuasiveness": [
+   ""
+  ],
+  "emotional and social consequences": [
+   ""
+  ],
+  "user engagement": [
+   "media engagement"
+  ],
+  "research participation": [
+   "political participation"
+  ],
+  "silencing intentions": [
+   ""
+  ],
+  "perceived incivility": [
+   "the topic itself"
+  ],
+  "news engagement intentions": [
+   "media engagement"
+  ],
+  "perceived polarisation, open-mindedness, and engagement intentions": [
+   "openmindedness"
+  ],
+  "attitudes toward journalists": [
+   "news credibility"
+  ],
+  "trust in journalists": [
+   "news credibility"
+  ],
+  "political polarization": [
+   "affective polarization"
+  ],
+  "civil debate space": [
+   ""
+  ],
+  "influence of critics": [
+   ""
+  ],
+  "state power": [
+   ""
+  ],
+  "public service motivation": [
+   ""
+  ],
+  "turnover intention": [
+   "turnover intention"
+  ],
+  "hatred and conflict": [
+   "affective polarization"
+  ],
+  "location-based incivility": [
+   "the topic itself"
+  ],
+  "support for social control": [
+   ""
+  ],
+  "solidarity-based actions": [
+   "political participation"
+  ],
+  "perceived trustworthiness": [
+   "news credibility"
+  ],
+  "news media credibility": [
+   "news credibility"
+  ],
+  "judicial confirmation delay": [
+   ""
+  ],
+  "party attitude": [
+   "affective polarization"
+  ],
+  "individual attitude": [
+   ""
+  ],
+  "party support": [
+   "affective polarization"
+  ],
+  "judgment harshness": [
+   ""
+  ],
+  "psychological reactance": [
+   ""
+  ],
+  "general well-being": [
+   "job satisfaction"
+  ],
+  "job insecurity": [
+   ""
+  ],
+  "perceived police responsiveness": [
+   "political trust"
+  ],
+  "professional credibility": [
+   ""
+  ],
+  "incivility in responses": [
+   "the topic itself"
+  ],
+  "political support": [
+   "political trust"
+  ],
+  "citizen participation": [
+   "political participation"
+  ],
+  "health harm": [
+   ""
+  ],
+  "toxic incivility": [
+   "the topic itself"
+  ],
+  "reciprocity": [
+   ""
+  ],
+  "online incivility and intolerance": [
+   "the topic itself"
+  ],
+  "attribution of aggressive motives": [
+   ""
+  ],
+  "crime": [
+   ""
+  ],
+  "evaluations of commenters": [
+   ""
+  ],
+  "online political participation": [
+   "political participation"
+  ],
+  "cross-cutting attention": [
+   "openmindedness"
+  ],
+  "retweet rates": [
+   "media engagement"
+  ],
+  "group-based anger": [
+   "affective polarization"
+  ],
+  "political action willingness": [
+   "political participation"
+  ],
+  "emotional emoji reactions": [
+   "media engagement"
+  ],
+  "societal consequences": [
+   ""
+  ],
+  "job tension": [
+   "job satisfaction"
+  ],
+  "employee withdrawal": [
+   "turnover intention"
+  ],
+  "helping behaviors": [
+   "job satisfaction"
+  ],
+  "police stress": [
+   "negative emotions"
+  ],
+  "damaging stakeholder interactions": [
+   "the topic itself"
+  ],
+  "perceived insecurity": [
+   "perceived safety"
+  ],
+  "discussion participation": [
+   "political participation"
+  ],
+  "fear of sanctions": [
+   ""
+  ],
+  "safety perceptions": [
+   "perceived safety"
+  ],
+  "politician trustworthiness": [
+   "political trust"
+  ],
+  "public approval": [
+   "political trust"
+  ],
+  "perception of civility": [
+   "the topic itself"
+  ],
+  "punishment": [
+   ""
+  ],
+  "out-party hostility": [
+   "affective polarization"
+  ],
+  "illegal protest": [
+   "political participation"
+  ],
+  "uncivil discourse": [
+   "the topic itself"
+  ],
+  "candidate sympathy": [
+   "outgroup favorability"
+  ],
+  "candidate evaluation": [
+   "outgroup favorability"
+  ],
+  "group evaluation": [
+   "outgroup favorability"
+  ],
+  "legislative productivity": [
+   ""
+  ],
+  "emotional responses": [
+   "negative emotions"
+  ],
+  "polarizing communication": [
+   ""
+  ],
+  "political outcomes": [
+   ""
+  ],
+  "moral civility": [
+   "the topic itself"
+  ],
+  "critical responses": [
+   ""
+  ],
+  "insulting tweets": [
+   "the topic itself"
+  ],
+  "socio-political polarization": [
+   "affective polarization"
+  ],
+  "candidate evaluations": [
+   "outgroup favorability"
+  ],
+  "perceived safety": [
+   "perceived safety"
+  ],
+  "civil society quality": [
+   ""
+  ],
+  "number of interactions": [
+   ""
+  ],
+  "number of replies": [
+   "media engagement"
+  ],
+  "number of likes": [
+   "media engagement"
+  ],
+  "open mindedness": [
+   "openmindedness"
+  ],
+  "workplace ostracism": [
+   "the topic itself"
+  ],
+  "organisational citizenship behaviour": [
+   "job satisfaction"
+  ],
+  "media populism": [
+   ""
+  ],
+  "going out at night": [
+   ""
+  ],
+  "adversarial tone and toxicity": [
+   "the topic itself"
+  ],
+  "selective avoidance": [
+   ""
+  ],
+  "selective exposure": [
+   "media engagement"
+  ],
+  "demoralization": [
+   "negative emotions"
+  ],
+  "affect toward politicians": [
+   "affective polarization"
+  ],
+  "talking about politics": [
+   "political participation"
+  ],
+  "political information seeking": [
+   "media engagement"
+  ],
+  "official incivility": [
+   "the topic itself"
+  ],
+  "online incivility": [
+   "the topic itself"
+  ],
+  "rational discourse": [
+   ""
+  ],
+  "democratic functioning": [
+   "political efficacy"
+  ],
+  "legislative process": [
+   ""
+  ],
+  "epistemic standards": [
+   ""
+  ],
+  "diplomatic tone": [
+   ""
+  ],
+  "actor characterisation": [
+   ""
+  ],
+  "institutional legitimacy": [
+   "political trust"
+  ],
+  "retweeting": [
+   "media engagement"
+  ],
+  "unfriending": [
+   ""
+  ],
+  "knowledge hiding": [
+   ""
+  ],
+  "perceived journalistic credibility": [
+   "news credibility"
+  ],
+  "feelings of insecurity": [
+   "perceived safety"
+  ],
+  "democratic legitimacy": [
+   "political trust"
+  ],
+  "norms of legitimate opposition": [
+   "outgroup favorability"
+  ],
+  "evaluation of politicians": [
+   "political trust"
+  ],
+  "retention": [
+   "turnover intention"
+  ],
+  "workload": [
+   ""
+  ],
+  "national integration": [
+   ""
+  ],
+  "civility of response": [
+   "the topic itself"
+  ],
+  "retreat from social media use": [
+   "media engagement"
+  ],
+  "freedom of expression": [
+   ""
+  ],
+  "misinformation dissemination": [
+   ""
+  ],
+  "legislative incivility": [
+   "the topic itself"
+  ],
+  "moderation acceptance": [
+   ""
+  ],
+  "unproductive behaviors": [
+   ""
+  ],
+  "electoral outcome": [
+   ""
+  ],
+  "negative organizational outcomes": [
+   ""
+  ],
+  "viewer reactions": [
+   "media engagement"
+  ],
+  "electoral success": [
+   ""
+  ],
+  "police-community mistrust": [
+   "political trust"
+  ],
+  "social engagement": [
+   "political participation"
+  ],
+  "trust and faith": [
+   "political trust"
+  ],
+  "citizen engagement": [
+   "political participation"
+  ],
+  "impunity": [
+   ""
+  ],
+  "trust in government": [
+   "political trust"
+  ],
+  "bottom-up incivility": [
+   "the topic itself"
+  ],
+  "knowledge hiding behavior": [
+   ""
+  ],
+  "arousal, entertainment, and recall": [
+   "media engagement"
+  ],
+  "perceived legitimacy": [
+   "political trust"
+  ],
+  "perceived acceptability, emotions, intentions, and preferences": [
+   ""
+  ],
+  "campaign behaviors": [
+   "political participation"
+  ],
+  "willingness to see comments": [
+   "openmindedness"
+  ],
+  "violence against women in politics": [
+   "the topic itself"
+  ],
+  "performance in simulated crisis": [
+   ""
+  ],
+  "cpr performance errors": [
+   ""
+  ],
+  "perceived humanity": [
+   ""
+  ],
+  "trust in police": [
+   "political trust"
+  ],
+  "candidate incivility": [
+   "the topic itself"
+  ],
+  "knowledge-sharing hostility": [
+   "the topic itself"
+  ],
+  "public self-awareness": [
+   ""
+  ],
+  "online civic engagement": [
+   "political participation"
+  ],
+  "political trust and legitimacy": [
+   "political trust"
+  ],
+  "perceptions and reactions": [
+   ""
+  ],
+  "moderation support and political engagement": [
+   "political participation"
+  ],
+  "disengagement and turnover intention": [
+   "turnover intention"
+  ],
+  "political cynicism and engagement": [
+   "political participation"
+  ],
+  "attention": [
+   "media engagement"
+  ],
+  "entertainment": [
+   ""
+  ],
+  "reflective thought": [
+   "openmindedness"
+  ],
+  "cognitive complexity": [
+   "openmindedness"
+  ],
+  "hate and hostility": [
+   "affective polarization"
+  ]
+ }
+}

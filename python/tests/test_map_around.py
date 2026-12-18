@@ -53,3 +53,70 @@ def test_a_neighbouring_topic_keeps_the_outcome_that_was_measured(folder):  # no
     assert "A book without abstract" in d["report"] and "word1" not in json.dumps(d)                             # what could not be read is named; abstracts are not published
     found = [r for r in S.entries(folder / "map") if r["kind"] == "around"]
     assert len(found) == 6 and found[0]["id"] == "attack-ads:E1" and "-> turnout (another outcome): decreases" in found[0]["text"]
+
+
+def topic_folder(map_folder, name, effects, report="_Made 2026-12-17. 40 papers found in Semantic Scholar and OpenAlex, 30 with an abstract; 12 test effects._"):
+    """a topic as around.py leaves it, written by hand: no model, no network"""
+    import csv
+    d = map_folder / "around" / name; d.mkdir(parents=True)
+    (d / "topic.json").write_text(json.dumps({"topic": name.replace("-", " "), "definition": "What  counts.", "model": "vllm/x/Reader-1"}), encoding="utf-8")
+    (d / "report.md").write_text(f"# {name}\n\n{report}\n", encoding="utf-8")
+    cols = ["key", "ref_in_map", "cause_as_studied", "cause_is", "outcome_as_measured", "finding", "near", "evidence", "causal", "kind_result", "counted"]
+    for f, rows, head in (("effects.csv", effects, cols), ("outcomes.csv", [{"outcome": "turnout"}, {"outcome": "ungrouped"}], ["outcome"])):
+        with (d / f).open("w", encoding="utf-8", newline="") as h:
+            w = csv.DictWriter(h, fieldnames=head); w.writeheader(); w.writerows(rows)
+    return d
+
+
+def effect(key, result, near="the concept itself", causal="TRUE", counted="TRUE", cause="attack ads", outcome="hostility", evidence="causal: randomized", ref=""):
+    return {"key": key, "ref_in_map": ref, "cause_as_studied": cause, "cause_is": "the topic", "outcome_as_measured": outcome, "finding": "f", "near": near,
+            "evidence": evidence, "causal": causal, "kind_result": result, "counted": counted}
+
+
+def load_index():
+    import importlib.util
+    s = importlib.util.spec_from_file_location("around_index", ROOT / "tools" / "map_build" / "around_index.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+    return m
+
+
+def test_the_topics_page_counts_studies_on_the_maps_own_concept(tmp_path):
+    A = load_index()
+    topic_folder(tmp_path, "attack-ads", [
+        effect("p1", "increases", ref="E1"), effect("p1", "decreases"),                    # one study, two results: mixed
+        effect("p2", "increases", causal="FALSE", evidence="correlational: cross-sectional"),
+        effect("p3", "increases", near="another outcome", outcome="turnout"),              # not the map's concept
+        effect("p4", "increases", counted="FALSE"),                                        # one kind against another: around.py does not count it
+        effect("p5", "not reported"), effect("p6", "decreases", evidence="review of other studies")])
+    (tmp_path / "around" / "half-done").mkdir()                                            # around.py has not finished here: left out, no error
+    x = A.topics(tmp_path); assert [t["name"] for t in x] == ["attack-ads"]
+    assert (x[0]["found"], x[0]["testing"], x[0]["effects"], x[0]["in_map"], x[0]["outcomes"], x[0]["marked"]) == ("40", "12", 7, 1, 1, 3)
+    assert dict(x[0]["own"]) == {"mixed/conditional": 1, "increases": 1} and dict(x[0]["own_causal"]) == {"mixed/conditional": 1}
+    t = A.table(tmp_path)
+    assert "as coded, not read" in t[0] and "| [attack ads](around/attack-ads/report.md) | 40 | 12 | 7 | 3 | 2: 1 ↑ · 0 ↓ · 0 null · 1 mixed | 1: 0 ↑ · 0 ↓ · 0 null · 1 mixed |" == t[2]
+    assert A.topics(tmp_path / "no_such_map") == [] and "What  counts" not in A.page(tmp_path) and "What counts." in A.page(tmp_path)
+
+
+def test_a_reading_of_the_rows_decides_what_is_counted_and_the_notes_stay(tmp_path):
+    import csv
+    A = load_index()
+    topic_folder(tmp_path, "false-beliefs", [effect("p1", "decreases", cause="a correction"), effect("p2", "increases", outcome="opinion gap"),
+                                             effect("p3", "null"), effect("p4", "increases")])
+    with (tmp_path / "around" / "own_concept_read.csv").open("w", encoding="utf-8", newline="") as h:
+        w = csv.writer(h); w.writerow(["topic", "key", "cause_as_studied", "outcome_as_measured", "reading"])
+        w.writerow(["false-beliefs", "p1", "a correction", "hostility", "holds, direction turned round: a correction was coded as the topic"])
+        w.writerow(["false-beliefs", "p2", "attack ads", "opinion gap", "another outcome"]); w.writerow(["false-beliefs", "p3", "attack ads", "hostility", "holds"])
+    x = A.topics(tmp_path)[0]
+    assert dict(x["own"]) == {"increases": 2, "null": 1} and x["unread"] == 1 and x["marked"] == 4      # p1 turned round, p2 out, p4 not read: counted as coded and said so
+    t = A.table(tmp_path, ""); assert "that hold when read" in t[0] and "| 4 (1 not read) | 3: 2 ↑ · 0 ↓ · 1 null · 0 mixed |" in t[2]
+    f = tmp_path / "around" / "README.md"; f.write_text(A.page(tmp_path) + "## Notes\n\nRead by hand: two rows were wrong.\n", encoding="utf-8")
+    again = A.page(tmp_path); assert again.count("## Notes") == 1 and again.rstrip().endswith("Read by hand: two rows were wrong.")
+
+
+def test_the_front_page_of_the_map_lists_its_topics():
+    import subprocess, sys
+    m = ROOT / "memory_maps" / "polarization_affect"
+    got = subprocess.run([sys.executable, str(ROOT / "tools" / "map_build" / "read_map.py"), str(m)], capture_output=True, text=True, check=True).stdout
+    assert got == (m / "MAP.md").read_text(encoding="utf-8")                                 # the front page in the repository is the one the script writes
+    assert "## Neighbouring topics" in got and "(around/README.md)" in got.split("\n")[2] and got.count("](around/") >= 2
+    assert (m / "around" / "README.md").read_text(encoding="utf-8") == load_index().page(m)   # and so is the topics page, notes included
+    assert S.missing(m) == 0                                                                  # every topic study is in the search index

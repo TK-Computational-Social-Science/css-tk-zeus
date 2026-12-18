@@ -1,0 +1,29 @@
+{
+ "topic": "political violence",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "Political violence encompasses a spectrum of non-state and state-related conflict, including internal armed conflict, terrorism, rioting, insurgency, civil war, and communal violence. It is characterized by illegal or violent political action, ranging from mass political violence and revolution to specific acts of partisan or domestic terrorism.",
+ "terms": [
+  "political violence",
+  "internal armed conflict",
+  "terrorism and rioting",
+  "mass political violence",
+  "potential for insurgency",
+  "collective political violence",
+  "domestic political violence",
+  "violent political conflict",
+  "partisan violence",
+  "violent political action",
+  "civil conflict",
+  "communal violence",
+  "acts of civil disobedience"
+ ],
+ "domain_words": [
+  "support for",
+  "attitudes",
+  "survey",
+  "respondents"
+ ],
+ "design_words": [],
+ "terms_no_paper_uses": []
+}

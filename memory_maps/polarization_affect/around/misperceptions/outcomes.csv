@@ -1,0 +1,16 @@
+outcome,studies,inc,dec,nul,mix,verdict,c_studies,c_inc,c_dec,c_nul,c_mix,c_verdict,near
+policy support,16,5,3,6,2,mixed,16,5,3,6,2,mixed,another outcome
+partisan animosity,9,4,5,0,0,mixed,6,2,4,0,0,mixed,the concept itself
+undemocratic support,8,4,2,2,0,mixed,7,3,2,2,0,mixed,close to it
+political trust,5,0,3,1,1,mixed,5,0,3,1,1,mixed,another outcome
+voter turnout,4,0,2,1,1,mixed,2,0,0,1,1,too few studies,another outcome
+social cohesion,4,1,3,0,0,mixed,2,1,1,0,0,too few studies,another outcome
+prejudice,3,2,1,0,0,mixed,3,2,1,0,0,mixed,another outcome
+democratic commitment,3,1,1,0,1,mixed,3,1,1,0,1,mixed,another outcome
+political efficacy,3,1,1,1,0,mixed,3,1,1,1,0,mixed,another outcome
+policy opposition,2,0,0,1,1,too few studies,2,0,0,1,1,too few studies,another outcome
+perceived threat,2,1,1,0,0,too few studies,2,1,1,0,0,too few studies,another outcome
+vaccine acceptance,2,0,1,1,0,too few studies,0,0,0,0,0,too few studies,another outcome
+partisan gap,2,1,0,0,1,too few studies,1,0,0,0,1,too few studies,close to it
+cognitive engagement,2,1,1,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+ungrouped,23,13,5,3,2,no verdict,19,11,4,3,1,no verdict,another outcome

@@ -1,0 +1,3193 @@
+{
+ "based_on": {
+  "topic": "perspective taking",
+  "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+  "read_first": 45,
+  "definition": "A cognitive and affective process involving the adoption of another person's mental state, viewpoint, or lived experience to facilitate self-other overlap and reduce intergroup bias.",
+  "terms": [
+   "perspective taking",
+   "active perspective-taking",
+   "taking the perspective",
+   "adopt other people's",
+   "imagine-other perspective-taking",
+   "imagine-self perspective-taking",
+   "perceived perspective taking",
+   "virtual reality perspective-taking",
+   "outgroup perspectives",
+   "cognitive perspective taking",
+   "affective perspective taking",
+   "perspective-taking exercise",
+   "perspective-taking intervention"
+  ],
+  "domain_words": [
+   "outgroup*",
+   "out-group*",
+   "intergroup",
+   "prejudice*",
+   "minorit*",
+   "immigrant*",
+   "partisan*"
+  ],
+  "design_words": [
+   "experiment*",
+   "randomized",
+   "randomised"
+  ],
+  "terms_no_paper_uses": [],
+  "concept": "affective political polarization (also called: partisan animosity, partisan hatred, affective partisan polarization, partisan antipathy, affective polarization)",
+  "coding": 3
+ },
+ "coded": {
+  "OpenAlex:W4230172633": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "stereotypic biases (conscious and nonconscious)",
+     "finding": "perspective-taking decreased stereotypic biases on both a conscious and a nonconscious task.",
+     "outcome": "stereotypic bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "stereotyping",
+     "finding": "perspective-taking led to decreased stereotyping.",
+     "outcome": "stereotyping",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "overlap between self and elderly representations",
+     "finding": "perspective-taking increased overlap between representations of the self and representations of the elderly.",
+     "outcome": "self-other overlap",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "in-group bias",
+     "finding": "perspective-taking reduced evidence of in-group bias in the minimal group paradigm by increasing evaluations of the out-group.",
+     "outcome": "in-group bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "aa6b7d244955261820a1380f71f51731b114b3c0": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "South Florida, 501 voters, 2016",
+   "effects": [
+    {
+     "cause_as_studied": "active perspective-taking conversations",
+     "cause_is": "the topic",
+     "outcome_as_measured": "transphobia",
+     "finding": "conversations encouraging active perspective-taking substantially reduced transphobia for at least 3 months.",
+     "outcome": "transphobia",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "active perspective-taking conversations",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for a nondiscrimination law",
+     "finding": "the intervention also increased support for a nondiscrimination law.",
+     "outcome": "policy support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "fb08b4ec912ac3af83d5694826cfb11cc344ff98": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking and self-esteem",
+     "cause_is": "the topic",
+     "outcome_as_measured": "outgroup evaluation",
+     "finding": "perspective-takers with high self-esteem evaluated an outgroup more positively than perspective-takers with low self-esteem.",
+     "outcome": "outgroup evaluation",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "16a7e19bd4c3877bac9431b2f8cff4924dd36e5e": {
+   "role": "not about the topic",
+   "design": "cross-sectional observational",
+   "context": "Northern Ireland, Catholics and Protestants, 1989-1991",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6b8c522e9419c6bbbf122b2bcc3a28d11503c618": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "liking towards an outgroup member",
+     "finding": "perspective-taking improves liking towards another member of the outgroup.",
+     "outcome": "outgroup liking",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "helping behavior towards an outgroup member",
+     "finding": "perspective taking increases helping behavior towards another member of the outgroup.",
+     "outcome": "helping behavior",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c9ad7d584a7d49f03b627efb4f1ddf9b0bf2d2eb": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "elementary school children (experimental); high school and university students in Italy and UK (cross-sectional)",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5c25d206a16372aac78c191c8ac31ed13f352855": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "over 5,000 American citizens, weeks leading up to 2016 presidential election",
+   "effects": [
+    {
+     "cause_as_studied": "online perspective-taking exercise",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to act on behalf of Syrian refugees (writing letters of support)",
+     "finding": "The perspective-taking message increases the likelihood of writing a positive letter by two to five percentage points.",
+     "outcome": "inclusionary behavior",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4fa5046cd0046987da9fe9641c25cb21c0b22c98": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "eastern Democratic Republic of Congo (DRC)",
+   "effects": [
+    {
+     "cause_as_studied": "talk show encouraging outgroup perspectives and tolerant opinions",
+     "cause_is": "the topic",
+     "outcome_as_measured": "discussion amount",
+     "finding": "Talk show listeners discussed more compared to those exposed to the soap opera only.",
+     "outcome": "discussion amount",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "talk show encouraging outgroup perspectives and tolerant opinions",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intolerance",
+     "finding": "Talk show listeners were more intolerant.",
+     "outcome": "intolerance",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "talk show encouraging outgroup perspectives and tolerant opinions",
+     "cause_is": "the topic",
+     "outcome_as_measured": "mindfulness of grievances",
+     "finding": "Talk show listeners were more mindful of grievances.",
+     "outcome": "mindfulness of grievances",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "talk show encouraging outgroup perspectives and tolerant opinions",
+     "cause_is": "the topic",
+     "outcome_as_measured": "likelihood to aid disliked community members",
+     "finding": "Talk show listeners were less likely to aid disliked community members.",
+     "outcome": "prosocial behavior",
+     "evidence": "causal: quasi-experimental",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f89e079f3358ebb8553b091919c33b1dbf8e3515": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4692e9b813a7c87ea13ccb951943973877c046af": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perceived perspective taking (believing another person is taking one's perspective)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "liking for the perspective taker",
+     "finding": "Believing another person has successfully taken one's perspective results in increased liking for that person.",
+     "outcome": "interpersonal liking",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perceived perspective taking (believing another person is taking one's perspective)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "sense of self-other overlap with the perspective taker",
+     "finding": "Perceived perspective taking increases the sense of self-other overlap with the perspective taker.",
+     "outcome": "self-other overlap",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perceived perspective taking (believing another person is taking one's perspective)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "help provided to the perspective taker",
+     "finding": "Perceived perspective taking results in more help provided to the person perceived to be taking one's perspective.",
+     "outcome": "helping behavior",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "23ba378410a4319cba79c78f7a6d466747e4e3a4": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "not stated",
+   "effects": [
+    {
+     "cause_as_studied": "priming a difference mind-set",
+     "cause_is": "the topic",
+     "outcome_as_measured": "spontaneous adoption of other people's visual perspectives",
+     "finding": "directly priming a difference mind-set made perceivers more likely to spontaneously adopt other people's visual perspectives",
+     "outcome": "visual perspective taking",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "priming a difference mind-set",
+     "cause_is": "the topic",
+     "outcome_as_measured": "overimputing own privileged knowledge to others",
+     "finding": "priming a difference mind-set made perceivers less likely to overimpute their own privileged knowledge to others",
+     "outcome": "knowledge overimputation",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "minimal-group membership difference",
+     "cause_is": "the topic",
+     "outcome_as_measured": "communication effectiveness with interaction partners",
+     "finding": "perceivers communicated more effectively with interaction partners whose minimal-group membership differed from their own",
+     "outcome": "communication effectiveness",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "0d14e782cc77d4c42c8a997299f05b6c1858d714": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "not stated",
+   "effects": [
+    {
+     "cause_as_studied": "vicarious identification through perspective taking with Blacks or low-status occupational groups",
+     "cause_is": "the topic",
+     "outcome_as_measured": "desire for high-status products",
+     "finding": "White participants who vicariously identified through perspective taking exhibited an increased desire for high-status products",
+     "outcome": "desire for high-status goods",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W2148839037": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "White participants",
+   "effects": [
+    {
+     "cause_as_studied": "reading about an out-group member and taking his perspective",
+     "cause_is": "the topic",
+     "outcome_as_measured": "co-representation of out-group members' actions",
+     "finding": "participants co-represented actions of out-group members when they had read about an out-group member and taken his perspective",
+     "outcome": "co-representation of actions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ab8e847669966459c7c61bea03c8feab97d72f71": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "young adults in Hungary",
+   "effects": [
+    {
+     "cause_as_studied": "participation in an online perspective-taking game",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice (anti-Roma sentiment)",
+     "finding": "participation in the perspective-taking game markedly reduced prejudice",
+     "outcome": "prejudice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "participation in an online perspective-taking game",
+     "cause_is": "the topic",
+     "outcome_as_measured": "antipathy toward refugees",
+     "finding": "the intervention also reduced antipathy toward refugees",
+     "outcome": "antipathy toward refugees",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "participation in an online perspective-taking game",
+     "cause_is": "the topic",
+     "outcome_as_measured": "vote intentions for Hungary's overtly racist, far-right party",
+     "finding": "the intervention decreased vote intentions for Hungary's overtly racist, far-right party by 10%",
+     "outcome": "vote intentions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8f521685b9dc2be69c06302fa3b5ecb5918ff6db": {
+   "role": "tests effects",
+   "design": "panel/longitudinal",
+   "context": "574 adolescents",
+   "effects": [
+    {
+     "cause_as_studied": "perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "within-person changes in anti-immigrant attitudes",
+     "finding": "perspective taking directly predicted within-person changes in anti-immigrant attitudes",
+     "outcome": "anti-immigrant attitudes",
+     "evidence": "correlational: longitudinal",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3d63e5b8084fe39a93f89560fc75a046c475d0da": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "automatic intergroup evaluation",
+     "finding": "perspective taking has positive effects on automatic intergroup evaluations via strengthened self-outgroup associations.",
+     "outcome": "automatic intergroup evaluation",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cd6e73799ff9ef5634681bc38387baaad62a1a99": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "0b32df4d38cdd8acae1d9b3377920e40e471a550": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "adopting the perspective of an out-group member",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intergroup perceptions (negative traits and favorability)",
+     "finding": "for highly in-group identified members, perspective taking can lead to more negative trait descriptions and less favorable judgments of the out-group.",
+     "outcome": "intergroup perceptions",
+     "evidence": "unclear",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6dd525c22154cdb11d39a65d90ce47cbf42dc4ea": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "48 Army platoons",
+   "effects": [
+    {
+     "cause_as_studied": "social resilience training",
+     "cause_is": "the topic",
+     "outcome_as_measured": "social cognition (empathy, perspective taking, and military hardiness)",
+     "finding": "social resilience training produced small but significant improvements in social cognition including perspective taking.",
+     "outcome": "social cognition",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "additional research is warranted to determine the long-term durability, safety, and generalizability of social resilience training"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3da46cac0b1bb9970fdd43a76e0abd5e68465b18": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "292 first-year college students",
+   "effects": [],
+   "left_out": 4,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a23017e18390579b57599fdc102c8f49d043c62d": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "taking the perspective of a defense minister",
+     "cause_is": "the topic",
+     "outcome_as_measured": "judged efficacy of coercion and conciliation",
+     "finding": "Outgroup members perceived coercion as more effective than conciliation, whereas ingroup members did not; perspective-taking manipulation influenced these judgments.",
+     "outcome": "perceived efficacy of social influence",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "dabee54f931804cdd82ef4d878bcc657180fb6f5": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "650 American adults",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathy",
+     "finding": "The perspective-taking condition induced more empathy than the control and informational conditions.",
+     "outcome": "empathy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "affective reactions to individuals with obesity",
+     "finding": "Perspective-taking altered affective reactions towards persons with obesity in the expected directions.",
+     "outcome": "affective reactions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "explicit weight bias (Fat Phobia)",
+     "finding": "No experimental condition, including perspective-taking, reduced Fat Phobia relative to the control condition.",
+     "outcome": "weight bias",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "social distance",
+     "finding": "No experimental condition reduced social distance relative to the control condition.",
+     "outcome": "social distance",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "fa60ec0c64357da526d939feb4a48ada76082018": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "508 Israelis from three locations in Israel",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intergroup attitudes, hope, and willingness to make concessions",
+     "finding": "The perspective-taking intervention was as good as, and in some respects superior to, the group malleability intervention in improving attitudes, hope, and willingness to make concessions.",
+     "outcome": "intergroup attitudes",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5d865b99eb60e2499556191b4914bf30219f8ada": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Americans, conducted over two years",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "44d508e38c29dff086daa98ba3cef4cbf10deb4f": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Israeli Jews, four experiments",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "55df1cd10dccb242202c4203ec2c8f204dc5e222": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "virtual racial embodiment (creating and embodying a Black avatar)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "beliefs about African American men",
+     "finding": "Creating and embodying a Black avatar produced more favorable beliefs about African American men, but not African American women.",
+     "outcome": "favorable beliefs",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "virtual racial embodiment (creating and embodying a Black avatar)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for pro-minority policies",
+     "finding": "Embodying a Black avatar led to greater support for pro-minority policies compared to a White avatar.",
+     "outcome": "policy support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "dee611da1aec57178281cb396bb0ddba163cc88a": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "episodic simulation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "self-reported intention to help in-group and out-group targets",
+     "finding": "Imagining a helping episode significantly increased self-reported intention to help both in-group and out-group targets.",
+     "outcome": "prosocial intentions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "episodic simulation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "difference in prosocial intentions and behavior toward in-group versus out-group targets",
+     "finding": "Episodic simulation eliminated the gap between in-group and out-group prosocial intentions and behavior.",
+     "outcome": "intergroup bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "bb33d81787bda8bd74a744853183f6b435521d27": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Israeli–Palestinian conflict",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e52142e1864e0648131218ad585e17ba5c5d5e22": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "30 healthy young adults, fMRI",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4989e902561ced1edf73dd37f87358cfa512d2d0": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3974871b698384e0f0aa79243c22a53875f62400": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "1,611 participants on Twitter",
+   "effects": [
+    {
+     "cause_as_studied": "prompting participants to recall a disagreement with a friend (perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "ability to understand opposing views",
+     "finding": "prompting participants to recall a disagreement with a friend increases their ability to understand opposing views.",
+     "outcome": "understanding of opposing views",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5092371d3099b87e25d1c90b92f3558d1d29bcc3": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "imagine-other perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice reduction",
+     "finding": "imagine-other perspective-taking hinders prejudice reduction due to unproductive focus on how individuals are evaluated.",
+     "outcome": "prejudice reduction",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "imagine-self perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice reduction",
+     "finding": "imagine-self perspective-taking does not hinder prejudice reduction.",
+     "outcome": "prejudice reduction",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "9c2a34ec548816c4fb53aedabd90b845a41c9c89": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "embodiment of an ethnic minority avatar in VR (perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "ingroup bias",
+     "finding": "embodiment of an ethnic minority avatar improved ingroup bias across both affective and cognitive conditions.",
+     "outcome": "ingroup bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "fdaacece48e323703670890475a03b02290d9960": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "n = 179",
+   "effects": [
+    {
+     "cause_as_studied": "first-person perspective taking narrative writing exercise",
+     "cause_is": "the topic",
+     "outcome_as_measured": "affective political polarization",
+     "finding": "a first-person perspective taking narrative writing exercise reduced affective political polarization.",
+     "outcome": "affective political polarization",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "first-person perspective taking narrative writing exercise",
+     "cause_is": "the topic",
+     "outcome_as_measured": "malevolent outgroup attributions",
+     "finding": "a first-person perspective taking narrative writing exercise reduced malevolent outgroup attributions.",
+     "outcome": "malevolent outgroup attributions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8d008834da38eeb63a78dd390f20ef4f44e955b7": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "n = 111 White emerging adults, Midwest American university",
+   "effects": [
+    {
+     "cause_as_studied": "active perspective-taking and mortality salience",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "implicit racial bias change scores (Race IAT)",
+     "finding": "The four experimental groups did not differ on implicit bias change scores.",
+     "outcome": "implicit racial bias",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "active perspective-taking and mortality salience",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "explicit racial prejudice (QDI and SEE)",
+     "finding": "The four experimental groups did not differ on explicit discrimination scores.",
+     "outcome": "explicit racial prejudice",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "544531694f9e57fbdd3f929c20710cd6612a0017": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Australia, N = 117 (Study 1) and N = 330 (Study 2)",
+   "effects": [
+    {
+     "cause_as_studied": "instruction to take the perspective of an asylum seeker",
+     "cause_is": "the topic",
+     "outcome_as_measured": "compliance with perspective-taking instructions",
+     "finding": "Amongst Australian glorifiers, the instruction to take the perspective of an asylum seeker elicited non-compliance through reactance.",
+     "outcome": "compliance",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8d1c36d9eec530dc09dcd00be856686b196801a8": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "n = 105",
+   "effects": [
+    {
+     "cause_as_studied": "active perspective-taking with or without mindfulness",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "implicit bias toward the elderly (IAT)",
+     "finding": "Active perspective-taking without mindfulness was associated with greater negative implicit bias, but this negativity decreased when mindfulness was also active.",
+     "outcome": "implicit bias toward the elderly",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f44d94af1f1e019056dc8cb69551d02d70f19965": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "playing a game as an immigration inspector (character perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intention, subjective norms, and self-efficacy to help immigrants",
+     "finding": "Random assignment to play as an immigration inspector decreased intention, subjective norms, and self-efficacy to help immigrants.",
+     "outcome": "behavioral intention and attitudes toward immigrants",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "92178e2d041bcc38168b9ac1c6a6cbac7f7f5841": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 1,061; Americans (Exp 1), Israeli Jews (Exp 2), Exp 3",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking with ingroup perpetrators",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for retributive justice",
+     "finding": "Perspective-taking with ingroup perpetrators led to reduced support for retributive justice in response to intergroup violence.",
+     "outcome": "support for retributive justice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "33f3212fe3f9ebf3a586567d51f7569bdd1ec5c1": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Polish-Czech borderland community high school",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking manipulation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to help out-group members",
+     "finding": "Polish students who were made to imagine they became members of an out-group were more willing to help out-group members.",
+     "outcome": "intergroup helping intentions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "17c8ccad865f6ecb97f6079ff479406b1a8de7c3": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "88 Israeli-Jewish and Arab-Palestinian adolescents (16-18years)",
+   "effects": [
+    {
+     "cause_as_studied": "eight-week dialogue group-intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "youth perspective-taking on national conflict",
+     "finding": "Intervention increased youth perspective-taking on national conflict.",
+     "outcome": "perspective-taking",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "eight-week dialogue group-intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "oxytocin levels following interaction with outgroup member",
+     "finding": "Oxytocin increased from T1 to T2 only for adolescents undergoing intervention who improved perspective taking in the process.",
+     "outcome": "oxytocin levels",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "eight-week dialogue group-intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathic behavior toward outgroup member",
+     "finding": "Structural equation modelling charted pathways to behavioral empathy toward outgroup member via endogenous oxytocin and empathic cognitions.",
+     "outcome": "empathic behavior",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4300003029": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "nine countries (Brazil, France, Germany, Italy, Poland, Spain, Sweden, UK, US); N ≈ 18,000",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6490b01a2888359ff472191f966afe464f5441b4": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "Eighth graders (n = 132) in an urban Midwestern city",
+   "effects": [
+    {
+     "cause_as_studied": "three types of perspective-taking condition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "forgiveness",
+     "finding": "All three perspective-taking groups improved on forgiveness.",
+     "outcome": "forgiveness",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "three types of perspective-taking condition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice",
+     "finding": "All three perspective-taking groups improved on prejudice.",
+     "outcome": "prejudice",
+     "evidence": "causal: quasi-experimental",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "three types of perspective-taking condition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "anger and emotional reactivity",
+     "finding": "The study evaluated effectiveness in reducing anger and emotional reactivity, but specific results for these were not explicitly detailed beyond the general improvement in forgiveness and prejudice.",
+     "outcome": "anger and emotional reactivity",
+     "evidence": "causal: quasi-experimental",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4a3765df8b69878ecb0da3962d6a3addd8d377c9": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "84 participants",
+   "effects": [
+    {
+     "cause_as_studied": "virtual reality perspective-taking (VRPT) in the outgroup condition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intergroup attitudes towards outgroup members",
+     "finding": "Participants in the outgroup VRPT condition reported significantly more positive attitudes towards outgroup members than those in the ingroup VRPT condition.",
+     "outcome": "intergroup attitudes",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "virtual reality perspective-taking (VRPT) in the outgroup condition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "stereotypes towards outgroup members",
+     "finding": "Participants in the outgroup VRPT condition reported significantly more positive stereotypes towards outgroup members than those in the ingroup VRPT condition.",
+     "outcome": "stereotypes",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "30df18062206c200ccc06506899f13f3f17b4245": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "United Kingdom, 116 female adult participants, 2018",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "third-party altruistic preferences",
+     "finding": "perspective-taking predicted third-party altruistic preferences.",
+     "outcome": "altruistic preferences",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "bbb2ba85108fdfebe5a2788fb5d91a72c8d50f95": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "US citizens, N = 3,431, 2020",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking exercise",
+     "cause_is": "the topic",
+     "outcome_as_measured": "general attitudes towards social welfare",
+     "finding": "perspective-taking had no meaningful causal effect on general attitudes towards social welfare.",
+     "outcome": "attitudes towards social welfare",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4411131197": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "3-to-5-year-old children, 2025",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "90d855184fcc4ab7b0fa10823e8ea8b50f9cafbf": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "148 5th grade Palestinian-Israeli students in Jaffa, 2018",
+   "effects": [
+    {
+     "cause_as_studied": "social-emotional skills training (cultivating perspective-taking, empathy, and compassion)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "readiness for contact with Jewish-Israeli peers",
+     "finding": "interventions increased readiness for contact with Jewish-Israeli peers.",
+     "outcome": "readiness for contact",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "social-emotional skills training (cultivating perspective-taking, empathy, and compassion)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "emotional prejudice towards Jewish-Israeli peers",
+     "finding": "interventions decreased emotional prejudice towards Jewish-Israeli peers.",
+     "outcome": "emotional prejudice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "social-emotional skills training (cultivating perspective-taking, empathy, and compassion)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "expectations about negative outgroup behaviors",
+     "finding": "interventions decreased expectations about negative outgroup behaviors.",
+     "outcome": "outgroup expectations",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "social-emotional skills training (cultivating perspective-taking, empathy, and compassion)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "stereotyping of Jewish-Israeli peers",
+     "finding": "interventions decreased stereotyping of Jewish-Israeli peers.",
+     "outcome": "stereotyping",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f33a37c8149c6e1b926520589a34a96ab81e91b3": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "Israeli schools, 2023",
+   "effects": [
+    {
+     "cause_as_studied": "diversity education program (facilitating perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "Jewish students’ attitudinal prejudice toward minorities",
+     "finding": "the intervention reduced Jewish students’ attitudinal prejudice toward minorities.",
+     "outcome": "attitudinal prejudice",
+     "evidence": "causal: quasi-experimental",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "diversity education program (facilitating perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "pro-diversity behavior",
+     "finding": "the intervention increased some pro-diversity behavior.",
+     "outcome": "pro-diversity behavior",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6858d83d9d13bbce23acbcd6d531e6720a172dec": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "123 undergraduate students",
+   "effects": [
+    {
+     "cause_as_studied": "engagement with a virtual simulation (Auti-Sim)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "emotional concern",
+     "finding": "Engagement with the virtual simulation resulted in heightened perspective taking, which subsequently increased emotional concern.",
+     "outcome": "emotional concern",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "engagement with a virtual simulation (Auti-Sim)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "helping intentions",
+     "finding": "Engagement with the virtual simulation resulted in heightened perspective taking, which subsequently increased helping intentions.",
+     "outcome": "helping intentions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "engagement with a virtual simulation (Auti-Sim)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to volunteer",
+     "finding": "Engagement with the virtual simulation resulted in heightened perspective taking, which subsequently increased willingness to volunteer.",
+     "outcome": "willingness to volunteer",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "engagement with a virtual simulation (Auti-Sim)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "positive attitudes toward those with ASD",
+     "finding": "Positive attitudes toward those with ASD did not differ across interventions.",
+     "outcome": "positive attitudes",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "53ceedecd9a588e327a404e9457e08a383cbd5da": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "taking the perspective of a farmed pig or an artificial entity",
+     "cause_is": "the topic",
+     "outcome_as_measured": "moral attitudes",
+     "finding": "No overall effects of either taking the perspective of a farmed pig or an artificial entity on moral attitudes.",
+     "outcome": "moral attitudes",
+     "evidence": "unclear",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "We consider this an important area for future research."
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4407292494": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "nearly 15,000 Americans",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-getting",
+     "cause_is": "the topic",
+     "outcome_as_measured": "warmth toward refugees",
+     "finding": "Combining information and perspective-getting produces an additive effect on all outcomes.",
+     "outcome": "warmth toward refugees",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-getting",
+     "cause_is": "the topic",
+     "outcome_as_measured": "policy preferences",
+     "finding": "Combining information and perspective-getting produces an additive effect on all outcomes.",
+     "outcome": "policy preferences",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-getting",
+     "cause_is": "the topic",
+     "outcome_as_measured": "behavior",
+     "finding": "Combining information and perspective-getting produces an additive effect on all outcomes.",
+     "outcome": "behavior",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-getting",
+     "cause_is": "the topic",
+     "outcome_as_measured": "beliefs about a common misperception concerning refugees",
+     "finding": "Combining information and perspective-getting produces an additive effect on all outcomes.",
+     "outcome": "beliefs about misperceptions",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c0c5ec43bb9961cf0d632a0cf1e2b3eb9608e687": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "Indian college students (n=115)",
+   "effects": [
+    {
+     "cause_as_studied": "intervention including perspective taking, education, and direct contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "attitudes toward homosexuality",
+     "finding": "Attitudes toward homosexuality improved significantly in the experimental group.",
+     "outcome": "attitudes toward homosexuality",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "intervention including perspective taking, education, and direct contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathy",
+     "finding": "Levels of empathy were found to increase only in the experimental group.",
+     "outcome": "empathy",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4c1497f08bb6984bcf098dddf0a168b025a2d888": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Spanish sample",
+   "effects": [
+    {
+     "cause_as_studied": "playing a game as an immigration inspector",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intention and attitudes toward helping immigrants",
+     "finding": "Random assignment to play a game as an immigration inspector decreased intention and attitudes toward helping immigrants.",
+     "outcome": "intention and attitudes toward helping immigrants",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4404259352": {
+   "role": "not about the topic",
+   "design": "cross-sectional observational",
+   "context": "39 countries, 2002–2021",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d93eb5f98060a6fbce8950477f6af3526834dcc1": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "2102 xenophobic Twitter messages",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-centered counterspeech strategies",
+     "cause_is": "the topic",
+     "outcome_as_measured": "likelihood that the sender deleted their xenophobic message",
+     "finding": "perspective-centered strategies increased the likelihood that the sender deleted their xenophobic message.",
+     "outcome": "message deletion",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-centered counterspeech strategies",
+     "cause_is": "the topic",
+     "outcome_as_measured": "number of likes the xenophobic message received",
+     "finding": "perspective-centered strategies decreased the number of likes the xenophobic message received.",
+     "outcome": "message engagement",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-centered counterspeech strategies",
+     "cause_is": "the topic",
+     "outcome_as_measured": "share of xenophobic messages the sender posted over the following four weeks",
+     "finding": "perspective-centered strategies yielded a limited and not statistically significant estimate for the share of xenophobic messages posted.",
+     "outcome": "future hate speech posting",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "bc0b23699194c98786c9569cf4355f2f3eb6e9af": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "70 participants, ninth grade students, marginalized urban communities",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5216412510d205730670d950665faa875eac4542": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "105 fifth grade students",
+   "effects": [
+    {
+     "cause_as_studied": "school-based program using empathy and perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "implicit prejudice towards migrants (Child-IAT)",
+     "finding": "the program led to a significant reduction in implicit prejudice in the experimental group.",
+     "outcome": "implicit prejudice",
+     "evidence": "causal: quasi-experimental",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b8fd998d8a8bbe6cf5f79a69d84db54ad56040a7": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 505",
+   "effects": [],
+   "left_out": 4,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "aeaf328f8f2369568abda730d16120fdfb5e1b21": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "White providers, Black virtual patients, 2020",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "pain treatment recommendations (opioid, pain specialty, non-opioid analgesics, physical therapy)",
+     "finding": "The study analyzed a randomized controlled trial of a perspective-taking intervention to reduce pain treatment disparities, focusing on how intergroup anxiety and state-level comfort mediate treatment decisions.",
+     "outcome": "treatment recommendations",
+     "evidence": "causal: randomized",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "support interventions to help providers become more aware of their trait-level intergroup anxiety and manage their state-level reactions"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "7eccaf4eb2ce6d2f2d370004b12fd4232d8e91c0": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "sixth grade students, three Slovak elementary schools, N = 177",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4405418001": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "1,258 Dutch voters (cross-sectional); 438 Dutch voters (experiment)",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "affective polarization",
+     "finding": "In a Dutch sample, perspective-taking reduces affective polarization.",
+     "outcome": "affective polarization",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "ingroup bias",
+     "finding": "In a two-arm survey experiment, perspective-taking reduces ingroup bias.",
+     "outcome": "ingroup bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "334a7837ce3b0750f6247768adf042dc98ad8291": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Caucasian observers",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b5628b89d9e98f00cde1ecafcb0aa26c11c1aac0": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "individual-level and group-level perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to compensate an outgroup for historical transgressions",
+     "finding": "Both individual-level and group-level perspective taking increased willingness to compensate an outgroup for historical transgressions.",
+     "outcome": "willingness to compensate",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "206f83b183b67ab9b6d0b89a70f75ae55d90468f": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "293 Greek-Cypriot adolescents",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c5be815412ccc18121a18d817a12b8b0501d7951": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8387a62c9a3610179bb883ed36d770513a23026f": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "cisgender people, N=743",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c6041882c70f120d9e266212818192f5835c55ed": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "men, n=202",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4410822357": {
+   "role": "tests effects",
+   "design": "qualitative",
+   "context": "91 Swedish upper secondary students",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4415584029": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Germany",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d5a567f2a64bcb318a11ae4a3e40939f33c5e9c9": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "registered voters",
+   "effects": [
+    {
+     "cause_as_studied": "message encouraging active perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "anti-transgender prejudice in cohabitants",
+     "finding": "messages delivered to one household member are likely to reduce anti-transgender prejudice in the cohabitants as well",
+     "outcome": "anti-transgender prejudice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c72e55ebcf510059543a88dfbec8acef2836ebd2": {
+   "role": "describes or measures",
+   "design": "unclear",
+   "context": "150 participants",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5ef5927d4029d56abe9df89d144982cbd1303272": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "African American college students, 2008 election",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3de967e7a66dea50c55544b0a1ebe5b910ff7fe6": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "Republic of Indonesia, N = 208",
+   "effects": [
+    {
+     "cause_as_studied": "moral ideals violation frame",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "perspective-taking",
+     "finding": "among members of the majority who were high in national identification, a moral ideals violation frame produced stronger positive intergroup orientations (e.g., perspective-taking)",
+     "outcome": "perspective-taking",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "832f2f0c8ab6ad5ca58a587200a1112c84c3e13d": {
+   "role": "not about the topic",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4481b2a1e3b6da8dec744ea30cfa8c412e463664": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4409775623": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "8 regions of Indonesia, N = 224",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [
+    "further studies be carried out to psychometrically work on these latent domains"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a4ad863d4ec8bb1e6a2210ef38d1299acfb59431": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "N = 6,292",
+   "effects": [
+    {
+     "cause_as_studied": "cues to step into the perspective of other states",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for international cooperation",
+     "finding": "cues to “step into” the perspective of other states modestly increase aggregate support for international cooperation, concentrated among those with weak partisan attachments.",
+     "outcome": "support for international cooperation",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "86b058123ecbe84ba6e9aefb7f069ef3e2a1d217": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "German respondents, N = 662",
+   "effects": [
+    {
+     "cause_as_studied": "refugee description including perspective-taking of host population concerns",
+     "cause_is": "the topic",
+     "outcome_as_measured": "reported ability to empathize with the refugee",
+     "finding": "perspective-taking by the refugee increases the reported ability to empathize with the refugee",
+     "outcome": "empathy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "refugee description including perspective-taking of host population concerns",
+     "cause_is": "the topic",
+     "outcome_as_measured": "reported sympathy towards the refugee",
+     "finding": "perspective-taking increases reported sympathy, especially for risk-averse people",
+     "outcome": "sympathy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "refugee description including perspective-taking of host population concerns",
+     "cause_is": "the topic",
+     "outcome_as_measured": "reported trust towards the refugee",
+     "finding": "perspective-taking increases reported trust, especially for risk-averse people",
+     "outcome": "trust",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6b06446d02a422047fda09fdeccb170668dc1212": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "117 undergraduate students",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "positive stereotypic heterosexism",
+     "finding": "the perspective-taking intervention was significantly predictive of lower positive stereotypic heterosexism",
+     "outcome": "heterosexism",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5fa49f38d87c5d07712c27241d2bc4f7764f4bf0": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "use of problem solving in intergroup conflict",
+     "finding": "perspective-taking promoted the use of problem solving among essentialist individuals in intergroup conflict situations",
+     "outcome": "conflict management",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "one's own gain in intergroup conflict",
+     "finding": "perspective-taking improved one's own gain among essentialist individuals in intergroup conflict",
+     "outcome": "conflict management",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "dyad's joint gain in intergroup conflict",
+     "finding": "perspective-taking improved the dyad's joint gain among essentialist individuals in intergroup conflict",
+     "outcome": "conflict management",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "46b5ad2a1fbea3b5e318e5cdea5a6527d7216a35": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "taking the perspective of a robot",
+     "cause_is": "the topic",
+     "outcome_as_measured": "robot-related attitudes",
+     "finding": "taking the perspective of a robot resulted in more negative robot-related attitudes",
+     "outcome": "robot-related attitudes",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1c3be1270044e36e204f0746388c74c20425d77c": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "88 breast cancer survivors, 2022",
+   "effects": [
+    {
+     "cause_as_studied": "REACH intervention (including values-based perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "immediate affective states (tense, sad, loving)",
+     "finding": "REACH led to less tense and sad and more loving states in the immediate term compared to Education-only.",
+     "outcome": "affective states",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "REACH intervention (including values-based perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "use of positive and negative emotion words (LIWC)",
+     "finding": "REACH identified greater use of positive emotion words than negative emotion words during values exercises.",
+     "outcome": "emotional word use",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "REACH intervention (including values-based perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "long-term responses to values content (exit interviews)",
+     "finding": "Thematic coding identified generally positive responses to values content in the longer-term.",
+     "outcome": "long-term responses",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "104b49394d8a07d489fdad149bb461a2d77e0a23": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking (adopting perspective of a character)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "linguistic intergroup bias (abstraction of terms used to describe outgroup)",
+     "finding": "Participants were more likely to describe the outgroup member using less abstract terms when asked to take the perspective of a Maghrebian.",
+     "outcome": "linguistic intergroup bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d792c0c8c1ca7453b7860cc3e5aa9cd257531275": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "Northwestern Uganda, host to over a million refugees",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "individual attitudes toward refugees",
+     "finding": "Perspective-taking warmed individual attitudes toward refugees in the short term.",
+     "outcome": "attitudes toward refugees",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "spillover effects on attitudes in social networks",
+     "finding": "Treatment effect spills over from treated households to control ones along social ties, with positive or negative spillovers.",
+     "outcome": "social network attitude spillover",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d316a62079fa1d0d473b0e3b5dbad648045c6081": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "group-level perspective-taking (outgroup vs ingroup)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "injustice standards",
+     "finding": "Men set lower injustice standards when they adopted women's perspective; effects were similar for women when imagining an outgroup but negligible for an ingroup.",
+     "outcome": "injustice standards",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "group-level perspective-taking (outgroup vs ingroup)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathic concern",
+     "finding": "Men experienced higher empathic concern for women when adopting women's perspective; effects for women depended on whether the target was an outgroup.",
+     "outcome": "empathic concern",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "89ea71e8203e88ad5a6a4c96f12a4ecb4980fdcd": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "231 university psychology majors",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "849aa872b11abefa9ad6386ddf2d92ff607e4ca7": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "850 natives, April 2021",
+   "effects": [
+    {
+     "cause_as_studied": "online game or real-life documentary about refugee migration",
+     "cause_is": "the topic",
+     "outcome_as_measured": "altruism",
+     "finding": "Both treatments effectively improve altruism.",
+     "outcome": "altruism",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "online game or real-life documentary about refugee migration",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice from natives towards migrants",
+     "finding": "Both treatments effectively reduce prejudice from natives towards migrants.",
+     "outcome": "prejudice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1640b103e2aaf7c745cfe4ceaaee875c134e5217": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Hungary, high school and university students, N = 982",
+   "effects": [
+    {
+     "cause_as_studied": "intergroup perspective-taking intervention (role-playing book)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice (anti-Gypsyism)",
+     "finding": "In Study 1, strong perspective-takers endorsed less prejudice, while weak perspective-takers endorsed more. In Study 2, the intervention was ineffective for both.",
+     "outcome": "prejudice",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7134820659": {
+   "role": "tests effects",
+   "design": "review/meta-analysis",
+   "context": "Colombia, 2021-2023",
+   "effects": [
+    {
+     "cause_as_studied": "immigrant personal narratives",
+     "cause_is": "the topic",
+     "outcome_as_measured": "positive feelings towards immigrants",
+     "finding": "Narrative-based interventions promote positive affect towards immigrants, regardless of whether they address economic concerns.",
+     "outcome": "positive affect",
+     "evidence": "review of other studies",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "immigrant personal narratives addressing economic concerns",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for open immigration policies",
+     "finding": "When narratives address economic concerns, they can increase support for open immigration policies.",
+     "outcome": "policy support",
+     "evidence": "review of other studies",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "immigrant personal narratives",
+     "cause_is": "the topic",
+     "outcome_as_measured": "economic concerns",
+     "finding": "These narratives also reduce economic concerns.",
+     "outcome": "economic concerns",
+     "evidence": "review of other studies",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a8437f8d4f5742c9f4b988d32410bcbc3dc7ec8b": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "250 registered participants",
+   "effects": [
+    {
+     "cause_as_studied": "different engagement contexts in digital human library",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perspective-taking attitudes",
+     "finding": "Group A (combining face-to-face meetings and story-retelling) showed the most significant changes in perspective-taking attitudes.",
+     "outcome": "perspective-taking attitudes",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "reading stories online without interaction",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice",
+     "finding": "Merely reading stories online did not significantly reduce prejudice.",
+     "outcome": "prejudice",
+     "evidence": "unclear",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "scalability of digital human library hybrids",
+    "more rigorous experimental research designs"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "83dfa4f67e1017386f604ccbebae677c15e0dcc7": {
+   "role": "tests effects",
+   "design": "panel/longitudinal",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking conversations",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for discriminatory policies",
+     "finding": "The study estimates a controlled direct effect of perspective-taking conversations on policy views when subjective feelings are neutral.",
+     "outcome": "policy support",
+     "evidence": "correlational: longitudinal",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8139164aa23e118e5799cb7f29b877de8c1c3933": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "African Americans, 2016",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1e3f701add0400a26ad2d91f38556f0b543c96ff": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "344 cisgender, heterosexual Turkish-speaking university students, Turkey and north Cyprus",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "9ac8b1373898d182a11e99ceb090023b7fd36291": {
+   "role": "describes or measures",
+   "design": "lab experiment",
+   "context": "Japanese children aged 4 to 6 years",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6e87419b9d11c64b143ebd89133f4b55c903dc09": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Germany, GESIS Panel",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking and empathic concern",
+     "cause_is": "the topic",
+     "outcome_as_measured": "social distance towards refugees",
+     "finding": "higher levels of perspective-taking and empathic concern are associated with lower social distance towards refugees.",
+     "outcome": "social distance",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking and empathic concern",
+     "cause_is": "the topic",
+     "outcome_as_measured": "opposition to granting rights to refugees",
+     "finding": "higher levels of perspective-taking and empathic concern are associated with lower opposition to granting rights to refugees.",
+     "outcome": "opposition to rights",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4399403780": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "N = 385 attendees, Germany",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4402320193": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Germany, nationally representative samples, 2015/2016 and 2022",
+   "effects": [
+    {
+     "cause_as_studied": "Other-oriented Responsiveness",
+     "cause_is": "the topic",
+     "outcome_as_measured": "agreement to accept war refugees into Germany",
+     "finding": "Other-oriented Responsiveness was positively associated with accepting war refugees.",
+     "outcome": "refugee acceptance",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "Group-focused Enmity syndrome",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "agreement to accept war refugees into Germany",
+     "finding": "Group-focused Enmity syndrome was negatively associated with accepting war refugees.",
+     "outcome": "refugee acceptance",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "Group-focused Enmity syndrome",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "accepting supposedly ‘economic’ refugees",
+     "finding": "Group-focused Enmity syndrome was much more negatively associated with accepting economic refugees.",
+     "outcome": "refugee acceptance",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "understanding the attitudes to refugees in a model that tests the opposition between othering and responsiveness"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ffa4ed76ea4900d6cb2f74397256ce068c17ce2c": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "240 Hungarian high school students, aged 14–18",
+   "effects": [
+    {
+     "cause_as_studied": "Holding Community Program",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perspective-taking capacity",
+     "finding": "The two-day intervention program significantly increased students' perspective-taking capacity in the short-term.",
+     "outcome": "perspective-taking capacity",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "eebd7fff215c4cc94f76b1c6b585b89e4ef55341": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c61151750ee98a9aeeda334821108969470d6635": {
+   "role": "not empirical",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "bab9642cfa8eb5e4202ab973f46c6a268d896710": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathy and charity toward an out partisan",
+     "finding": "Scant evidence that perspective taking motivates the typical partisan to be more empathetic and charitable toward an out partisan.",
+     "outcome": "empathy and charity",
+     "evidence": "unclear",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 2,
+   "future_directions": [
+    "implication of these findings for designing deliberative institutions"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "62df02881ba32d922f16c52f5277cc31865f04d6": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "175 Romanian teachers and counselors, 2024",
+   "effects": [
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "LGBTQ+ prejudice (Attitudes Toward Lesbians and Gay Men Scale)",
+     "finding": "Participants in the experimental group showed significant reductions in prejudice on this specific scale.",
+     "outcome": "prejudice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "feelings toward lesbian, gay, and bisexual individuals",
+     "finding": "The experimental group had warmer feelings toward these individuals.",
+     "outcome": "affective attitude",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "supportive behaviors",
+     "finding": "Participants were more likely to engage in supportive behaviors.",
+     "outcome": "behavioral intention",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "self-efficacy",
+     "finding": "Participants displayed more self-efficacy.",
+     "outcome": "self-efficacy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "factual knowledge about LGBTQ+ issues",
+     "finding": "Participants had more factual knowledge.",
+     "outcome": "knowledge",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "ability to take the LGBTQ+ perspective",
+     "finding": "Participants had a higher ability to take the LGBTQ+ perspective.",
+     "outcome": "perspective taking",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intergroup disgust sensitivity",
+     "finding": "No significant differences were observed.",
+     "outcome": "disgust sensitivity",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intergroup anxiety",
+     "finding": "No significant differences were observed for positive or negative emotions.",
+     "outcome": "anxiety",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "internet-based intervention including perspective-taking tasks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathy",
+     "finding": "No significant differences were observed.",
+     "outcome": "empathy",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5fbaa57daa20b965d383a3ca757b7da7236eabd6": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "German weltwärts development volunteer service",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "50350b176eb447779561cf60f69855ad2c442349": {
+   "role": "describes or measures",
+   "design": "lab experiment",
+   "context": "Children aged 7 to 12 years",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "484c507b9b071b600b56c32710a8e236427797d8": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "123 employees",
+   "effects": [
+    {
+     "cause_as_studied": "flexibility and compassion intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "self-reported compassion",
+     "finding": "Participants showed a significant increase in self-reported compassion.",
+     "outcome": "compassion",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "flexibility and compassion intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "inflexibility in relation to prejudiced and stigmatizing thoughts",
+     "finding": "Participants showed a significant decrease in inflexibility.",
+     "outcome": "psychological inflexibility",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "flexibility and compassion intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "endorsement of racist attitudes",
+     "finding": "No significant differences were found regarding the endorsement of racist attitudes.",
+     "outcome": "racist attitudes",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "flexibility and compassion intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathic perspective-taking",
+     "finding": "No significant differences were found regarding empathic perspective-taking.",
+     "outcome": "perspective taking",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e7f61a43c6eef69c61b89f379171379762fcedf3": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "1,111 US adults, 2024/2025",
+   "effects": [
+    {
+     "cause_as_studied": "AI-led deep canvassing conversation about immigration",
+     "cause_is": "the topic",
+     "outcome_as_measured": "anti-immigrant prejudice",
+     "finding": "AI-led deep canvassing significantly reduced anti-immigrant prejudice immediately and the effect endured five weeks later.",
+     "outcome": "anti-immigrant prejudice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "AI-led deep canvassing conversation about immigration",
+     "cause_is": "the topic",
+     "outcome_as_measured": "pro-immigration policy support",
+     "finding": "AI-led deep canvassing increased pro-immigration policy support immediately and the effect endured five weeks later.",
+     "outcome": "pro-immigration policy support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cfaa79e274b92c0c18a709d2bc85b683ee0888e2": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "162 participants, 2026",
+   "effects": [
+    {
+     "cause_as_studied": "VR role-playing game integrating perspective-taking and intergroup-contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathy",
+     "finding": "Empathy increased throughout the interaction.",
+     "outcome": "empathy",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "VR role-playing game integrating perspective-taking and intergroup-contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "interpersonal affiliation",
+     "finding": "Only those partnered with a transgender colleague reported increased within-session interpersonal affiliation.",
+     "outcome": "interpersonal affiliation",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "VR role-playing game integrating perspective-taking and intergroup-contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "post-session gender essentialism",
+     "finding": "Empathy mediated the relationship between virtual embodiment and post-session gender essentialism.",
+     "outcome": "gender essentialism",
+     "evidence": "causal: quasi-experimental",
+     "result": "not reported",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "VR role-playing game integrating perspective-taking and intergroup-contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "postural dynamics",
+     "finding": "Participants’ postural dynamics became less constrained and more complex over time.",
+     "outcome": "postural dynamics",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "9b23103e7d82998726b0cc2fbfd8033da5c20c46": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "5,303 White US respondents; 4,404 in separate experiment; 2026",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8e7ae57d557ad50ec70f49a1a116dde31f16b9cf": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "218 adults, 2026",
+   "effects": [
+    {
+     "cause_as_studied": "tragedy narratives",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "empathy and perspective taking",
+     "finding": "Tragedy narratives, more than nostalgia, indirectly influenced threat perceptions and helping intentions through empathy.",
+     "outcome": "empathy and perspective taking",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "tragedy narratives",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "threat perceptions",
+     "finding": "Tragedy narratives indirectly influenced threat perceptions through empathy.",
+     "outcome": "threat perceptions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "tragedy narratives",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "helping intentions",
+     "finding": "Tragedy narratives indirectly influenced helping intentions through empathy.",
+     "outcome": "helping intentions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8cca34feffdb8f78a4942e51619944aaffa53ba4": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "N = 219, Indonesia, 2017",
+   "effects": [
+    {
+     "cause_as_studied": "perspective taking (self vs God)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "outgroup evaluation bias",
+     "finding": "Evaluation bias tends to be higher in an unjust context than a fair context, influenced by the use of self-perspective versus God's perspective.",
+     "outcome": "outgroup evaluation bias",
+     "evidence": "causal: quasi-experimental",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "861e9079a6e0462ba752842e40ec98d8584ad9cb": {
+   "role": "tests effects",
+   "design": "review/meta-analysis",
+   "context": "20 experimental (quasi) studies, 2009-2024",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [
+    "Implement visual feedback mechanisms in virtual systems to scaffold PT ability development.",
+    "Combine test assessment or inquiry‐discovery teaching with observational learning for declarative knowledge in virtual systems to enhance PT ability.",
+    "Provide middle students with additional aids during virtual PT tasks."
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "62ed5cf264ddf6992555c1156402c77823110150": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Undergraduate students (n = 138)",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "620ce615c0ccd71cc97daf4786ff972af61f59c6": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "360-degree immersive VR video",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "support for gay family rights",
+     "finding": "The VR experience significantly increased support for gay family rights",
+     "outcome": "support for rights",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "360-degree immersive VR video",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "perceptions about the compatibility of homosexuality with religious identity",
+     "finding": "The VR experience altered perceptions about the compatibility of homosexuality with religious identity",
+     "outcome": "perceptions of compatibility",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "60cfdd3a59f5401df935e1cea8aa8717766c1985": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "LMIC, Brazil",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "382373f1c17ce910a32385fd6a61cedb023d1ce9": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Germany",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking treatment",
+     "cause_is": "the topic",
+     "outcome_as_measured": "discrimination based on nationality",
+     "finding": "the treatment reduced discrimination based on nationality",
+     "outcome": "discrimination",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking treatment",
+     "cause_is": "the topic",
+     "outcome_as_measured": "bias for attributes such as gender and profession",
+     "finding": "it inadvertently increased bias for attributes such as gender and profession",
+     "outcome": "bias",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "369ded5b99c6fec44a24b0a6eb6e3978cb6e1a22": {
+   "role": "explains the topic",
+   "design": "cross-sectional observational",
+   "context": "Not stated",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1f2a921713416ac99b051c3b94a5e894d1d5abe7": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "Not stated",
+   "effects": [
+    {
+     "cause_as_studied": "conversations employing only perspective-getting narratives",
+     "cause_is": "the topic",
+     "outcome_as_measured": "exclusionary attitudes",
+     "finding": "conversations employing only perspective-getting narratives durably reduce exclusionary attitudes.",
+     "outcome": "exclusionary attitudes",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-getting",
+     "cause_is": "the topic",
+     "outcome_as_measured": "exclusionary attitudes",
+     "finding": "perspective-getting consistently reduces exclusionary attitudes and activates multiple mechanisms.",
+     "outcome": "exclusionary attitudes",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "182c61e4835b849b72cd3fb1d90887a6129bfed1": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Korean adults aged 19–39 (n = 160)",
+   "effects": [
+    {
+     "cause_as_studied": "shortened VIDS intervention through perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "gender bias",
+     "finding": "participants in the treatment group showed significantly lower gender bias than the control group.",
+     "outcome": "gender bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "06ce6f01b63ce3598ad265dcaad3cc233ac355f2": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "66 students at SMP BOPKRI 1 Yogyakarta, Indonesia",
+   "effects": [
+    {
+     "cause_as_studied": "BHINNECARD (card-based educational game involving perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "tolerance attitudes",
+     "finding": "effectiveness testing showed a significant gain in tolerance attitudes from pretest to posttest.",
+     "outcome": "tolerance attitudes",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "employ multi-site randomized or quasi-experimental designs",
+    "streamline overlapping items in the tolerance scale",
+    "include behavioral follow-ups"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4410586554": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "1,534 British citizens and 484 young Syrian refugees, post-2015 refugee crisis and Brexit",
+   "effects": [
+    {
+     "cause_as_studied": "Intersubjective Empathy (accurate recognition of outgroup emotions)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "threat perceptions",
+     "finding": "the ability to accurately recognise how refugees feel is linked to reduced threat perceptions at the identification stage.",
+     "outcome": "threat perceptions",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "Intersubjective Empathy (accurate recognition of outgroup emotions)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "sense of duty to help refugees",
+     "finding": "the ability to accurately recognise how refugees feel is linked to an increased sense of duty to help them at the mobilisation stage.",
+     "outcome": "prosocial motivation",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4405559356": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "fdac00a51079b31aad39a096c73853b8ea4d96fd": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "American Christians",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking prompts (reflecting on a benevolent God or liberal religious perspective)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "bias in donation recommendations between value-neutral and value-threatening groups",
+     "finding": "encouraging American Christians to reflect on either a benevolent God or a liberal religious perspective significantly reduced bias in donation recommendations.",
+     "outcome": "intergroup bias",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "eb4c7273accd4d012796016b6a9806f406d2a382": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d53d6b1d2442cdf3d2498686c06985242b94d340": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "44 high school-age Indian girls",
+   "effects": [
+    {
+     "cause_as_studied": "digital role-playing card game incorporating perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "Body Esteem Scale scores (weight concern and physical condition)",
+     "finding": "there was a significant increase in the scores of the girls in the experimental group, specifically in weight concern and physical condition.",
+     "outcome": "body dissatisfaction",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "expand to other genders to improve body image"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cf8c18b791cde75c406198ff492bfb0b645af27a": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 73",
+   "effects": [
+    {
+     "cause_as_studied": "cinematic virtual reality (CVR) compared to traditional film viewing",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "preference for hierarchy and dominance in social systems",
+     "finding": "CVR enhanced viewers’ perspective-taking and spatial presence, which was advantageous in reducing their preference for hierarchy and dominance in social systems.",
+     "outcome": "social dominance orientation",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "cinematic virtual reality (CVR) compared to traditional film viewing",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "endorsement of racial equality and egalitarian systems",
+     "finding": "the CVR experience was effective in increasing endorsement of racial equality and egalitarian systems due to the immersive nature of the film.",
+     "outcome": "racial equality endorsement",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c5a9971206ce648af8f71c8ae6b5c6ca9c750eeb": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "527 US participants, online experiment",
+   "effects": [
+    {
+     "cause_as_studied": "attitude-congruent vs attitude-incongruent dialogues",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "political polarization",
+     "finding": "attitude-congruent dialogues more strongly reduced polarization than attitude-incongruent dialogues immediately after the exchange.",
+     "outcome": "political polarization",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "attitude-incongruent dialogues",
+     "cause_is": "the topic",
+     "outcome_as_measured": "cognitive empathy",
+     "finding": "an exploratory analysis suggested a delayed increase in cognitive empathy following attitude-incongruent dialogues.",
+     "outcome": "cognitive empathy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "bd04b764301e40b313c411deac8e36feccc1c8de": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "6,447 students in 258 classrooms, Czech Republic, 2023",
+   "effects": [
+    {
+     "cause_as_studied": "classroom perspective-taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "ethnic homophily",
+     "finding": "Neither in-group size nor the socio-emotional composition of the classroom, measured as classroom averages of empathic concern and perspective-taking, was associated with ethnic homophily.",
+     "outcome": "ethnic homophily",
+     "evidence": "correlational: cross-sectional",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b324e5d23f2821bb7ab03113eda70bab3776004e": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "sixteen Ugandan villages",
+   "effects": [
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "attitudes toward nearby refugees",
+     "finding": "Targeted individuals did exhibit warmer attitudes toward refugees immediately after treatment on average.",
+     "outcome": "attitudes toward refugees",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perspective-taking intervention",
+     "cause_is": "the topic",
+     "outcome_as_measured": "attitudes of network neighbors",
+     "finding": "Two to three weeks later, substantial additional change had occurred throughout the villages; attitudes of network neighbors moved toward one another.",
+     "outcome": "attitudes of network neighbors",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "af7dbd196a05db73d5d060cf3f0c6cf6ad5c1706": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "N = 227, Australia",
+   "effects": [
+    {
+     "cause_as_studied": "door-to-door canvassing intervention including perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "Islamophobia (prejudice)",
+     "finding": "compared with a baseline survey completed before the intervention, prejudice was significantly reduced in the treatment group 6 and 12 weeks later.",
+     "outcome": "prejudice",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a78b250a74fd8a46370dee5d99dc8cdf6d94d91a": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "N = 5000, Italy",
+   "effects": [
+    {
+     "cause_as_studied": "analogic perspective-taking (emigration history priming)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "opinions about whether immigrants make Italy a better place to live",
+     "finding": "those who received the priming express opinions about whether immigrants make Italy a better place to live that are 0.084 standard deviations more positive.",
+     "outcome": "opinions about immigrants",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a05c0e4f525b1f1312219a5528a0d376480f5d10": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Latinx and White non-Latinx participants, virtual setting",
+   "effects": [
+    {
+     "cause_as_studied": "brief mindfulness instruction during a dyadic perspective-taking interaction",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intergroup attitudes",
+     "finding": "Mindfulness instruction did not produce main effects on intergroup attitudes.",
+     "outcome": "intergroup attitudes",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "brief mindfulness instruction during a dyadic perspective-taking interaction",
+     "cause_is": "the topic",
+     "outcome_as_measured": "empathy",
+     "finding": "Mindfulness instruction did not produce main effects on empathy.",
+     "outcome": "empathy",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "brief mindfulness instruction during a dyadic perspective-taking interaction",
+     "cause_is": "the topic",
+     "outcome_as_measured": "compassion",
+     "finding": "Mindfulness instruction did not produce main effects on compassion.",
+     "outcome": "compassion",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "89655e514c40342a9cc910c8b156acb1e2d23351": {
+   "role": "tests effects",
+   "design": "review/meta-analysis",
+   "context": "U.S. campuses",
+   "effects": [
+    {
+     "cause_as_studied": "intergroup contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice",
+     "finding": "Intergroup contact decreases prejudice when structured under conditions of equal status, shared goals, and institutional support.",
+     "outcome": "prejudice",
+     "evidence": "review of other studies",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "intergroup contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "belonging",
+     "finding": "Intergroup contact increases belonging when structured under conditions of equal status, shared goals, and institutional support.",
+     "outcome": "belonging",
+     "evidence": "review of other studies",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "intergroup contact",
+     "cause_is": "the topic",
+     "outcome_as_measured": "cognitive benefits (e.g., creativity, perspective-taking)",
+     "finding": "Intergroup contact boosts cognitive benefits like creativity and perspective-taking under specific structured conditions.",
+     "outcome": "cognitive benefits",
+     "evidence": "review of other studies",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5dbd70e11a7420e9bed1d3c0b1f694dee695402b": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "30 representative subjects",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5a337b1e21d1f881c24694d5472d3761f4147e48": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "19fc014c11256525672eee1d4bdcf8a0fa3f16c7": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "128 healthcare workers and students in France",
+   "effects": [
+    {
+     "cause_as_studied": "VR protocol simulating psychotic symptoms (perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "explicit stigma (AQ-27, Reported and Intended Behaviour Scale, Community Attitudes toward the Mentally Ill scale)",
+     "finding": "The study expects a greater reduction in explicit stigma in the intervention group compared to the control group.",
+     "outcome": "explicit stigma",
+     "evidence": "causal: randomized",
+     "result": "not reported",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "VR protocol simulating psychotic symptoms (perspective-taking)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "implicit stigma (Implicit Association Test)",
+     "finding": "The study expects changes in implicit associations at 1-month follow-up.",
+     "outcome": "implicit stigma",
+     "evidence": "causal: randomized",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4404124529": {
+   "role": "tests effects",
+   "design": "qualitative",
+   "context": "17 students (8 DHH, 9 hearing) in online Telegram discussions over six weeks",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "91104b887cee5f47e4bf2e7eaa97322b970f9aa4": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "children (8-13 years)",
+   "effects": [
+    {
+     "cause_as_studied": "inducing empathic understanding",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intention to help in-group vs out-group peers",
+     "finding": "Inducing empathy reduced the gap between in-group and out-group helping intentions, making them equal.",
+     "outcome": "helping intention parity",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "7a12d63d81ac18dedaeb3d3b11cfe5bbb8650971": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "undergraduate students from rural areas in China",
+   "effects": [
+    {
+     "cause_as_studied": "perspective taking",
+     "cause_is": "the topic",
+     "outcome_as_measured": "opposition to a policy advantageous to urban students",
+     "finding": "Participants in the perspective-taking condition were less opposed to the policy than those in the control condition.",
+     "outcome": "policy opposition",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f247381caeb7c920e684ae2f476a36c19039aa30": {
+   "role": "not empirical",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [
+    "research on motivation to control prejudice needs to be enhanced",
+    "improve the effectiveness of implicit racial prejudice intervention",
+    "ecological validity of experimental paradigm need to be emphasized"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  }
+ }
+}

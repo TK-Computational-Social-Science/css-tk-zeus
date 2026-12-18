@@ -1,6 +1,6 @@
 # The map of affective polarization
 
-**Ways in:** [the wiki](wiki/index.md) (pages to read); dreams (guesses, not evidence): [Gemma, 2026-12-17 19:02](dreams/2026-12-17-1902-gemma-4-26b-a4b-nvfp4/DREAM.md), [Gemma, 2026-12-17 18:39](dreams/2026-12-17-1839-gemma-4-26b-a4b-nvfp4/DREAM.md), [GLM 5.3, 2026-12-16 21:42](dreams/2026-12-16-2142-glm-5.3/DREAM.md), [GLM 5.3, 2026-12-16 20:50](dreams/2026-12-16-2050-glm-5.3/DREAM.md), [GLM 5.3, 2026-12-16](dreams/2026-12-16-glm-5.3/DREAM.md), [Gemma, 2026-12-16](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [Codex, 2026-12-16](dreams/2026-12-16-codex/DREAM.md); [ideas made later from a dream, and which of them somebody has done](ideas/); [one page per idea](idea_notes/); and search:
+**Ways in:** [the wiki](wiki/index.md) (pages to read); dreams (guesses, not evidence): [Gemma, 2026-12-17 19:02](dreams/2026-12-17-1902-gemma-4-26b-a4b-nvfp4/DREAM.md), [Gemma, 2026-12-17 18:39](dreams/2026-12-17-1839-gemma-4-26b-a4b-nvfp4/DREAM.md), [GLM 5.3, 2026-12-16 21:42](dreams/2026-12-16-2142-glm-5.3/DREAM.md), [GLM 5.3, 2026-12-16 20:50](dreams/2026-12-16-2050-glm-5.3/DREAM.md), [GLM 5.3, 2026-12-16](dreams/2026-12-16-glm-5.3/DREAM.md), [Gemma, 2026-12-16](dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md), [Codex, 2026-12-16](dreams/2026-12-16-codex/DREAM.md); [ideas made later from a dream, and which of them somebody has done](ideas/); [one page per idea](idea_notes/); [9 neighbouring topics](around/README.md) (what the causes named here do to other outcomes); and search:
 `PYTHONPATH=python/src python -m zeus.map_search memory_maps/polarization_affect "does talking to opponents help?"`
 
 184 reviews, 879 studies coded from their abstracts (259 randomized, on this outcome), 132 experiments read in full with 338 treatments. Every item has a sentence copied from its source, checked by script; no person has checked the meaning.
@@ -336,3 +336,19 @@ All 99 are in `treatments.jsonl`.
 - Affective spill-over: named by syntheses, no randomized study of the outcome among the coded papers (0 papers)
 - Group perception: named by syntheses, no randomized study of the outcome among the coded papers (0 papers)
 - Elite and structural drivers: named by syntheses, no randomized study of the outcome among the coded papers (0 papers)
+
+## Neighbouring topics
+
+Causes that this literature keeps naming, each searched on its own and coded from abstracts for every outcome it was tested on (`tools/map_build/around.py`). ↑ = more of the topic goes with more affective polarization; the counts are studies. [What a reading by hand found](around/README.md#notes).
+
+| Topic | Papers found | Test an effect | Effects coded | Rows coded as on the map's own concept | Studies that hold when read | Of them causal |
+|---|---|---|---|---|---|---|
+| [elite cues](around/elite-cues/report.md) | 569 | 289 | 399 | 9 | 5: 3 ↑ · 1 ↓ · 1 null · 0 mixed | 5: 3 ↑ · 1 ↓ · 1 null · 0 mixed |
+| [incivility](around/incivility/report.md) | 1209 | 204 | 312 | 12 | 6: 3 ↑ · 0 ↓ · 1 null · 2 mixed | 4: 2 ↑ · 0 ↓ · 1 null · 1 mixed |
+| [intergroup contact](around/intergroup-contact/report.md) | 775 | 351 | 695 | 11 | 7: 0 ↑ · 5 ↓ · 2 null · 0 mixed | 5: 0 ↑ · 4 ↓ · 1 null · 0 mixed |
+| [misperceptions](around/misperceptions/report.md) | 643 | 93 | 140 | 8 | 6: 6 ↑ · 0 ↓ · 0 null · 0 mixed | 4: 4 ↑ · 0 ↓ · 0 null · 0 mixed |
+| [negative campaigning](around/negative-campaigning/report.md) | 970 | 262 | 391 | 5 | 2: 2 ↑ · 0 ↓ · 0 null · 0 mixed | 1: 1 ↑ · 0 ↓ · 0 null · 0 mixed |
+| [perspective taking](around/perspective-taking/report.md) | 460 | 90 | 168 | 2 | 2: 0 ↑ · 2 ↓ · 0 null · 0 mixed | 1: 0 ↑ · 1 ↓ · 0 null · 0 mixed |
+| [political tolerance](around/political-tolerance/report.md) | 1201 | 58 | 74 | 3 | 1: 0 ↑ · 0 ↓ · 1 null · 0 mixed | none |
+| [political violence](around/political-violence/report.md) | 1195 | 221 | 347 | 3 | 1: 0 ↑ · 0 ↓ · 1 null · 0 mixed | 1: 0 ↑ · 0 ↓ · 1 null · 0 mixed |
+| [prejudice reduction](around/prejudice-reduction/report.md) | 1208 | 486 | 892 | 2 | 1: 0 ↑ · 1 ↓ · 0 null · 0 mixed | 1: 0 ↑ · 1 ↓ · 0 null · 0 mixed |

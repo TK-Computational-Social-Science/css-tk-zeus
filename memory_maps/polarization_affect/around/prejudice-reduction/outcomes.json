@@ -1,0 +1,2072 @@
+{
+ "version": 2,
+ "based_on": [
+  "academic achievement",
+  "academic outcomes",
+  "academic performance",
+  "acquaintance",
+  "action intentions",
+  "action tendencies and behaviors",
+  "active bystandership",
+  "adverse appraisal",
+  "affective attitude",
+  "affective attitudes",
+  "affective conditioning susceptibility",
+  "affective polarization",
+  "affective prejudice",
+  "affective reactions",
+  "aggression",
+  "ally sincerity",
+  "altruism",
+  "anti-black bias",
+  "anti-discrimination intentions",
+  "anti-fat prejudice",
+  "anti-gay behaviors",
+  "anti-gay prejudice",
+  "anti-immigrant attitudes",
+  "anti-immigrant prejudice",
+  "anti-immigrant sentiment",
+  "anti-muslim attitudes",
+  "anti-muslim prejudice",
+  "anti-racist behavior",
+  "anti-refugee bias",
+  "antirefugee bias",
+  "antisocial behaviour",
+  "anxiety",
+  "anxiety and dehumanization",
+  "anxiety and empathy",
+  "approach tendencies",
+  "attitude",
+  "attitude and willingness",
+  "attitude polarization",
+  "attitudes",
+  "attitudes and behaviors",
+  "attitudes toward disabled people",
+  "attitudes toward heavier patients",
+  "attitudes toward higher-weight patients",
+  "attitudes toward immigrants",
+  "attitudes toward lgbt",
+  "attitudes toward minorities",
+  "attitudes towards ethnic minorities",
+  "attitudes towards polyamory",
+  "attitudes towards refugees",
+  "avoidance desire",
+  "avoidance tendencies",
+  "awareness and empathy",
+  "awareness of discrimination",
+  "behavior",
+  "behavior and attitudes",
+  "behavioral bias",
+  "behavioral commitment",
+  "behavioral inhibition",
+  "behavioral intention",
+  "behavioral intentions",
+  "behavioral tendencies",
+  "behavioural intentions",
+  "belief in common ground",
+  "belief in conspiracies",
+  "belief in cross-group discussion effectiveness",
+  "beliefs about equality",
+  "beliefs about misperceptions",
+  "beliefs and dieting control",
+  "bias",
+  "biased evaluation",
+  "black intergroup outcomes",
+  "body-checking behaviors",
+  "bridging differences",
+  "bullying",
+  "bystander intervention intentions",
+  "charitable behavior",
+  "civic engagement",
+  "cognitions, attitudes, and behavioral intentions",
+  "cognitive flexibility",
+  "cognitive prejudice",
+  "collective action",
+  "collective action intentions",
+  "collective identification",
+  "collective identity",
+  "collective interethnic trust",
+  "comfort in difficult conversations",
+  "compassion",
+  "competitive victimhood",
+  "complexity of thinking",
+  "concern for human rights",
+  "conflict incidence",
+  "conflict resolution capacity",
+  "conflict-related emotions",
+  "conformity toward leaders",
+  "consciousness of living together",
+  "conspiracy theory beliefs",
+  "contact effects",
+  "contact intentions",
+  "contact outcomes",
+  "contact self-efficacy",
+  "counter-speech intentions",
+  "creative performance",
+  "cross-ethnic friendships",
+  "cultural competencies",
+  "cultural exchange",
+  "defiance",
+  "dehumanisation",
+  "dehumanization",
+  "deprovincialization",
+  "desirable behavior",
+  "desire for social distance",
+  "discomfort",
+  "discomfort and transphobia",
+  "discrimination",
+  "distorted ethnic beliefs",
+  "diversity engagement",
+  "diversity policy support",
+  "donations to a black nonprofit",
+  "drive for thinness",
+  "effectiveness",
+  "embarrassment about intergroup contact",
+  "emotional prejudice",
+  "empathic behavior",
+  "empathic concern",
+  "empathy",
+  "employment discrimination",
+  "endorsement of empowerment",
+  "engagement",
+  "erotophobia",
+  "essentialist belief",
+  "ethnic attitudes",
+  "ethnic identification",
+  "ethnic moral disengagement",
+  "ethnic prejudice",
+  "evaluation of confronter",
+  "evaluation of group",
+  "evaluations of perpetrator group",
+  "exclusionary attitudes",
+  "exclusionary preferences",
+  "exclusive victim consciousness",
+  "expectations of improved relations",
+  "expectations of negative behavior",
+  "explicit evaluation",
+  "explicit prejudice",
+  "explicit racial preferences",
+  "external attribution",
+  "extreme-right voting",
+  "false beliefs",
+  "fat talk",
+  "favorability toward jews",
+  "feelings of peace",
+  "feelings of physical security",
+  "forgiveness",
+  "future contact intentions",
+  "gay intergroup outcomes",
+  "gender prejudice",
+  "gender stereotypes",
+  "general anti-fat attitudes",
+  "global responsible behavior intentions",
+  "guilt",
+  "guilt and apology",
+  "helpfulness",
+  "helping and contact intentions",
+  "heterosexism",
+  "hiring discrimination",
+  "hiring intentions",
+  "hiring selection",
+  "homonegativity",
+  "humanity attributions",
+  "identification with humanity",
+  "identity threat",
+  "immigration attitudes",
+  "implicit associations",
+  "implicit attitudes",
+  "implicit bias",
+  "implicit bias expression",
+  "implicit prejudice",
+  "implicit prejudice reduction",
+  "implicit racial preferences",
+  "implicit stereotyping",
+  "improved attitudes and acceptance",
+  "in-group bias",
+  "in-group-out-group bias",
+  "inclusive attitudes",
+  "inclusive behavior and discrimination",
+  "inclusive victim consciousness",
+  "inclusivity",
+  "individual well-being",
+  "infrahumanization",
+  "ingroup attitudes",
+  "ingroup bias",
+  "ingroup norms",
+  "ingroup relations",
+  "intended behavior",
+  "intention of contact",
+  "intentions for contact",
+  "intentions to react to bullying",
+  "interaction intentions",
+  "interest in action behaviors",
+  "interest in learning",
+  "interethnic attitudes",
+  "interethnic cooperation",
+  "interethnic trust",
+  "intergenerational relationships",
+  "intergroup anxiety",
+  "intergroup anxiety and identity",
+  "intergroup attitudes",
+  "intergroup attitudes and behavior",
+  "intergroup attitudes and behaviors",
+  "intergroup attitudes and cognition",
+  "intergroup attitudes and intentions",
+  "intergroup attitudes and prejudice",
+  "intergroup attitudes/behaviors",
+  "intergroup attraction",
+  "intergroup behavior",
+  "intergroup behavior change",
+  "intergroup bias",
+  "intergroup biases",
+  "intergroup closeness",
+  "intergroup competence",
+  "intergroup conflict",
+  "intergroup contact",
+  "intergroup contact frequency",
+  "intergroup contact quality",
+  "intergroup empathy",
+  "intergroup evaluations",
+  "intergroup friendship",
+  "intergroup friendships",
+  "intergroup helping",
+  "intergroup hostility",
+  "intergroup interaction outcomes",
+  "intergroup judgments",
+  "intergroup moral similarity",
+  "intergroup motivation",
+  "intergroup outcomes",
+  "intergroup positivity",
+  "intergroup prejudice",
+  "intergroup relations",
+  "intergroup respect",
+  "intergroup threat",
+  "intergroup trust",
+  "intergroup trust and forgiveness",
+  "intergroup warmth",
+  "interpersonal affiliation",
+  "interpersonal closeness and subtle prejudice",
+  "interpersonal contact",
+  "islamophobia",
+  "judgment of transgression",
+  "knowledge",
+  "knowledge and attitudes",
+  "language preference",
+  "leadership skills",
+  "learning environment perception",
+  "life stories",
+  "liking",
+  "loneliness",
+  "mental health stigma and discrimination",
+  "meta-attributions",
+  "meta-dehumanization",
+  "meta-stereotype evaluations",
+  "modern racism",
+  "moral and empathic reasoning",
+  "motivation for social change",
+  "motivation to improve intergroup relations",
+  "motivation to reduce prejudice",
+  "multicultural awareness",
+  "multicultural beliefs",
+  "multicultural education implementation",
+  "multicultural knowledge",
+  "multiculturalism openness",
+  "multiculturalism scores",
+  "negative affect",
+  "negative attitudes",
+  "negative attributions",
+  "negative emotions",
+  "negative intergroup attitudes",
+  "negative intergroup emotions",
+  "negative media beliefs",
+  "negative racial attitudes",
+  "negative stereotypes",
+  "old-fashioned racism",
+  "opinion on job reservation",
+  "optimism about peace",
+  "out-group acquaintance expectations",
+  "out-group attitude",
+  "out-group attitudes",
+  "out-group bias",
+  "out-group positivity",
+  "outcome variables",
+  "outgroup acceptance",
+  "outgroup attitude",
+  "outgroup attitudes",
+  "outgroup compassion",
+  "outgroup dehumanization",
+  "outgroup discrimination",
+  "outgroup emotions",
+  "outgroup empathy",
+  "outgroup evaluation",
+  "outgroup evaluations",
+  "outgroup helping intentions",
+  "outgroup intended behavior",
+  "outgroup likability",
+  "outgroup liking",
+  "outgroup memory",
+  "outgroup negativity",
+  "outgroup perception",
+  "outgroup perspective-taking",
+  "outgroup prejudice",
+  "outgroup prosocial behaviour",
+  "outgroup responses",
+  "outgroup trust",
+  "outgroup trust and behavioral intentions",
+  "perceived attitudes and behaviors",
+  "perceived commonality",
+  "perceived contributions to diversity",
+  "perceived discrimination",
+  "perceived fairness",
+  "perceived interaction quality",
+  "perceived interethnic conflict",
+  "perceived moral purity",
+  "perceived out-group variability",
+  "perceived outgroup norms",
+  "perceived preferential treatment",
+  "perceived responsibility",
+  "perceived seriousness of confrontation",
+  "perceived similarity",
+  "perceived social standing",
+  "perceived threat",
+  "perceived treatment",
+  "perception of independence loss",
+  "perceptions and behaviors toward institutional racism",
+  "perceptions of conflict",
+  "perceptions of equal opportunity",
+  "perceptions of injustice and collective action",
+  "perceptions of opposition",
+  "perceptions of peace feasibility",
+  "perceptions of relative advantage",
+  "perceptions of similarity and likeability",
+  "perceptions of social justice",
+  "personal beliefs",
+  "personality trait openness",
+  "perspective-taking",
+  "physiological response",
+  "physiological responses",
+  "policy attitudes",
+  "policy preferences",
+  "policy support",
+  "political inclusion preferences",
+  "political solidarity",
+  "positive attitudes",
+  "positive communication",
+  "positive emotions",
+  "positive evaluation of target behavior",
+  "positive intergroup attitudes",
+  "positive outgroup attitudes",
+  "positive outgroup orientation",
+  "positive regard",
+  "positive stereotypes",
+  "positive thoughts",
+  "postural dynamics",
+  "power dynamics",
+  "prejudice",
+  "prejudice and behaviors",
+  "prejudice and conflict",
+  "prejudice and discrimination",
+  "prejudice and discriminatory behavior",
+  "prejudice and group identity",
+  "prejudice and in-group favouritism",
+  "prejudice and negative attitudes",
+  "prejudice and stereotyping",
+  "prejudice levels",
+  "prejudice recurrence",
+  "prejudice reduction",
+  "prejudice reduction mechanisms",
+  "prejudice toward homosexuality",
+  "prejudice towards transgender people",
+  "prejudiced perceptions",
+  "prejudiced reasoning",
+  "prejudicial attitudes",
+  "prejudicial attitudes and behaviors",
+  "pro-diversity behavior",
+  "pro-immigration policy support",
+  "program impact",
+  "prosocial attitudes",
+  "prosocial behavior",
+  "prosocial behaviors",
+  "prosocial behaviour",
+  "prosocial intentions",
+  "prosocial outcomes",
+  "prosocial support",
+  "public–police relations",
+  "race bias",
+  "race-policy attitudes",
+  "racial attitudes",
+  "racial bias",
+  "racial identity outcomes",
+  "racial justice knowledge and attitudes",
+  "racial prejudice",
+  "racial understanding",
+  "racial/ethnic prejudice",
+  "racism and social attitudes",
+  "radical action",
+  "ratings of gay men and lesbians",
+  "readiness for contact",
+  "recognition of disparities",
+  "reconciliation intentions",
+  "resistance to fundamentalism",
+  "resistance to rac",
+  "respect for human dignity",
+  "rights attitudes",
+  "rights for immigrants",
+  "robot-related attitudes",
+  "satisfaction",
+  "self-disclosure",
+  "self-efficacy",
+  "self-esteem",
+  "self-group associations",
+  "self-group identification",
+  "self-inclusion of outgroup",
+  "self-outgroup merging",
+  "self-outgroup overlap",
+  "self-regulation",
+  "sense of community",
+  "sensitivity to inequality",
+  "sexual prejudice",
+  "social action capacity",
+  "social and civic attitudes",
+  "social attitudes",
+  "social awareness",
+  "social cohesion",
+  "social distance",
+  "social distance preference",
+  "social fear of crime",
+  "social identity evaluations",
+  "social inclusion",
+  "social integration",
+  "social intentions",
+  "social justice/inequality",
+  "social norms and behaviors",
+  "social perspective taking, tolerance, and understanding",
+  "social proximity",
+  "socio-emotional climate",
+  "sociopolitical change",
+  "status differences",
+  "stereotype content",
+  "stereotype reliance",
+  "stereotype suppression ability",
+  "stereotyped perceptions",
+  "stereotypes",
+  "stereotypes and biases",
+  "stereotypes and friendships",
+  "stereotypical perceptions and racist beliefs",
+  "stereotyping",
+  "stereotyping and prejudice",
+  "stigma against depression",
+  "stigmatizing beliefs",
+  "structural understanding",
+  "student engagement",
+  "subsequent biases",
+  "subtle and blatant prejudice",
+  "subtle prejudice",
+  "support for anti-immigration parties",
+  "support for equality policies",
+  "support for legal recognition",
+  "support for lgbti+ rights",
+  "support for minority rights",
+  "support for negotiations",
+  "support for race-based policy",
+  "support for rights",
+  "support for same-sex marriage",
+  "support for social change",
+  "support for women's rights",
+  "symbolic threat perceptions",
+  "sympathy for victims",
+  "sympathy toward refugees",
+  "symptom recognition",
+  "threat appraisal",
+  "tolerance",
+  "tolerance and diversity understanding",
+  "tolerance and intergroup relations",
+  "tolerance and perceived stability",
+  "transnegativity",
+  "trust",
+  "trust and cooperation",
+  "voluntary intergroup contact",
+  "warmth toward black people",
+  "warmth toward opposition",
+  "warmth toward refugees",
+  "weak ties",
+  "weight bias",
+  "well-being",
+  "willingness for contact",
+  "willingness for social encounters",
+  "willingness to change status quo",
+  "willingness to contact",
+  "willingness to engage in contact",
+  "willingness to help",
+  "willingness to interact",
+  "willingness to participate in collective action",
+  "willingness to spend time",
+  "xenophobia",
+  "xenophobic and intolerant attitudes"
+ ],
+ "kinds": [
+  {
+   "name": "the topic itself",
+   "definition": "Includes measures of the intensity or presence of prejudice reduction interventions.",
+   "more_means": "there is more successful reduction of prejudice"
+  },
+  {
+   "name": "prejudice",
+   "definition": "Includes explicit, implicit, racial, sexual, and subtle forms of bias, stereotyping, and dehumanization.",
+   "more_means": "there is more negative bias or stereotyping toward outgroups"
+  },
+  {
+   "name": "outgroup liking",
+   "definition": "Includes positive attitudes, evaluations, empathy, and warmth toward outgroup members.",
+   "more_means": "there is more positive sentiment or affinity for the outgroup"
+  },
+  {
+   "name": "social distance",
+   "definition": "Includes the desire for separation, exclusionary attitudes, and avoidance of outgroups.",
+   "more_means": "there is more psychological or physical separation from outgroups"
+  },
+  {
+   "name": "intergroup anxiety",
+   "definition": "Includes negative emotions, discomfort, threat appraisal, and fear regarding intergroup contact.",
+   "more_means": "there is more emotional tension or distress during intergroup encounters"
+  },
+  {
+   "name": "contact intentions",
+   "definition": "Includes willingness to engage, desire for friendship, and intentions for intergroup interaction.",
+   "more_means": "there is more motivation to seek out or interact with outgroups"
+  },
+  {
+   "name": "prosocial behavior",
+   "definition": "Includes helping, cooperation, charitable actions, and intergroup assistance.",
+   "more_means": "there is more helpful or cooperative action toward others"
+  },
+  {
+   "name": "discrimination",
+   "definition": "Includes actual behavioral exclusion, unfair treatment, and inequitable actions.",
+   "more_means": "there is more harmful or unfair treatment of outgroups"
+  },
+  {
+   "name": "intergroup trust",
+   "definition": "Includes trust in outgroups, public-police relations, and perceived reliability of others.",
+   "more_means": "there is more confidence and belief in the integrity of outgroups"
+  },
+  {
+   "name": "policy support",
+   "definition": "Includes support for minority rights, equality, diversity, and social justice legislation.",
+   "more_means": "there is more endorsement of laws or policies benefiting marginalized groups"
+  },
+  {
+   "name": "political engagement",
+   "definition": "Includes voting behavior, civic engagement, and support for specific political parties or movements.",
+   "more_means": "there is more active participation in political or civic processes"
+  }
+ ],
+ "place": {
+  "intergroup prejudice": [
+   "prejudice"
+  ],
+  "negative intergroup emotions": [
+   "intergroup anxiety"
+  ],
+  "desire for social distance": [
+   "social distance"
+  ],
+  "implicit racial preferences": [
+   "prejudice"
+  ],
+  "explicit racial preferences": [
+   "prejudice"
+  ],
+  "perceived out-group variability": [
+   ""
+  ],
+  "out-group attitude": [
+   "prejudice"
+  ],
+  "subtle prejudice": [
+   "prejudice"
+  ],
+  "rights for immigrants": [
+   "policy support"
+  ],
+  "self-regulation": [
+   ""
+  ],
+  "intergroup attitudes": [
+   "prejudice"
+  ],
+  "stereotypes": [
+   "prejudice"
+  ],
+  "out-group positivity": [
+   "outgroup liking"
+  ],
+  "guilt and apology": [
+   ""
+  ],
+  "guilt": [
+   ""
+  ],
+  "discomfort": [
+   "intergroup anxiety"
+  ],
+  "prejudice reduction": [
+   "the topic itself"
+  ],
+  "ethnic attitudes": [
+   "prejudice"
+  ],
+  "outgroup attitudes": [
+   "prejudice"
+  ],
+  "bias": [
+   "prejudice"
+  ],
+  "implicit bias": [
+   "prejudice"
+  ],
+  "exclusionary attitudes": [
+   "social distance"
+  ],
+  "attitudes toward disabled people": [
+   "prejudice"
+  ],
+  "intended behavior": [
+   ""
+  ],
+  "in-group-out-group bias": [
+   "prejudice"
+  ],
+  "perceptions of injustice and collective action": [
+   "political engagement"
+  ],
+  "intergroup evaluations": [
+   "prejudice"
+  ],
+  "action tendencies and behaviors": [
+   ""
+  ],
+  "intergroup helping": [
+   "prosocial behavior"
+  ],
+  "stereotype reliance": [
+   "prejudice"
+  ],
+  "recognition of disparities": [
+   ""
+  ],
+  "outgroup prejudice": [
+   "prejudice"
+  ],
+  "implicit attitudes": [
+   "prejudice"
+  ],
+  "life stories": [
+   ""
+  ],
+  "anti-fat prejudice": [
+   "prejudice"
+  ],
+  "beliefs and dieting control": [
+   ""
+  ],
+  "prejudice": [
+   "prejudice"
+  ],
+  "discrimination": [
+   "discrimination"
+  ],
+  "program impact": [
+   "the topic itself"
+  ],
+  "tolerance and intergroup relations": [
+   "prejudice"
+  ],
+  "perceived discrimination": [
+   "discrimination"
+  ],
+  "willingness to engage in contact": [
+   "contact intentions"
+  ],
+  "racial identity outcomes": [
+   ""
+  ],
+  "intergroup biases": [
+   "prejudice"
+  ],
+  "inclusivity": [
+   ""
+  ],
+  "intergroup trust and forgiveness": [
+   "intergroup trust"
+  ],
+  "bridging differences": [
+   ""
+  ],
+  "motivation for social change": [
+   ""
+  ],
+  "positive communication": [
+   ""
+  ],
+  "negative affect": [
+   "intergroup anxiety"
+  ],
+  "intergroup interaction outcomes": [
+   ""
+  ],
+  "out-group attitudes": [
+   "outgroup liking"
+  ],
+  "bystander intervention intentions": [
+   "prosocial behavior"
+  ],
+  "outgroup acceptance": [
+   "outgroup liking"
+  ],
+  "knowledge": [
+   ""
+  ],
+  "stereotyping": [
+   "prejudice"
+  ],
+  "old-fashioned racism": [
+   "prejudice"
+  ],
+  "social norms and behaviors": [
+   ""
+  ],
+  "personal beliefs": [
+   ""
+  ],
+  "academic outcomes": [
+   ""
+  ],
+  "intergroup relations": [
+   ""
+  ],
+  "support for same-sex marriage": [
+   "policy support"
+  ],
+  "ratings of gay men and lesbians": [
+   "outgroup liking"
+  ],
+  "contact self-efficacy": [
+   ""
+  ],
+  "explicit prejudice": [
+   "prejudice"
+  ],
+  "implicit prejudice": [
+   "prejudice"
+  ],
+  "cognitive flexibility": [
+   ""
+  ],
+  "creative performance": [
+   ""
+  ],
+  "affective attitudes": [
+   ""
+  ],
+  "behavioral intentions": [
+   "contact intentions"
+  ],
+  "intergroup bias": [
+   "prejudice"
+  ],
+  "contact intentions": [
+   "contact intentions"
+  ],
+  "diversity policy support": [
+   "policy support"
+  ],
+  "helping and contact intentions": [
+   "prosocial behavior"
+  ],
+  "interethnic cooperation": [
+   "prosocial behavior"
+  ],
+  "outgroup evaluation": [
+   "outgroup liking"
+  ],
+  "positive stereotypes": [
+   "prejudice"
+  ],
+  "self-group associations": [
+   ""
+  ],
+  "discomfort and transphobia": [
+   "intergroup anxiety"
+  ],
+  "rights attitudes": [
+   "policy support"
+  ],
+  "positive attitudes": [
+   "outgroup liking"
+  ],
+  "perceived similarity": [
+   ""
+  ],
+  "willingness for contact": [
+   "contact intentions"
+  ],
+  "attitudes towards polyamory": [
+   ""
+  ],
+  "outgroup helping intentions": [
+   "prosocial behavior"
+  ],
+  "intergroup outcomes": [
+   ""
+  ],
+  "prejudice and group identity": [
+   ""
+  ],
+  "racial bias": [
+   "prejudice"
+  ],
+  "outgroup attitude": [
+   "outgroup liking"
+  ],
+  "prejudice and discriminatory behavior": [
+   ""
+  ],
+  "social intentions": [
+   ""
+  ],
+  "anxiety": [
+   "intergroup anxiety"
+  ],
+  "identification with humanity": [
+   ""
+  ],
+  "global responsible behavior intentions": [
+   ""
+  ],
+  "intergroup judgments": [
+   ""
+  ],
+  "negative attitudes": [
+   "prejudice"
+  ],
+  "empathy": [
+   "outgroup liking"
+  ],
+  "motivation to reduce prejudice": [
+   "the topic itself"
+  ],
+  "intergroup empathy": [
+   "outgroup liking"
+  ],
+  "behavioural intentions": [
+   "contact intentions"
+  ],
+  "stereotypical perceptions and racist beliefs": [
+   "prejudice"
+  ],
+  "policy support": [
+   "policy support"
+  ],
+  "negative stereotypes": [
+   "prejudice"
+  ],
+  "behavioral inhibition": [
+   ""
+  ],
+  "forgiveness": [
+   ""
+  ],
+  "inclusive victim consciousness": [
+   ""
+  ],
+  "exclusive victim consciousness": [
+   ""
+  ],
+  "social distance": [
+   "social distance"
+  ],
+  "conformity toward leaders": [
+   ""
+  ],
+  "belief in cross-group discussion effectiveness": [
+   ""
+  ],
+  "ethnic prejudice": [
+   "prejudice"
+  ],
+  "personality trait openness": [
+   ""
+  ],
+  "stereotype content": [
+   "prejudice"
+  ],
+  "outgroup responses": [
+   ""
+  ],
+  "intergroup attitudes and behavior": [
+   ""
+  ],
+  "mental health stigma and discrimination": [
+   "prejudice"
+  ],
+  "prejudice and conflict": [
+   ""
+  ],
+  "antisocial behaviour": [
+   ""
+  ],
+  "prosocial behaviour": [
+   "prosocial behavior"
+  ],
+  "outgroup evaluations": [
+   "outgroup liking"
+  ],
+  "meta-stereotype evaluations": [
+   "prejudice"
+  ],
+  "racial attitudes": [
+   "prejudice"
+  ],
+  "sexual prejudice": [
+   "prejudice"
+  ],
+  "affective reactions": [
+   "intergroup anxiety"
+  ],
+  "weight bias": [
+   ""
+  ],
+  "essentialist belief": [
+   "prejudice"
+  ],
+  "complexity of thinking": [
+   ""
+  ],
+  "affective conditioning susceptibility": [
+   ""
+  ],
+  "implicit bias expression": [
+   "prejudice"
+  ],
+  "contact outcomes": [
+   ""
+  ],
+  "negative emotions": [
+   "intergroup anxiety"
+  ],
+  "willingness to contact": [
+   "contact intentions"
+  ],
+  "perceptions of social justice": [
+   "policy support"
+  ],
+  "prejudice and discrimination": [
+   "prejudice"
+  ],
+  "weak ties": [
+   ""
+  ],
+  "prejudiced perceptions": [
+   "prejudice"
+  ],
+  "stereotyped perceptions": [
+   "prejudice"
+  ],
+  "body-checking behaviors": [
+   ""
+  ],
+  "fat talk": [
+   ""
+  ],
+  "drive for thinness": [
+   ""
+  ],
+  "extreme-right voting": [
+   "political engagement"
+  ],
+  "anti-immigrant prejudice": [
+   "prejudice"
+  ],
+  "intergroup friendships": [
+   "contact intentions"
+  ],
+  "affective attitude": [
+   "prejudice"
+  ],
+  "self-disclosure": [
+   ""
+  ],
+  "intergroup contact frequency": [
+   ""
+  ],
+  "homonegativity": [
+   "prejudice"
+  ],
+  "erotophobia": [
+   "prejudice"
+  ],
+  "support for minority rights": [
+   "policy support"
+  ],
+  "outgroup empathy": [
+   "outgroup liking"
+  ],
+  "prosocial support": [
+   "prosocial behavior"
+  ],
+  "empathic behavior": [
+   "prosocial behavior"
+  ],
+  "intergroup behavior change": [
+   ""
+  ],
+  "political solidarity": [
+   "political engagement"
+  ],
+  "social awareness": [
+   ""
+  ],
+  "intergroup competence": [
+   ""
+  ],
+  "social action capacity": [
+   ""
+  ],
+  "out-group acquaintance expectations": [
+   "contact intentions"
+  ],
+  "intentions for contact": [
+   "contact intentions"
+  ],
+  "willingness to change status quo": [
+   "policy support"
+  ],
+  "attitudes toward lgbt": [
+   "prejudice"
+  ],
+  "prejudice towards transgender people": [
+   "prejudice"
+  ],
+  "race bias": [
+   "prejudice"
+  ],
+  "outgroup perception": [
+   ""
+  ],
+  "judgment of transgression": [
+   ""
+  ],
+  "willingness to participate in collective action": [
+   "political engagement"
+  ],
+  "attitudes toward heavier patients": [
+   "prejudice"
+  ],
+  "general anti-fat attitudes": [
+   "prejudice"
+  ],
+  "attitudes toward higher-weight patients": [
+   "prejudice"
+  ],
+  "aggression": [
+   ""
+  ],
+  "helpfulness": [
+   "prosocial behavior"
+  ],
+  "in-group bias": [
+   "prejudice"
+  ],
+  "prosocial behavior": [
+   "prosocial behavior"
+  ],
+  "exclusionary preferences": [
+   "social distance"
+  ],
+  "optimism about peace": [
+   ""
+  ],
+  "prejudice and stereotyping": [
+   "prejudice"
+  ],
+  "trust": [
+   "intergroup trust"
+  ],
+  "concern for human rights": [
+   "policy support"
+  ],
+  "outgroup liking": [
+   "outgroup liking"
+  ],
+  "self-efficacy": [
+   ""
+  ],
+  "intergroup anxiety": [
+   "intergroup anxiety"
+  ],
+  "outgroup memory": [
+   ""
+  ],
+  "physiological response": [
+   ""
+  ],
+  "positive evaluation of target behavior": [
+   ""
+  ],
+  "improved attitudes and acceptance": [
+   "prejudice"
+  ],
+  "positive intergroup attitudes": [
+   "outgroup liking"
+  ],
+  "feelings of physical security": [
+   ""
+  ],
+  "voluntary intergroup contact": [
+   "contact intentions"
+  ],
+  "student engagement": [
+   ""
+  ],
+  "evaluations of perpetrator group": [
+   ""
+  ],
+  "social identity evaluations": [
+   ""
+  ],
+  "intergroup anxiety and identity": [
+   "intergroup anxiety"
+  ],
+  "anxiety and dehumanization": [
+   "intergroup anxiety"
+  ],
+  "prejudice and behaviors": [
+   "prejudice"
+  ],
+  "prejudice and negative attitudes": [
+   "prejudice"
+  ],
+  "ethnic moral disengagement": [
+   ""
+  ],
+  "distorted ethnic beliefs": [
+   "prejudice"
+  ],
+  "prejudice recurrence": [
+   "prejudice"
+  ],
+  "prejudicial attitudes": [
+   "prejudice"
+  ],
+  "physiological responses": [
+   ""
+  ],
+  "affective polarization": [
+   ""
+  ],
+  "status differences": [
+   ""
+  ],
+  "ingroup relations": [
+   ""
+  ],
+  "intergroup positivity": [
+   "outgroup liking"
+  ],
+  "attitude polarization": [
+   ""
+  ],
+  "charitable behavior": [
+   "prosocial behavior"
+  ],
+  "power dynamics": [
+   ""
+  ],
+  "prejudicial attitudes and behaviors": [
+   "prejudice"
+  ],
+  "moral and empathic reasoning": [
+   "outgroup liking"
+  ],
+  "prejudiced reasoning": [
+   "prejudice"
+  ],
+  "anti-immigrant attitudes": [
+   "prejudice"
+  ],
+  "cross-ethnic friendships": [
+   "contact intentions"
+  ],
+  "outgroup perspective-taking": [
+   "outgroup liking"
+  ],
+  "intergroup trust": [
+   "intergroup trust"
+  ],
+  "perceptions of relative advantage": [
+   ""
+  ],
+  "support for anti-immigration parties": [
+   "political engagement"
+  ],
+  "subtle and blatant prejudice": [
+   "prejudice"
+  ],
+  "trust and cooperation": [
+   "intergroup trust"
+  ],
+  "perceived outgroup norms": [
+   ""
+  ],
+  "outcome variables": [
+   ""
+  ],
+  "endorsement of empowerment": [
+   "policy support"
+  ],
+  "attitudes toward minorities": [
+   "prejudice"
+  ],
+  "pro-diversity behavior": [
+   "prosocial behavior"
+  ],
+  "support for equality policies": [
+   "policy support"
+  ],
+  "positive regard": [
+   "outgroup liking"
+  ],
+  "perceived social standing": [
+   ""
+  ],
+  "language preference": [
+   ""
+  ],
+  "intergroup conflict": [
+   ""
+  ],
+  "employment discrimination": [
+   "discrimination"
+  ],
+  "social justice/inequality": [
+   "policy support"
+  ],
+  "meta-attributions": [
+   ""
+  ],
+  "outgroup negativity": [
+   "prejudice"
+  ],
+  "intergroup friendship": [
+   "contact intentions"
+  ],
+  "hiring selection": [
+   ""
+  ],
+  "hiring discrimination": [
+   "discrimination"
+  ],
+  "stereotype suppression ability": [
+   ""
+  ],
+  "anxiety and empathy": [
+   "intergroup anxiety"
+  ],
+  "prejudice and in-group favouritism": [
+   "prejudice"
+  ],
+  "intergroup attraction": [
+   "contact intentions"
+  ],
+  "implicit stereotyping": [
+   "prejudice"
+  ],
+  "racial understanding": [
+   ""
+  ],
+  "intergroup motivation": [
+   ""
+  ],
+  "structural understanding": [
+   ""
+  ],
+  "behavioral commitment": [
+   ""
+  ],
+  "gender stereotypes": [
+   "prejudice"
+  ],
+  "expectations of improved relations": [
+   ""
+  ],
+  "anti-immigrant sentiment": [
+   "prejudice"
+  ],
+  "engagement": [
+   ""
+  ],
+  "racial prejudice": [
+   "prejudice"
+  ],
+  "socio-emotional climate": [
+   ""
+  ],
+  "ingroup bias": [
+   "prejudice"
+  ],
+  "explicit evaluation": [
+   "prejudice"
+  ],
+  "biased evaluation": [
+   "prejudice"
+  ],
+  "stereotyping and prejudice": [
+   "prejudice"
+  ],
+  "readiness for contact": [
+   "contact intentions"
+  ],
+  "emotional prejudice": [
+   "prejudice"
+  ],
+  "expectations of negative behavior": [
+   "intergroup anxiety"
+  ],
+  "perceived moral purity": [
+   ""
+  ],
+  "approach tendencies": [
+   "contact intentions"
+  ],
+  "avoidance tendencies": [
+   "social distance"
+  ],
+  "perceived interethnic conflict": [
+   ""
+  ],
+  "infrahumanization": [
+   "prejudice"
+  ],
+  "race-policy attitudes": [
+   "policy support"
+  ],
+  "intergroup threat": [
+   "intergroup anxiety"
+  ],
+  "racial justice knowledge and attitudes": [
+   "policy support"
+  ],
+  "conspiracy theory beliefs": [
+   ""
+  ],
+  "public–police relations": [
+   "intergroup trust"
+  ],
+  "stereotypes and biases": [
+   "prejudice"
+  ],
+  "social perspective taking, tolerance, and understanding": [
+   "outgroup liking"
+  ],
+  "collective action": [
+   "political engagement"
+  ],
+  "intergroup contact": [
+   "the topic itself"
+  ],
+  "outgroup trust": [
+   "intergroup trust"
+  ],
+  "future contact intentions": [
+   "contact intentions"
+  ],
+  "deprovincialization": [
+   ""
+  ],
+  "multicultural beliefs": [
+   "policy support"
+  ],
+  "academic achievement": [
+   ""
+  ],
+  "conflict incidence": [
+   ""
+  ],
+  "intergenerational relationships": [
+   ""
+  ],
+  "prejudice levels": [
+   "prejudice"
+  ],
+  "opinion on job reservation": [
+   "policy support"
+  ],
+  "inclusive behavior and discrimination": [
+   "discrimination"
+  ],
+  "dehumanization": [
+   "prejudice"
+  ],
+  "humanity attributions": [
+   ""
+  ],
+  "outgroup prosocial behaviour": [
+   "prosocial behavior"
+  ],
+  "outgroup intended behavior": [
+   "contact intentions"
+  ],
+  "warmth toward refugees": [
+   "outgroup liking"
+  ],
+  "policy preferences": [
+   "policy support"
+  ],
+  "behavior": [
+   ""
+  ],
+  "beliefs about misperceptions": [
+   ""
+  ],
+  "negative intergroup attitudes": [
+   "prejudice"
+  ],
+  "anti-muslim prejudice": [
+   "prejudice"
+  ],
+  "anti-muslim attitudes": [
+   "prejudice"
+  ],
+  "counter-speech intentions": [
+   ""
+  ],
+  "warmth toward black people": [
+   "outgroup liking"
+  ],
+  "donations to a black nonprofit": [
+   "prosocial behavior"
+  ],
+  "ingroup norms": [
+   ""
+  ],
+  "intergroup contact quality": [
+   ""
+  ],
+  "embarrassment about intergroup contact": [
+   "intergroup anxiety"
+  ],
+  "knowledge and attitudes": [
+   ""
+  ],
+  "stigma against depression": [
+   "prejudice"
+  ],
+  "prosocial attitudes": [
+   "prosocial behavior"
+  ],
+  "intergroup attitudes and prejudice": [
+   "prejudice"
+  ],
+  "intentions to react to bullying": [
+   ""
+  ],
+  "symptom recognition": [
+   ""
+  ],
+  "stigmatizing beliefs": [
+   "prejudice"
+  ],
+  "action intentions": [
+   ""
+  ],
+  "prosocial intentions": [
+   "contact intentions"
+  ],
+  "perceptions of similarity and likeability": [
+   "outgroup liking"
+  ],
+  "hiring intentions": [
+   "contact intentions"
+  ],
+  "effectiveness": [
+   "the topic itself"
+  ],
+  "behavior and attitudes": [
+   ""
+  ],
+  "anti-racist behavior": [
+   "prosocial behavior"
+  ],
+  "attitudes towards refugees": [
+   "outgroup liking"
+  ],
+  "xenophobic and intolerant attitudes": [
+   "prejudice"
+  ],
+  "altruism": [
+   "prosocial behavior"
+  ],
+  "transnegativity": [
+   "prejudice"
+  ],
+  "sense of community": [
+   ""
+  ],
+  "gender prejudice": [
+   "prejudice"
+  ],
+  "attitude": [
+   ""
+  ],
+  "willingness to spend time": [
+   "contact intentions"
+  ],
+  "attitude and willingness": [
+   "contact intentions"
+  ],
+  "feelings of peace": [
+   ""
+  ],
+  "support for negotiations": [
+   ""
+  ],
+  "competitive victimhood": [
+   ""
+  ],
+  "bullying": [
+   "discrimination"
+  ],
+  "interethnic attitudes": [
+   "prejudice"
+  ],
+  "self-group identification": [
+   ""
+  ],
+  "social proximity": [
+   "social distance"
+  ],
+  "attitudes": [
+   "prejudice"
+  ],
+  "behavioral intention": [
+   "contact intentions"
+  ],
+  "satisfaction": [
+   ""
+  ],
+  "perceptions of conflict": [
+   "intergroup anxiety"
+  ],
+  "radical action": [
+   "political engagement"
+  ],
+  "intergroup moral similarity": [
+   ""
+  ],
+  "positive emotions": [
+   "outgroup liking"
+  ],
+  "prosocial behaviors": [
+   "prosocial behavior"
+  ],
+  "racial/ethnic prejudice": [
+   "prejudice"
+  ],
+  "perceived contributions to diversity": [
+   ""
+  ],
+  "antirefugee bias": [
+   "prejudice"
+  ],
+  "anti-black bias": [
+   "prejudice"
+  ],
+  "sympathy for victims": [
+   "outgroup liking"
+  ],
+  "intergroup respect": [
+   "outgroup liking"
+  ],
+  "multiculturalism openness": [
+   "contact intentions"
+  ],
+  "prejudice reduction mechanisms": [
+   "the topic itself"
+  ],
+  "sympathy toward refugees": [
+   "outgroup liking"
+  ],
+  "immigration attitudes": [
+   ""
+  ],
+  "dehumanisation": [
+   "prejudice"
+  ],
+  "contact effects": [
+   ""
+  ],
+  "intergroup hostility": [
+   "prejudice"
+  ],
+  "perceived attitudes and behaviors": [
+   ""
+  ],
+  "intergroup attitudes and cognition": [
+   ""
+  ],
+  "reconciliation intentions": [
+   "contact intentions"
+  ],
+  "tolerance and perceived stability": [
+   ""
+  ],
+  "learning environment perception": [
+   ""
+  ],
+  "out-group bias": [
+   "prejudice"
+  ],
+  "interpersonal closeness and subtle prejudice": [
+   "prejudice"
+  ],
+  "intergroup warmth": [
+   "outgroup liking"
+  ],
+  "intergroup behavior": [
+   "discrimination"
+  ],
+  "self-inclusion of outgroup": [
+   ""
+  ],
+  "belief in common ground": [
+   ""
+  ],
+  "warmth toward opposition": [
+   "outgroup liking"
+  ],
+  "perceptions of opposition": [
+   ""
+  ],
+  "perceived interaction quality": [
+   ""
+  ],
+  "subsequent biases": [
+   "prejudice"
+  ],
+  "academic performance": [
+   ""
+  ],
+  "well-being": [
+   ""
+  ],
+  "perceived seriousness of confrontation": [
+   "intergroup anxiety"
+  ],
+  "behavioral bias": [
+   "discrimination"
+  ],
+  "cognitive prejudice": [
+   "prejudice"
+  ],
+  "empathic concern": [
+   "outgroup liking"
+  ],
+  "outgroup likability": [
+   "outgroup liking"
+  ],
+  "multicultural knowledge": [
+   ""
+  ],
+  "multicultural awareness": [
+   ""
+  ],
+  "outgroup emotions": [
+   "intergroup anxiety"
+  ],
+  "behavioral tendencies": [
+   ""
+  ],
+  "perceived commonality": [
+   ""
+  ],
+  "collective identity": [
+   ""
+  ],
+  "awareness of discrimination": [
+   ""
+  ],
+  "collective action intentions": [
+   "contact intentions"
+  ],
+  "evaluation of group": [
+   "prejudice"
+  ],
+  "social inclusion": [
+   "outgroup liking"
+  ],
+  "awareness and empathy": [
+   "outgroup liking"
+  ],
+  "attitudes toward immigrants": [
+   "prejudice"
+  ],
+  "support for rights": [
+   "policy support"
+  ],
+  "support for legal recognition": [
+   "policy support"
+  ],
+  "conflict-related emotions": [
+   "intergroup anxiety"
+  ],
+  "intergroup attitudes and behaviors": [
+   ""
+  ],
+  "collective identification": [
+   ""
+  ],
+  "individual well-being": [
+   ""
+  ],
+  "social and civic attitudes": [
+   "political engagement"
+  ],
+  "identity threat": [
+   "intergroup anxiety"
+  ],
+  "ally sincerity": [
+   ""
+  ],
+  "perceptions of peace feasibility": [
+   ""
+  ],
+  "stereotypes and friendships": [
+   ""
+  ],
+  "anti-refugee bias": [
+   "prejudice"
+  ],
+  "modern racism": [
+   "prejudice"
+  ],
+  "support for race-based policy": [
+   "policy support"
+  ],
+  "perceptions of equal opportunity": [
+   ""
+  ],
+  "robot-related attitudes": [
+   ""
+  ],
+  "ingroup attitudes": [
+   ""
+  ],
+  "anti-discrimination intentions": [
+   ""
+  ],
+  "compassion": [
+   "outgroup liking"
+  ],
+  "perspective-taking": [
+   ""
+  ],
+  "attitudes and behaviors": [
+   ""
+  ],
+  "social cohesion": [
+   ""
+  ],
+  "heterosexism": [
+   "prejudice"
+  ],
+  "self-outgroup overlap": [
+   ""
+  ],
+  "outgroup dehumanization": [
+   "prejudice"
+  ],
+  "meta-dehumanization": [
+   "prejudice"
+  ],
+  "prejudice toward homosexuality": [
+   "prejudice"
+  ],
+  "active bystandership": [
+   "prosocial behavior"
+  ],
+  "ethnic identification": [
+   ""
+  ],
+  "multicultural education implementation": [
+   "the topic itself"
+  ],
+  "loneliness": [
+   ""
+  ],
+  "defiance": [
+   ""
+  ],
+  "resistance to rac": [
+   ""
+  ],
+  "adverse appraisal": [
+   "intergroup anxiety"
+  ],
+  "perception of independence loss": [
+   "intergroup anxiety"
+  ],
+  "false beliefs": [
+   ""
+  ],
+  "perceived preferential treatment": [
+   ""
+  ],
+  "negative media beliefs": [
+   ""
+  ],
+  "intergroup attitudes and intentions": [
+   ""
+  ],
+  "affective prejudice": [
+   "prejudice"
+  ],
+  "liking": [
+   "outgroup liking"
+  ],
+  "perceived responsibility": [
+   ""
+  ],
+  "implicit associations": [
+   "prejudice"
+  ],
+  "conflict resolution capacity": [
+   ""
+  ],
+  "cultural competencies": [
+   ""
+  ],
+  "positive outgroup orientation": [
+   "outgroup liking"
+  ],
+  "tolerance": [
+   "outgroup liking"
+  ],
+  "xenophobia": [
+   "prejudice"
+  ],
+  "anti-gay prejudice": [
+   "prejudice"
+  ],
+  "anti-gay behaviors": [
+   "discrimination"
+  ],
+  "positive outgroup attitudes": [
+   "outgroup liking"
+  ],
+  "support for lgbti+ rights": [
+   "policy support"
+  ],
+  "symbolic threat perceptions": [
+   "intergroup anxiety"
+  ],
+  "attitudes towards ethnic minorities": [
+   "prejudice"
+  ],
+  "civic engagement": [
+   "political engagement"
+  ],
+  "willingness to help": [
+   "prosocial behavior"
+  ],
+  "self-outgroup merging": [
+   ""
+  ],
+  "external attribution": [
+   ""
+  ],
+  "negative attributions": [
+   "prejudice"
+  ],
+  "intergroup closeness": [
+   "outgroup liking"
+  ],
+  "diversity engagement": [
+   "policy support"
+  ],
+  "beliefs about equality": [
+   "policy support"
+  ],
+  "perceived treatment": [
+   "discrimination"
+  ],
+  "perceived fairness": [
+   "discrimination"
+  ],
+  "tolerance and diversity understanding": [
+   "policy support"
+  ],
+  "resistance to fundamentalism": [
+   ""
+  ],
+  "intention of contact": [
+   "contact intentions"
+  ],
+  "respect for human dignity": [
+   "prejudice"
+  ],
+  "intergroup attitudes/behaviors": [
+   ""
+  ],
+  "negative racial attitudes": [
+   "prejudice"
+  ],
+  "policy attitudes": [
+   "policy support"
+  ],
+  "evaluation of confronter": [
+   "outgroup liking"
+  ],
+  "social distance preference": [
+   "social distance"
+  ],
+  "outgroup trust and behavioral intentions": [
+   "intergroup trust"
+  ],
+  "sociopolitical change": [
+   "political engagement"
+  ],
+  "motivation to improve intergroup relations": [
+   "contact intentions"
+  ],
+  "interpersonal contact": [
+   "contact intentions"
+  ],
+  "willingness for social encounters": [
+   "contact intentions"
+  ],
+  "perceived threat": [
+   "intergroup anxiety"
+  ],
+  "acquaintance": [
+   "outgroup liking"
+  ],
+  "islamophobia": [
+   "prejudice"
+  ],
+  "interaction intentions": [
+   "contact intentions"
+  ],
+  "comfort in difficult conversations": [
+   "intergroup anxiety"
+  ],
+  "interest in action behaviors": [
+   "prosocial behavior"
+  ],
+  "interest in learning": [
+   "outgroup liking"
+  ],
+  "willingness to interact": [
+   "contact intentions"
+  ],
+  "social integration": [
+   "outgroup liking"
+  ],
+  "cultural exchange": [
+   "contact intentions"
+  ],
+  "sensitivity to inequality": [
+   "policy support"
+  ],
+  "inclusive attitudes": [
+   "outgroup liking"
+  ],
+  "outgroup discrimination": [
+   "discrimination"
+  ],
+  "interethnic trust": [
+   "intergroup trust"
+  ],
+  "collective interethnic trust": [
+   "intergroup trust"
+  ],
+  "belief in conspiracies": [
+   ""
+  ],
+  "favorability toward jews": [
+   "outgroup liking"
+  ],
+  "political inclusion preferences": [
+   "policy support"
+  ],
+  "implicit prejudice reduction": [
+   "the topic itself"
+  ],
+  "multiculturalism scores": [
+   "the topic itself"
+  ],
+  "threat appraisal": [
+   "intergroup anxiety"
+  ],
+  "avoidance desire": [
+   "social distance"
+  ],
+  "support for social change": [
+   "policy support"
+  ],
+  "perceptions and behaviors toward institutional racism": [
+   "prejudice"
+  ],
+  "cognitions, attitudes, and behavioral intentions": [
+   ""
+  ],
+  "social fear of crime": [
+   "intergroup anxiety"
+  ],
+  "support for women's rights": [
+   "policy support"
+  ],
+  "black intergroup outcomes": [
+   ""
+  ],
+  "gay intergroup outcomes": [
+   ""
+  ],
+  "pro-immigration policy support": [
+   "policy support"
+  ],
+  "outgroup compassion": [
+   "outgroup liking"
+  ],
+  "prosocial outcomes": [
+   "prosocial behavior"
+  ],
+  "consciousness of living together": [
+   ""
+  ],
+  "desirable behavior": [
+   ""
+  ],
+  "positive thoughts": [
+   ""
+  ],
+  "racism and social attitudes": [
+   "prejudice"
+  ],
+  "social attitudes": [
+   ""
+  ],
+  "interpersonal affiliation": [
+   "contact intentions"
+  ],
+  "postural dynamics": [
+   ""
+  ],
+  "self-esteem": [
+   ""
+  ],
+  "leadership skills": [
+   ""
+  ]
+ }
+}

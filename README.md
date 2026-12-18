@@ -32,8 +32,10 @@ unchanged; nothing in a run reads the map unless you ask for it.
 | Experiments read in full | 132, with 338 treatments (99 with the wording participants saw, 275 with an estimate) |
 | Papers that came in one by one after the build | 21 |
 | Dreams | 7, by GLM 5.3, Gemma 4 and Codex, on 16 and 17 December 2026 |
+| Neighbouring topics | 9: 2,054 studies that test an effect, 3,418 effects coded from their abstracts |
+| Full texts and PDFs, kept outside git | 1,301 texts and 408 PDFs; 473 of the map's studies have a text |
 
-The numbers are those of `MAP.md` and `stats.json` on 17 December 2026; they change as papers come in.
+The numbers are those of `MAP.md`, `stats.json`, `around/README.md` and `texts.csv` on 18 December 2026; they change as papers come in.
 
 ## What is in a map folder
 
@@ -46,7 +48,10 @@ A map has four layers. Each one is made from the layer above it, and only the fi
 | 3. The wiki | `wiki/` (one page per question, `sources/` per paper, `answers/`, `index.md`, `log.md`, `SCHEMA.md`) | the same literature as prose that changes with every new paper | a model, sentence by sentence, under checks by script |
 | 4. Dreams and ideas | `dreams/<date-model>/DREAM.md`, `ideas/`, `idea_notes/`, `reviews/` | what a model makes of everything stored: repairs of the wiki, disagreements between studies, patterns, new ideas, literature reviews | a model; guesses, not evidence |
 
-`index/` holds the vectors that the search by meaning uses. The fields of a record are listed in
+Beside the layers: `around/` holds the neighbouring topics, one folder per topic, and `texts.csv` lists
+the full texts and PDFs that are kept outside git. Both have a section below. `index/` holds the
+vectors that the search by meaning uses, the topic studies included. `private/` is where abstracts and
+pulled texts sit on a machine; git ignores it. The fields of a record are listed in
 [`memory_maps/README.md`](memory_maps/README.md).
 
 ## How a map is built
@@ -192,8 +197,54 @@ the workflow takes the map's codings as already done instead of asking a model a
 | `tools/map_build/search_service.py <map>` | answers like Semantic Scholar, from the map, so all three steps of the workflow retrieve from it; what the map lacks is fetched once and kept |
 | `tools/map_build/around.py <map> "<topic>"` | a neighbouring topic (negative campaigning, intergroup contact, incivility) and what it does to any outcome: the question of the workflow's step 2 |
 
-The files that `explain.py` and `around.py` write are made on request and are not in git at present.
+The files that `explain.py` writes are made on request and are not in git at present. The topics of
+`around.py` are in the map: see the next section.
 The prompts of `explain.py` are the workflow's own questions, used as they are: [prompts 47-57](tools/map_build/PROMPTS.md#10-leventes-files).
+
+## Neighbouring topics
+
+A topic is a cause that this literature keeps naming, searched on its own and coded for every outcome
+it was tested on, so that what it does to turnout or trust is kept apart from what it does to
+hostility. Nine are in [`memory_maps/polarization_affect/around/`](memory_maps/polarization_affect/around/README.md):
+elite cues, incivility, intergroup contact, misperceptions, negative campaigning, perspective taking,
+political tolerance, political violence and prejudice reduction. Each has a `report.md` to read and an
+`effects.csv` with one row per study and effect. The map's front page lists them, and the search finds
+their studies (`--kind around`).
+
+Gemma coded them from abstracts; the six prompts are in `around.py` itself and not yet in `PROMPTS.md`.
+On 18 December 2026 the 55 rows coded as an effect on affective polarization itself were read one by one: 31 held, 4 held with
+the direction turned round, and 20 did not belong (another kind of polarization, a moderation, or a
+cause that is not the topic). The readings are in `around/own_concept_read.csv`, the front table counts
+only rows that held, and the notes of that folder say what was found. The other 3,363 rows are unread.
+
+```
+python3 tools/map_build/around.py <map> "<topic>"       # a new topic (needs a model and the search keys)
+python3 tools/map_build/around_index.py <map>           # the topics page, no model
+python3 tools/map_build/read_map.py <map> > <map>/MAP.md
+PYTHONPATH=python/src python -m zeus.map_search <map> --build
+```
+
+## Full texts and PDFs
+
+They are publishers' files and are never committed. Git holds the list:
+[`memory_maps/polarization_affect/texts.csv`](memory_maps/polarization_affect/texts.csv), one line per
+paper with its DOI, how the text was got, the file's name in the store, its length and its checksum.
+The files themselves are in two stores on Orc (193.224.38.33):
+
+| Store | Where | What | Who can read it |
+|---|---|---|---|
+| shared | `/home/gena/zeus_shared/fulltext/` | 1,013 openly available texts as `<paperId>.txt` with `INDEX.csv`, the layout the literature-review workflow reads from `output/fulltext/` | every account on Orc |
+| private | `/home/gena/zeus_map/now/` | a copy of the work folder: 288 more texts (65 came through a subscription key; 223 are open but have no Semantic Scholar id or are too short for the shared store), 394 downloaded PDFs and 14 fetched by hand | the owner |
+
+```
+python3 tools/map_build/texts.py status <map>                         # what is listed, how far it covers the map, what is on this machine
+python3 tools/map_build/texts.py pull <map> /home/gena/zeus_shared    # on Orc; from elsewhere host:/folder, over rsync
+python3 tools/map_build/texts.py register <map> <work folder>         # rewrite the list after new texts were fetched
+```
+
+`pull` copies into `<map>/private/texts/`, which git ignores, and keeps a file only when its checksum
+is the listed one. A test fails if a paper's PDF or text is ever tracked by git. 131 of the 394
+downloaded PDFs could not be tied to a paper and are listed by file name alone.
 
 ## How far to trust it
 
@@ -204,6 +255,8 @@ The prompts of `explain.py` are the workflow's own questions, used as they are: 
   changes when they were checked again at once, and one of those 32 was itself wrong.
 - **A model can turn a result round.** The model that read the abstracts did so once and stood by
   it when asked again; `check_findings.py` lets a second model compare every finding with its abstract.
+- **The topics are mostly unread.** Their outcome tables and verdicts are a model's coding of abstracts.
+  Of the 55 rows that were read, 20 did not belong where the coder had put them.
 - **Dreams are guesses.** No idea, pattern or repair of a dream counts as evidence, and a pattern
   enters the wiki only after two dreams have seen it.
 - **The map is as complete as its search.** A paper that is missing from the map is missing from
@@ -214,8 +267,11 @@ The prompts of `explain.py` are the workflow's own questions, used as they are: 
 
 - Maps for other research areas. The example studies on prejudice towards immigrants and on school
   funding have no map, and `literature_review()` says so for them.
-- The neighbouring topics. Nine have been run with `around.py`; their results are not in the map.
-- Full texts and PDFs. They are never committed.
+- A second reading of the topic codings by a stronger model. Only the 55 rows on the map's own concept
+  have been read; they can serve as its test set.
+- The topics in the wiki and in `literature_review()`: they are in the map's folder, front page and
+  search, and nowhere else yet.
+- A place in the shared store for the 223 open texts without a Semantic Scholar id.
 
 ## Where the code is
 
@@ -223,7 +279,7 @@ The prompts of `explain.py` are the workflow's own questions, used as they are: 
 memory_maps/              the maps; memory_maps/README.md: the format of a map and the functions that read and write it
 tools/map_build/          the scripts that build a map and keep it alive; README.md and PROMPTS.md there
 python/src/zeus/          memory_map.py, map_search.py, map_review.py, idea_evidence.py
-python/tests/             test_memory_map.py, test_map_*.py (build, wiki, dream, search, review, explain, around)
+python/tests/             test_memory_map.py, test_map_*.py (build, wiki, dream, search, review, explain, around, texts)
 examples/                 memory_map.py, literature_review.py, ideas_from_memory_map/, the study files
 ```
 

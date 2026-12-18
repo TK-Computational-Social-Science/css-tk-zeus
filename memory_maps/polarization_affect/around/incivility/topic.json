@@ -1,0 +1,31 @@
+{
+ "topic": "incivility",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "Incivility refers to behaviors or environmental conditions that violate social norms of politeness, ranging from interpersonal verbal aggression and insults to physical neighborhood disorder and lack of deliberativeness in discourse.",
+ "terms": [
+  "incivility",
+  "uncivil political discourse",
+  "social and physical incivilities",
+  "incivility in online conversation",
+  "low intensity deviant behaviors",
+  "uncivil and intolerant discourse",
+  "partisan incivility",
+  "personal-level incivility",
+  "public-level incivility",
+  "incivility in public discourse",
+  "in-your-face politics",
+  "incivility in online political communication",
+  "uncivil and impolite discussion"
+ ],
+ "domain_words": [
+  "politic*",
+  "partisan*",
+  "voter*",
+  "democrat*",
+  "republican*",
+  "citizens"
+ ],
+ "design_words": [],
+ "terms_no_paper_uses": []
+}

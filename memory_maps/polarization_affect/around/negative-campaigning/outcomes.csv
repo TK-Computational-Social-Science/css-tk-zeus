@@ -1,0 +1,12 @@
+outcome,studies,inc,dec,nul,mix,verdict,c_studies,c_inc,c_dec,c_nul,c_mix,c_verdict,near
+voter turnout,46,15,8,15,8,mixed,10,1,1,5,3,mostly null,another outcome
+candidate favorability,33,4,11,6,12,mixed,19,2,7,3,7,mixed,another outcome
+candidate vote share,30,7,10,6,7,mixed,8,2,2,2,2,mixed,another outcome
+user engagement,17,13,2,2,0,mixed,1,1,0,0,0,too few studies,another outcome
+political polarization,14,12,2,0,0,mixed,3,2,1,0,0,mixed,another outcome
+message effectiveness,13,4,3,3,3,mixed,7,2,2,2,1,mixed,another outcome
+negative affect,11,11,0,0,0,confident: increases,2,2,0,0,0,too few studies,another outcome
+political trust,10,0,6,2,2,mixed,3,0,1,1,1,mixed,another outcome
+political efficacy,3,0,3,0,0,confident: decreases,2,0,2,0,0,too few studies,another outcome
+political cynicism,3,3,0,0,0,confident: increases,2,2,0,0,0,too few studies,another outcome
+ungrouped,48,26,7,5,10,no verdict,11,7,2,0,2,no verdict,another outcome

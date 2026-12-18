@@ -1,0 +1,35 @@
+{
+ "topic": "intergroup contact",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "Intergroup contact refers to social interactions, direct or indirect, between members of different social groups, including face-to-face meetings, cross-group friendships, imagined encounters, or observing others' interactions, aimed at influencing attitudes and reducing prejudice.",
+ "terms": [
+  "intergroup contact",
+  "cross-group friendship",
+  "extended contact",
+  "imagined intergroup contact",
+  "vicarious intergroup contact",
+  "interpersonal contact",
+  "interracial contact",
+  "intergenerational contact",
+  "interparty contact",
+  "mediated contact",
+  "positive intergroup contact",
+  "negative intergroup contact"
+ ],
+ "domain_words": [
+  "outgroup*",
+  "out-group*",
+  "intergroup",
+  "prejudice*",
+  "minorit*",
+  "immigrant*",
+  "partisan*"
+ ],
+ "design_words": [
+  "experiment*",
+  "randomized",
+  "randomised"
+ ],
+ "terms_no_paper_uses": []
+}

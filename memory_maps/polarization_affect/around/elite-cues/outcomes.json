@@ -1,0 +1,1329 @@
+{
+ "version": 2,
+ "based_on": [
+  "acceptance of political endorsements",
+  "accuracy in voting behavior prediction",
+  "ad persuasiveness",
+  "affective evaluations",
+  "affective polarization",
+  "aggregate public opinion",
+  "alignment",
+  "anti-elitism",
+  "anti-immigrant attitudes",
+  "antiglobalization sentiment",
+  "attention to news tease",
+  "attitude change",
+  "attitude polarization",
+  "attitudes",
+  "attitudes on federal intervention",
+  "attitudes toward austerity",
+  "attitudes toward immigrants",
+  "attitudes toward messages",
+  "attitudes toward the iraq war",
+  "attitudes toward the u.s.",
+  "attitudes towards conflict",
+  "attitudes towards eu issues",
+  "attitudes towards military participation",
+  "attitudes towards rcv",
+  "attitudes towards trade agreements",
+  "audience costs",
+  "backlash against prosecutor",
+  "ballot measure support",
+  "ballot type",
+  "behavior and opinions",
+  "behavioral intention to encourage others",
+  "belief accuracy",
+  "belief and credibility",
+  "belief in conspiracy theories",
+  "belief in rigged elections",
+  "belief in russian hacking",
+  "belief updating",
+  "beliefs and support",
+  "blame attribution",
+  "campaign evaluation",
+  "campaign opposition",
+  "candidate attitudes",
+  "candidate evaluations",
+  "candidate favorability",
+  "candidate impressions",
+  "candidate selection",
+  "candidate support",
+  "candidate vote share",
+  "candidate voting preference",
+  "climate beliefs",
+  "climate change skepticism",
+  "climate policy support",
+  "climate skepticism and polarization",
+  "communication preference",
+  "compliance with advice",
+  "confidence in winning",
+  "conspiracy belief",
+  "conspiracy beliefs",
+  "consumer activism",
+  "credibility",
+  "cross-ethnic voting",
+  "cueing effect strength",
+  "deflection of responsibility",
+  "demand for social protection",
+  "diverse political listening",
+  "economic persuasion",
+  "economic policy preferences",
+  "economic sentiment shifts",
+  "electoral support",
+  "electoral trust",
+  "elite framing effects",
+  "emotional expressions",
+  "emotions",
+  "ethnic prejudice",
+  "evaluation of intentions",
+  "evaluations of political leaders",
+  "evaluations of process and candidate",
+  "executive job performance assessments",
+  "expectations of benefits",
+  "expectations of fairness and legitimacy",
+  "expected returns",
+  "exposure to political content",
+  "extremist mobilization",
+  "foreign policy judgments",
+  "foreign policy support",
+  "gender-based evaluation and trust gaps",
+  "global democracy attitudes",
+  "heuristic reliance",
+  "identification with christian nationalism",
+  "ideological beliefs",
+  "ideology perceptions",
+  "immigration attitudes",
+  "influence on officials",
+  "information acceptance",
+  "information processing",
+  "information search",
+  "information source assessment",
+  "informative value",
+  "interest in perspectives",
+  "internal efficacy gap",
+  "io legitimacy beliefs",
+  "issue attitudes",
+  "issue opinions",
+  "issue preferences",
+  "labeling accuracy/bias",
+  "labeling decision",
+  "learning from political messages",
+  "legal belief",
+  "legitimacy beliefs toward ios",
+  "mass opinion",
+  "media ratings",
+  "message support",
+  "mitigation intentions",
+  "motivated evaluations",
+  "national pride",
+  "nationalist preferences",
+  "negative emotions",
+  "news selection",
+  "news selectivity",
+  "normative evaluations of prosecution",
+  "opinion expression",
+  "opinion formation",
+  "opinion giving",
+  "opinion on human rights violations",
+  "opinion on team name change",
+  "opinion on voting policy",
+  "opinion polarization",
+  "opinion taking",
+  "opinions",
+  "opinions about initiatives",
+  "opinions of uninformed citizens",
+  "opinions on peace agreement provisions",
+  "opinions on policy provisions",
+  "opinions to the proposal",
+  "opposition to scientific positions",
+  "pandemic risk positions",
+  "partisan attitude discrepancies",
+  "partisan bias",
+  "partisan biases",
+  "partisan cueing",
+  "partisan disagreement",
+  "partisan identification",
+  "partisan opinion",
+  "partisan perceptions",
+  "partisan polarization",
+  "partisan preference gaps",
+  "partisan preference polarization",
+  "partisan responsiveness",
+  "party evaluations",
+  "party support",
+  "peer knowledge evaluation",
+  "perceived credibility",
+  "perceived crime reduction ability",
+  "perceived economic commonality",
+  "perceived fairness",
+  "perceived ideology",
+  "perceived issue importance",
+  "perceived legitimacy",
+  "perceived motives of politicians",
+  "perceived political commonality",
+  "perceived uncertainty",
+  "perceived vaccine harm",
+  "perception accuracy",
+  "perception of racism",
+  "perceptions of algorithmic news bias",
+  "perceptions of commonality",
+  "perceptions of election integrity",
+  "perceptions of legitimacy",
+  "perceptions of media",
+  "perceptions of message quality",
+  "perceptions of military success",
+  "perceptions of opinion climate",
+  "perceptions of representation",
+  "perceptions of risk",
+  "perceptions of targeting",
+  "perceptual differences",
+  "performance assessments",
+  "performance evaluations",
+  "persuasion",
+  "pocketbook anger",
+  "polarization",
+  "policy approval",
+  "policy attitudes",
+  "policy beliefs",
+  "policy compliance",
+  "policy confidence",
+  "policy congruence weight",
+  "policy demands",
+  "policy evaluation",
+  "policy opinion",
+  "policy opinions",
+  "policy polarization",
+  "policy position inferences",
+  "policy position support",
+  "policy positions",
+  "policy preferences",
+  "policy stance",
+  "policy support",
+  "policy thinking",
+  "political action",
+  "political attitudes",
+  "political cynicism",
+  "political judgments",
+  "political sorting",
+  "political trust",
+  "political value expression",
+  "populist attitudes",
+  "preferences for fiscal integration",
+  "presidential approval",
+  "presidential evaluations",
+  "prioritization of principles",
+  "public acceptance of decisions",
+  "public health outcomes",
+  "public legitimacy",
+  "public opinion",
+  "public opinion and voting behavior",
+  "public opinion on arms control",
+  "public opinion on war",
+  "public policy approval",
+  "public support",
+  "public support for eu aid",
+  "receptivity to information",
+  "receptivity to statements",
+  "reliance on heuristic reasoning",
+  "responses to cue",
+  "responsibility attribution",
+  "responsibility judgments",
+  "responsiveness",
+  "satisfaction with democracy",
+  "sectarian hate speech",
+  "senator evaluations",
+  "sensitivity to costs",
+  "service response rates",
+  "shame",
+  "skepticism",
+  "skepticism toward international organizations",
+  "social distancing desire",
+  "social media polarization",
+  "spatial voting",
+  "support and compromise",
+  "support for ai regulation",
+  "support for aid to ukraine",
+  "support for antidemocratic behavior",
+  "support for censorship",
+  "support for climate action",
+  "support for conspiracy theories",
+  "support for democracy",
+  "support for democratic norms",
+  "support for democratic practices",
+  "support for electoral reform",
+  "support for electoral reforms",
+  "support for face masks",
+  "support for institutional reform",
+  "support for leader and democratic norms",
+  "support for manipulation",
+  "support for marriage equality",
+  "support for military alliances",
+  "support for military intervention",
+  "support for nato",
+  "support for nondiscrimination laws",
+  "support for political ideal",
+  "support for political violence",
+  "support for politicians",
+  "support for protecting speech",
+  "support for reform",
+  "support for representation",
+  "support for rhetoric",
+  "support for same-sex marriage",
+  "support for the press",
+  "territorial support",
+  "text coding decisions",
+  "tolerance of hate speech",
+  "tolerance of transgressions",
+  "trust and confidence in elections",
+  "trust and endorsement",
+  "tweet activity",
+  "un favorability",
+  "underlying preferences",
+  "vaccination attitudes",
+  "vaccination intentions",
+  "vaccine acceptance",
+  "vaccine attitudes",
+  "vaccine intention",
+  "vaccine uptake",
+  "viewing willingness",
+  "vote share",
+  "vote support",
+  "voter attitudes",
+  "voter competence",
+  "voter conviction and polarization",
+  "voter mobilization",
+  "voter preference",
+  "voter preferences",
+  "voter sanctioning",
+  "voter support",
+  "voter turnout",
+  "voters' knowledge",
+  "voters' perspectives",
+  "voting behavior",
+  "voting coherence",
+  "voting intention",
+  "voting intentions",
+  "voting outcomes",
+  "voting probability",
+  "wage assignment",
+  "wage setting",
+  "war support",
+  "willingness to adhere to recommendations",
+  "willingness to compromise",
+  "willingness to learn"
+ ],
+ "kinds": [
+  {
+   "name": "the topic itself",
+   "definition": "Includes any measures of the intensity, presence, or strength of the elite cues themselves.",
+   "more_means": "there is a higher degree of elite cueing present"
+  },
+  {
+   "name": "policy support",
+   "definition": "Includes approval, acceptance, or preference for specific laws, initiatives, reforms, or government actions.",
+   "more_means": "there is greater agreement with or favorability toward a policy"
+  },
+  {
+   "name": "partisan polarization",
+   "definition": "Includes affective polarization, attitude polarization, and ideological distance between groups.",
+   "more_means": "there is greater division or extremity between political groups"
+  },
+  {
+   "name": "candidate support",
+   "definition": "Includes evaluations, impressions, and favorability of specific political candidates or leaders.",
+   "more_means": "there is higher approval or preference for a candidate"
+  },
+  {
+   "name": "political trust",
+   "definition": "Includes confidence in institutions, elections, government, and democratic legitimacy.",
+   "more_means": "there is higher belief in the integrity and reliability of political systems"
+  },
+  {
+   "name": "voting intention",
+   "definition": "Includes probability of voting, willingness to vote, and planned electoral behavior.",
+   "more_means": "there is a higher likelihood that an individual will cast a vote"
+  },
+  {
+   "name": "voter turnout",
+   "definition": "Includes actual participation in elections and mobilization levels.",
+   "more_means": "a larger proportion of the population participates in voting"
+  },
+  {
+   "name": "conspiracy belief",
+   "definition": "Includes belief in rigged elections, conspiracy theories, and skepticism of official narratives, but excludes trust in institutional authority.",
+   "more_means": "higher levels of skepticism toward official narratives and belief in secret plots"
+  },
+  {
+   "name": "prejudice",
+   "definition": "Includes anti-immigrant attitudes, ethnic hate, and sectarianism.",
+   "more_means": "there is higher levels of bias or hostility toward specific groups"
+  },
+  {
+   "name": "vaccine acceptance",
+   "definition": "Includes attitudes toward vaccination, vaccine uptake, and public health compliance.",
+   "more_means": "there is higher willingness to receive or promote vaccines"
+  },
+  {
+   "name": "political cynicism",
+   "definition": "Includes anti-elitism, skepticism of motives, and negative perceptions of political actors.",
+   "more_means": "there is a higher level of distrust or disillusionment with politics"
+  },
+  {
+   "name": "information processing",
+   "definition": "Includes belief accuracy, news selectivity, and receptivity to information.",
+   "more_means": "there is higher engagement with or accuracy in handling information"
+  },
+  {
+   "name": "blame attribution",
+   "definition": "Includes responsibility judgments and perceptions of fault regarding issues.",
+   "more_means": "there is a higher tendency to assign fault to specific actors"
+  },
+  {
+   "name": "political efficacy",
+   "definition": "Includes internal efficacy and the perceived ability of citizens to influence government.",
+   "more_means": "there is a higher sense of individual or collective political power"
+  },
+  {
+   "name": "social media polarization",
+   "definition": "Includes algorithmic bias perceptions and news selectivity on digital platforms.",
+   "more_means": "there is greater fragmentation of information on digital platforms"
+  },
+  {
+   "name": "national pride",
+   "definition": "Includes nationalist preferences and attachment to the nation-state.",
+   "more_means": "there is a higher level of patriotic sentiment"
+  }
+ ],
+ "place": {
+  "elite framing effects": [
+   "the topic itself"
+  ],
+  "policy attitudes": [
+   "policy support"
+  ],
+  "policy thinking": [
+   ""
+  ],
+  "blame attribution": [
+   "blame attribution"
+  ],
+  "political value expression": [
+   ""
+  ],
+  "public opinion and voting behavior": [
+   ""
+  ],
+  "partisan opinion": [
+   "partisan polarization"
+  ],
+  "polarization": [
+   "partisan polarization"
+  ],
+  "political judgments": [
+   ""
+  ],
+  "perceptual differences": [
+   ""
+  ],
+  "foreign policy judgments": [
+   ""
+  ],
+  "opinions about initiatives": [
+   "policy support"
+  ],
+  "mass opinion": [
+   ""
+  ],
+  "opposition to scientific positions": [
+   ""
+  ],
+  "presidential approval": [
+   "candidate support"
+  ],
+  "trust and confidence in elections": [
+   "political trust"
+  ],
+  "belief in rigged elections": [
+   "conspiracy belief"
+  ],
+  "willingness to learn": [
+   "information processing"
+  ],
+  "vaccination intentions": [
+   "vaccine acceptance"
+  ],
+  "behavioral intention to encourage others": [
+   ""
+  ],
+  "vaccine attitudes": [
+   "vaccine acceptance"
+  ],
+  "policy preferences": [
+   "policy support"
+  ],
+  "responsibility judgments": [
+   "blame attribution"
+  ],
+  "public acceptance of decisions": [
+   "policy support"
+  ],
+  "public opinion": [
+   ""
+  ],
+  "skepticism": [
+   ""
+  ],
+  "policy support": [
+   "policy support"
+  ],
+  "information processing": [
+   "information processing"
+  ],
+  "attitude change": [
+   ""
+  ],
+  "attitude polarization": [
+   "partisan polarization"
+  ],
+  "public support": [
+   ""
+  ],
+  "attitudes toward immigrants": [
+   "prejudice"
+  ],
+  "peer knowledge evaluation": [
+   "information processing"
+  ],
+  "sectarian hate speech": [
+   "prejudice"
+  ],
+  "anti-immigrant attitudes": [
+   "prejudice"
+  ],
+  "political cynicism": [
+   "political cynicism"
+  ],
+  "voting probability": [
+   "voting intention"
+  ],
+  "climate change skepticism": [
+   ""
+  ],
+  "policy polarization": [
+   "partisan polarization"
+  ],
+  "climate policy support": [
+   "policy support"
+  ],
+  "cross-ethnic voting": [
+   ""
+  ],
+  "voter preferences": [
+   "voting intention"
+  ],
+  "candidate selection": [
+   ""
+  ],
+  "ballot type": [
+   ""
+  ],
+  "voting behavior": [
+   "voter turnout"
+  ],
+  "affective polarization": [
+   "partisan polarization"
+  ],
+  "legal belief": [
+   ""
+  ],
+  "vaccine acceptance": [
+   "vaccine acceptance"
+  ],
+  "voter attitudes": [
+   ""
+  ],
+  "receptivity to information": [
+   "information processing"
+  ],
+  "belief updating": [
+   "information processing"
+  ],
+  "opinion expression": [
+   ""
+  ],
+  "opinion taking": [
+   ""
+  ],
+  "opinion giving": [
+   ""
+  ],
+  "conspiracy beliefs": [
+   "conspiracy belief"
+  ],
+  "communication preference": [
+   "information processing"
+  ],
+  "public health outcomes": [
+   "vaccine acceptance"
+  ],
+  "behavior and opinions": [
+   ""
+  ],
+  "responsiveness": [
+   ""
+  ],
+  "news selection": [
+   "information processing"
+  ],
+  "policy positions": [
+   "policy support"
+  ],
+  "policy confidence": [
+   "political trust"
+  ],
+  "emotional expressions": [
+   ""
+  ],
+  "belief accuracy": [
+   "information processing"
+  ],
+  "underlying preferences": [
+   ""
+  ],
+  "populist attitudes": [
+   "political cynicism"
+  ],
+  "anti-elitism": [
+   "political cynicism"
+  ],
+  "attitudes towards military participation": [
+   ""
+  ],
+  "policy demands": [
+   "policy support"
+  ],
+  "attitudes toward messages": [
+   "information processing"
+  ],
+  "public opinion on war": [
+   ""
+  ],
+  "perceptions of legitimacy": [
+   "political trust"
+  ],
+  "perceptions of algorithmic news bias": [
+   "social media polarization"
+  ],
+  "attitudes towards eu issues": [
+   "policy support"
+  ],
+  "learning from political messages": [
+   "information processing"
+  ],
+  "perceived issue importance": [
+   ""
+  ],
+  "pocketbook anger": [
+   ""
+  ],
+  "shame": [
+   ""
+  ],
+  "internal efficacy gap": [
+   "political efficacy"
+  ],
+  "public legitimacy": [
+   "political trust"
+  ],
+  "perceptions of message quality": [
+   "information processing"
+  ],
+  "performance assessments": [
+   "candidate support"
+  ],
+  "executive job performance assessments": [
+   "candidate support"
+  ],
+  "presidential evaluations": [
+   "candidate support"
+  ],
+  "perceived fairness": [
+   ""
+  ],
+  "perceived crime reduction ability": [
+   ""
+  ],
+  "vote support": [
+   "candidate support"
+  ],
+  "vaccination attitudes": [
+   "vaccine acceptance"
+  ],
+  "electoral support": [
+   "voting intention"
+  ],
+  "voter turnout": [
+   "voter turnout"
+  ],
+  "voter mobilization": [
+   "voter turnout"
+  ],
+  "support for political ideal": [
+   ""
+  ],
+  "belief in conspiracy theories": [
+   "conspiracy belief"
+  ],
+  "perceptions of risk": [
+   ""
+  ],
+  "deflection of responsibility": [
+   "blame attribution"
+  ],
+  "attitudes towards trade agreements": [
+   "policy support"
+  ],
+  "political trust": [
+   "political trust"
+  ],
+  "satisfaction with democracy": [
+   "political trust"
+  ],
+  "policy compliance": [
+   ""
+  ],
+  "voting intentions": [
+   "voting intention"
+  ],
+  "trust and endorsement": [
+   ""
+  ],
+  "support for military alliances": [
+   "policy support"
+  ],
+  "voter competence": [
+   ""
+  ],
+  "perception of racism": [
+   "prejudice"
+  ],
+  "campaign opposition": [
+   ""
+  ],
+  "support for climate action": [
+   "policy support"
+  ],
+  "vaccine uptake": [
+   "vaccine acceptance"
+  ],
+  "attitudes": [
+   ""
+  ],
+  "extremist mobilization": [
+   ""
+  ],
+  "candidate support": [
+   "candidate support"
+  ],
+  "partisan bias": [
+   "partisan polarization"
+  ],
+  "war support": [
+   "policy support"
+  ],
+  "expected returns": [
+   ""
+  ],
+  "national pride": [
+   "national pride"
+  ],
+  "sensitivity to costs": [
+   ""
+  ],
+  "confidence in winning": [
+   ""
+  ],
+  "beliefs and support": [
+   ""
+  ],
+  "gender-based evaluation and trust gaps": [
+   ""
+  ],
+  "territorial support": [
+   ""
+  ],
+  "partisan disagreement": [
+   "partisan polarization"
+  ],
+  "immigration attitudes": [
+   "prejudice"
+  ],
+  "tolerance of hate speech": [
+   ""
+  ],
+  "perceived motives of politicians": [
+   "political cynicism"
+  ],
+  "public support for eu aid": [
+   "policy support"
+  ],
+  "policy beliefs": [
+   ""
+  ],
+  "ideological beliefs": [
+   "partisan polarization"
+  ],
+  "perceptions of commonality": [
+   ""
+  ],
+  "perceived political commonality": [
+   "partisan polarization"
+  ],
+  "perceived economic commonality": [
+   ""
+  ],
+  "audience costs": [
+   ""
+  ],
+  "text coding decisions": [
+   ""
+  ],
+  "ballot measure support": [
+   "policy support"
+  ],
+  "influence on officials": [
+   "political efficacy"
+  ],
+  "willingness to compromise": [
+   ""
+  ],
+  "performance evaluations": [
+   "candidate support"
+  ],
+  "opinion polarization": [
+   "partisan polarization"
+  ],
+  "public policy approval": [
+   "policy support"
+  ],
+  "partisan responsiveness": [
+   ""
+  ],
+  "global democracy attitudes": [
+   ""
+  ],
+  "support for face masks": [
+   "vaccine acceptance"
+  ],
+  "compliance with advice": [
+   "vaccine acceptance"
+  ],
+  "support for manipulation": [
+   "conspiracy belief"
+  ],
+  "opinion on voting policy": [
+   "policy support"
+  ],
+  "issue opinions": [
+   ""
+  ],
+  "party evaluations": [
+   "candidate support"
+  ],
+  "media ratings": [
+   ""
+  ],
+  "perceptions of media": [
+   "political trust"
+  ],
+  "viewing willingness": [
+   "information processing"
+  ],
+  "candidate attitudes": [
+   "candidate support"
+  ],
+  "informative value": [
+   "information processing"
+  ],
+  "persuasion": [
+   ""
+  ],
+  "vote share": [
+   "voting intention"
+  ],
+  "expectations of fairness and legitimacy": [
+   "political trust"
+  ],
+  "conspiracy belief": [
+   "conspiracy belief"
+  ],
+  "belief and credibility": [
+   "information processing"
+  ],
+  "opinions on policy provisions": [
+   "policy support"
+  ],
+  "antiglobalization sentiment": [
+   ""
+  ],
+  "emotions": [
+   ""
+  ],
+  "attitudes toward austerity": [
+   "policy support"
+  ],
+  "support and compromise": [
+   ""
+  ],
+  "ethnic prejudice": [
+   "prejudice"
+  ],
+  "un favorability": [
+   "candidate support"
+  ],
+  "cueing effect strength": [
+   "the topic itself"
+  ],
+  "message support": [
+   ""
+  ],
+  "economic sentiment shifts": [
+   ""
+  ],
+  "policy stance": [
+   "policy support"
+  ],
+  "partisan identification": [
+   "partisan polarization"
+  ],
+  "responses to cue": [
+   "the topic itself"
+  ],
+  "partisan biases": [
+   "partisan polarization"
+  ],
+  "diverse political listening": [
+   "information processing"
+  ],
+  "perception accuracy": [
+   "information processing"
+  ],
+  "opinions of uninformed citizens": [
+   ""
+  ],
+  "voting outcomes": [
+   "voter turnout"
+  ],
+  "perceived legitimacy": [
+   "political trust"
+  ],
+  "support for nato": [
+   "policy support"
+  ],
+  "partisan preference polarization": [
+   "partisan polarization"
+  ],
+  "support for the press": [
+   "political trust"
+  ],
+  "issue preferences": [
+   "policy support"
+  ],
+  "senator evaluations": [
+   "candidate support"
+  ],
+  "support for political violence": [
+   ""
+  ],
+  "policy approval": [
+   "policy support"
+  ],
+  "policy opinions": [
+   "policy support"
+  ],
+  "preferences for fiscal integration": [
+   "policy support"
+  ],
+  "consumer activism": [
+   ""
+  ],
+  "foreign policy support": [
+   "policy support"
+  ],
+  "partisan cueing": [
+   "the topic itself"
+  ],
+  "perceived ideology": [
+   "partisan polarization"
+  ],
+  "interest in perspectives": [
+   "information processing"
+  ],
+  "labeling accuracy/bias": [
+   "information processing"
+  ],
+  "social media polarization": [
+   "social media polarization"
+  ],
+  "partisan perceptions": [
+   "partisan polarization"
+  ],
+  "candidate impressions": [
+   "candidate support"
+  ],
+  "ideology perceptions": [
+   "partisan polarization"
+  ],
+  "partisan attitude discrepancies": [
+   "partisan polarization"
+  ],
+  "pandemic risk positions": [
+   "vaccine acceptance"
+  ],
+  "attitudes toward the u.s.": [
+   "national pride"
+  ],
+  "attitudes toward the iraq war": [
+   "policy support"
+  ],
+  "partisan polarization": [
+   "partisan polarization"
+  ],
+  "aggregate public opinion": [
+   ""
+  ],
+  "economic policy preferences": [
+   "policy support"
+  ],
+  "opinion formation": [
+   ""
+  ],
+  "political action": [
+   ""
+  ],
+  "voters' perspectives": [
+   ""
+  ],
+  "political attitudes": [
+   ""
+  ],
+  "opinion on team name change": [
+   ""
+  ],
+  "perceptions of military success": [
+   ""
+  ],
+  "support for leader and democratic norms": [
+   "political trust"
+  ],
+  "voting intention": [
+   "voting intention"
+  ],
+  "normative evaluations of prosecution": [
+   "blame attribution"
+  ],
+  "backlash against prosecutor": [
+   "blame attribution"
+  ],
+  "support for democratic norms": [
+   "political trust"
+  ],
+  "attitudes on federal intervention": [
+   "policy support"
+  ],
+  "identification with christian nationalism": [
+   "national pride"
+  ],
+  "affective evaluations": [
+   ""
+  ],
+  "motivated evaluations": [
+   "information processing"
+  ],
+  "labeling decision": [
+   ""
+  ],
+  "opinion on human rights violations": [
+   ""
+  ],
+  "public opinion on arms control": [
+   "policy support"
+  ],
+  "support for conspiracy theories": [
+   "conspiracy belief"
+  ],
+  "legitimacy beliefs toward ios": [
+   "political trust"
+  ],
+  "opinions to the proposal": [
+   "policy support"
+  ],
+  "electoral trust": [
+   "political trust"
+  ],
+  "attitudes towards conflict": [
+   ""
+  ],
+  "receptivity to statements": [
+   "information processing"
+  ],
+  "party support": [
+   "candidate support"
+  ],
+  "perceptions of election integrity": [
+   "conspiracy belief"
+  ],
+  "perceptions of targeting": [
+   "blame attribution"
+  ],
+  "opinions": [
+   ""
+  ],
+  "perceptions of opinion climate": [
+   ""
+  ],
+  "expectations of benefits": [
+   ""
+  ],
+  "voter sanctioning": [
+   "candidate support"
+  ],
+  "evaluation of intentions": [
+   ""
+  ],
+  "demand for social protection": [
+   "policy support"
+  ],
+  "campaign evaluation": [
+   "candidate support"
+  ],
+  "support for aid to ukraine": [
+   "policy support"
+  ],
+  "candidate evaluations": [
+   "candidate support"
+  ],
+  "policy congruence weight": [
+   ""
+  ],
+  "support for electoral reform": [
+   "policy support"
+  ],
+  "support for reform": [
+   "policy support"
+  ],
+  "mitigation intentions": [
+   ""
+  ],
+  "climate beliefs": [
+   ""
+  ],
+  "io legitimacy beliefs": [
+   "political trust"
+  ],
+  "negative emotions": [
+   ""
+  ],
+  "social distancing desire": [
+   ""
+  ],
+  "voter conviction and polarization": [
+   "partisan polarization"
+  ],
+  "spatial voting": [
+   ""
+  ],
+  "attitudes towards rcv": [
+   "policy support"
+  ],
+  "support for institutional reform": [
+   "policy support"
+  ],
+  "information source assessment": [
+   "information processing"
+  ],
+  "exposure to political content": [
+   "information processing"
+  ],
+  "policy opinion": [
+   ""
+  ],
+  "prioritization of principles": [
+   ""
+  ],
+  "voter preference": [
+   "voting intention"
+  ],
+  "policy evaluation": [
+   "policy support"
+  ],
+  "partisan preference gaps": [
+   "partisan polarization"
+  ],
+  "ad persuasiveness": [
+   ""
+  ],
+  "climate skepticism and polarization": [
+   "partisan polarization"
+  ],
+  "information acceptance": [
+   "information processing"
+  ],
+  "skepticism toward international organizations": [
+   "political trust"
+  ],
+  "willingness to adhere to recommendations": [
+   "vaccine acceptance"
+  ],
+  "candidate favorability": [
+   "candidate support"
+  ],
+  "candidate vote share": [
+   "voting intention"
+  ],
+  "voters' knowledge": [
+   "information processing"
+  ],
+  "voting coherence": [
+   ""
+  ],
+  "vaccine intention": [
+   "vaccine acceptance"
+  ],
+  "economic persuasion": [
+   ""
+  ],
+  "evaluations of political leaders": [
+   "candidate support"
+  ],
+  "perceived vaccine harm": [
+   "vaccine acceptance"
+  ],
+  "tweet activity": [
+   ""
+  ],
+  "opinions on peace agreement provisions": [
+   "policy support"
+  ],
+  "support for censorship": [
+   "policy support"
+  ],
+  "support for protecting speech": [
+   ""
+  ],
+  "belief in russian hacking": [
+   "conspiracy belief"
+  ],
+  "reliance on heuristic reasoning": [
+   "information processing"
+  ],
+  "attention to news tease": [
+   "information processing"
+  ],
+  "information search": [
+   "information processing"
+  ],
+  "support for rhetoric": [
+   "the topic itself"
+  ],
+  "candidate voting preference": [
+   "voting intention"
+  ],
+  "support for military intervention": [
+   "policy support"
+  ],
+  "issue attitudes": [
+   ""
+  ],
+  "support for electoral reforms": [
+   "policy support"
+  ],
+  "news selectivity": [
+   "information processing"
+  ],
+  "service response rates": [
+   ""
+  ],
+  "support for representation": [
+   ""
+  ],
+  "evaluations of process and candidate": [
+   "candidate support"
+  ],
+  "support for nondiscrimination laws": [
+   "policy support"
+  ],
+  "support for marriage equality": [
+   "policy support"
+  ],
+  "support for same-sex marriage": [
+   "policy support"
+  ],
+  "tolerance of transgressions": [
+   ""
+  ],
+  "support for antidemocratic behavior": [
+   ""
+  ],
+  "support for politicians": [
+   "candidate support"
+  ],
+  "perceived credibility": [
+   ""
+  ],
+  "credibility": [
+   ""
+  ],
+  "alignment": [
+   "partisan polarization"
+  ],
+  "wage setting": [
+   ""
+  ],
+  "wage assignment": [
+   ""
+  ],
+  "nationalist preferences": [
+   "national pride"
+  ],
+  "perceived uncertainty": [
+   ""
+  ],
+  "heuristic reliance": [
+   "information processing"
+  ],
+  "political sorting": [
+   "partisan polarization"
+  ],
+  "support for ai regulation": [
+   "policy support"
+  ],
+  "policy position support": [
+   "policy support"
+  ],
+  "voter support": [
+   "candidate support"
+  ],
+  "responsibility attribution": [
+   "blame attribution"
+  ],
+  "policy position inferences": [
+   ""
+  ],
+  "support for democracy": [
+   "political trust"
+  ],
+  "support for democratic practices": [
+   "political trust"
+  ],
+  "accuracy in voting behavior prediction": [
+   "voting intention"
+  ],
+  "perceptions of representation": [
+   ""
+  ],
+  "acceptance of political endorsements": [
+   "the topic itself"
+  ]
+ }
+}

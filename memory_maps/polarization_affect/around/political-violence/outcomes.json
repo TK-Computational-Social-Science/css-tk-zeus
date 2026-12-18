@@ -1,0 +1,1349 @@
+{
+ "version": 2,
+ "based_on": [
+  "academic performance",
+  "access to health services",
+  "access to medicine",
+  "access to soap",
+  "access to water",
+  "adaptation",
+  "adjustment problems",
+  "adult mortality",
+  "affective polarization",
+  "aggression",
+  "aggressive behavior",
+  "alcohol abuse",
+  "altruism and prosocial action",
+  "anti-integration and anti-immigration preferences",
+  "antisocial behavior",
+  "anxiety",
+  "anxiety symptoms",
+  "approval of international violence",
+  "approval of violence",
+  "attitude toward justice",
+  "attitudes and policies",
+  "attitudes toward hosting refugees",
+  "attitudes toward immigrants",
+  "attitudes toward memory",
+  "belief in democratic order",
+  "burnout",
+  "candidate characteristics",
+  "child adjustment",
+  "child adjustment problems",
+  "child externalizing behavior",
+  "child health",
+  "child malnutrition",
+  "child mortality",
+  "child nutrition",
+  "child's behavioral problems",
+  "chronic condition",
+  "citizen fear",
+  "civil conflict",
+  "civil conflict intensity and duration",
+  "civilian victimization",
+  "civilian/combatant ratio",
+  "climate change concerns",
+  "communal violence",
+  "community alienation and cooperation",
+  "conciliatory preferences",
+  "conflict",
+  "conflict diffusion",
+  "conflict events",
+  "conflict intensity",
+  "conflict onset",
+  "conflict resolution",
+  "conflict termination",
+  "conspiracy thinking",
+  "coping mechanisms",
+  "corporal punishment",
+  "cycle of violence",
+  "delegitimization",
+  "demand for health services",
+  "democratization",
+  "depression",
+  "depression and anxiety symptoms",
+  "depression symptoms",
+  "desire to join radical groups",
+  "displacement",
+  "e-government service use intentions",
+  "economic beliefs",
+  "economic growth",
+  "educational attainment",
+  "educational values",
+  "election turnout",
+  "electoral success",
+  "electoral support",
+  "emotional distress",
+  "emotional insecurity",
+  "emotional well-being",
+  "enduring peace",
+  "engagement in life tasks",
+  "ethnic civil war",
+  "ethnic identity",
+  "ethnic identity and support for violence",
+  "ethnic pride",
+  "evolution of tusklessness",
+  "exclusionary attitudes",
+  "family conflict",
+  "family life dimensions",
+  "family values",
+  "far-right electoral support",
+  "fear and hope",
+  "fear and insecurity",
+  "female educational attainment",
+  "female empowerment",
+  "firm productivity",
+  "firm size",
+  "fish catch",
+  "fishing effort",
+  "food security",
+  "forced displacement",
+  "foreign direct investment",
+  "foreign worker employment",
+  "forest loss",
+  "forgiveness",
+  "forgiveness of perpetrators",
+  "gun purchase motivation",
+  "gunshot wound rates",
+  "hardship",
+  "health and psychological well-being",
+  "health service attendance",
+  "health service use",
+  "health system performance",
+  "health-related quality of life",
+  "heart disease",
+  "hostility",
+  "hostility toward russia",
+  "housing rents",
+  "icc ratification",
+  "identity strength",
+  "in-group preferences",
+  "incarceration rates",
+  "income inequality",
+  "intergenerational trauma",
+  "internal armed conflict",
+  "internal cohesion",
+  "international trade",
+  "intimate partner violence",
+  "intrafamilial violence",
+  "land occupation",
+  "land use and land cover change",
+  "likelihood of uprising",
+  "livelihood and security threats",
+  "major illness/stress",
+  "male schooling",
+  "mass refugee migration",
+  "mass shooter labeling",
+  "maternal mental health",
+  "maternal perceived social support",
+  "measles eradication feasibility",
+  "mental health",
+  "mental health and well-being",
+  "mental health disorders",
+  "mental health issues",
+  "mental health problems",
+  "mental health service use",
+  "mental health status",
+  "mental health symptoms",
+  "migration flows",
+  "migration intentions",
+  "militancy",
+  "mobilization and inclusiveness",
+  "nationalistic attitudes and immigration skepticism",
+  "negative emotions",
+  "negative political beliefs",
+  "negotiated settlement",
+  "negotiated settlements",
+  "norm-breaking escalation",
+  "normative beliefs about aggression",
+  "official accountability",
+  "opposition movement strength",
+  "outgroup prosocial behaviors",
+  "panic disorder symptoms",
+  "parental monitoring",
+  "parental psychological control",
+  "parental support",
+  "partisan animosity",
+  "partisan divides",
+  "party attachment",
+  "party support",
+  "perceived motives",
+  "perceived oppression",
+  "perception of threat",
+  "perceptions of election quality",
+  "perceptions of threat",
+  "physical and mental health",
+  "physical health outcomes",
+  "physical ipv",
+  "policy preferences",
+  "policy support",
+  "political and social trust",
+  "political attitudes",
+  "political extremism",
+  "political instability",
+  "political knowledge",
+  "political leadership support",
+  "political orientation",
+  "political participation",
+  "political rights",
+  "political support",
+  "political tolerance",
+  "political violence",
+  "political violence levels",
+  "poor mental health",
+  "popular support for regime",
+  "population displacement",
+  "post-traumatic stress disorder",
+  "posttraumatic growth",
+  "posttraumatic reactions",
+  "posttraumatic stress symptoms",
+  "poverty",
+  "preferences for transitional justice",
+  "prejudice",
+  "prevalence of pgms",
+  "pride",
+  "program integration",
+  "property damage",
+  "prosocial behavior",
+  "protest longevity",
+  "protest onset",
+  "psychiatric morbidity",
+  "psychological and behavioral symptoms",
+  "psychological and professional burden",
+  "psychological changes",
+  "psychological distress",
+  "psychological trauma",
+  "psychological well-being",
+  "psychopathology",
+  "psychosocial and behavioral problems",
+  "psychosocial functioning",
+  "psychosocial problems",
+  "psychosocial trauma",
+  "pts symptoms",
+  "ptsd",
+  "ptsd and depression",
+  "ptsd symptoms",
+  "public opinion",
+  "public support",
+  "punitive motivations and support for retaliation",
+  "purpose in life",
+  "rapprochement support",
+  "rebel violence",
+  "refugee flows",
+  "regime instability",
+  "regime support",
+  "religious identity salience",
+  "religious radicalization",
+  "religious terrorism",
+  "religious views",
+  "reparation (redress and healing)",
+  "resilience and safety strategies",
+  "resource loss",
+  "rhetorical support for intervention",
+  "risk preferences",
+  "robust peace operation mandates",
+  "satisfaction with democracy",
+  "security perception",
+  "self-reported health",
+  "sense of coherence",
+  "separation preferences",
+  "service access problems",
+  "service disruption",
+  "severe distress",
+  "sexual ipv",
+  "sexual violence",
+  "sexual violence levels",
+  "skills and training",
+  "sleeping sickness incidence",
+  "social capital",
+  "social climate perception",
+  "social security",
+  "social support",
+  "social trauma",
+  "social trust and civic engagement",
+  "socioeconomic and political outcomes",
+  "socioeconomic well-being",
+  "somatization disorder",
+  "state violence",
+  "stock market index",
+  "stress and emotional difficulties",
+  "stress reactions",
+  "subjective health",
+  "subjective well-being",
+  "substantive representation",
+  "suicide attempts",
+  "suicide rate",
+  "suicide rates",
+  "support for citizenship",
+  "support for compromise",
+  "support for decommissioning",
+  "support for extremists",
+  "support for incumbents",
+  "support for independence",
+  "support for militant organizations",
+  "support for paramilitarism",
+  "support for partisan violence",
+  "support for peace",
+  "support for peace policies",
+  "support for peace referendum",
+  "support for political violence",
+  "support for violent extremism",
+  "support for war",
+  "symbolic representation",
+  "technical efficiency",
+  "terrorism labeling",
+  "terrorist violence",
+  "tourist arrivals",
+  "tourist flows",
+  "trait attributions",
+  "trauma-related stress",
+  "trust",
+  "trust in institutions",
+  "un peace operation deployment",
+  "universalist values",
+  "uprising strategy",
+  "violence against civilians",
+  "violence against refugees",
+  "violence in social ecosystems",
+  "violent conduct",
+  "vote share",
+  "welfare state expansion",
+  "wellbeing",
+  "willingness to fight",
+  "women's employment"
+ ],
+ "kinds": [
+  {
+   "name": "the topic itself",
+   "definition": "Includes all measures of the frequency, intensity, or occurrence of political violence, conflict, or civil war.",
+   "more_means": "there is more conflict or violence occurring"
+  },
+  {
+   "name": "psychological distress",
+   "definition": "Includes PTSD, depression, anxiety, trauma, psychiatric morbidity, and emotional suffering.",
+   "more_means": "there is higher levels of mental health suffering or symptoms"
+  },
+  {
+   "name": "psychological well-being",
+   "definition": "Includes subjective well-being, resilience, sense of coherence, and post-traumatic growth.",
+   "more_means": "there is higher levels of mental health stability or happiness"
+  },
+  {
+   "name": "political participation",
+   "definition": "Includes voting, turnout, mobilization, and civic engagement.",
+   "more_means": "there is higher levels of involvement in political processes"
+  },
+  {
+   "name": "political support",
+   "definition": "Includes support for regimes, leaders, parties, or specific policies and peace processes.",
+   "more_means": "there is higher levels of approval for the existing political order"
+  },
+  {
+   "name": "support for violence",
+   "definition": "Includes support for paramilitarism, extremism, militancy, or retaliation.",
+   "more_means": "there is higher levels of approval for using violent means"
+  },
+  {
+   "name": "social trust",
+   "definition": "Includes trust in government, social capital, and interpersonal trust.",
+   "more_means": "there is higher levels of belief in the reliability of others and institutions"
+  },
+  {
+   "name": "exclusionary sentiment",
+   "definition": "Measures the degree of hostility, prejudice, or skepticism toward refugees and immigrants, excluding inclusive or welcoming attitudes.",
+   "more_means": "increased prejudice and social distance toward outgroups"
+  },
+  {
+   "name": "prosocial behavior",
+   "definition": "Includes altruism, forgiveness, and cooperation.",
+   "more_means": "there is higher levels of helpful or cooperative actions"
+  },
+  {
+   "name": "antisocial behavior",
+   "definition": "Includes aggression, violent conduct, and norm-breaking.",
+   "more_means": "there is higher levels of harmful or rule-breaking actions"
+  },
+  {
+   "name": "economic prosperity",
+   "definition": "Includes GDP, income, firm productivity, and investment.",
+   "more_means": "there is higher levels of wealth or economic activity"
+  },
+  {
+   "name": "economic inequality",
+   "definition": "Includes income gaps and resource distribution disparities.",
+   "more_means": "there is a larger gap between the rich and the poor"
+  },
+  {
+   "name": "child well-being",
+   "definition": "Includes child health, nutrition, adjustment, and academic performance.",
+   "more_means": "there is higher levels of health or success in children"
+  },
+  {
+   "name": "physical health",
+   "definition": "Includes mortality, disease incidence, and bodily injury.",
+   "more_means": "there is a higher frequency of illness or death"
+  },
+  {
+   "name": "access to services",
+   "definition": "Includes availability of health, education, water, and government services.",
+   "more_means": "there is higher availability of essential resources"
+  },
+  {
+   "name": "perceived threat",
+   "definition": "Includes fear, insecurity, and perceptions of danger.",
+   "more_means": "there is a higher sense of being in danger"
+  },
+  {
+   "name": "population displacement",
+   "definition": "Includes migration flows and refugee movements.",
+   "more_means": "there is a higher number of people moving or fleeing"
+  },
+  {
+   "name": "educational attainment",
+   "definition": "Includes schooling and skills acquisition.",
+   "more_means": "there are higher levels of formal learning or training"
+  },
+  {
+   "name": "family stability",
+   "definition": "Includes family conflict and domestic violence.",
+   "more_means": "there is higher levels of tension or violence within the home"
+  },
+  {
+   "name": "political stability",
+   "definition": "Includes regime stability and the likelihood of uprisings.",
+   "more_means": "there is a higher likelihood of political upheaval or change"
+  }
+ ],
+ "place": {
+  "ethnic identity": [
+   ""
+  ],
+  "political leadership support": [
+   "political support"
+  ],
+  "hostility toward russia": [
+   ""
+  ],
+  "political participation": [
+   "political participation"
+  ],
+  "religious radicalization": [
+   "support for violence"
+  ],
+  "psychosocial problems": [
+   "psychological distress"
+  ],
+  "social support": [
+   "social trust"
+  ],
+  "mental health issues": [
+   "psychological distress"
+  ],
+  "socioeconomic and political outcomes": [
+   ""
+  ],
+  "civil conflict": [
+   "the topic itself"
+  ],
+  "family life dimensions": [
+   ""
+  ],
+  "ptsd symptoms": [
+   "psychological distress"
+  ],
+  "depression symptoms": [
+   "psychological distress"
+  ],
+  "panic disorder symptoms": [
+   "psychological distress"
+  ],
+  "health-related quality of life": [
+   ""
+  ],
+  "political violence": [
+   "the topic itself"
+  ],
+  "regime support": [
+   "political support"
+  ],
+  "anxiety symptoms": [
+   "psychological distress"
+  ],
+  "anxiety": [
+   "psychological distress"
+  ],
+  "attitudes and policies": [
+   ""
+  ],
+  "ptsd and depression": [
+   "psychological distress"
+  ],
+  "negotiated settlements": [
+   "political support"
+  ],
+  "mental health service use": [
+   ""
+  ],
+  "international trade": [
+   "economic prosperity"
+  ],
+  "mass refugee migration": [
+   "population displacement"
+  ],
+  "support for paramilitarism": [
+   "support for violence"
+  ],
+  "support for decommissioning": [
+   "political support"
+  ],
+  "firm size": [
+   "economic prosperity"
+  ],
+  "skills and training": [
+   "educational attainment"
+  ],
+  "mental health": [
+   "psychological distress"
+  ],
+  "support for political violence": [
+   "support for violence"
+  ],
+  "violence in social ecosystems": [
+   "antisocial behavior"
+  ],
+  "aggression": [
+   "antisocial behavior"
+  ],
+  "ethnic civil war": [
+   "the topic itself"
+  ],
+  "risk preferences": [
+   ""
+  ],
+  "trust": [
+   "social trust"
+  ],
+  "social capital": [
+   "social trust"
+  ],
+  "economic beliefs": [
+   ""
+  ],
+  "support for compromise": [
+   "political support"
+  ],
+  "antisocial behavior": [
+   "antisocial behavior"
+  ],
+  "depression": [
+   "psychological distress"
+  ],
+  "family values": [
+   ""
+  ],
+  "educational values": [
+   ""
+  ],
+  "academic performance": [
+   "child well-being"
+  ],
+  "parental psychological control": [
+   ""
+  ],
+  "family conflict": [
+   "family stability"
+  ],
+  "parental support": [
+   ""
+  ],
+  "parental monitoring": [
+   ""
+  ],
+  "adult mortality": [
+   "physical health"
+  ],
+  "support for peace": [
+   "political support"
+  ],
+  "militancy": [
+   "support for violence"
+  ],
+  "psychological distress": [
+   "psychological distress"
+  ],
+  "support for independence": [
+   "political support"
+  ],
+  "support for citizenship": [
+   ""
+  ],
+  "ethnic identity and support for violence": [
+   "support for violence"
+  ],
+  "perceptions of threat": [
+   "perceived threat"
+  ],
+  "political extremism": [
+   "support for violence"
+  ],
+  "mental health disorders": [
+   "psychological distress"
+  ],
+  "approval of violence": [
+   "support for violence"
+  ],
+  "approval of international violence": [
+   "support for violence"
+  ],
+  "un peace operation deployment": [
+   "the topic itself"
+  ],
+  "robust peace operation mandates": [
+   ""
+  ],
+  "civilian victimization": [
+   "the topic itself"
+  ],
+  "desire to join radical groups": [
+   "support for violence"
+  ],
+  "conflict termination": [
+   "the topic itself"
+  ],
+  "social trust and civic engagement": [
+   "social trust"
+  ],
+  "income inequality": [
+   "economic inequality"
+  ],
+  "psychosocial trauma": [
+   "psychological distress"
+  ],
+  "violent conduct": [
+   "antisocial behavior"
+  ],
+  "child adjustment problems": [
+   "child well-being"
+  ],
+  "political support": [
+   "political support"
+  ],
+  "intimate partner violence": [
+   "family stability"
+  ],
+  "physical ipv": [
+   "family stability"
+  ],
+  "sexual ipv": [
+   "family stability"
+  ],
+  "mental health status": [
+   "psychological distress"
+  ],
+  "welfare state expansion": [
+   ""
+  ],
+  "incarceration rates": [
+   ""
+  ],
+  "post-traumatic stress disorder": [
+   "psychological distress"
+  ],
+  "severe distress": [
+   "psychological distress"
+  ],
+  "anti-integration and anti-immigration preferences": [
+   "exclusionary sentiment"
+  ],
+  "negative political beliefs": [
+   ""
+  ],
+  "forgiveness of perpetrators": [
+   "prosocial behavior"
+  ],
+  "female educational attainment": [
+   "educational attainment"
+  ],
+  "male schooling": [
+   "educational attainment"
+  ],
+  "attitudes toward hosting refugees": [
+   "exclusionary sentiment"
+  ],
+  "psychological and professional burden": [
+   ""
+  ],
+  "intergenerational trauma": [
+   "psychological distress"
+  ],
+  "policy support": [
+   "political support"
+  ],
+  "psychosocial and behavioral problems": [
+   "antisocial behavior"
+  ],
+  "child health": [
+   "child well-being"
+  ],
+  "evolution of tusklessness": [
+   ""
+  ],
+  "resource loss": [
+   ""
+  ],
+  "mobilization and inclusiveness": [
+   "political participation"
+  ],
+  "resilience and safety strategies": [
+   "psychological well-being"
+  ],
+  "emotional distress": [
+   "psychological distress"
+  ],
+  "norm-breaking escalation": [
+   "antisocial behavior"
+  ],
+  "subjective well-being": [
+   "psychological well-being"
+  ],
+  "psychiatric morbidity": [
+   "psychological distress"
+  ],
+  "sleeping sickness incidence": [
+   "physical health"
+  ],
+  "women's employment": [
+   "economic prosperity"
+  ],
+  "stock market index": [
+   "economic prosperity"
+  ],
+  "economic growth": [
+   "economic prosperity"
+  ],
+  "physical and mental health": [
+   ""
+  ],
+  "maternal mental health": [
+   "psychological distress"
+  ],
+  "psychopathology": [
+   "psychological distress"
+  ],
+  "social security": [
+   "access to services"
+  ],
+  "child adjustment": [
+   "child well-being"
+  ],
+  "prosocial behavior": [
+   "prosocial behavior"
+  ],
+  "posttraumatic stress symptoms": [
+   "psychological distress"
+  ],
+  "subjective health": [
+   ""
+  ],
+  "icc ratification": [
+   "political support"
+  ],
+  "negotiated settlement": [
+   "political support"
+  ],
+  "willingness to fight": [
+   "support for violence"
+  ],
+  "violence against civilians": [
+   "the topic itself"
+  ],
+  "support for militant organizations": [
+   "support for violence"
+  ],
+  "reparation (redress and healing)": [
+   "prosocial behavior"
+  ],
+  "violence against refugees": [
+   "the topic itself"
+  ],
+  "vote share": [
+   "political participation"
+  ],
+  "technical efficiency": [
+   "economic prosperity"
+  ],
+  "terrorism labeling": [
+   ""
+  ],
+  "mass shooter labeling": [
+   ""
+  ],
+  "perceived motives": [
+   ""
+  ],
+  "housing rents": [
+   ""
+  ],
+  "psychosocial functioning": [
+   "psychological distress"
+  ],
+  "state violence": [
+   "the topic itself"
+  ],
+  "rebel violence": [
+   "the topic itself"
+  ],
+  "conflict intensity": [
+   "the topic itself"
+  ],
+  "political attitudes": [
+   ""
+  ],
+  "political tolerance": [
+   ""
+  ],
+  "female empowerment": [
+   ""
+  ],
+  "trauma-related stress": [
+   "psychological distress"
+  ],
+  "somatization disorder": [
+   "psychological distress"
+  ],
+  "alcohol abuse": [
+   "antisocial behavior"
+  ],
+  "migration flows": [
+   "population displacement"
+  ],
+  "electoral success": [
+   ""
+  ],
+  "fish catch": [
+   ""
+  ],
+  "psychological and behavioral symptoms": [
+   "psychological distress"
+  ],
+  "rapprochement support": [
+   "political support"
+  ],
+  "stress reactions": [
+   "psychological distress"
+  ],
+  "sense of coherence": [
+   "psychological well-being"
+  ],
+  "political instability": [
+   "political stability"
+  ],
+  "mental health problems": [
+   "psychological distress"
+  ],
+  "depression and anxiety symptoms": [
+   "psychological distress"
+  ],
+  "prevalence of pgms": [
+   "the topic itself"
+  ],
+  "regime instability": [
+   "political stability"
+  ],
+  "emotional well-being": [
+   "psychological well-being"
+  ],
+  "climate change concerns": [
+   ""
+  ],
+  "mental health and well-being": [
+   ""
+  ],
+  "suicide rates": [
+   "physical health"
+  ],
+  "official accountability": [
+   ""
+  ],
+  "health system performance": [
+   "access to services"
+  ],
+  "health service use": [
+   "access to services"
+  ],
+  "child nutrition": [
+   "child well-being"
+  ],
+  "sexual violence": [
+   "the topic itself"
+  ],
+  "engagement in life tasks": [
+   "psychological well-being"
+  ],
+  "firm productivity": [
+   "economic prosperity"
+  ],
+  "foreign worker employment": [
+   ""
+  ],
+  "security perception": [
+   "perceived threat"
+  ],
+  "policy preferences": [
+   "political support"
+  ],
+  "corporal punishment": [
+   "antisocial behavior"
+  ],
+  "measles eradication feasibility": [
+   ""
+  ],
+  "mental health symptoms": [
+   "psychological distress"
+  ],
+  "conspiracy thinking": [
+   ""
+  ],
+  "educational attainment": [
+   "educational attainment"
+  ],
+  "socioeconomic well-being": [
+   ""
+  ],
+  "psychological trauma": [
+   "psychological distress"
+  ],
+  "land use and land cover change": [
+   ""
+  ],
+  "conflict events": [
+   "the topic itself"
+  ],
+  "public opinion": [
+   ""
+  ],
+  "candidate characteristics": [
+   ""
+  ],
+  "substantive representation": [
+   ""
+  ],
+  "symbolic representation": [
+   ""
+  ],
+  "population displacement": [
+   "population displacement"
+  ],
+  "fishing effort": [
+   ""
+  ],
+  "outgroup prosocial behaviors": [
+   "prosocial behavior"
+  ],
+  "opposition movement strength": [
+   ""
+  ],
+  "e-government service use intentions": [
+   "access to services"
+  ],
+  "election turnout": [
+   "political participation"
+  ],
+  "terrorist violence": [
+   "the topic itself"
+  ],
+  "conflict onset": [
+   "the topic itself"
+  ],
+  "tourist flows": [
+   ""
+  ],
+  "tourist arrivals": [
+   ""
+  ],
+  "access to health services": [
+   "access to services"
+  ],
+  "access to medicine": [
+   "access to services"
+  ],
+  "food security": [
+   ""
+  ],
+  "access to water": [
+   "access to services"
+  ],
+  "access to soap": [
+   "access to services"
+  ],
+  "psychological well-being": [
+   "psychological well-being"
+  ],
+  "health and psychological well-being": [
+   ""
+  ],
+  "support for peace referendum": [
+   "political support"
+  ],
+  "religious terrorism": [
+   "the topic itself"
+  ],
+  "maternal perceived social support": [
+   ""
+  ],
+  "child's behavioral problems": [
+   "child well-being"
+  ],
+  "popular support for regime": [
+   "political support"
+  ],
+  "coping mechanisms": [
+   "psychological well-being"
+  ],
+  "conflict diffusion": [
+   ""
+  ],
+  "child malnutrition": [
+   "child well-being"
+  ],
+  "support for war": [
+   "support for violence"
+  ],
+  "normative beliefs about aggression": [
+   ""
+  ],
+  "perception of threat": [
+   "perceived threat"
+  ],
+  "stress and emotional difficulties": [
+   "psychological distress"
+  ],
+  "pts symptoms": [
+   "psychological distress"
+  ],
+  "aggressive behavior": [
+   "antisocial behavior"
+  ],
+  "political knowledge": [
+   ""
+  ],
+  "political orientation": [
+   ""
+  ],
+  "nationalistic attitudes and immigration skepticism": [
+   "exclusionary sentiment"
+  ],
+  "posttraumatic reactions": [
+   "psychological distress"
+  ],
+  "suicide attempts": [
+   "psychological distress"
+  ],
+  "intrafamilial violence": [
+   "family stability"
+  ],
+  "altruism and prosocial action": [
+   "prosocial behavior"
+  ],
+  "religious identity salience": [
+   ""
+  ],
+  "cycle of violence": [
+   "the topic itself"
+  ],
+  "communal violence": [
+   "the topic itself"
+  ],
+  "support for violent extremism": [
+   "support for violence"
+  ],
+  "political and social trust": [
+   "social trust"
+  ],
+  "exclusionary attitudes": [
+   "exclusionary sentiment"
+  ],
+  "religious views": [
+   ""
+  ],
+  "posttraumatic growth": [
+   "psychological well-being"
+  ],
+  "health service attendance": [
+   "access to services"
+  ],
+  "service disruption": [
+   "access to services"
+  ],
+  "service access problems": [
+   "access to services"
+  ],
+  "gunshot wound rates": [
+   "physical health"
+  ],
+  "foreign direct investment": [
+   "economic prosperity"
+  ],
+  "perceived oppression": [
+   ""
+  ],
+  "livelihood and security threats": [
+   "perceived threat"
+  ],
+  "political rights": [
+   ""
+  ],
+  "migration intentions": [
+   "population displacement"
+  ],
+  "internal armed conflict": [
+   "the topic itself"
+  ],
+  "trait attributions": [
+   ""
+  ],
+  "forgiveness": [
+   "prosocial behavior"
+  ],
+  "adaptation": [
+   ""
+  ],
+  "punitive motivations and support for retaliation": [
+   "support for violence"
+  ],
+  "rhetorical support for intervention": [
+   "political support"
+  ],
+  "civilian/combatant ratio": [
+   "the topic itself"
+  ],
+  "demand for health services": [
+   "access to services"
+  ],
+  "citizen fear": [
+   "perceived threat"
+  ],
+  "self-reported health": [
+   "physical health"
+  ],
+  "major illness/stress": [
+   "psychological distress"
+  ],
+  "chronic condition": [
+   "physical health"
+  ],
+  "heart disease": [
+   "physical health"
+  ],
+  "child mortality": [
+   "physical health"
+  ],
+  "likelihood of uprising": [
+   "political stability"
+  ],
+  "uprising strategy": [
+   ""
+  ],
+  "hardship": [
+   ""
+  ],
+  "psychological changes": [
+   ""
+  ],
+  "burnout": [
+   "psychological distress"
+  ],
+  "social trauma": [
+   "psychological distress"
+  ],
+  "attitudes toward memory": [
+   ""
+  ],
+  "civil conflict intensity and duration": [
+   "the topic itself"
+  ],
+  "forest loss": [
+   ""
+  ],
+  "preferences for transitional justice": [
+   "political support"
+  ],
+  "child externalizing behavior": [
+   "child well-being"
+  ],
+  "land occupation": [
+   ""
+  ],
+  "party support": [
+   "political support"
+  ],
+  "attitudes toward immigrants": [
+   "exclusionary sentiment"
+  ],
+  "conflict": [
+   "the topic itself"
+  ],
+  "fear and hope": [
+   "perceived threat"
+  ],
+  "poor mental health": [
+   "psychological distress"
+  ],
+  "identity strength": [
+   ""
+  ],
+  "emotional insecurity": [
+   "perceived threat"
+  ],
+  "adjustment problems": [
+   "child well-being"
+  ],
+  "delegitimization": [
+   ""
+  ],
+  "physical health outcomes": [
+   "physical health"
+  ],
+  "poverty": [
+   ""
+  ],
+  "support for incumbents": [
+   "political support"
+  ],
+  "public support": [
+   "political support"
+  ],
+  "suicide rate": [
+   "physical health"
+  ],
+  "support for peace policies": [
+   "political support"
+  ],
+  "support for partisan violence": [
+   "support for violence"
+  ],
+  "partisan animosity": [
+   ""
+  ],
+  "party attachment": [
+   "political support"
+  ],
+  "perceptions of election quality": [
+   "social trust"
+  ],
+  "protest onset": [
+   "political stability"
+  ],
+  "protest longevity": [
+   "the topic itself"
+  ],
+  "attitude toward justice": [
+   ""
+  ],
+  "social climate perception": [
+   ""
+  ],
+  "negative emotions": [
+   "psychological distress"
+  ],
+  "purpose in life": [
+   "psychological well-being"
+  ],
+  "pride": [
+   "psychological well-being"
+  ],
+  "universalist values": [
+   "prosocial behavior"
+  ],
+  "program integration": [
+   ""
+  ],
+  "democratization": [
+   ""
+  ],
+  "conciliatory preferences": [
+   "prosocial behavior"
+  ],
+  "displacement": [
+   "population displacement"
+  ],
+  "prejudice": [
+   "exclusionary sentiment"
+  ],
+  "internal cohesion": [
+   "social trust"
+  ],
+  "support for extremists": [
+   "support for violence"
+  ],
+  "refugee flows": [
+   "population displacement"
+  ],
+  "ethnic pride": [
+   ""
+  ],
+  "trust in institutions": [
+   "social trust"
+  ],
+  "separation preferences": [
+   "exclusionary sentiment"
+  ],
+  "enduring peace": [
+   "political stability"
+  ],
+  "gun purchase motivation": [
+   "antisocial behavior"
+  ],
+  "sexual violence levels": [
+   "the topic itself"
+  ],
+  "wellbeing": [
+   "psychological well-being"
+  ],
+  "ptsd": [
+   "psychological distress"
+  ],
+  "property damage": [
+   "antisocial behavior"
+  ],
+  "affective polarization": [
+   ""
+  ],
+  "community alienation and cooperation": [
+   "prosocial behavior"
+  ],
+  "conflict resolution": [
+   ""
+  ],
+  "electoral support": [
+   "political participation"
+  ],
+  "satisfaction with democracy": [
+   "political support"
+  ],
+  "partisan divides": [
+   ""
+  ],
+  "hostility": [
+   "exclusionary sentiment"
+  ],
+  "fear and insecurity": [
+   "perceived threat"
+  ],
+  "belief in democratic order": [
+   "political support"
+  ],
+  "far-right electoral support": [
+   "political participation"
+  ],
+  "in-group preferences": [
+   ""
+  ],
+  "forced displacement": [
+   "population displacement"
+  ],
+  "political violence levels": [
+   "the topic itself"
+  ]
+ }
+}

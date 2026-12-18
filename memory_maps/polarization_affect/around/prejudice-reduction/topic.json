@@ -1,0 +1,31 @@
+{
+ "topic": "prejudice reduction",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "The process of utilizing psychological interventions, such as intergroup contact, perspective-taking, or cognitive training, to decrease negative intergroup attitudes, stereotypes, and discriminatory behaviors.",
+ "terms": [
+  "prejudice reduction",
+  "reducing intergroup prejudice",
+  "prejudice reduction efforts",
+  "reducing prejudice and discrimination",
+  "prejudice-reduction interventions",
+  "reducing anti-fat prejudice",
+  "reducing implicit prejudice",
+  "improving intergroup relations",
+  "prejudice reduction strategies"
+ ],
+ "domain_words": [
+  "outgroup*",
+  "out-group*",
+  "intergroup",
+  "prejudice*",
+  "minorit*",
+  "immigrant*",
+  "partisan*"
+ ],
+ "design_words": [],
+ "terms_no_paper_uses": [
+  "reducing ethnic prejudice",
+  "reducing exclusionary attitudes"
+ ]
+}

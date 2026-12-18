@@ -1,0 +1,406 @@
+{
+ "version": 2,
+ "based_on": [
+  "abstract political tolerance",
+  "academic freedom",
+  "active news avoidance",
+  "antibusing attitudes",
+  "attitudes toward lgbt+ people",
+  "civic engagement",
+  "contract renegotiation rates",
+  "critical investigations",
+  "dating preferences",
+  "democratic consolidation",
+  "democratic rights",
+  "democratic support",
+  "democratic vitality",
+  "depolarization",
+  "destruction of tolerance",
+  "discrimination, prejudice and political intolerance",
+  "discussion tie creation/maintenance",
+  "election conflicts",
+  "electoral punishment",
+  "extremism, violence, aggression, and instability",
+  "extremist mindsets",
+  "fear and distrust",
+  "freedom of expression",
+  "growth of informal land markets",
+  "happiness",
+  "ideological asymmetries in online prejudice",
+  "instructional quality",
+  "judgment pliability",
+  "life satisfaction",
+  "liking",
+  "media capacity for democracy",
+  "musical tolerance",
+  "participation in anti-system collective actions",
+  "partisan animus",
+  "perceived freedom",
+  "perceived legitimacy of activism",
+  "perceived threat from political enemies",
+  "perceptions of safety",
+  "polarization",
+  "policy preferences",
+  "political activity",
+  "political and intellectual growth",
+  "political cooperation",
+  "political instability",
+  "political participation",
+  "political repression",
+  "political rights for minorities",
+  "political support",
+  "political tolerance",
+  "rational voting behavior",
+  "repressive public policy",
+  "resistance to antidemocratic candidates",
+  "security collaboration and impartiality",
+  "service delivery and development",
+  "social conflict and distrust",
+  "social isolation",
+  "social well-being",
+  "support for democracy",
+  "support for expressive rights",
+  "support for gay marriage",
+  "support for undemocratic responses",
+  "survival of democratic regimes",
+  "trust",
+  "trust and democratic consolidation",
+  "voter evaluation",
+  "voter support",
+  "willingness to reconcile",
+  "youth political participation"
+ ],
+ "kinds": [
+  {
+   "name": "the topic itself",
+   "definition": "Measures of the level or presence of political tolerance itself.",
+   "more_means": "higher levels of political tolerance"
+  },
+  {
+   "name": "political repression",
+   "definition": "State-led actions or policies used to suppress political opposition or dissent.",
+   "more_means": "increased levels of repression and undemocratic policy"
+  },
+  {
+   "name": "voter support",
+   "definition": "The degree to which specific candidates or political parties receive electoral backing.",
+   "more_means": "higher levels of support for specific political actors"
+  },
+  {
+   "name": "contract renegotiation rates",
+   "definition": "The frequency with which legal or economic agreements are altered or rescinded.",
+   "more_means": "higher rates of contract renegotiation"
+  },
+  {
+   "name": "democratic stability",
+   "definition": "The strength of democratic institutions, consolidation, and regime survival.",
+   "more_means": "increased democratic consolidation and vitality"
+  },
+  {
+   "name": "civic engagement",
+   "definition": "The level of individual or collective involvement in community and political life.",
+   "more_means": "higher levels of political participation and activity"
+  },
+  {
+   "name": "musical tolerance",
+   "definition": "The openness to or acceptance of diverse musical styles and genres.",
+   "more_means": "greater openness to different musical expressions"
+  },
+  {
+   "name": "judgment pliability",
+   "definition": "The degree to which an individual's cognitive assessments or opinions can be influenced.",
+   "more_means": "increased susceptibility to changing one's judgment"
+  },
+  {
+   "name": "perceived freedom",
+   "definition": "The subjective sense of liberty and availability of expressive rights.",
+   "more_means": "higher perceived levels of personal and academic freedom"
+  },
+  {
+   "name": "support for social rights",
+   "definition": "Approval of rights for specific groups, such as LGBT+ individuals or minorities.",
+   "more_means": "higher support for marriage equality and minority rights"
+  },
+  {
+   "name": "perceived threat",
+   "definition": "The sense of danger or risk posed by political opponents or enemies.",
+   "more_means": "increased feelings of threat from political actors"
+  },
+  {
+   "name": "instructional quality",
+   "definition": "The standard and effectiveness of educational delivery and content.",
+   "more_means": "higher quality of instruction"
+  },
+  {
+   "name": "perceptions of safety",
+   "definition": "The subjective feeling of being secure within a social or political environment.",
+   "more_means": "increased feelings of personal and social safety"
+  },
+  {
+   "name": "perceived legitimacy",
+   "definition": "The degree to which political activism or institutions are viewed as valid.",
+   "more_means": "higher perceived legitimacy of political movements"
+  },
+  {
+   "name": "prejudice",
+   "definition": "Negative attitudes, discrimination, or animus toward specific social or political groups.",
+   "more_means": "increased levels of bias and social conflict"
+  },
+  {
+   "name": "informal land markets",
+   "definition": "The scale and activity of unregulated or non-institutional land transactions.",
+   "more_means": "greater growth of informal land markets"
+  },
+  {
+   "name": "media capacity",
+   "definition": "The ability of media to perform democratic functions like critical investigation.",
+   "more_means": "increased capacity for investigative and democratic journalism"
+  },
+  {
+   "name": "polarization",
+   "definition": "The degree of ideological distance or animosity between political groups.",
+   "more_means": "increased partisan animus and social division"
+  },
+  {
+   "name": "partner selectivity",
+   "definition": "The degree of strictness or specific criteria applied when choosing a romantic partner, rather than the specific traits themselves.",
+   "more_means": "the individual is more discerning or restrictive in their choice of partners"
+  },
+  {
+   "name": "service delivery",
+   "definition": "The efficiency and effectiveness of government provision of public goods.",
+   "more_means": "improved quality of development and public services"
+  },
+  {
+   "name": "willingness to reconcile",
+   "definition": "The inclination of opposing parties to seek peace or cooperation.",
+   "more_means": "higher levels of political cooperation and depolarization"
+  },
+  {
+   "name": "social well-being",
+   "definition": "Subjective measures of happiness, life satisfaction, and social connection.",
+   "more_means": "increased levels of happiness and life satisfaction"
+  },
+  {
+   "name": "trust",
+   "definition": "The level of confidence in institutions, government, or fellow citizens.",
+   "more_means": "higher levels of social and institutional trust"
+  },
+  {
+   "name": "political instability",
+   "definition": "The frequency of conflict, violence, or systemic disruption in the political order.",
+   "more_means": "increased political unrest and extremism"
+  },
+  {
+   "name": "news avoidance",
+   "definition": "The tendency of individuals to intentionally abstain from consuming news.",
+   "more_means": "higher rates of active news avoidance"
+  }
+ ],
+ "place": {
+  "musical tolerance": [
+   "musical tolerance"
+  ],
+  "political repression": [
+   "political repression"
+  ],
+  "judgment pliability": [
+   "judgment pliability"
+  ],
+  "perceived freedom": [
+   "perceived freedom"
+  ],
+  "repressive public policy": [
+   "political repression"
+  ],
+  "support for gay marriage": [
+   "support for social rights"
+  ],
+  "perceived threat from political enemies": [
+   "perceived threat"
+  ],
+  "voter support": [
+   "voter support"
+  ],
+  "support for expressive rights": [
+   "perceived freedom"
+  ],
+  "political activity": [
+   "civic engagement"
+  ],
+  "survival of democratic regimes": [
+   "democratic stability"
+  ],
+  "instructional quality": [
+   "instructional quality"
+  ],
+  "perceptions of safety": [
+   "perceptions of safety"
+  ],
+  "political support": [
+   "voter support"
+  ],
+  "perceived legitimacy of activism": [
+   "perceived legitimacy"
+  ],
+  "liking": [
+   ""
+  ],
+  "ideological asymmetries in online prejudice": [
+   "polarization"
+  ],
+  "social conflict and distrust": [
+   "political instability"
+  ],
+  "growth of informal land markets": [
+   "informal land markets"
+  ],
+  "critical investigations": [
+   "media capacity"
+  ],
+  "contract renegotiation rates": [
+   "contract renegotiation rates"
+  ],
+  "discrimination, prejudice and political intolerance": [
+   "prejudice"
+  ],
+  "support for democracy": [
+   "democratic stability"
+  ],
+  "political tolerance": [
+   "the topic itself"
+  ],
+  "depolarization": [
+   "polarization"
+  ],
+  "polarization": [
+   "polarization"
+  ],
+  "dating preferences": [
+   "partner selectivity"
+  ],
+  "academic freedom": [
+   ""
+  ],
+  "participation in anti-system collective actions": [
+   "civic engagement"
+  ],
+  "democratic consolidation": [
+   "democratic stability"
+  ],
+  "political and intellectual growth": [
+   ""
+  ],
+  "electoral punishment": [
+   "voter support"
+  ],
+  "election conflicts": [
+   "political instability"
+  ],
+  "service delivery and development": [
+   "service delivery"
+  ],
+  "freedom of expression": [
+   "perceived freedom"
+  ],
+  "political rights for minorities": [
+   "support for social rights"
+  ],
+  "willingness to reconcile": [
+   "willingness to reconcile"
+  ],
+  "trust and democratic consolidation": [
+   "democratic stability"
+  ],
+  "political cooperation": [
+   "willingness to reconcile"
+  ],
+  "youth political participation": [
+   "civic engagement"
+  ],
+  "media capacity for democracy": [
+   "media capacity"
+  ],
+  "partisan animus": [
+   "polarization"
+  ],
+  "fear and distrust": [
+   "perceived threat"
+  ],
+  "extremist mindsets": [
+   "polarization"
+  ],
+  "antibusing attitudes": [
+   "prejudice"
+  ],
+  "voter evaluation": [
+   "voter support"
+  ],
+  "destruction of tolerance": [
+   "the topic itself"
+  ],
+  "abstract political tolerance": [
+   "the topic itself"
+  ],
+  "rational voting behavior": [
+   "voter support"
+  ],
+  "democratic rights": [
+   "perceived freedom"
+  ],
+  "support for undemocratic responses": [
+   "political repression"
+  ],
+  "policy preferences": [
+   ""
+  ],
+  "social well-being": [
+   "social well-being"
+  ],
+  "life satisfaction": [
+   "social well-being"
+  ],
+  "happiness": [
+   "social well-being"
+  ],
+  "trust": [
+   "trust"
+  ],
+  "social isolation": [
+   "social well-being"
+  ],
+  "democratic vitality": [
+   "democratic stability"
+  ],
+  "civic engagement": [
+   "civic engagement"
+  ],
+  "political instability": [
+   "political instability"
+  ],
+  "security collaboration and impartiality": [
+   ""
+  ],
+  "attitudes toward lgbt+ people": [
+   "support for social rights"
+  ],
+  "democratic support": [
+   "democratic stability"
+  ],
+  "discussion tie creation/maintenance": [
+   "civic engagement"
+  ],
+  "resistance to antidemocratic candidates": [
+   "democratic stability"
+  ],
+  "extremism, violence, aggression, and instability": [
+   "political instability"
+  ],
+  "active news avoidance": [
+   "news avoidance"
+  ],
+  "political participation": [
+   "civic engagement"
+  ]
+ }
+}

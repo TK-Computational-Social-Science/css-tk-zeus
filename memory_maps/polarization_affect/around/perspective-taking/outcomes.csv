@@ -1,0 +1,16 @@
+outcome,studies,inc,dec,nul,mix,verdict,c_studies,c_inc,c_dec,c_nul,c_mix,c_verdict,near
+intergroup prejudice,34,1,28,3,2,confident: decreases,32,1,27,2,2,confident: decreases,another outcome
+empathic affect,9,7,0,2,0,confident: increases,9,7,0,2,0,confident: increases,another outcome
+prosocial behavior,8,5,1,2,0,mixed,6,4,1,1,0,mixed,another outcome
+policy support,7,5,1,1,0,mixed,6,4,1,1,0,mixed,another outcome
+intergroup liking,7,6,0,1,0,confident: increases,4,3,0,1,0,confident: increases,another outcome
+prosocial intention,7,6,1,0,0,mixed,5,4,1,0,0,mixed,another outcome
+cognitive understanding,4,4,0,0,0,confident: increases,3,3,0,0,0,confident: increases,another outcome
+social distance,4,0,2,2,0,mostly null,2,0,1,1,0,too few studies,another outcome
+communication effectiveness,3,2,1,0,0,mixed,3,2,1,0,0,mixed,another outcome
+psychological distress,3,1,0,1,1,mixed,3,1,0,1,1,mixed,another outcome
+political polarization,2,0,2,0,0,too few studies,1,0,1,0,0,too few studies,the concept itself
+perceived threat,2,0,2,0,0,too few studies,1,0,1,0,0,too few studies,another outcome
+self efficacy,1,1,0,0,0,too few studies,1,1,0,0,0,too few studies,another outcome
+trust,1,1,0,0,0,too few studies,1,1,0,0,0,too few studies,another outcome
+ungrouped,31,20,6,2,3,no verdict,24,15,6,1,2,no verdict,another outcome

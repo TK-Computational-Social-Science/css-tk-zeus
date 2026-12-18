@@ -1,0 +1,652 @@
+{
+ "version": 2,
+ "based_on": [
+  "affective attitude",
+  "affective polarization",
+  "affective political polarization",
+  "affective reactions",
+  "affective states",
+  "altruism",
+  "altruistic preferences",
+  "anger and emotional reactivity",
+  "anti-immigrant attitudes",
+  "anti-immigrant prejudice",
+  "anti-transgender prejudice",
+  "antipathy toward refugees",
+  "anxiety",
+  "attitudes of network neighbors",
+  "attitudes toward homosexuality",
+  "attitudes toward refugees",
+  "attitudes towards social welfare",
+  "attitudinal prejudice",
+  "automatic intergroup evaluation",
+  "behavior",
+  "behavioral intention",
+  "behavioral intention and attitudes toward immigrants",
+  "beliefs about misperceptions",
+  "belonging",
+  "bias",
+  "body dissatisfaction",
+  "co-representation of actions",
+  "cognitive benefits",
+  "cognitive empathy",
+  "communication effectiveness",
+  "compassion",
+  "compliance",
+  "conflict management",
+  "desire for high-status goods",
+  "discrimination",
+  "discussion amount",
+  "disgust sensitivity",
+  "economic concerns",
+  "emotional concern",
+  "emotional prejudice",
+  "emotional word use",
+  "empathic behavior",
+  "empathic concern",
+  "empathy",
+  "empathy and charity",
+  "empathy and perspective taking",
+  "ethnic homophily",
+  "exclusionary attitudes",
+  "explicit racial prejudice",
+  "explicit stigma",
+  "favorable beliefs",
+  "forgiveness",
+  "future hate speech posting",
+  "gender bias",
+  "gender essentialism",
+  "helping behavior",
+  "helping intention parity",
+  "helping intentions",
+  "heterosexism",
+  "implicit bias toward the elderly",
+  "implicit prejudice",
+  "implicit racial bias",
+  "implicit stigma",
+  "in-group bias",
+  "inclusionary behavior",
+  "ingroup bias",
+  "injustice standards",
+  "intention and attitudes toward helping immigrants",
+  "intergroup attitudes",
+  "intergroup bias",
+  "intergroup helping intentions",
+  "intergroup perceptions",
+  "interpersonal affiliation",
+  "interpersonal liking",
+  "intolerance",
+  "knowledge",
+  "knowledge overimputation",
+  "linguistic intergroup bias",
+  "long-term responses",
+  "malevolent outgroup attributions",
+  "message deletion",
+  "message engagement",
+  "mindfulness of grievances",
+  "moral attitudes",
+  "opinions about immigrants",
+  "opposition to rights",
+  "outgroup evaluation",
+  "outgroup evaluation bias",
+  "outgroup expectations",
+  "outgroup liking",
+  "oxytocin levels",
+  "perceived efficacy of social influence",
+  "perceptions of compatibility",
+  "perspective taking",
+  "perspective-taking",
+  "perspective-taking attitudes",
+  "perspective-taking capacity",
+  "policy opposition",
+  "policy preferences",
+  "policy support",
+  "political polarization",
+  "positive affect",
+  "positive attitudes",
+  "postural dynamics",
+  "prejudice",
+  "prejudice reduction",
+  "pro-diversity behavior",
+  "pro-immigration policy support",
+  "prosocial behavior",
+  "prosocial intentions",
+  "prosocial motivation",
+  "psychological inflexibility",
+  "racial equality endorsement",
+  "racist attitudes",
+  "readiness for contact",
+  "refugee acceptance",
+  "robot-related attitudes",
+  "self-efficacy",
+  "self-other overlap",
+  "social cognition",
+  "social distance",
+  "social dominance orientation",
+  "social network attitude spillover",
+  "stereotypes",
+  "stereotypic bias",
+  "stereotyping",
+  "support for international cooperation",
+  "support for retributive justice",
+  "support for rights",
+  "sympathy",
+  "threat perceptions",
+  "tolerance attitudes",
+  "transphobia",
+  "treatment recommendations",
+  "trust",
+  "understanding of opposing views",
+  "visual perspective taking",
+  "vote intentions",
+  "warmth toward refugees",
+  "weight bias",
+  "willingness to compensate",
+  "willingness to volunteer"
+ ],
+ "kinds": [
+  {
+   "name": "the topic itself",
+   "definition": "Measures of the capacity, frequency, or mechanism of perspective taking and cognitive empathy.",
+   "more_means": "higher levels of perspective taking or cognitive empathy"
+  },
+  {
+   "name": "intergroup prejudice",
+   "definition": "Negative evaluations, biases, stereotypes, or stigma directed toward outgroups or specific marginalized identities.",
+   "more_means": "increased hostility, bias, or negative stereotyping"
+  },
+  {
+   "name": "prosocial behavior",
+   "definition": "Observable actions intended to benefit others, such as helping, volunteering, or inclusionary conduct.",
+   "more_means": "increased frequency or intensity of helping and altruistic actions"
+  },
+  {
+   "name": "prosocial intention",
+   "definition": "The stated willingness or plan to engage in helping, charity, or supportive behaviors.",
+   "more_means": "higher readiness or desire to help others"
+  },
+  {
+   "name": "empathic affect",
+   "definition": "The emotional experience of sympathy, compassion, or emotional concern for others.",
+   "more_means": "increased feelings of warmth, sympathy, or emotional resonance"
+  },
+  {
+   "name": "policy support",
+   "definition": "Approval or endorsement of specific laws, social welfare programs, or international cooperation.",
+   "more_means": "greater agreement with or support for specific policies"
+  },
+  {
+   "name": "intergroup liking",
+   "definition": "Positive evaluations, warmth, or interpersonal affiliation toward members of other groups.",
+   "more_means": "increased positive feelings and social closeness toward outgroups"
+  },
+  {
+   "name": "political polarization",
+   "definition": "The degree of affective or ideological distance between political groups or viewpoints.",
+   "more_means": "increased extremity or division in political attitudes"
+  },
+  {
+   "name": "perceived threat",
+   "definition": "The degree to which an individual views others or social changes as a danger or risk, excluding perceptions of safety or stability.",
+   "more_means": "higher levels of perceived danger, economic concern, or risk"
+  },
+  {
+   "name": "social distance",
+   "definition": "The perceived level of acceptable closeness or interaction between different social groups.",
+   "more_means": "increased desire to remain separated from others"
+  },
+  {
+   "name": "trust",
+   "definition": "The level of confidence or belief in the reliability and integrity of institutions or individuals.",
+   "more_means": "increased confidence and social reliance"
+  },
+  {
+   "name": "communication effectiveness",
+   "definition": "The quality, engagement, or clarity of information exchange and discussion.",
+   "more_means": "improved quality or quantity of communicative interaction"
+  },
+  {
+   "name": "self efficacy",
+   "definition": "The perceived ability to exert control over one's own actions or social influence.",
+   "more_means": "increased belief in one's own competence or influence"
+  },
+  {
+   "name": "cognitive understanding",
+   "definition": "The accuracy of knowledge, mentalizing, or understanding of opposing viewpoints.",
+   "more_means": "increased accuracy in representing others' mental states or views"
+  },
+  {
+   "name": "psychological distress",
+   "definition": "Negative internal states such as anxiety, disgust sensitivity, or emotional reactivity.",
+   "more_means": "increased levels of discomfort or negative affect"
+  }
+ ],
+ "place": {
+  "stereotypic bias": [
+   "intergroup prejudice"
+  ],
+  "stereotyping": [
+   "intergroup prejudice"
+  ],
+  "self-other overlap": [
+   ""
+  ],
+  "in-group bias": [
+   "intergroup prejudice"
+  ],
+  "transphobia": [
+   "intergroup prejudice"
+  ],
+  "policy support": [
+   "policy support"
+  ],
+  "outgroup evaluation": [
+   "intergroup prejudice"
+  ],
+  "outgroup liking": [
+   "intergroup liking"
+  ],
+  "helping behavior": [
+   "prosocial behavior"
+  ],
+  "inclusionary behavior": [
+   "prosocial behavior"
+  ],
+  "discussion amount": [
+   "communication effectiveness"
+  ],
+  "intolerance": [
+   "intergroup prejudice"
+  ],
+  "mindfulness of grievances": [
+   ""
+  ],
+  "prosocial behavior": [
+   "prosocial behavior"
+  ],
+  "interpersonal liking": [
+   "intergroup liking"
+  ],
+  "visual perspective taking": [
+   "the topic itself"
+  ],
+  "knowledge overimputation": [
+   "cognitive understanding"
+  ],
+  "communication effectiveness": [
+   "communication effectiveness"
+  ],
+  "desire for high-status goods": [
+   ""
+  ],
+  "co-representation of actions": [
+   ""
+  ],
+  "prejudice": [
+   "intergroup prejudice"
+  ],
+  "antipathy toward refugees": [
+   "intergroup prejudice"
+  ],
+  "vote intentions": [
+   ""
+  ],
+  "anti-immigrant attitudes": [
+   "intergroup prejudice"
+  ],
+  "automatic intergroup evaluation": [
+   "intergroup prejudice"
+  ],
+  "helping intention parity": [
+   "prosocial intention"
+  ],
+  "intergroup perceptions": [
+   ""
+  ],
+  "social cognition": [
+   ""
+  ],
+  "perceived efficacy of social influence": [
+   "self efficacy"
+  ],
+  "empathy": [
+   "empathic affect"
+  ],
+  "affective reactions": [
+   "empathic affect"
+  ],
+  "weight bias": [
+   "intergroup prejudice"
+  ],
+  "social distance": [
+   "social distance"
+  ],
+  "intergroup attitudes": [
+   ""
+  ],
+  "favorable beliefs": [
+   ""
+  ],
+  "prosocial intentions": [
+   "prosocial intention"
+  ],
+  "intergroup bias": [
+   "intergroup prejudice"
+  ],
+  "understanding of opposing views": [
+   "cognitive understanding"
+  ],
+  "prejudice reduction": [
+   ""
+  ],
+  "ingroup bias": [
+   "intergroup prejudice"
+  ],
+  "affective political polarization": [
+   "political polarization"
+  ],
+  "malevolent outgroup attributions": [
+   "intergroup prejudice"
+  ],
+  "implicit racial bias": [
+   "intergroup prejudice"
+  ],
+  "explicit racial prejudice": [
+   "intergroup prejudice"
+  ],
+  "compliance": [
+   ""
+  ],
+  "implicit bias toward the elderly": [
+   "intergroup prejudice"
+  ],
+  "behavioral intention and attitudes toward immigrants": [
+   ""
+  ],
+  "support for retributive justice": [
+   "policy support"
+  ],
+  "intergroup helping intentions": [
+   "prosocial intention"
+  ],
+  "perspective-taking": [
+   "the topic itself"
+  ],
+  "oxytocin levels": [
+   ""
+  ],
+  "empathic behavior": [
+   "prosocial behavior"
+  ],
+  "forgiveness": [
+   ""
+  ],
+  "anger and emotional reactivity": [
+   "psychological distress"
+  ],
+  "stereotypes": [
+   "intergroup prejudice"
+  ],
+  "altruistic preferences": [
+   ""
+  ],
+  "attitudes towards social welfare": [
+   "policy support"
+  ],
+  "readiness for contact": [
+   "social distance"
+  ],
+  "emotional prejudice": [
+   "intergroup prejudice"
+  ],
+  "outgroup expectations": [
+   "perceived threat"
+  ],
+  "attitudinal prejudice": [
+   "intergroup prejudice"
+  ],
+  "pro-diversity behavior": [
+   "prosocial behavior"
+  ],
+  "emotional concern": [
+   "empathic affect"
+  ],
+  "helping intentions": [
+   "prosocial intention"
+  ],
+  "willingness to volunteer": [
+   "prosocial intention"
+  ],
+  "positive attitudes": [
+   "intergroup liking"
+  ],
+  "moral attitudes": [
+   ""
+  ],
+  "warmth toward refugees": [
+   "intergroup liking"
+  ],
+  "policy preferences": [
+   "policy support"
+  ],
+  "behavior": [
+   ""
+  ],
+  "beliefs about misperceptions": [
+   "cognitive understanding"
+  ],
+  "attitudes toward homosexuality": [
+   "intergroup prejudice"
+  ],
+  "intention and attitudes toward helping immigrants": [
+   "prosocial intention"
+  ],
+  "message deletion": [
+   ""
+  ],
+  "message engagement": [
+   "communication effectiveness"
+  ],
+  "future hate speech posting": [
+   "prosocial behavior"
+  ],
+  "implicit prejudice": [
+   "intergroup prejudice"
+  ],
+  "treatment recommendations": [
+   "policy support"
+  ],
+  "affective polarization": [
+   "political polarization"
+  ],
+  "willingness to compensate": [
+   "prosocial intention"
+  ],
+  "anti-transgender prejudice": [
+   "intergroup prejudice"
+  ],
+  "support for international cooperation": [
+   "policy support"
+  ],
+  "sympathy": [
+   "empathic affect"
+  ],
+  "trust": [
+   "trust"
+  ],
+  "policy opposition": [
+   ""
+  ],
+  "heterosexism": [
+   "intergroup prejudice"
+  ],
+  "conflict management": [
+   ""
+  ],
+  "robot-related attitudes": [
+   ""
+  ],
+  "affective states": [
+   "psychological distress"
+  ],
+  "emotional word use": [
+   ""
+  ],
+  "long-term responses": [
+   ""
+  ],
+  "linguistic intergroup bias": [
+   "intergroup prejudice"
+  ],
+  "attitudes toward refugees": [
+   "intergroup prejudice"
+  ],
+  "social network attitude spillover": [
+   ""
+  ],
+  "injustice standards": [
+   ""
+  ],
+  "empathic concern": [
+   "empathic affect"
+  ],
+  "altruism": [
+   "prosocial behavior"
+  ],
+  "positive affect": [
+   ""
+  ],
+  "economic concerns": [
+   ""
+  ],
+  "perspective-taking attitudes": [
+   "the topic itself"
+  ],
+  "opposition to rights": [
+   "intergroup prejudice"
+  ],
+  "refugee acceptance": [
+   "intergroup liking"
+  ],
+  "perspective-taking capacity": [
+   "the topic itself"
+  ],
+  "empathy and charity": [
+   "prosocial behavior"
+  ],
+  "affective attitude": [
+   ""
+  ],
+  "behavioral intention": [
+   "prosocial intention"
+  ],
+  "self-efficacy": [
+   "self efficacy"
+  ],
+  "knowledge": [
+   "cognitive understanding"
+  ],
+  "perspective taking": [
+   "the topic itself"
+  ],
+  "disgust sensitivity": [
+   "psychological distress"
+  ],
+  "anxiety": [
+   "psychological distress"
+  ],
+  "compassion": [
+   "empathic affect"
+  ],
+  "psychological inflexibility": [
+   ""
+  ],
+  "racist attitudes": [
+   "intergroup prejudice"
+  ],
+  "anti-immigrant prejudice": [
+   "intergroup prejudice"
+  ],
+  "pro-immigration policy support": [
+   "policy support"
+  ],
+  "interpersonal affiliation": [
+   "intergroup liking"
+  ],
+  "gender essentialism": [
+   ""
+  ],
+  "postural dynamics": [
+   ""
+  ],
+  "empathy and perspective taking": [
+   "the topic itself"
+  ],
+  "threat perceptions": [
+   "perceived threat"
+  ],
+  "outgroup evaluation bias": [
+   "intergroup prejudice"
+  ],
+  "support for rights": [
+   "policy support"
+  ],
+  "perceptions of compatibility": [
+   "social distance"
+  ],
+  "discrimination": [
+   "intergroup prejudice"
+  ],
+  "bias": [
+   "intergroup prejudice"
+  ],
+  "exclusionary attitudes": [
+   "intergroup prejudice"
+  ],
+  "gender bias": [
+   "intergroup prejudice"
+  ],
+  "tolerance attitudes": [
+   "intergroup liking"
+  ],
+  "prosocial motivation": [
+   "prosocial intention"
+  ],
+  "body dissatisfaction": [
+   "psychological distress"
+  ],
+  "social dominance orientation": [
+   "intergroup prejudice"
+  ],
+  "racial equality endorsement": [
+   "policy support"
+  ],
+  "political polarization": [
+   "political polarization"
+  ],
+  "cognitive empathy": [
+   "the topic itself"
+  ],
+  "ethnic homophily": [
+   "social distance"
+  ],
+  "attitudes of network neighbors": [
+   ""
+  ],
+  "opinions about immigrants": [
+   "intergroup prejudice"
+  ],
+  "belonging": [
+   ""
+  ],
+  "cognitive benefits": [
+   ""
+  ],
+  "explicit stigma": [
+   "intergroup prejudice"
+  ],
+  "implicit stigma": [
+   "intergroup prejudice"
+  ]
+ }
+}

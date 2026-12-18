@@ -1,0 +1,10 @@
+outcome,studies,inc,dec,nul,mix,verdict,c_studies,c_inc,c_dec,c_nul,c_mix,c_verdict,near
+prejudice,122,6,83,10,23,mixed,93,4,68,6,15,confident: decreases,another outcome
+outgroup warmth,30,24,0,3,3,confident: increases,26,21,0,3,2,confident: increases,another outcome
+contact willingness,28,23,2,1,2,confident: increases,24,20,1,1,2,confident: increases,another outcome
+intergroup anxiety,26,3,21,1,1,mixed,21,3,17,1,0,mixed,another outcome
+policy support,24,14,3,4,3,mixed,16,8,2,4,2,mixed,another outcome
+prosocial behavior,21,14,1,2,4,mixed,15,10,1,2,2,mixed,another outcome
+outgroup knowledge,9,8,1,0,0,mixed,7,6,1,0,0,mixed,another outcome
+outgroup trust,9,9,0,0,0,confident: increases,6,6,0,0,0,confident: increases,another outcome
+ungrouped,116,74,17,7,18,no verdict,87,58,12,6,11,no verdict,another outcome

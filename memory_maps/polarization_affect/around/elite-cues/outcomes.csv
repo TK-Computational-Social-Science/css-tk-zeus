@@ -1,0 +1,17 @@
+outcome,studies,inc,dec,nul,mix,verdict,c_studies,c_inc,c_dec,c_nul,c_mix,c_verdict,near
+policy support,48,16,6,8,18,mixed,46,14,6,8,18,mixed,another outcome
+partisan polarization,17,12,1,3,1,confident: increases,17,12,1,3,1,confident: increases,another outcome
+candidate support,14,5,5,3,1,mixed,12,4,5,2,1,mixed,another outcome
+information processing,13,5,2,4,2,mixed,11,4,2,3,2,mixed,another outcome
+political trust,7,1,5,0,1,mixed,7,1,5,0,1,mixed,another outcome
+voting intention,7,3,1,3,0,mixed,6,2,1,3,0,mostly null,another outcome
+vaccine acceptance,5,3,1,1,0,mixed,5,3,1,1,0,mixed,another outcome
+conspiracy belief,4,2,0,2,0,mostly null,4,2,0,2,0,mostly null,another outcome
+blame attribution,3,3,0,0,0,confident: increases,3,3,0,0,0,confident: increases,another outcome
+voter turnout,3,1,0,0,2,mixed,3,1,0,0,2,mixed,another outcome
+national pride,3,1,0,1,1,mixed,3,1,0,1,1,mixed,another outcome
+prejudice,1,0,0,1,0,too few studies,1,0,0,1,0,too few studies,another outcome
+political cynicism,1,1,0,0,0,too few studies,1,1,0,0,0,too few studies,another outcome
+social media polarization,1,1,0,0,0,too few studies,1,1,0,0,0,too few studies,another outcome
+political efficacy,0,0,0,0,0,too few studies,0,0,0,0,0,too few studies,another outcome
+ungrouped,75,41,9,10,15,no verdict,64,32,8,10,14,no verdict,another outcome

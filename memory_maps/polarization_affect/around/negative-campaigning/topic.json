@@ -1,0 +1,35 @@
+{
+ "topic": "negative campaigning",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "Negative campaigning refers to the use of adversarial political communication, such as attack advertising, mudslinging, or explicit critiques, intended to highlight an opponent's weaknesses, character flaws, or policy failures.",
+ "terms": [
+  "negative campaigning",
+  "negative campaign advertising",
+  "attack advertising",
+  "negative political campaigning",
+  "negative campaign messages",
+  "negative campaign ads",
+  "negative political advertising",
+  "negative campaign tactics",
+  "attack campaigns",
+  "negative campaign charges",
+  "negative political rhetoric"
+ ],
+ "domain_words": [
+  "electorate*",
+  "voter*",
+  "candidate*",
+  "election*",
+  "democrat*",
+  "republican*",
+  "turnout",
+  "incumbent*",
+  "challenger*",
+  "partisan*"
+ ],
+ "design_words": [],
+ "terms_no_paper_uses": [
+  "negative campaign commercials"
+ ]
+}

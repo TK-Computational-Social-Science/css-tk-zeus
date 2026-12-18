@@ -275,3 +275,28 @@ Every prompt, word for word and by component: [PROMPTS.md](PROMPTS.md).
 `concept.json` in the work folder says what the map is about: the workflow's `inputs/step1_concept.json`, unchanged (ours is in `concepts/`). Run `concept_names.py` first: a language model gives the
 concept's other names, with the workflow's own question, and every search and every prompt uses them. Because the file, the names and the coding instructions are the same on both sides, the workflow
 takes the map's names and codings instead of asking for them again. Without `concept.json` the concept comes from `study.yaml`.
+
+## Neighbouring topics and the texts of the papers (`around.py`, `around_index.py`, `texts.py`)
+
+```
+python3 around.py <map> "<topic>"           # search a cause on its own, code every effect its studies test, sort the outcomes -> <map>/around/<topic>/
+python3 around_index.py <map>               # <map>/around/README.md: one line per topic; no model
+python3 read_map.py <map> > <map>/MAP.md    # the front page, with the table of topics
+```
+
+The table counts what a topic does to the map's own concept over the rows the coder marked "the
+concept itself". That mark is loose, so `<map>/around/own_concept_read.csv` decides where it exists:
+one line per row with a reading; a reading that starts with "holds" keeps the row, "turned round" in
+it reverses the direction, anything else takes the row out, and a row without a reading is counted as
+coded and reported as not read. Whatever stands under `## Notes` in `around/README.md` is kept when the
+page is written again.
+
+```
+python3 texts.py register <map> <work folder>     # <map>/texts.csv: every text and PDF the work folder holds, under its paper
+python3 texts.py status <map>                     # what is listed, how far it covers the map, what is on this machine
+python3 texts.py pull <map> <store> [--pdf]       # copy from a store into <map>/private/texts/, checksum by checksum
+```
+
+Texts and PDFs never go into git; `texts.csv` does. A store is a folder or `host:/folder`
+(`MAP_TEXTS_RSH` sets the ssh command of rsync). `test_map_texts.py` fails when git tracks a paper's
+PDF or text.

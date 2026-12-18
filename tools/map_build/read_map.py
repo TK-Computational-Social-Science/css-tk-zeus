@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+import around_index
+
 D = Path(sys.argv[1])
 rows = lambda f: list(csv.DictReader(open(D / f, encoding="utf-8")))      # noqa: E731
 F, R, B = rows("findings.csv"), rows("reviews.csv"), rows("benchmarks.csv")
@@ -34,6 +36,7 @@ def ways():
         out.append(f"dreams (guesses, not evidence): {', '.join(dreams)}")
     out += ["[ideas made later from a dream, and which of them somebody has done](ideas/)"] if (D / "ideas").is_dir() else []
     out += ["[one page per idea](idea_notes/)"] if (D / "idea_notes").is_dir() else []
+    out += [f"[{len(around_index.topics(D))} neighbouring topics](around/README.md) (what the causes named here do to other outcomes)"] if around_index.topics(D) else []
     return out
 
 
@@ -90,3 +93,7 @@ if G["named_by_syntheses"]:
             print(f"- {cell(g['gap'], 300)} ({cite.get(g['review'], g['review'])})")
 if G["counted"]:
     print("\n## Gaps counted from the records\n\n" + "\n".join(f"- {g['label']}: {g['kind']} ({g['papers']} papers{', ' + g['country'] if g.get('country') else ''})" for g in G["counted"]))
+if around_index.topics(D):
+    print("\n## Neighbouring topics\n\nCauses that this literature keeps naming, each searched on its own and coded from abstracts for every outcome it was tested on "
+          "(`tools/map_build/around.py`). ↑ = more of the topic goes with more affective polarization; the counts are studies. "
+          "[What a reading by hand found](around/README.md#notes).\n\n" + "\n".join(around_index.table(D)))

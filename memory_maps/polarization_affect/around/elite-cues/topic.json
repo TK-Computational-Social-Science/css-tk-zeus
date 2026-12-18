@@ -1,0 +1,34 @@
+{
+ "topic": "elite cues",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "A cognitive heuristic where citizens rely on the messages, endorsements, or rhetoric of influential political actors, such as party leaders, experts, or government officials, to form attitudes or judgments on complex policy issues.",
+ "terms": [
+  "elite cues",
+  "partisan cues",
+  "party cues",
+  "elite messages",
+  "elite rhetoric",
+  "elite endorsements",
+  "political elite cues",
+  "top-down signals",
+  "elite cue-taking",
+  "partisan elite cues",
+  "cues from political elites",
+  "leader cues"
+ ],
+ "domain_words": [
+  "politic*",
+  "partisan*",
+  "voter*",
+  "democrat*",
+  "republican*",
+  "citizens"
+ ],
+ "design_words": [
+  "experiment*",
+  "randomized",
+  "randomised"
+ ],
+ "terms_no_paper_uses": []
+}

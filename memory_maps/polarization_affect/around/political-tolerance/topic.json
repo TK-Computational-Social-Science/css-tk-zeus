@@ -1,0 +1,31 @@
+{
+ "topic": "political tolerance",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "The willingness of citizens to extend civil liberties and democratic rights to unpopular, nonconformist, or oppositional groups, even when one disagrees with their views or perceives them as a threat.",
+ "terms": [
+  "political tolerance",
+  "extending civil liberties",
+  "support for civil liberties",
+  "democratic tolerance",
+  "levels of political tolerance",
+  "political intolerance",
+  "tolerance for least-liked groups",
+  "willingness to tolerate",
+  "support for democratic values"
+ ],
+ "domain_words": [
+  "politic*",
+  "partisan*",
+  "voter*",
+  "democrat*",
+  "republican*",
+  "citizens"
+ ],
+ "design_words": [],
+ "terms_no_paper_uses": [
+  "tolerance for unpopular groups",
+  "tolerance for political enemies",
+  "extending basic liberties"
+ ]
+}

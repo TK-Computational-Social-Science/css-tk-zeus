@@ -1,0 +1,4377 @@
+{
+ "based_on": {
+  "topic": "misperceptions",
+  "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+  "read_first": 45,
+  "definition": "Inaccurate beliefs or distorted assessments regarding the characteristics, prevalence, or opinions of social, political, or economic groups and phenomena, often resulting in biased evaluations of reality.",
+  "terms": [
+   "misperceptions",
+   "inaccurate beliefs",
+   "false beliefs",
+   "perceptual bias",
+   "distorted beliefs",
+   "misinformed about",
+   "skewed perceptions",
+   "misinformed about political",
+   "inaccurate political information",
+   "misperception of mass-level",
+   "misperceptions of outpartisans",
+   "misperceptions about party",
+   "misperceptions about immigrants",
+   "misperceptions about election",
+   "misperceptions of rival"
+  ],
+  "domain_words": [
+   "politic*",
+   "partisan*",
+   "voter*",
+   "democrat*",
+   "republican*",
+   "citizens"
+  ],
+  "design_words": [
+   "experiment*",
+   "randomized",
+   "randomised"
+  ],
+  "terms_no_paper_uses": [],
+  "concept": "affective political polarization (also called: partisan animosity, partisan hatred, affective partisan polarization, partisan antipathy, affective polarization)",
+  "coding": 3
+ },
+ "coded": {
+  "6d07ea7e13b3d9a6e6c63d2d117ddc82d109a96d": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Americans",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions about out-party composition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "partisan affect",
+     "finding": "Misperceptions about out-party composition are associated with partisan affect.",
+     "outcome": "partisan affect",
+     "evidence": "correlational: cross-sectional",
+     "result": "not reported",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "misperceptions about out-party composition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "beliefs about out-party extremity",
+     "finding": "Misperceptions about out-party composition are associated with beliefs about out-party extremity.",
+     "outcome": "beliefs about extremity",
+     "evidence": "correlational: cross-sectional",
+     "result": "not reported",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "misperceptions about out-party composition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "allegiance to one's own party",
+     "finding": "Misperceptions about out-party composition are associated with allegiance to one's own party.",
+     "outcome": "party allegiance",
+     "evidence": "correlational: cross-sectional",
+     "result": "not reported",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "information about the out-party's actual composition",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "perceived out-party extremity",
+     "finding": "When provided information about the out-party's actual composition, partisans see supporters as less extreme.",
+     "outcome": "perceived extremity",
+     "evidence": "unclear",
+     "result": "decreases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "information about the out-party's actual composition",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "social distance from out-party supporters",
+     "finding": "Partisans feel less socially distant from out-party supporters when provided with actual composition information.",
+     "outcome": "social distance",
+     "evidence": "unclear",
+     "result": "decreases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e4fa93b6e9f0a6f5d8414340c9d90712364c4878": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e69af30d73002a152767538ccd67d64b664b0725": {
+   "role": "describes or measures",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6042dcfa95ae94cb583d6456fb23ab4e04f1cd38": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Internet panel",
+   "effects": [
+    {
+     "cause_as_studied": "aggressive media fact-checking (corrective information)",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "belief in death panels",
+     "finding": "Correction reduced belief in death panels among those who view Palin unfavorably or have low political knowledge, but backfired among knowledgeable Palin supporters.",
+     "outcome": "belief in myths",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "aggressive media fact-checking (corrective information)",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "opposition to the reform bill",
+     "finding": "Correction reduced opposition to the reform bill among certain groups but increased it among knowledgeable Palin supporters.",
+     "outcome": "policy opposition",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "16f4884e9779431e44a96ec19046c7b5babb2895": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US Congressional staffers",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ba94f5211026e51f1fe80186c707bfe09488dd84": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "n = 4,282, multiple competitive and cooperative contexts",
+   "effects": [
+    {
+     "cause_as_studied": "inaccuracy of group meta-perceptions",
+     "cause_is": "the topic",
+     "outcome_as_measured": "belief that the out-group is motivated by purposeful obstructionism",
+     "finding": "greater inaccuracy was associated with increased belief that the out-group is motivated by purposeful obstructionism",
+     "outcome": "out-group attributions",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "intervention informing participants of inaccuracy",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "negative out-group attributions",
+     "finding": "an intervention that informed participants of the inaccuracy of their beliefs reduced negative out-group attributions",
+     "outcome": "negative out-group attributions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ddec713cd4a90ec5d84d97901dad965a0f8559f9": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, online experiments and large cross-country survey",
+   "effects": [
+    {
+     "cause_as_studied": "providing information about characteristics of the immigrant population",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "attitudes toward current legal immigrants",
+     "finding": "This information bundle improves people's attitudes toward current legal immigrants",
+     "outcome": "attitudes toward immigrants",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ec43b66cbaebedd776c55de702764d5ea65a7c3b": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "N = 750, New York City, 2013",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4225906895": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "n = 4,741, US, 2020-2021",
+   "effects": [
+    {
+     "cause_as_studied": "inaccurate metaperceptions of rival partisans' support for violence",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for partisan violence",
+     "finding": "support for partisan violence in the United States stems in part from systematic overestimations of rival partisans' support for violence",
+     "outcome": "support for partisan violence",
+     "evidence": "correlational: longitudinal",
+     "result": "increases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "informational correction of metaperceptions",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "support for violence",
+     "finding": "a brief, informational correction of these misperceptions reduced support for violence by 34%",
+     "outcome": "support for violence",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "informational correction of metaperceptions",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "willingness to engage in violence",
+     "finding": "a brief, informational correction of these misperceptions... reduced willingness to engage in violence by 44%",
+     "outcome": "willingness to engage in violence",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1ad959c2eadb070088edd7efd468b5ce322944ef": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, n = 8,385",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [
+    "future efforts to strengthen pro-democratic attitudes may do better if they target these outcomes directly"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e9db8af9ad9085eed4588cf1776ba77be4629710": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "California, representative sample and online sample",
+   "effects": [
+    {
+     "cause_as_studied": "learning actual average policy-related predispositions (correcting misperceptions)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "policy opinions",
+     "finding": "participants randomly assigned to learn actual average policy-related predispositions later report opinions that are 8–13% more moderate",
+     "outcome": "policy opinions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "98f81a363f0ae330207ed54e352276106500e078": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 525",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8a3dbc20c7993c5b9e70ed32b669dbfabb3c23fe": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "USA, N = 7,064",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e1438ee3fdcb4686bb04d7c9dd5f11e343f9adb0": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1dbce96cffff3211bee53120d809180b976930ff": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, n = 32,059",
+   "effects": [
+    {
+     "cause_as_studied": "25 treatments including correcting misperceptions of rival partisans' views",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for undemocratic practices",
+     "finding": "correcting misperceptions of rival partisans' views reduced support for undemocratic practices",
+     "outcome": "support for undemocratic practices",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8da308e30b68d1be1c2653836c1feb8b8ff2ac34": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "da67a8ddf3dac5b4bfa920a48e9939ff12f729ae": {
+   "role": "not about the topic",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6f1abbd0d18d22d524f74f3fde223aa1462cf402": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US, Poland, Hong Kong; n = 6,127",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [
+    "future strategies should shift their focus from only fighting falsehoods to also nurturing trust in reliable news"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f6dbb51e03bbb72e70e8a627d9d4700dfa4485c9": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "bc625a903ae942249b28d66cdbf0e0b4dec1695c": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Perth metropolitan area, Australia, 2005",
+   "effects": [
+    {
+     "cause_as_studied": "false beliefs",
+     "cause_is": "the topic",
+     "outcome_as_measured": "negative attitudes toward asylum seekers",
+     "finding": "a strong correlation between a high level of false beliefs and negative attitudes",
+     "outcome": "negative attitudes",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e306748b9b3fe569e490f52f4ac8c8e15817b484": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b68051efe3b713ae673041abb789de352f52822b": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States and 22 democracies worldwide",
+   "effects": [
+    {
+     "cause_as_studied": "perceptual logic/bias regarding democratic behavior",
+     "cause_is": "the topic",
+     "outcome_as_measured": "approval of undemocratic behavior",
+     "finding": "citizens find ways to perceive undemocratic behavior as democratic to avoid uncomfortable dilemmas",
+     "outcome": "approval of undemocratic behavior",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "48cb4534a2d8cecd46503d15886d1397a0a10a69": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Perth and Kalgoorlie, Australia, 1997",
+   "effects": [
+    {
+     "cause_as_studied": "false beliefs about Aboriginal people and entitlements",
+     "cause_is": "the topic",
+     "outcome_as_measured": "prejudice",
+     "finding": "political correctness was predicted by prejudice, which related with false beliefs",
+     "outcome": "prejudice",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ac0d56c75aa1aac7a7a00fa0535386cd4be996bf": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States",
+   "effects": [
+    {
+     "cause_as_studied": "belief that opponents will undermine democracy first",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to subvert democratic norms",
+     "finding": "US partisans are willing to subvert democratic norms to the extent that they believe opposing partisans are willing to do the same",
+     "outcome": "subversion of democratic norms",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "revealing opponents are more committed to democratic norms than thought",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "commitment to upholding democratic norms",
+     "finding": "partisans became more committed to upholding democratic norms and less willing to vote for candidates who break them",
+     "outcome": "commitment to democratic norms",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "97b13d28a1ef3f94938c78a97f6075e03681ab85": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "92d5b7771ecc04097d973ac59b72b0669db6dec1": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "China",
+   "effects": [
+    {
+     "cause_as_studied": "positive perceptions and overestimation of foreign socioeconomic conditions",
+     "cause_is": "the topic",
+     "outcome_as_measured": "evaluations of China and the Chinese government",
+     "finding": "Chinese citizens with more positive perceptions and especially overestimation of foreign socioeconomic conditions have more negative evaluations of China and the Chinese government",
+     "outcome": "domestic evaluations",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "correcting socioeconomic misinformation about foreign countries",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "evaluations of China",
+     "finding": "correcting socioeconomic misinformation about foreign countries improves one’s evaluations of China",
+     "outcome": "domestic evaluations",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "071f001951f3e503a48086cea433c32fde345a5d": {
+   "role": "not about the topic",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "06bc8609725ed9e15e3e7fbcae060638226cad54": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States",
+   "effects": [
+    {
+     "cause_as_studied": "information that corrects misperceptions about inequality",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "support for redistributive taxes",
+     "finding": "information that corrects their misperceptions helps them express tax policy opinions that are consistent with their preferences for lower levels of inequality",
+     "outcome": "tax policy support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "465aa58f69857d4a3a704f144b27d866f634edfa": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "attempts to correct factual misperceptions",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "prevalence of false beliefs",
+     "finding": "the backfire effect was not replicated; attempts to correct factual misperceptions did not increase the prevalence of false beliefs",
+     "outcome": "prevalence of false beliefs",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "additional studies to verify the backfire effect and identify conditions at which it occurs"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d31f83942f673a10c9b7423bb6de709060be2e46": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "MENA region",
+   "effects": [
+    {
+     "cause_as_studied": "belief in conspiracy theories about the West, Jews, and Israel",
+     "cause_is": "the topic",
+     "outcome_as_measured": "generalized anti-Western and anti-Jewish attitudes",
+     "finding": "belief in conspiracy theories is strongly associated with generalized anti-Western and anti-Jewish attitudes.",
+     "outcome": "intergroup attitudes",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "2cfa6ebb0ba9b40ec4943fafd98ca08067037237": {
+   "role": "tests effects",
+   "design": "panel/longitudinal",
+   "context": "Swedish MPs and Swiss representatives",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f87873c20bb00f542da193bb3931a4a76b90f3a3": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Canada, France, Germany, Spain, and Switzerland",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b411421cb65bc4fbfaf5893995d7b481907711da": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "60a948482e16645499a36908f9044ade5d33af67": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "American adults, N=7,019 and N=825",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d63557ae8b2f931bfc15e9356531bbfb7d81ea23": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "9115 respondents from the USA and Germany",
+   "effects": [
+    {
+     "cause_as_studied": "policy design complexity (policy packaging)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perceived policy effectiveness to reduce climate pollutants",
+     "finding": "policy packaging increases citizens’ perceived policy effectiveness to reduce climate pollutants",
+     "outcome": "perceived effectiveness",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "policy design complexity (policy packaging)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perceived restrictions on citizens’ lifestyles",
+     "finding": "policy packaging increases perceived restrictions on citizens’ lifestyles",
+     "outcome": "perceived restrictions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "policy design complexity (policy packaging)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "public support for transformative climate policies",
+     "finding": "increased design complexity does not fundamentally reverse preferences",
+     "outcome": "public support",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "85705e3229fb4a92ad26c3f68a7f9d2c2e3210fd": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Flanders (Belgium)",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f5defcc8d56d0bf941c85256904393165de00cdf": {
+   "role": "describes or measures",
+   "design": "survey experiment",
+   "context": "United States",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5c0029655674cd8b247e8475464afe3766fcb79b": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "over 15,000 American adults",
+   "effects": [
+    {
+     "cause_as_studied": "politician's claims of misinformation (invoking uncertainty or encouraging rallying)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "politician support across partisan subgroups",
+     "finding": "claims of misinformation representing both strategies raise politician support across partisan subgroups",
+     "outcome": "politician support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "politician's claims of misinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "general trust in media",
+     "finding": "these strategies do not reduce general trust in media",
+     "outcome": "media trust",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6b735e6138527ac9399a407b4c852cdac26e4678": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ab94d08f94b0f2ef26ebbb77bbbbdf630c43cf3c": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US, week prior to 2016 election",
+   "effects": [
+    {
+     "cause_as_studied": "providing counter information/correcting misperceptions about election fraud",
+     "cause_is": "the topic",
+     "outcome_as_measured": "beliefs in voter fraud",
+     "finding": "providing counter information is generally ineffective at remedying misperceptions and can increase endorsements among Republicans, though Breitbart News evidence decreased beliefs for both parties.",
+     "outcome": "beliefs in voter fraud",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "9c5ed22f078adedcc7fb99fbe9f30de4ba73d426": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "Denmark, prime-age people, representative sample",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions of income inequality",
+     "cause_is": "the topic",
+     "outcome_as_measured": "fairness views",
+     "finding": "people underestimate the degree of inequality, and people view inequality within education/co-worker groups as most unfair where they also underestimate inequality most.",
+     "outcome": "fairness views",
+     "evidence": "correlational: cross-sectional",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "64789184d86f42facc5f0e6ac2b1333d6679bda8": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "US, 2020 Democratic primary voters, N = 7,895",
+   "effects": [
+    {
+     "cause_as_studied": "perceived practical barriers (pragmatic bias) to women's leadership",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intentions to vote for women candidates",
+     "finding": "beliefs that women are less electable were correlated with lower intentions to vote for women candidates.",
+     "outcome": "voting intentions",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "correcting misperceptions of Americans' readiness for a woman president",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intentions to vote for a woman",
+     "finding": "merely correcting misperceptions of Americans' reported readiness for a woman president did not increase intentions to vote for a woman.",
+     "outcome": "voting intentions",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "evidence that women earn as much electoral support as men",
+     "cause_is": "the topic",
+     "outcome_as_measured": "intentions to vote for women presidential candidates",
+     "finding": "presenting evidence that women earn as much support as men increased Democratic primary voters' intentions to vote for women presidential candidates.",
+     "outcome": "voting intentions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b170a5a6d92591d23da1b248ca75e1e958ab7fa5": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Chile, N = 1,472",
+   "effects": [
+    {
+     "cause_as_studied": "fact-checking (correcting misperceptions)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "belief accuracy",
+     "finding": "fact-checks are similarly effective at reducing people's misperceptions across message formats.",
+     "outcome": "belief accuracy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "fact-checking (correcting misperceptions)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "trust in news and perceived media bias",
+     "finding": "users exposed to political fact-checks trust news less and perceive the media as more biased.",
+     "outcome": "media trust",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8ab8ed01e9c61e8953acd3656e3fffbd4b4c2c89": {
+   "role": "not about the topic",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "68d4e9c1bee4eda18499bcd01d42b8a0d097994d": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US state legislators, N = 534",
+   "effects": [
+    {
+     "cause_as_studied": "accurate information about the views of voters from the other party",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "support for undemocratic practices (SUP)",
+     "finding": "legislators randomly assigned to receive accurate information reported significantly lower SUP",
+     "outcome": "support for undemocratic practices",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "accurate information about the views of voters from the other party",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "partisan animosity toward the other party",
+     "finding": "accurate information led to marginally significantly lower partisan animosity toward the other party",
+     "outcome": "partisan animosity",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "the concept itself"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4bd71b244b6c220ed12f4e994f1c46b864e7b137": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "US legislators and legislative staff, n = 2,346",
+   "effects": [
+    {
+     "cause_as_studied": "access to a dashboard of constituent opinion",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "accuracy at perceiving constituents' opinions",
+     "finding": "legislators who accessed constituent opinion data were no more accurate at perceiving their constituents' opinions",
+     "outcome": "perceptual accuracy",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b6ca3cc9ce1bf9fd5934485dd4d3b064131bfdbe": {
+   "role": "tests effects",
+   "design": "panel/longitudinal",
+   "context": "four-wave panel experiment",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to accurate scientific information about climate change",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "factual accuracy and support for government action",
+     "finding": "accurate scientific information increases factual accuracy and support for government action immediately after exposure",
+     "outcome": "factual accuracy and support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "opinion content that voices skepticism of the scientific consensus",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "accuracy gains generated by science coverage",
+     "finding": "opinion content voicing skepticism reverses the accuracy gains generated by science coverage",
+     "outcome": "accuracy gains",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "fdba553df00ce41fdda5013bd0836c5da08cf6a3": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "N = 4197 across nine studies; 2020 U.S. voters",
+   "effects": [
+    {
+     "cause_as_studied": "misperception that equality harms advantaged groups",
+     "cause_is": "the topic",
+     "outcome_as_measured": "voting against actual equality-enhancing policies",
+     "finding": "harm misperceptions predict voting against actual equality-enhancing policies",
+     "outcome": "voting behavior",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "misperception that equality harms advantaged groups",
+     "cause_is": "the topic",
+     "outcome_as_measured": "voting for inequality-enhancing policies",
+     "finding": "harm misperceptions predict voting for inequality-enhancing policies that financially hurt them",
+     "outcome": "voting behavior",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c3beaa83e418ca898911b3cdea220e103c236900": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Three experiments regarding gun policy",
+   "effects": [
+    {
+     "cause_as_studied": "presence of opinion statements in fact-checked messages",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "efficacy of fact-checking in correcting misinformation",
+     "finding": "fact-checking is less effective when it attempts to correct statements that include both fact- and opinion-based claims",
+     "outcome": "fact-checking efficacy",
+     "evidence": "unclear",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "72b5dcfa268d70dba1a93ed7710afe961fcf80f6": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Not stated",
+   "effects": [
+    {
+     "cause_as_studied": "misperception corrections in the presence of competing information",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for undemocratic practices or partisan violence",
+     "finding": "misperception corrections do not have an effect in the presence of competing information",
+     "outcome": "support for undemocratic practices",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "need to devise stronger misperception interventions",
+    "consider competing information environments when devising any scalable behavioral intervention"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b3d0a2d5cdea8cc80c30a3ca3d5e3fccb3331f50": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Danes, nationally representative sample, 2020",
+   "effects": [
+    {
+     "cause_as_studied": "corrective information about non-Western immigrants' welfare dependency, crime, and population proportion",
+     "cause_is": "the topic",
+     "outcome_as_measured": "factual beliefs about immigrants",
+     "finding": "participants update their factual beliefs in light of correct information",
+     "outcome": "factual beliefs",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "corrective information about non-Western immigrants' welfare dependency, crime, and population proportion",
+     "cause_is": "the topic",
+     "outcome_as_measured": "immigration policy opinions",
+     "finding": "participants reinterpret the information in a highly selective fashion, ultimately failing to change their policy preferences",
+     "outcome": "policy preferences",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "95a8cbb40df444397346007364eda4bdca931b43": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Not stated",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "45662bdb1c054fdb0a7cad5c91d97de36a3fffa0": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "USA, 2008-2009",
+   "effects": [
+    {
+     "cause_as_studied": "accidental and sudden spread of 'Obama-is-a-Muslim' myths",
+     "cause_is": "the topic",
+     "outcome_as_measured": "belief that Barack Obama is a Muslim",
+     "finding": "this event increased people’s belief that Barak Obama is a Muslim by 4 to 8 percentage points",
+     "outcome": "belief in rumor",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "074d91c77d266785f9709c58600bfc63e4568b04": {
+   "role": "describes or measures",
+   "design": "lab experiment",
+   "context": "U.S. MTurkers, 2017",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ea976c3ef88e55c91c80a94b1c5d2e6cd22fd356": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, COVID-19 pandemic context",
+   "effects": [],
+   "left_out": 4,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "06db3b0b6aa4c7c39f36a2de0e80e095b488af16": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N=140 (Exp 1), N=232 (Exp 2)",
+   "effects": [
+    {
+     "cause_as_studied": "false beliefs about prior attitudes (choice blindness)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "lasting changes in political attitudes",
+     "finding": "False beliefs about one’s own prior attitudes can lead to lasting changes in political attitudes.",
+     "outcome": "political attitudes",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "confabulatory reasoning (providing arguments for manipulated responses)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "lasting changes in political attitudes",
+     "finding": "The effect of attitude change was considerably larger in the group that confabulated supporting arguments.",
+     "outcome": "political attitudes",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "da603bab626566df96204c83bc2d82b20586dcc3": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "466659a2016dae35337d1e78aba54a7766ba9e63": {
+   "role": "describes or measures",
+   "design": "text/content analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "aa275a04c4bcff4ae922b07de943f9adab34324f": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "413b951bbd47f1d84fa7c55bc16fb9bb82e9f04a": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "n=4,895, several weeks after mailer",
+   "effects": [
+    {
+     "cause_as_studied": "public information campaign (direct mail) with correct burglary rates",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "misperceptions about the prevalence of burglaries",
+     "finding": "a public information campaign can substantially reduce citizens’ misperceptions, though effects are temporary.",
+     "outcome": "misperceptions of crime prevalence",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a9a071f2d5d4b96fb5524ee4ec610b0e77cbef54": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "2008–2009 American National Election Study panel",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6fd8552dc24178acd28bbf2262a3a4fe4fb1af7f": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "American and British respondents",
+   "effects": [
+    {
+     "cause_as_studied": "information about foreign aid spending as a percentage of the national budget",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "support for cuts to foreign aid spending",
+     "finding": "providing information about foreign aid spending as a percentage of the national budget significantly reduces support for cuts.",
+     "outcome": "support for foreign aid",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "17729bf9786bef39d69c58008faef16b61f6fe09": {
+   "role": "describes or measures",
+   "design": "simulation/model",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "87d555a3f9e27e978d3f3af33be308de10a085fb": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "311b1322202bf296e12e2bda88e4cd3b8ed28898": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Jewish Israelis",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e66ac6aa7f321b2d1a1e534802a641fa71433919": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, n = 2,846",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6c7477760677dd0b5fc9362b924d376992bbb729": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "Latino communities, 2020 election and COVID-19 pandemic",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to misinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "factual accuracy",
+     "finding": "exposure to misinformation can decrease factual accuracy.",
+     "outcome": "factual accuracy",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "075694bc0ed1f2049172acc6a417844fba5938ca": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "UK, post-Brexit referendum",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8df5adf8f29f7d179f671931445767b56fcb57bb": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "United States, n = 5,075",
+   "effects": [
+    {
+     "cause_as_studied": "misinformation about COVID-19 vaccines",
+     "cause_is": "the topic",
+     "outcome_as_measured": "false beliefs about the vaccine",
+     "finding": "misinformation increases false beliefs about the vaccine.",
+     "outcome": "false beliefs",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "947a748cda7634dea9a1a730e18bee4b79cf26f2": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States",
+   "effects": [
+    {
+     "cause_as_studied": "information countering misperceptions of Muslim Americans",
+     "cause_is": "the topic",
+     "outcome_as_measured": "attitudes toward Muslim Americans",
+     "finding": "The experimental treatment modestly improved attitudes, including among some subgroups predisposed to prejudice.",
+     "outcome": "attitudes",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "information countering misperceptions of Muslim Americans",
+     "cause_is": "the topic",
+     "outcome_as_measured": "policy views",
+     "finding": "The treatment struggled to change policy views.",
+     "outcome": "policy views",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "7923aca1a58af9e7c100afc3736fa969594cd6f2": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Ukraine, N = 1,615",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e6f83392ecb0a8dde5a8209ef3863842f2371786": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5c896630fa873edf569326b6c9158bb711972628": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Saudi Arabia, 232 female students",
+   "effects": [
+    {
+     "cause_as_studied": "pro- or anti-vaccination messages (misinformation/framing)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to get vaccinated against COVID-19",
+     "finding": "Readers of news articles are susceptible to framing effects regarding vaccine uptake.",
+     "outcome": "vaccine willingness",
+     "evidence": "causal: randomized",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "14344ed680d552d92792539fa3e58bcd3bedbe54": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cca6ab694dd32c775b53851aa234429629e886db": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "South Carolina, 2006",
+   "effects": [
+    {
+     "cause_as_studied": "understanding that a compromise is supported by a majority of South Carolinians",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for the political compromise among white flag proponents",
+     "finding": "more white flag proponents can be swayed to support the compromise if they understand it is supported by a majority, breaking their misperception.",
+     "outcome": "support for compromise",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "Can we think about process in a way that redirects these attitudes and makes political compromise more acceptable?"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4406230395": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "50 Chinese cities, 2010-2020",
+   "effects": [
+    {
+     "cause_as_studied": "consumer misperceptions of future electricity costs",
+     "cause_is": "the topic",
+     "outcome_as_measured": "allocation of optimal EV subsidies",
+     "finding": "up to 37% of optimal EV subsidies are allocated to correcting these misjudgements.",
+     "outcome": "subsidy allocation",
+     "evidence": "causal: quasi-experimental",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4409679837": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "33 countries, 41,000 individuals",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "953454294e41133a7f0787c7bc4c46670450dc4d": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "16 European countries",
+   "effects": [
+    {
+     "cause_as_studied": "fact-checks",
+     "cause_is": "the topic",
+     "outcome_as_measured": "debunking misperceptions",
+     "finding": "fact-checks are successful in debunking misperceptions, and this effect is consistent across countries.",
+     "outcome": "debunking of misperceptions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4391375452": {
+   "role": "not about the topic",
+   "design": "qualitative",
+   "context": "Norway, High North",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3a8573130df73ad08e14909d14bda516e404bb12": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "US, 933 party delegates and 2006 CCES survey data",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions of minority candidate ideological extremity",
+     "cause_is": "the topic",
+     "outcome_as_measured": "electoral support among White voters, particularly independents",
+     "finding": "misperceptions of ideological extremity may harm minorities’ electoral chances by limiting support among White voters, particularly independents.",
+     "outcome": "electoral support",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4407292494": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, nearly 15,000 Americans",
+   "effects": [
+    {
+     "cause_as_studied": "correcting misperceptions about refugees",
+     "cause_is": "the topic",
+     "outcome_as_measured": "warmth toward refugees, policy preferences, behavior, and beliefs about a common misperception",
+     "finding": "correcting misperceptions (combined with perspective-getting) produces an additive effect on all outcomes.",
+     "outcome": "refugee inclusion",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c3185067ed521d316e752cc7c3ce33a4b22a4580": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "n = 4,512",
+   "effects": [
+    {
+     "cause_as_studied": "correction of misperceptions of the views of outpartisans",
+     "cause_is": "the topic",
+     "outcome_as_measured": "affective polarization",
+     "finding": "depolarization interventions reliably reduce affective polarization.",
+     "outcome": "affective polarization",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "correction of misperceptions of the views of outpartisans",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for undemocratic practices, undemocratic candidates, or partisan violence",
+     "finding": "reduction in affective polarization does not reliably translate into reduced support for undemocratic attitudes.",
+     "outcome": "anti-democratic attitudes",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "efforts to strengthen pro-democratic attitudes should target these outcomes directly"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "966e7c2e88b8e7f77b22df34fc4986f1289b5f26": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, nationally representative survey",
+   "effects": [
+    {
+     "cause_as_studied": "correcting misperceptions about federal science spending",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for additional science spending",
+     "finding": "correcting the misperception that science spending is high significantly increases support for additional science spending.",
+     "outcome": "support for science spending",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "9626412dad6748cab2a5d6103ebabc2064fd4501": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Israel, May 2021 and June 2022",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions of out-group hostility",
+     "cause_is": "the topic",
+     "outcome_as_measured": "opposition to inter-group violence",
+     "finding": "meta-perception of out-group hostility was strongly associated with participants' own opposition to inter-group violence.",
+     "outcome": "opposition to violence",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "corrective information about out-group opposition to violence",
+     "cause_is": "the topic",
+     "outcome_as_measured": "opposition to inter-group violence",
+     "finding": "exposing citizens to information showing their out-group opposes violence increased participants' own opposition to violence.",
+     "outcome": "opposition to violence",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "corrective information about out-group opposition to violence",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for violence",
+     "finding": "the intervention was successful in decreasing support for violence.",
+     "outcome": "support for violence",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6af8ddb9f0442fd092a37a37382dafe8e19061fd": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "online experiment",
+   "effects": [
+    {
+     "cause_as_studied": "misleading TikTok videos",
+     "cause_is": "the topic",
+     "outcome_as_measured": "misperceptions",
+     "finding": "misleading TikTok videos increased misperceptions",
+     "outcome": "misperceptions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "consider audiovisual structural features, such as background music, as well as the cognitive pathway through distracted counterarguing"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "dafb60be2d875fa10e0fbf425fda21e18d65c0f3": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Turkey, ruling coalition voters and non-partisan voters",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to the developmentalist narrative",
+     "cause_is": "the topic",
+     "outcome_as_measured": "economic evaluations",
+     "finding": "exposure to the developmentalist narrative improves economic evaluations among ruling coalition voters",
+     "outcome": "economic evaluations",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "7eb2e0eb957ebf2d14488c40cb2c9cfe61f9292f": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Italy, random and representative sample",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5c4874bbec1b625b10edbafd2cf372d54f95690a": {
+   "role": "describes or measures",
+   "design": "lab experiment",
+   "context": "American National Election Study (ANES) respondents",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "fd959e84ba30c9490c5561315b56076bc4035a30": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "US and Brazil",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b56033087cbe9092de98a30c611240f0ed5a9773": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, 2010 CCES",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to Pro-Abortion Access or Anti-Abortion Access frames",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "opinion on abortion (feeling thermometer)",
+     "finding": "frames did not move opinion in the aggregate, but specific characteristics predicted a backfire effect where opinions moved in the opposite direction intended.",
+     "outcome": "opinion on abortion",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "8f9ed4c87ec2f35a724c241630cd3ab7143f309b": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, Republicans and Independents",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "106578980f19fe14eaf174505d4b1f7c6acc17c3": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "UK, 582 Labour and Conservative voters",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "76ea01295aba5d38e9a66e8fc8c4161285e4bbae": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "Germany, crowdsourced survey",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "39dfdd8092c6db6733acad942ce17b341a8e8239": {
+   "role": "describes or measures",
+   "design": "lab experiment",
+   "context": "51 countries, N = 12,863; 656,274 decisions",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "179b0e8390b57f93cac8ed6630f6e1d9453afe09": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, N = 469, May-June 2020",
+   "effects": [
+    {
+     "cause_as_studied": "narrative corrective with a relief ending vs didactic corrective or no corrective",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "endorsement of misinformation about the CDC",
+     "finding": "The narrative corrective resulted in lower endorsement of the misinformation compared with the control and the didactic corrective.",
+     "outcome": "misinformation endorsement",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1275cab6a2cb5d63868ca19d3014fa5f64ffc0e0": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "consensus corrections vs standard corrections",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "misperceptions about COVID-19 threat, climate change, and vaccine efficacy",
+     "finding": "Consensus corrections are never more effective than standard corrections and generally fail to reduce misperceptions.",
+     "outcome": "misperceptions",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "consensus corrections endorsed by opposition partisans",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "misperceptions",
+     "finding": "Consensus corrections endorsed by opposition partisans are viewed as less credible and can potentially provoke a backfire effect.",
+     "outcome": "misperceptions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f2a5e83444fe9995e182546e77345ffdef2f8768": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 802",
+   "effects": [
+    {
+     "cause_as_studied": "deepfake and cheapfake visual disinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "misperceptions",
+     "finding": "The deepfake and cheapfake caused a misperception.",
+     "outcome": "misperceptions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ed517be156f64aadaa10a50818b8b411b6edace1": {
+   "role": "not about the topic",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "829eda50f63bb1f00e49f2e2e385821579202175": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States",
+   "effects": [
+    {
+     "cause_as_studied": "anti-trade misinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for international trade",
+     "finding": "Neither anti-trade misinformation nor an economically threatening frame significantly reduces support for international trade.",
+     "outcome": "trade policy preferences",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "26da39fe90b76cdcbd9bf34aea76f8202322ba86": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Americans",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f970567b679dee603100c127fee2a1caf56084c1": {
+   "role": "describes or measures",
+   "design": "review/meta-analysis",
+   "context": "London, fall 2019",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "896f187019166d976e297e1f51af2771b01e4e4c": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "777b1a638d0a9872bc84e6f66e6aa81d446e7fbd": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "U.S. citizens; Study 1 N=1,670; Study 2 N=804",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to actual misinformation and coverage of misinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "misperceptions",
+     "finding": "exposure to both actual misinformation and the coverage of misinformation affect misperceptions",
+     "outcome": "misperceptions",
+     "evidence": "causal: randomized",
+     "result": "not reported",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "exposure to actual misinformation and coverage of misinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "trust in information institutions",
+     "finding": "exposure to misinformation and its coverage does not decrease trust in Study 1, but predicts lower levels of trust in scientists in Study 2",
+     "outcome": "trust in institutions",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "further inquiry into the potential harms of news media’s attention to misinformation"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "53d7af89b2ed3c6859d24ea3d77851dfceba2123": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "N = 1,489",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4400699927": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "project management professionals",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f2dcdd7abd22e953f10f73a540bd5d810384c247": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5326e89bee67979fe737c2f30771801f412bc21a": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States",
+   "effects": [
+    {
+     "cause_as_studied": "information about COVID-19-induced inequalities",
+     "cause_is": "the topic",
+     "outcome_as_measured": "concerns over economic inequality",
+     "finding": "information provision increases concerns over economic inequality",
+     "outcome": "concern over inequality",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "information about COVID-19-induced inequalities",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for redistribution",
+     "finding": "information provision increases support for redistribution",
+     "outcome": "support for redistribution",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "information about COVID-19-induced inequalities",
+     "cause_is": "the topic",
+     "outcome_as_measured": "acknowledgement that COVID-19 has especially hurt the most vulnerable",
+     "finding": "information provision increases acknowledgement that COVID-19 has especially hurt the most vulnerable",
+     "outcome": "acknowledgement of vulnerability",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "information about COVID-19-induced inequalities",
+     "cause_is": "the topic",
+     "outcome_as_measured": "partisan gap between moderate Democrats and Republicans",
+     "finding": "information provision renders the partisan gap between moderate Democrats and Republicans non-significant",
+     "outcome": "partisan gap",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "information about COVID-19-induced inequalities",
+     "cause_is": "the topic",
+     "outcome_as_measured": "partisan gap between moderate and strong Republicans",
+     "finding": "information provision increases the partisan gap between moderate and strong Republicans",
+     "outcome": "partisan gap",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3209e9045679348c3ce66a381b99967ce2aac2a1": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Mexico",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1c31240f9622d34b2c0b71480ff2afe59167e182": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "14b0c61afef903cfa0f322dd2aa44a34863adfc6": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "student sample (N = 109)",
+   "effects": [
+    {
+     "cause_as_studied": "interactive versus static graphics in conveying unemployment rate information",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "accuracy of political misperceptions",
+     "finding": "participants who saw the interactive graphic were more accurate",
+     "outcome": "accuracy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "interactive versus static graphics in conveying unemployment rate information",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "amount of thoughts produced",
+     "finding": "participants who saw the interactive graphic produced more thoughts",
+     "outcome": "cognitive engagement",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "0bd896b1ef3728c439b13e6bd194187047c4a477": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "USA, pandemic response context",
+   "effects": [
+    {
+     "cause_as_studied": "corrections with versus without partisan valence",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "efficacy of corrections",
+     "finding": "corrections to false claims with and without partisan valence were equally effective",
+     "outcome": "correction efficacy",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "00fa04501e0328e31d68f785f0c1c46dc09429e8": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US (N = 2168) and Ireland (N = 1125) during COVID-19 waves",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4413284308": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "India",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c5c7981b1c8fffcfecd240b69eb10afc3ea15c7b": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Hungary and Romania",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "be0dcfa1ec797f23910248b2d1ea7399a1da224f": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Katanga Province, DRC, 360 adults, 2010",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions of illness (witchcraft and breastfeeding as causes of diarrhea)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "anticipated vaccine acceptance",
+     "finding": "misperceptions of illness do not compromise vaccine acceptability if the vaccine is affordable",
+     "outcome": "vaccine acceptance",
+     "evidence": "correlational: cross-sectional",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5a51b974e2fd4698baa20257fc9783eb24bdbc2e": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Facebook posts, N = 311",
+   "effects": [
+    {
+     "cause_as_studied": "Malware-Induced Misperception (MIM) attacking authentic content",
+     "cause_is": "the topic",
+     "outcome_as_measured": "silencing or provoking targeted users to express opinions on polarizing political issues",
+     "finding": "inducing misperception is an effective tactic to silence or provoke targeted users on Facebook to express their opinion on a polarizing political issue",
+     "outcome": "user expression/silence",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4411693723": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "Famia, Osun State, Nigeria, 25 participants",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e44c3855c5ba2a439c811852c2d31124e2c826b0": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "United States",
+   "effects": [
+    {
+     "cause_as_studied": "increasing the salience of similarities between in-partisan and out-partisan acquaintances to reduce misperceptions",
+     "cause_is": "the topic",
+     "outcome_as_measured": "inter-partisan hostility",
+     "finding": "reducing misperceptions by increasing the salience of similarities between in-partisan and out-partisan acquaintances further reduces hostility",
+     "outcome": "inter-partisan hostility",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "the concept itself"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c8ab71cadd6f585234231e2f7ddc581ca6a29987": {
+   "role": "not empirical",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c0d5b3af1ea724c478cb2c1c0bab995f4007c972": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "144 participants, simulated online discussion threads",
+   "effects": [
+    {
+     "cause_as_studied": "AI narrative summaries",
+     "cause_is": "the topic",
+     "outcome_as_measured": "misperceptions of balance in polarised threads",
+     "finding": "AI narrative summaries created misperceptions of balance in polarised threads, reducing opinion change.",
+     "outcome": "misperceptions of balance",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "78829d26b108685a5f1a58c29fadfd154bdab122": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Denmark, n = 4,800",
+   "effects": [
+    {
+     "cause_as_studied": "communicating audit evidence",
+     "cause_is": "the topic",
+     "outcome_as_measured": "misperceptions about ethno-racial discrimination",
+     "finding": "Communicating audit evidence corrects misperceptions but does not change recognition or policy support.",
+     "outcome": "misperceptions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6fbe671f0825ebdc46894f87e6047ce397e40a59": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3ecc5eaa451a83e7bbabf94f845c67373039430c": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "national survey",
+   "effects": [
+    {
+     "cause_as_studied": "corrective information",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "dismissal of corrections (persistence of political misinformation)",
+     "finding": "racially prejudiced participants dismiss corrections when misinformation is essential to justify voting against a black candidate of their own party.",
+     "outcome": "misinformation persistence",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3bf270384d3770b2a437e9dca45d3228041aa969": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 576",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3beb8ec40e1673dc388b96273a9ca8ecd700c866": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "Germany, citizens via Facebook and Zoom, 2020-2021",
+   "effects": [
+    {
+     "cause_as_studied": "democratic persuasion (engaging doubts and misperceptions)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "indicators of democratic commitment",
+     "finding": "The field experiment yielded mixed results, demonstrating significant effects on some indicators of democratic commitment but not on others.",
+     "outcome": "democratic commitment",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "21ead12fd26c85b75d7cf3585cccdc508282fc8c": {
+   "role": "describes or measures",
+   "design": "survey experiment",
+   "context": "Catalonia, two survey experiments",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "150cbc974b91fd3410b62335bf2b7dcff72ee4fd": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "US, Democrats and Republicans",
+   "effects": [
+    {
+     "cause_as_studied": "playing an online casual game with corrective information",
+     "cause_is": "the topic",
+     "outcome_as_measured": "negative feelings toward outparty supporters among Democrats",
+     "finding": "playing the game significantly reduces negative feelings toward outparty supporters among Democrats, but not Republicans.",
+     "outcome": "negative feelings toward outparty supporters",
+     "evidence": "unclear",
+     "result": "decreases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "playing an online casual game with corrective information",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to talk politics with outparty supporters",
+     "finding": "It was also effective in improving willingness to talk politics with outparty supporters.",
+     "outcome": "willingness to talk politics",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4401931040": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "2,253 American citizens",
+   "effects": [
+    {
+     "cause_as_studied": "corrective information",
+     "cause_is": "the topic",
+     "outcome_as_measured": "partisan polarization over some ideals",
+     "finding": "Corrective information decreased partisan polarization over some ideals, but not directional policy attitudes.",
+     "outcome": "partisan polarization",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "priming factual beliefs",
+     "cause_is": "the topic",
+     "outcome_as_measured": "polarization around defense spending",
+     "finding": "Priming respondents' factual beliefs conversely increased polarization around defense spending, but not other issues.",
+     "outcome": "polarization",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "the concept itself"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "measuring ideals and priming beliefs could be promising avenues for future research"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ca9bdc5ee469be2000288f271480a110094dd2d8": {
+   "role": "describes or measures",
+   "design": "quasi-experiment",
+   "context": "online panel survey, n=3,313",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a148912baf52ce7c21a8f0ee501d09c66496ff39": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "2,529 U.S. participants",
+   "effects": [
+    {
+     "cause_as_studied": "depicting real value similarities in overlapping distributions",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "perceived group similarity",
+     "finding": "Republicans and Democrats who saw overlapping distributions perceived the groups as more similar compared to seeing barplots or no information.",
+     "outcome": "perceived group similarity",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "depicting real value similarities in overlapping distributions",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "hope in open-ended comments",
+     "finding": "Republicans and Democrats who saw overlapping distributions expressed more hope in open-ended comments compared to other conditions.",
+     "outcome": "hope",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "social sciences to report the amount of group overlap when communicating research findings on group comparisons to the media and public"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "518b65cb2070379de7932de27b2d5c96d0b1813c": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, online survey",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4a114a5a7e1ef48c055ffdde9f5c3ed60419493b": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "485 participants, US",
+   "effects": [
+    {
+     "cause_as_studied": "narrative and collective-frame conditions",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "misperceptions about COVID-19 mask wearing behaviors",
+     "finding": "participants in the narrative and collective-frame condition had the lowest misperceptions.",
+     "outcome": "misperceptions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 4,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3ec572cc9c4d660c148324cb1d590c9e9dc6ae0e": {
+   "role": "not about the topic",
+   "design": "lab experiment",
+   "context": "Turkey, three underrepresented samples",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3992b2ca3dc0706ed8e3bdae3e4b2b9cc14ac267": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "380 novice voters, Cianjur Regency",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1018aedc8b9db4c2d09d3612fd13788cc832fde3": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4414217939": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "U.S., various distances from respondents' homes",
+   "effects": [
+    {
+     "cause_as_studied": "correcting stereotypes and misperceptions about affordable housing",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for building affordable housing",
+     "finding": "correcting stereotypes about affordable housing and misperceptions about its effects increase support for affordable housing.",
+     "outcome": "support for affordable housing",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4401216188": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "Several Islamic countries (including Egypt, Indonesia, and Pakistan)",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4404640416": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "2,211 U.S. registered voters, June 26 - July 3, 2024",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ed1fa62ed7cf7bbda3de99db9437ce476a492e6a": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "490 U.S. Republican leaners",
+   "effects": [
+    {
+     "cause_as_studied": "metacognitive training (MCT) to induce doubt toward inaccurate beliefs about LGBTIQ+ persons",
+     "cause_is": "the topic",
+     "outcome_as_measured": "homonegativity",
+     "finding": "Republican leaners after receiving MCT had a significant reduction of homonegativity.",
+     "outcome": "homonegativity",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "metacognitive training (MCT) to induce doubt toward inaccurate beliefs about LGBTIQ+ persons",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perceived threat of LGBTIQ+ persons",
+     "finding": "Republican leaners after receiving MCT significantly perceived LGBTIQ+ persons as less threatening.",
+     "outcome": "threat perception",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "metacognitive training (MCT) to induce doubt toward inaccurate beliefs about LGBTIQ+ persons",
+     "cause_is": "the topic",
+     "outcome_as_measured": "tolerance of various outgroups (LGBTIQ+ persons, feminists, liberals, and climate activists)",
+     "finding": "Republican leaners after receiving MCT were significantly more tolerant of various outgroups.",
+     "outcome": "outgroup tolerance",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "df5410a8abbd38707797cf671075f19c0c039958": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US, N = 1000",
+   "effects": [
+    {
+     "cause_as_studied": "informing respondents about the difficulty of the legal immigration process",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "support for more open immigration policies",
+     "finding": "providing a better understanding of the immigration process' difficulty has more promise to change public policy preferences",
+     "outcome": "policy preferences",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c84ea952cc01bdf5db48b682c59b73e5d70f3c27": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US state legislative candidates, N = 1,265",
+   "effects": [
+    {
+     "cause_as_studied": "correcting politicians' misperceptions of financial hardship",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "policy preferences",
+     "finding": "politicians' policy preferences would be similar even if they had a more accurate understanding of reality",
+     "outcome": "policy preferences",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "be04621abcc8c5d8e2559c60cff05c7a510d61f1": {
+   "role": "tests effects",
+   "design": "panel/longitudinal",
+   "context": "USA and Netherlands, N = 16,238, up to 13 years",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "af9c115ed6d348421456b60a083a99b52961c82f": {
+   "role": "describes or measures",
+   "design": "text/content analysis",
+   "context": "X (Twitter) posts regarding unproven cancer therapies",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [
+    "test the efficacy of the recommendations among information users"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "485738e4221ef967303f6479b03b07edf9b37b1e": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "163c128b522939089d5dc1ad9c6b573b8b615764": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "8 countries in Latin America, 12,000 respondents",
+   "effects": [
+    {
+     "cause_as_studied": "Information regarding the regressive nature of VAT",
+     "cause_is": "the topic",
+     "outcome_as_measured": "Preference for policy reforms that make the tax more progressive",
+     "finding": "Treated respondents informed that VAT is regressive were significantly more likely to prefer progressive tax reforms.",
+     "outcome": "policy reform preference",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4409203399": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ff7f7123850a4dac1acfe03e36122263f5e8883e": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Israel",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f9aedbd84e5b31b06e0179b1df97d51b84bc14a4": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "Germany, n=100 (pedestrian) and n=994 (online)",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e40d850bc9f6f5a1f6979459ee0d1429d7a0131e": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Germany, 18,000 respondents",
+   "effects": [
+    {
+     "cause_as_studied": "Level of misperceptions regarding rent control",
+     "cause_is": "the topic",
+     "outcome_as_measured": "Effect size of information treatments on policy support",
+     "finding": "The effect size of information treatments on policy support decreases with misperceptions.",
+     "outcome": "treatment effectiveness",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d9e0573920d0cb7e426f5c17077b8067798f269a": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c92ad6a3124614a6641dcc7de444ddea98345aac": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "United Kingdom and Germany, large-scale surveys and controlled experiment",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c6aed7cbc4ca160daddb27cb6606d737bd67c356": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "74945f109e81fdc6b61b83e3cf1a67dc06bde97b": {
+   "role": "not about the topic",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6a1a095a953da597e14100fb18ecef9ecaff534a": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "India's slum residents",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4f41af22cc377bd9f1bd29da6ccc637058d11c59": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Jewish and Arab citizens of Israel",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7127147979": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "Elected politicians",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4417087451": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "Persons with disabilities in Yogyakarta Special Region, Indonesia",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ff0871cf0387fbaeee56af5af12e3f93467d8d85": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Voters and politicians in Indonesia, 2024",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f8f582cebee7e34c0fa44fcdfc3cb91e9ae99862": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Black young adults in Alabama, Georgia, and North Carolina, N=360",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [
+    "Future work aimed at improving vaccination outcomes could target these populations to maximize results."
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ee23fdbaf7db3ae724a7fcbb48334e3f4ea78a17": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Americans",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e494427321ec731ca5ad2aef654fc3d9ca592b6f": {
+   "role": "not about the topic",
+   "design": "text/content analysis",
+   "context": "U.S. Supreme Court, 1998 to 2012",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "94a913572cb3a76d11d4d19758f7fa8408a06027": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "allegations of misinformation (liar's dividend)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "politician support",
+     "finding": "allegations of misinformation raise politician support.",
+     "outcome": "politician support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "allegations of misinformation (liar's dividend)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "trust in media",
+     "finding": "allegations of misinformation potentially undermine trust in media.",
+     "outcome": "trust in media",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "90227f8847dfb4e6bc199f33a7a4d12692f3e20c": {
+   "role": "tests effects",
+   "design": "panel/longitudinal",
+   "context": "Spain, N = 570",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "7b922e6a98892eef3cec5c790cd467def43268d6": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, Great Britain, and Canada",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "54f00ef561b3b6092ea8cc6b36fd0d695fb99373": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "250 citizens of District Kasur, Pakistan, 2018",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4fee873fd0bddc1801016c37c2a4a0268dc76dfe": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Americans, Study 1 N=1,000; Study 2 N=3,007",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "49f62e126efff00774490428aaf02c4014c99120": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, nationally representative",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "36f6622f2fa61c7d6ce5dc7fd9d5c5e574df3e03": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "800 respondents in Ituri and North Kivu provinces, DRC",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions and rumors about the Ebola vaccine",
+     "cause_is": "the topic",
+     "outcome_as_measured": "vaccine hesitancy and refusal",
+     "finding": "misperceptions and rumors about the vaccine led to some level of vaccine hesitancy and refusal",
+     "outcome": "vaccine hesitancy",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "misperceptions and rumors about the Ebola vaccine",
+     "cause_is": "the topic",
+     "outcome_as_measured": "mistrust",
+     "finding": "rumors increased mistrust",
+     "outcome": "mistrust",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "07fc65e930f047d1a823abd33a8f1c1c38879f1b": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7133769370": {
+   "role": "not about the topic",
+   "design": "qualitative",
+   "context": "20 students, Science High School in Turkey",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4409771052": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Dutch participants, N = 925",
+   "effects": [
+    {
+     "cause_as_studied": "perceptions of polarization in immigration attitudes",
+     "cause_is": "the topic",
+     "outcome_as_measured": "polarization worry",
+     "finding": "significant positive relationship between perceptions of polarization and polarization worry",
+     "outcome": "polarization worry",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "correcting misperceptions with accurate information about the descriptive norm",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "polarization worry",
+     "finding": "the positive relationship between perceptions of polarization and polarization worry disappeared when participants were provided with accurate information",
+     "outcome": "polarization worry",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d4b29a9e16f3ff98b2a587a3c82f63bce21fcd6b": {
+   "role": "not about the topic",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "bf02dbba9a3ef43b749ca328caa179a3997f0f64": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "New Zealand adults, N = 14,853",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5ebba51d6983432d5b32860c3dba536280965aca": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Americans, N ≈ 1,600",
+   "effects": [
+    {
+     "cause_as_studied": "communicating Republican and American norms (perceived support levels)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perceived policy support",
+     "finding": "Republican and American norms increase perceived policy support from the relevant group",
+     "outcome": "perceived policy support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "exposure to the Republican norm",
+     "cause_is": "the topic",
+     "outcome_as_measured": "personal support for climate policy",
+     "finding": "exposure to the Republican norm also increases policy support, especially among fellow Republicans, but effect does not persist",
+     "outcome": "personal support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "3c90e3d5a0662f890632165c0304cd6c30067115": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "United States, France, and South Africa; N = 680; 2024/2026",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [
+    "further studies which incorporate group dynamics"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "2717229fc09dc59c83204211091e3f5f17eb6c37": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Germany, Italy, Poland, and Sweden; 2023",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7125934932": {
+   "role": "not about the topic",
+   "design": "text/content analysis",
+   "context": "Italy, Germany, France, and Spain; N = 668; 2024",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4406779890": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Muslims in Indonesia",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4415380290": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7116707465": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "perceived amount of diversity in local context",
+     "cause_is": "the topic",
+     "outcome_as_measured": "social cohesion",
+     "finding": "individuals who think they live with more minorities tend to see lower social cohesion.",
+     "outcome": "social cohesion",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "perceived amount of diversity in local context",
+     "cause_is": "the topic",
+     "outcome_as_measured": "collective efficacy among neighbors",
+     "finding": "individuals who think they live with more minorities tend to see less collective efficacy.",
+     "outcome": "collective efficacy",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4409113505": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Thessaloniki, Greece; 297 bus trips",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4407116444": {
+   "role": "describes or measures",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [
+    "creation of tools for depolarization",
+    "understanding the communicative-strategic dynamics of the phenomenon"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e9d656288be6a01628e67c0841bed4c179810eb2": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "US; 180 first responder agencies",
+   "effects": [
+    {
+     "cause_as_studied": "misperception-correction recruitment messaging",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "agency recruitment success",
+     "finding": "the study will test whether misperception-correction messaging is effective in recruiting agencies.",
+     "outcome": "agency recruitment",
+     "evidence": "unclear",
+     "result": "not reported",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "misperception-correction recruitment messaging",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "responder certification of receiving overdose and naloxone education, carrying naloxone, or both",
+     "finding": "the study will test the ratios of layperson certification across different recruitment arms.",
+     "outcome": "responder certification",
+     "evidence": "unclear",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cb47e7bf8b51a8d9e480e4a6758cf7cd9d45f11f": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "2,142 frequent YouTube users, 2023",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c7bff8aab51988364ac80cd86bb38f0a2d8c926c": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "German citizens on Facebook/Zoom, 2021",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c1fe47346c961982d1a5fc7d9a98df0bb9569372": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "deferred taxation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "preference for saving",
+     "finding": "participants in the Deferred Taxation treatment show a significantly weaker preference for saving which hints at a misperception of this form of taxation",
+     "outcome": "preference for saving",
+     "evidence": "unclear",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b1d8c98a1764fa33ce08b0d28c1a2b98f4374983": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "2,061 undergraduate students at a large US West Coast public university, 2023",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a19107aef22f6b8065207796f9d22067a2b2333d": {
+   "role": "describes or measures",
+   "design": "survey experiment",
+   "context": "more than 2,000 registered voters from four heterogeneous states",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "78029ba958e1d2040976761d0a681dc2a5741e46": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Brazil, 2022 elections, N ≃ 2,000-3,000",
+   "effects": [
+    {
+     "cause_as_studied": "experimental treatment conditions correcting misperceptions of group stances on single, controversial policies",
+     "cause_is": "the topic",
+     "outcome_as_measured": "affective polarization (liking thermometer)",
+     "finding": "correcting misperceptions of group stances on single, controversial policies reduce affective polarization by up to 6.66 percentage points",
+     "outcome": "affective polarization",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "experimental treatment conditions correcting misperceptions of group stances on single, controversial policies",
+     "cause_is": "the topic",
+     "outcome_as_measured": "policy support",
+     "finding": "correcting misperceptions can, in some instances, shift policy support",
+     "outcome": "policy support",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6c3f82dda22af0b6827c49f5aa542f6ad03b6bfc": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "62ecf0d59d6eb7e6d89f4db22daf32bf695b0301": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 1,040",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "56e5fc6dd33d61a3fcfdb7bf58c9ebbe411a41b1": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "US, 2004–24, elites (N=4,852) and public (N=13,687)",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "2f4326383e3d707c48450fbed649234428242900": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US, nationally diverse sample",
+   "effects": [
+    {
+     "cause_as_studied": "misinformation plus correction treatment",
+     "cause_is": "the topic",
+     "outcome_as_measured": "accuracy scores regarding CRT",
+     "finding": "participants in the misinformation plus correction condition had significantly higher accuracy scores than control and misinformation-only conditions",
+     "outcome": "accuracy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "misinformation plus correction treatment",
+     "cause_is": "the topic",
+     "outcome_as_measured": "attitudes toward CRT bans",
+     "finding": "participants' attitudes toward CRT bans were unaffected by the treatments",
+     "outcome": "attitudes toward bans",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "2cf9119f99abf37147e67ebcf534407d9372f97f": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Republicans and Democrats, N=4,400",
+   "effects": [
+    {
+     "cause_as_studied": "overestimation of opposing partisan willingness to break democratic norms",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for one's own party breaking democratic norms",
+     "finding": "individuals will support their party breaking democratic norms to the extent they overestimate the other side's willingness.",
+     "outcome": "support for norm breaking",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "experimentally correcting overestimation of opposing partisan willingness to break norms",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "support for breaking democratic norms",
+     "finding": "experimentally correcting this overestimation reduces support for breaking norms.",
+     "outcome": "support for norm breaking",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "experimentally correcting overestimation of opposing partisan willingness to break norms",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "likelihood of voting for candidates that uphold democratic norms",
+     "finding": "correcting misperceptions increases the likelihood of voting for candidates that uphold democratic norms.",
+     "outcome": "voting behavior",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "26febbb2f01c7cee48f4ada38270690c76dba994": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "California Democratic presidential primary, 2016",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "22737d26fa055f19a8bdc254c284632d8c9af0ce": {
+   "role": "describes or measures",
+   "design": "lab experiment",
+   "context": "Uzbek, Japanese, and American English speakers",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "101e331f5c621a9d77c1ec1514154baaea02f295": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "providing factual information on asylum seeker inflows",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "giving behaviors and unwelcoming attitudes of right-wing-leaning citizens",
+     "finding": "providing accurate information counteracts low-level giving behaviors and unwelcoming attitudes of right-wing-leaning citizens.",
+     "outcome": "behavior and attitudes",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4406041636": {
+   "role": "describes or measures",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4409175738": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "United States, post-Dobbs decision",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4413740334": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "Americans, nationally representative sample",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4403195045": {
+   "role": "not about the topic",
+   "design": "qualitative",
+   "context": "Colombia",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ec8f08aa8a1dd5795c1f90eba4022f3623177157": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Hong Kong, Anti-Extradition Bill Movement",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cb5232a1f4a46cdb15a98abe1e00021653f7c449": {
+   "role": "describes or measures",
+   "design": "text/content analysis",
+   "context": "United States, historical analysis of PRWORA (1996)",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c3966bfcece8129af0f9caaf56bc0ed2bf0a69b1": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United Kingdom, 100 sitting members of parliament, Dec 2024 - Jan 2025",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions of public support for climate policies",
+     "cause_is": "the topic",
+     "outcome_as_measured": "willingness to speak in favour of a pricing policy",
+     "finding": "Lower perceived support was associated with lower willingness to speak in favour of a pricing policy.",
+     "outcome": "willingness to advocate",
+     "evidence": "correlational: cross-sectional",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b280488c7428fc951f7daf2ca3b6539273a66026": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "United States, 1037 Black and White adults over 40, December 2022",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a802670dbd615cd4642c20d373a6305fb879563b": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Multinational (56 countries and 11 countries), 1,388 respondents",
+   "effects": [
+    {
+     "cause_as_studied": "algorithmic underrepresentation of women politicians",
+     "cause_is": "the topic",
+     "outcome_as_measured": "human perceptions of political reality",
+     "finding": "Extreme cases of algorithmic underrepresentation can influence human perceptions of political reality and reinforce a white and masculinized view of politics.",
+     "outcome": "perceptions of political reality",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "algorithmic underrepresentation of women politicians",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perceived chances of winning an election for minoritized candidates",
+     "finding": "Misperceptions can diminish the perceived chances of winning an election for minoritized candidates.",
+     "outcome": "perceived electoral viability",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "algorithmic underrepresentation of women politicians",
+     "cause_is": "the topic",
+     "outcome_as_measured": "voters feeling that their voices matter less",
+     "finding": "Algorithmic biases can result in voters feeling that their voices matter less.",
+     "outcome": "perceived political efficacy",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "99fba9eb9832d7e4d0ea18c71c50848a01780293": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "87e5c10b98c4ac653debfdec498f2ece60d121e1": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "United States, 739 participants, 2018",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "7785fa046a41c2fc9f9fd1ec31b26a7e095f15f4": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "Twitter (X) users, 2025",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6bca0c06212987fbfef0c46a662baa6ecbe3300b": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6adafd612e08696815637dc21c5c1d449aecbb85": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "N = 2,397 (Study 1), n = 417 (Study 2), n = 413 (Study 3)",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to a fabricated news story about food contamination",
+     "cause_is": "the topic",
+     "outcome_as_measured": "attitudes towards or consumption of the target food",
+     "finding": "Exposure to the fabricated story did not significantly affect attitudes towards or consumption of the target food.",
+     "outcome": "food attitudes and consumption",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "exposure to climate-skeptical misinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "signatures on an online petition",
+     "finding": "Exposure to climate-skeptical misinformation reduced signatures on an online petition.",
+     "outcome": "petition signatures",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [
+    "further experimental research to delineate the conditions under which misinformation does and does not affect behaviour"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5adb0286a369b883b64ac78977ebc9250f243737": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "180 US first response agencies, 2026",
+   "effects": [
+    {
+     "cause_as_studied": "recruitment materials including preemptive correction of misperceptions about overdose and naloxone",
+     "cause_is": "the topic",
+     "outcome_as_measured": "recruitment success of first response agencies",
+     "finding": "We did not find evidence that the messaging contained in arm 2 significantly affected recruitment success.",
+     "outcome": "agency recruitment",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "41a8331fc22a5f3353c6af60f227a072fd36578e": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "640 U.S. residents, 2025",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "30e704b25bc75a19e2632ee625b23780ca32c8c3": {
+   "role": "not about the topic",
+   "design": "unclear",
+   "context": "Poland, 2015–2023",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1de8785549b6c6c2d2ec4e478ea1b165653b85d6": {
+   "role": "describes or measures",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "0afa0a0be15a5164058536b7ad0f932cfa6d36d5": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Americans",
+   "effects": [
+    {
+     "cause_as_studied": "corrective inoculations",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for misperceptions",
+     "finding": "corrective inoculations can reduce support for misperceptions, but are ineffective among the politically overconfident.",
+     "outcome": "support for misperceptions",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "0abc68060e055a6bccc9409fbac239f27c986d3d": {
+   "role": "not about the topic",
+   "design": "qualitative",
+   "context": "Walpole, Massachusetts; St. Elizabeths Hospital; boarding school",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7222383168": {
+   "role": "not about the topic",
+   "design": "survey experiment",
+   "context": "Britain",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4411507917": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "Northern Nigeria, 2009-2025",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4417352159": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Thailand, N = 2,016, 2021",
+   "effects": [
+    {
+     "cause_as_studied": "perceived ideological differences",
+     "cause_is": "the topic",
+     "outcome_as_measured": "out-group animosity",
+     "finding": "perceived, rather than actual, ideological differences drive out-group animosity.",
+     "outcome": "out-group animosity",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "the concept itself"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4391483718": {
+   "role": "describes or measures",
+   "design": "qualitative",
+   "context": "Malaysian student scholars in America, N = 16",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4399260392": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "rumors (misinformation)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "belief in misinformation",
+     "finding": "the book examines how rumors spread and persist due to virality, repetition, and social transmission.",
+     "outcome": "belief in misinformation",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4399973917": {
+   "role": "not about the topic",
+   "design": "qualitative",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4407146015": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Spain, II Encuesta Nacional de Polarización Política (2022)",
+   "effects": [
+    {
+     "cause_as_studied": "perceptual deviation (misperceptions)",
+     "cause_is": "the topic",
+     "outcome_as_measured": "feelings of rejection towards right-wing parties",
+     "finding": "higher levels of perceptual deviation increase feelings of rejection towards right-wing parties, but not towards left-wing parties.",
+     "outcome": "rejection towards right-wing parties",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4408655081": {
+   "role": "not about the topic",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [
+    "propose six opportunities for further research considering three dimensions: theoretical, methodological, and contextual"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4410505351": {
+   "role": "not about the topic",
+   "design": "text/content analysis",
+   "context": "Hungary, July 2021 to February 2022",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "ff60ba5f85750927ca0e3d1829bd3057a0422437": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Americans",
+   "effects": [
+    {
+     "cause_as_studied": "perceived partisan sortedness",
+     "cause_is": "the topic",
+     "outcome_as_measured": "trustworthiness of fellow partisans",
+     "finding": "people perceive sortedness of fellow partisans as a signal of trustworthiness, but only in the absence of signaling motives.",
+     "outcome": "trustworthiness",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [
+    "disentangling performative and substantive polarization, and designing practical and effective depolarization interventions"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "fbb0a9510dc55a1734a5aa97c2cb8ef73ab709f6": {
+   "role": "not about the topic",
+   "design": "text/content analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f13b816a1105fa3098b92c4e843eb550eca16058": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "640 U.S. residents",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to biased vs representative political belief samples",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "inaccurate inferences about the ideological extremity of Democrats and Republicans",
+     "finding": "participants overestimated the ideological extremity of Democrats and Republicans more when exposed to biased samples compared to representative ones.",
+     "outcome": "partisan misperceptions",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "f081030b39e3342a2724f8994e4d3f6c362a46d5": {
+   "role": "not about the topic",
+   "design": "quasi-experiment",
+   "context": "60 elderly patients with NCDs in Thailand",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [
+    "Further research should be conducted on people at risk of depression."
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "eb40902ab7faa19a2b13370b30536a91b53305d6": {
+   "role": "describes or measures",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "eb3ae930bb21debd45c5b54e073db5139ecb9ed2": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US-based, N=839",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "e0d464f1b254ad166cad2bf558289007e4a5d6af": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "U.S. adults",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to misinformation about a novel vaccine",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perceptions of vaccine harm",
+     "finding": "misinformation increased perceptions of vaccine harm, regardless of partisan group.",
+     "outcome": "perceived vaccine harm",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "dc9405250ec3537013c1db064f6b45d4ce6ae495": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "U.S.-based participants from Prolific (N=483); 2025",
+   "effects": [
+    {
+     "cause_as_studied": "different data visualization representations of outparty views (Mean-only, Mean+Interval, Mean+Points)",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "support for political violence and undemocratic practices",
+     "finding": "Mean-only and Mean+Points conditions showed strongest correction effects (lower support) compared to Mean+Interval or control.",
+     "outcome": "support for political extremism",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "different data visualization representations of outparty views",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "accuracy of later recalling the degree of support among the outparty",
+     "finding": "participants who observed the full distribution (Mean+Points) were most accurate at recalling support levels.",
+     "outcome": "recall accuracy",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d9a961960926fbf2179e43df31e9a9a377448a00": {
+   "role": "tests effects",
+   "design": "quasi-experiment",
+   "context": "U.S. counties; 2026",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d08802bb5eae5cddab7c0d4243ea28e93e8a8881": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Two surveys (Feb 2022 and Feb 2024)",
+   "effects": [
+    {
+     "cause_as_studied": "exposure to Russian misinformation",
+     "cause_is": "the topic",
+     "outcome_as_measured": "support for sanctions against Russia and military aid for Ukraine",
+     "finding": "some forms of misinformation, particularly emotionally evocative false claims, reduce support for sanctions and military aid.",
+     "outcome": "foreign policy preferences",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cfc4dac461ba59b6b29a5a39f3873359a81f40a2": {
+   "role": "describes or measures",
+   "design": "survey experiment",
+   "context": "Sri Lanka; post-conflict",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c5f87fca83519566d379a4776c3d70879841c101": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "Uganda and Ethiopia",
+   "effects": [
+    {
+     "cause_as_studied": "perceived labour market threats",
+     "cause_is": "the topic",
+     "outcome_as_measured": "negative attitudes toward refugees",
+     "finding": "negative attitudes toward refugees are driven by perceived labour market threats rather than actual economic competition.",
+     "outcome": "negative attitudes toward refugees",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "c090058102f5edf4f86bb8abe3dcfb66e021734a": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "South Korea",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "b9a70c5dc81bb577c920875bf2bd21812b192f5e": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "Ireland",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions of immigration facts",
+     "cause_is": "the topic",
+     "outcome_as_measured": "attitudes to immigration",
+     "finding": "the study examines if misperceptions of social and economic facts are linked to attitudes to immigration.",
+     "outcome": "immigration attitudes",
+     "evidence": "correlational: cross-sectional",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "aa407d002530879649eb0103142af2a7b707f888": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, Brazil, Chile, and India",
+   "effects": [
+    {
+     "cause_as_studied": "information about candidate wealth",
+     "cause_is": "the topic",
+     "outcome_as_measured": "public preferences over candidate wealth",
+     "finding": "correcting misperceptions about candidate wealth does not significantly change preferences over candidate wealth.",
+     "outcome": "candidate preferences",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a8e5c98aa14ba0d5cb156f088a618a6881cf0456": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "2400 conservative and liberal individuals",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "a0efc3254656900cb85a00941901f23d289bfb3e": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "3,960 U.S. partisans",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "977784321bb10a9f0703e2638f4cca89dbc495fa": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Germany, representative survey",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "888e2e118106ae36c3e9d0b53779b96c68454317": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "China",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "7800157c9390786739d0b0b29165f762124a845a": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Czech Republic",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [
+    "refine the respective information delivery methods",
+    "investigate cognitive responses to data on inequality"
+   ],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6f4bd30f0021880e119bd6a9f5443be124c2fcc0": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "eight countries in Latin America, 12,000 respondents",
+   "effects": [
+    {
+     "cause_as_studied": "information regarding the regressivity of VAT",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "preference for policy reforms that make the tax more progressive",
+     "finding": "Treated respondents informed that an increase in VAT is regressive were significantly more likely to prefer progressive tax reforms.",
+     "outcome": "policy reform preference",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "6924ab412f0551af207a0480837955dd7abbc198": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Brazil, beneficiaries of Minha Casa, Minha Vida program",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5d11f69397e57b2072f46a10f9542291c801467f": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Japan and South Korea, N = 7,000",
+   "effects": [
+    {
+     "cause_as_studied": "corrective information about gender disparities",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "support for gender equality measures",
+     "finding": "Corrective information significantly increased support for gender equality measures among South Koreans, especially women, but had minimal effect in Japan.",
+     "outcome": "policy support",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5c79a40df15e96ce6998c4ef03f33fed7d40cdd0": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States and Germany, ~12,000 participants",
+   "effects": [
+    {
+     "cause_as_studied": "correcting misperceptions of socioeconomic inequality in life expectancy",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "concern about inequality",
+     "finding": "Correcting misperceptions shifts concern regarding inequality.",
+     "outcome": "concern level",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "correcting misperceptions of socioeconomic inequality in life expectancy",
+     "cause_is": "its absence or opposite",
+     "outcome_as_measured": "policy demand",
+     "finding": "Correcting misperceptions leaves policy demand largely unchanged across general, specific, and real-stakes measures.",
+     "outcome": "policy demand",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "4f850c42cae9aab636ca63de76bb233faa4105c7": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "South Korea, N = 180",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "462805c23b19e3adcb816342356dc5d16eb25062": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "Black-White Americans and Democrats-Republicans, N = 1182 (total across studies)",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "45c98e5ec0bb74f4cd174667219f98dba25a5961": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US and Ireland, N = 3328",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "38ed7c130762e10d870f75683ac01f1fdd30561a": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 3,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "303da76ab8773cacf38c2a6854cd2e4f3d0ce556": {
+   "role": "not about the topic",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "2d40354a219a790e897f4ea61913d07f2d80d054": {
+   "role": "tests effects",
+   "design": "lab experiment",
+   "context": "United States",
+   "effects": [
+    {
+     "cause_as_studied": "common data presentation formats of CDC HIV prevalence information",
+     "cause_is": "the topic",
+     "outcome_as_measured": "estimates of HIV prevalence among African Americans",
+     "finding": "common data presentation formats lead to significant overestimates of HIV prevalence among African Americans",
+     "outcome": "prevalence estimates",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "common data presentation formats of CDC HIV prevalence information",
+     "cause_is": "the topic",
+     "outcome_as_measured": "associated risk assessments",
+     "finding": "common data presentation formats lead to significant overestimates of associated risk assessments",
+     "outcome": "risk assessments",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "common data presentation formats of CDC HIV prevalence information",
+     "cause_is": "the topic",
+     "outcome_as_measured": "anti-Black stereotyping (laziness, intelligence, criminal violence)",
+     "finding": "formats increase anti-Black stereotyping in domains unrelated to HIV",
+     "outcome": "stereotyping",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1cecd7c261a8279427e49a837f92c89d3f71f1eb": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "United States, February 2022",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1cb99de76f14b5fe1db59869ed825ca81b61fde0": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US, N=1600 (Study 1), N=819 (Study 2)",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "13c26c7b6b01cb78efd7ae3881bfa6c70cd15a1f": {
+   "role": "describes or measures",
+   "design": "survey experiment",
+   "context": "US, 2020",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "0493ec2526cb48f3fd46fe9c9b47f0a51d0444a6": {
+   "role": "tests effects",
+   "design": "panel/longitudinal",
+   "context": "Americans, representative sample, 2020",
+   "effects": [
+    {
+     "cause_as_studied": "misperceptions about the crisis inflated by partisan news",
+     "cause_is": "the topic",
+     "outcome_as_measured": "partisan gap on trust in institutions and government spending support",
+     "finding": "misperceptions about the crisis inflated by partisan news largely explained the increase in the partisan gap on trust and spending support.",
+     "outcome": "partisan gap",
+     "evidence": "correlational: longitudinal",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "000ee8803788d2102b0268d4a100cee02736f699": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "Italian population, random and representative sample, early pandemic",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4412090455": {
+   "role": "tests effects",
+   "design": "unclear",
+   "context": "Spain",
+   "effects": [
+    {
+     "cause_as_studied": "unrealistic perception of a party's ideological position",
+     "cause_is": "the topic",
+     "outcome_as_measured": "feelings of antipathy towards said party",
+     "finding": "individuals with more unrealistic perceptions of a party's ideological position tend to develop greater feelings of antipathy towards it.",
+     "outcome": "feelings of antipathy",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "close to it"
+    },
+    {
+     "cause_as_studied": "perceived polarization",
+     "cause_is": "the topic",
+     "outcome_as_measured": "individual affective polarization",
+     "finding": "perceived polarization increases individual affective polarization.",
+     "outcome": "affective polarization",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "the concept itself"
+    },
+    {
+     "cause_as_studied": "perceived false polarization",
+     "cause_is": "the topic",
+     "outcome_as_measured": "dispersion of affect among partisan groups",
+     "finding": "as perceived false polarization increases, so does the dispersion of affect among different partisan groups.",
+     "outcome": "dispersion of affect",
+     "evidence": "unclear",
+     "result": "increases",
+     "near": "close to it"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4413893954": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "Americans, nationally representative survey, week before 2024 US Presidential Election",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W4416300672": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "Switzerland, population survey data",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7155217588": {
+   "role": "tests effects",
+   "design": "cross-sectional observational",
+   "context": "N = 109 (Study 1), N = 825 (Study 2), N = 695 (Study 3)",
+   "effects": [
+    {
+     "cause_as_studied": "misperceived motives of female terrorism",
+     "cause_is": "the topic",
+     "outcome_as_measured": "resistance to related programs (counter-terrorism, deradicalization)",
+     "finding": "misperceived motives of female terrorism mediate the relationship between male collective narcissism and resistance to these programs",
+     "outcome": "resistance to programs",
+     "evidence": "correlational: cross-sectional",
+     "result": "increases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7165039518": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "Malawi, survey data",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7165663186": {
+   "role": "not about the topic",
+   "design": "qualitative",
+   "context": "",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7171795682": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7203602222": {
+   "role": "describes or measures",
+   "design": "cross-sectional observational",
+   "context": "U.S., survey data around 2020 and 2024 elections",
+   "effects": [],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7220695495": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "South Korea",
+   "effects": [
+    {
+     "cause_as_studied": "correcting misperceptions of income position",
+     "cause_is": "the topic",
+     "outcome_as_measured": "preferences for redistribution",
+     "finding": "correcting income position misperceptions significantly alters policy preferences; overestimators become more supportive and underestimators more opposed to redistribution when given accurate information.",
+     "outcome": "redistribution preferences",
+     "evidence": "causal: randomized",
+     "result": "mixed/conditional",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "OpenAlex:W7221538941": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "six EU countries, n = 13,008, 2026",
+   "effects": [
+    {
+     "cause_as_studied": "belief-correction intervention regarding refugee gender composition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "public beliefs about gender composition",
+     "finding": "the intervention effectively prompted updates in public beliefs, aligning them more closely with actual numbers.",
+     "outcome": "public beliefs",
+     "evidence": "causal: randomized",
+     "result": "increases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "belief-correction intervention regarding refugee gender composition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "perceptions regarding refugees' impact on crime and economy",
+     "finding": "the intervention did not change perceptions regarding current refugees' impact on crime and economy.",
+     "outcome": "perceptions of impact",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "belief-correction intervention regarding refugee gender composition",
+     "cause_is": "the topic",
+     "outcome_as_measured": "policy preferences (family reunification)",
+     "finding": "the intervention did not significantly affect policy preferences regarding family reunification.",
+     "outcome": "policy preferences",
+     "evidence": "causal: randomized",
+     "result": "null",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cadf987c4742e7b6bccd1accd0c6069ca77ec3b5": {
+   "role": "tests effects",
+   "design": "field experiment",
+   "context": "U.S. state legislators from nine states, before November 2012 election",
+   "effects": [],
+   "left_out": 1,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "2d896059bc1897a1c236ec644cb5e71f35fd4eb3": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "American public, N = 3007",
+   "effects": [
+    {
+     "cause_as_studied": "detailed causal evidence vs. traditional consensus messaging",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "belief in human-caused climate change",
+     "finding": "both treatments had noticeable effects on belief in human-caused climate change, with causal evidence being slightly more effective",
+     "outcome": "misperceptions about climate change",
+     "evidence": "causal: randomized",
+     "result": "decreases",
+     "near": "another outcome"
+    },
+    {
+     "cause_as_studied": "detailed causal evidence vs. traditional consensus messaging",
+     "cause_is": "one kind of it against another",
+     "outcome_as_measured": "attitudes toward climate policies",
+     "finding": "did not observe equivalent patterns for changes in attitudes toward climate policies",
+     "outcome": "opposition to climate policies",
+     "evidence": "causal: randomized",
+     "result": "not reported",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "1e69cc7804b1050c3f46e56bd4d4b37ad91001b3": {
+   "role": "tests effects",
+   "design": "survey experiment",
+   "context": "US, N = 1019, 2022",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "d7608df5a35bd9c16c0cde6e92af79be1013c005": {
+   "role": "tests effects",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 2,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "cec19b7861babc0ea15fd95a2bcd40846fd65116": {
+   "role": "tests effects",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [
+    {
+     "cause_as_studied": "misperception",
+     "cause_is": "the topic",
+     "outcome_as_measured": "deterrence stability",
+     "finding": "Psychological research shows how misperception can destabilize deterrence.",
+     "outcome": "deterrence stability",
+     "evidence": "review of other studies",
+     "result": "decreases",
+     "near": "another outcome"
+    }
+   ],
+   "left_out": 0,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  "5a6957eaa80ffb928377aadb3bdf87b8bdf8708d": {
+   "role": "tests effects",
+   "design": "review/meta-analysis",
+   "context": "",
+   "effects": [],
+   "left_out": 4,
+   "future_directions": [],
+   "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4"
+  }
+ }
+}

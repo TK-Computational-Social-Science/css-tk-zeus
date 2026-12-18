@@ -1,0 +1,14 @@
+outcome,studies,inc,dec,nul,mix,verdict,c_studies,c_inc,c_dec,c_nul,c_mix,c_verdict,near
+political participation,30,13,10,5,2,mixed,13,4,3,5,1,mixed,another outcome
+political trust,18,0,18,0,0,confident: decreases,7,0,7,0,0,confident: decreases,another outcome
+negative emotions,16,13,0,2,1,confident: increases,10,7,0,2,1,confident: increases,another outcome
+media engagement,15,7,3,1,4,mixed,6,2,3,0,1,mixed,another outcome
+affective polarization,14,10,1,1,2,confident: increases,6,4,0,1,1,mixed,the concept itself
+news credibility,8,3,2,1,2,mixed,7,2,2,1,2,mixed,another outcome
+perceived safety,7,1,6,0,0,mixed,0,0,0,0,0,too few studies,another outcome
+turnover intention,7,7,0,0,0,confident: increases,1,1,0,0,0,too few studies,another outcome
+job satisfaction,7,1,5,1,0,mixed,2,0,1,1,0,too few studies,another outcome
+outgroup favorability,6,0,5,0,1,confident: decreases,5,0,4,0,1,confident: decreases,another outcome
+openmindedness,6,0,4,1,1,mixed,4,0,3,1,0,confident: decreases,another outcome
+political efficacy,2,0,1,1,0,too few studies,2,0,1,1,0,too few studies,another outcome
+ungrouped,65,31,18,2,14,no verdict,21,9,4,1,7,no verdict,another outcome

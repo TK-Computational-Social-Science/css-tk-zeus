@@ -1,0 +1,36 @@
+{
+ "topic": "perspective taking",
+ "model": "vllm/nvidia/Gemma-4-26B-A4B-NVFP4",
+ "read_first": 45,
+ "definition": "A cognitive and affective process involving the adoption of another person's mental state, viewpoint, or lived experience to facilitate self-other overlap and reduce intergroup bias.",
+ "terms": [
+  "perspective taking",
+  "active perspective-taking",
+  "taking the perspective",
+  "adopt other people's",
+  "imagine-other perspective-taking",
+  "imagine-self perspective-taking",
+  "perceived perspective taking",
+  "virtual reality perspective-taking",
+  "outgroup perspectives",
+  "cognitive perspective taking",
+  "affective perspective taking",
+  "perspective-taking exercise",
+  "perspective-taking intervention"
+ ],
+ "domain_words": [
+  "outgroup*",
+  "out-group*",
+  "intergroup",
+  "prejudice*",
+  "minorit*",
+  "immigrant*",
+  "partisan*"
+ ],
+ "design_words": [
+  "experiment*",
+  "randomized",
+  "randomised"
+ ],
+ "terms_no_paper_uses": []
+}

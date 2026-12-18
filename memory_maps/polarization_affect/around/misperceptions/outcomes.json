@@ -1,0 +1,636 @@
+{
+ "version": 2,
+ "based_on": [
+  "accuracy",
+  "accuracy gains",
+  "acknowledgement of vulnerability",
+  "affective polarization",
+  "agency recruitment",
+  "anti-democratic attitudes",
+  "approval of undemocratic behavior",
+  "attitudes",
+  "attitudes toward bans",
+  "attitudes toward immigrants",
+  "behavior and attitudes",
+  "belief accuracy",
+  "belief in misinformation",
+  "belief in myths",
+  "belief in rumor",
+  "beliefs about extremity",
+  "beliefs in voter fraud",
+  "candidate preferences",
+  "cognitive engagement",
+  "collective efficacy",
+  "commitment to democratic norms",
+  "concern level",
+  "concern over inequality",
+  "correction efficacy",
+  "debunking of misperceptions",
+  "democratic commitment",
+  "deterrence stability",
+  "dispersion of affect",
+  "domestic evaluations",
+  "economic evaluations",
+  "electoral support",
+  "fact-checking efficacy",
+  "factual accuracy",
+  "factual accuracy and support",
+  "factual beliefs",
+  "fairness views",
+  "false beliefs",
+  "feelings of antipathy",
+  "food attitudes and consumption",
+  "foreign policy preferences",
+  "homonegativity",
+  "hope",
+  "immigration attitudes",
+  "inter-partisan hostility",
+  "intergroup attitudes",
+  "media trust",
+  "misinformation endorsement",
+  "misinformation persistence",
+  "misperceptions",
+  "misperceptions about climate change",
+  "misperceptions of balance",
+  "misperceptions of crime prevalence",
+  "mistrust",
+  "negative attitudes",
+  "negative attitudes toward refugees",
+  "negative feelings toward outparty supporters",
+  "negative out-group attributions",
+  "opinion on abortion",
+  "opposition to climate policies",
+  "opposition to violence",
+  "out-group animosity",
+  "out-group attributions",
+  "outgroup tolerance",
+  "partisan affect",
+  "partisan animosity",
+  "partisan gap",
+  "partisan misperceptions",
+  "partisan polarization",
+  "party allegiance",
+  "perceived effectiveness",
+  "perceived electoral viability",
+  "perceived extremity",
+  "perceived group similarity",
+  "perceived policy support",
+  "perceived political efficacy",
+  "perceived restrictions",
+  "perceived vaccine harm",
+  "perceptions of impact",
+  "perceptions of political reality",
+  "perceptual accuracy",
+  "personal support",
+  "petition signatures",
+  "polarization",
+  "polarization worry",
+  "policy demand",
+  "policy opinions",
+  "policy opposition",
+  "policy preferences",
+  "policy reform preference",
+  "policy support",
+  "policy views",
+  "political attitudes",
+  "politician support",
+  "preference for saving",
+  "prejudice",
+  "prevalence estimates",
+  "prevalence of false beliefs",
+  "public beliefs",
+  "public support",
+  "recall accuracy",
+  "redistribution preferences",
+  "refugee inclusion",
+  "rejection towards right-wing parties",
+  "resistance to programs",
+  "responder certification",
+  "risk assessments",
+  "social cohesion",
+  "social distance",
+  "stereotyping",
+  "subsidy allocation",
+  "subversion of democratic norms",
+  "support for affordable housing",
+  "support for compromise",
+  "support for foreign aid",
+  "support for misperceptions",
+  "support for norm breaking",
+  "support for partisan violence",
+  "support for political extremism",
+  "support for redistribution",
+  "support for science spending",
+  "support for undemocratic practices",
+  "support for violence",
+  "tax policy support",
+  "threat perception",
+  "trade policy preferences",
+  "treatment effectiveness",
+  "trust in institutions",
+  "trust in media",
+  "trustworthiness",
+  "user expression/silence",
+  "vaccine acceptance",
+  "vaccine hesitancy",
+  "vaccine willingness",
+  "voting behavior",
+  "voting intentions",
+  "willingness to advocate",
+  "willingness to engage in violence",
+  "willingness to talk politics"
+ ],
+ "kinds": [
+  {
+   "name": "the topic itself",
+   "definition": "Includes prevalence, accuracy, persistence, and endorsement of misperceptions or misinformation.",
+   "more_means": "there is a higher volume or frequency of false beliefs"
+  },
+  {
+   "name": "policy support",
+   "definition": "Includes preferences for specific laws, redistribution, spending, or reforms.",
+   "more_means": "there is greater approval or demand for specific policies"
+  },
+  {
+   "name": "undemocratic support",
+   "definition": "Includes support for norm-breaking, violence, extremism, or subverting democratic processes.",
+   "more_means": "there is higher acceptance of anti-democratic or violent actions"
+  },
+  {
+   "name": "partisan animosity",
+   "definition": "Includes affective polarization, out-group hostility, and negative feelings toward political opponents.",
+   "more_means": "there is greater hatred or social distance between political groups"
+  },
+  {
+   "name": "political trust",
+   "definition": "Includes trust in media, institutions, government, and perceived trustworthiness of actors.",
+   "more_means": "there is higher confidence in political and social systems"
+  },
+  {
+   "name": "voter turnout",
+   "definition": "Includes voting intentions, electoral support, and actual voting behavior.",
+   "more_means": "there is a higher level of participation in elections"
+  },
+  {
+   "name": "prejudice",
+   "definition": "Includes stereotyping, homonegativity, and negative attitudes toward specific social groups like immigrants.",
+   "more_means": "there is greater bias or hostility toward specific demographics"
+  },
+  {
+   "name": "democratic commitment",
+   "definition": "Includes adherence to democratic norms and support for democratic stability.",
+   "more_means": "there is stronger protection of democratic principles"
+  },
+  {
+   "name": "political efficacy",
+   "definition": "Includes perceived effectiveness of individuals or the perceived impact of policies.",
+   "more_means": "there is a higher sense of agency or influence in the political system"
+  },
+  {
+   "name": "social cohesion",
+   "definition": "Includes perceived group similarity, tolerance, and collective efficacy.",
+   "more_means": "there is greater unity and cooperation within society"
+  },
+  {
+   "name": "vaccine acceptance",
+   "definition": "Includes willingness to take vaccines and trust in medical interventions.",
+   "more_means": "there is higher compliance with vaccination programs"
+  },
+  {
+   "name": "partisan gap",
+   "definition": "Includes the divergence in opinions or perceptions between different political parties.",
+   "more_means": "there is greater disagreement between partisans"
+  },
+  {
+   "name": "perceived threat",
+   "definition": "Includes perceived risks, vulnerabilities, or dangers posed by groups or changes.",
+   "more_means": "there is a higher sense of danger or instability"
+  },
+  {
+   "name": "cognitive engagement",
+   "definition": "Includes willingness to talk politics, advocacy, and active processing of information.",
+   "more_means": "there is more active mental or verbal involvement in politics"
+  },
+  {
+   "name": "policy opposition",
+   "definition": "Includes resistance to programs, bans, or specific taxation and spending.",
+   "more_means": "there is greater rejection of specific government actions"
+  }
+ ],
+ "place": {
+  "partisan affect": [
+   "partisan animosity"
+  ],
+  "beliefs about extremity": [
+   ""
+  ],
+  "party allegiance": [
+   "voter turnout"
+  ],
+  "perceived extremity": [
+   ""
+  ],
+  "social distance": [
+   "social cohesion"
+  ],
+  "belief in myths": [
+   "the topic itself"
+  ],
+  "policy opposition": [
+   "policy opposition"
+  ],
+  "out-group attributions": [
+   "partisan animosity"
+  ],
+  "negative out-group attributions": [
+   "partisan animosity"
+  ],
+  "attitudes toward immigrants": [
+   "prejudice"
+  ],
+  "support for partisan violence": [
+   "undemocratic support"
+  ],
+  "support for violence": [
+   "undemocratic support"
+  ],
+  "willingness to engage in violence": [
+   "undemocratic support"
+  ],
+  "policy opinions": [
+   ""
+  ],
+  "support for undemocratic practices": [
+   "undemocratic support"
+  ],
+  "negative attitudes": [
+   ""
+  ],
+  "approval of undemocratic behavior": [
+   "undemocratic support"
+  ],
+  "prejudice": [
+   "prejudice"
+  ],
+  "subversion of democratic norms": [
+   "undemocratic support"
+  ],
+  "commitment to democratic norms": [
+   "democratic commitment"
+  ],
+  "domestic evaluations": [
+   "political trust"
+  ],
+  "tax policy support": [
+   "policy support"
+  ],
+  "prevalence of false beliefs": [
+   "the topic itself"
+  ],
+  "intergroup attitudes": [
+   "social cohesion"
+  ],
+  "perceived effectiveness": [
+   "political efficacy"
+  ],
+  "perceived restrictions": [
+   "perceived threat"
+  ],
+  "public support": [
+   ""
+  ],
+  "politician support": [
+   "political trust"
+  ],
+  "media trust": [
+   "political trust"
+  ],
+  "beliefs in voter fraud": [
+   "the topic itself"
+  ],
+  "fairness views": [
+   ""
+  ],
+  "voting intentions": [
+   "voter turnout"
+  ],
+  "belief accuracy": [
+   "the topic itself"
+  ],
+  "partisan animosity": [
+   "partisan animosity"
+  ],
+  "perceptual accuracy": [
+   ""
+  ],
+  "factual accuracy and support": [
+   "the topic itself"
+  ],
+  "accuracy gains": [
+   ""
+  ],
+  "voting behavior": [
+   "voter turnout"
+  ],
+  "fact-checking efficacy": [
+   "political efficacy"
+  ],
+  "factual beliefs": [
+   "the topic itself"
+  ],
+  "policy preferences": [
+   "policy support"
+  ],
+  "belief in rumor": [
+   "the topic itself"
+  ],
+  "political attitudes": [
+   ""
+  ],
+  "misperceptions of crime prevalence": [
+   "the topic itself"
+  ],
+  "support for foreign aid": [
+   "policy support"
+  ],
+  "factual accuracy": [
+   "the topic itself"
+  ],
+  "false beliefs": [
+   "the topic itself"
+  ],
+  "attitudes": [
+   ""
+  ],
+  "policy views": [
+   "policy support"
+  ],
+  "vaccine willingness": [
+   "vaccine acceptance"
+  ],
+  "support for compromise": [
+   "democratic commitment"
+  ],
+  "subsidy allocation": [
+   "policy support"
+  ],
+  "debunking of misperceptions": [
+   ""
+  ],
+  "electoral support": [
+   "voter turnout"
+  ],
+  "refugee inclusion": [
+   "social cohesion"
+  ],
+  "affective polarization": [
+   "partisan animosity"
+  ],
+  "anti-democratic attitudes": [
+   "undemocratic support"
+  ],
+  "support for science spending": [
+   "policy support"
+  ],
+  "opposition to violence": [
+   ""
+  ],
+  "misperceptions": [
+   "the topic itself"
+  ],
+  "economic evaluations": [
+   ""
+  ],
+  "opinion on abortion": [
+   "policy support"
+  ],
+  "misinformation endorsement": [
+   "the topic itself"
+  ],
+  "trade policy preferences": [
+   "policy support"
+  ],
+  "trust in institutions": [
+   "political trust"
+  ],
+  "concern over inequality": [
+   ""
+  ],
+  "support for redistribution": [
+   "policy support"
+  ],
+  "acknowledgement of vulnerability": [
+   "perceived threat"
+  ],
+  "partisan gap": [
+   "partisan gap"
+  ],
+  "accuracy": [
+   "the topic itself"
+  ],
+  "cognitive engagement": [
+   "cognitive engagement"
+  ],
+  "correction efficacy": [
+   ""
+  ],
+  "vaccine acceptance": [
+   "vaccine acceptance"
+  ],
+  "user expression/silence": [
+   ""
+  ],
+  "inter-partisan hostility": [
+   "partisan animosity"
+  ],
+  "misperceptions of balance": [
+   "the topic itself"
+  ],
+  "misinformation persistence": [
+   "the topic itself"
+  ],
+  "democratic commitment": [
+   "democratic commitment"
+  ],
+  "negative feelings toward outparty supporters": [
+   "partisan animosity"
+  ],
+  "willingness to talk politics": [
+   "cognitive engagement"
+  ],
+  "partisan polarization": [
+   "partisan animosity"
+  ],
+  "polarization": [
+   ""
+  ],
+  "perceived group similarity": [
+   "social cohesion"
+  ],
+  "hope": [
+   ""
+  ],
+  "support for affordable housing": [
+   "policy support"
+  ],
+  "homonegativity": [
+   "prejudice"
+  ],
+  "threat perception": [
+   "perceived threat"
+  ],
+  "outgroup tolerance": [
+   "social cohesion"
+  ],
+  "policy reform preference": [
+   "policy support"
+  ],
+  "treatment effectiveness": [
+   "political efficacy"
+  ],
+  "trust in media": [
+   "political trust"
+  ],
+  "vaccine hesitancy": [
+   "vaccine acceptance"
+  ],
+  "mistrust": [
+   ""
+  ],
+  "polarization worry": [
+   ""
+  ],
+  "perceived policy support": [
+   ""
+  ],
+  "personal support": [
+   ""
+  ],
+  "misperceptions about climate change": [
+   "the topic itself"
+  ],
+  "opposition to climate policies": [
+   "policy opposition"
+  ],
+  "social cohesion": [
+   "social cohesion"
+  ],
+  "collective efficacy": [
+   "social cohesion"
+  ],
+  "agency recruitment": [
+   ""
+  ],
+  "responder certification": [
+   ""
+  ],
+  "preference for saving": [
+   ""
+  ],
+  "policy support": [
+   "policy support"
+  ],
+  "attitudes toward bans": [
+   "policy opposition"
+  ],
+  "support for norm breaking": [
+   "undemocratic support"
+  ],
+  "behavior and attitudes": [
+   ""
+  ],
+  "willingness to advocate": [
+   "cognitive engagement"
+  ],
+  "perceptions of political reality": [
+   ""
+  ],
+  "perceived electoral viability": [
+   "voter turnout"
+  ],
+  "perceived political efficacy": [
+   "political efficacy"
+  ],
+  "food attitudes and consumption": [
+   ""
+  ],
+  "petition signatures": [
+   ""
+  ],
+  "support for misperceptions": [
+   "the topic itself"
+  ],
+  "out-group animosity": [
+   "partisan animosity"
+  ],
+  "belief in misinformation": [
+   "the topic itself"
+  ],
+  "rejection towards right-wing parties": [
+   "partisan animosity"
+  ],
+  "trustworthiness": [
+   "political trust"
+  ],
+  "partisan misperceptions": [
+   "the topic itself"
+  ],
+  "perceived vaccine harm": [
+   "vaccine acceptance"
+  ],
+  "support for political extremism": [
+   "undemocratic support"
+  ],
+  "recall accuracy": [
+   "the topic itself"
+  ],
+  "foreign policy preferences": [
+   "policy support"
+  ],
+  "deterrence stability": [
+   ""
+  ],
+  "negative attitudes toward refugees": [
+   "prejudice"
+  ],
+  "immigration attitudes": [
+   "prejudice"
+  ],
+  "candidate preferences": [
+   "voter turnout"
+  ],
+  "concern level": [
+   ""
+  ],
+  "policy demand": [
+   "policy support"
+  ],
+  "prevalence estimates": [
+   "the topic itself"
+  ],
+  "risk assessments": [
+   "perceived threat"
+  ],
+  "stereotyping": [
+   "prejudice"
+  ],
+  "feelings of antipathy": [
+   "partisan animosity"
+  ],
+  "dispersion of affect": [
+   "partisan animosity"
+  ],
+  "resistance to programs": [
+   "policy opposition"
+  ],
+  "redistribution preferences": [
+   "policy support"
+  ],
+  "public beliefs": [
+   "the topic itself"
+  ],
+  "perceptions of impact": [
+   "political efficacy"
+  ]
+ }
+}
