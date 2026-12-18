@@ -1337,6 +1337,8 @@ Return a JSON list: {"family": "<broad family, plain lowercase words, at most 5>
 
 ### 53. Themes of the gaps
 
+The gaps and future directions are first grouped by meaning (Ward's method on their embeddings, at most 12 groups); the model only names each group from up to 40 of its lines. One call per group.
+
 _`explain.py`_
 
 **Who the model is:**
@@ -1348,10 +1350,10 @@ You are a senior social scientist summarizing a research agenda. Output only val
 **What it is asked:**
 
 ````text
-Below are the directions for future research and the gaps named by the authors of reviews and studies on affective political polarization. Group them into 8-15 themes. For each theme: a short name, two or three sentences summarizing what the authors call for, and the number of every line that fits. Use only what is listed. Leave out lines that are not about affective political polarization, what explains it or how it is measured or reduced.
-Return a JSON list: {"theme": "<name>", "summary": "<two or three sentences>", "lines": ["G1", "A4"]}
+These directions for future research and gaps were named by authors of reviews and studies on affective political polarization. They were grouped by meaning; below are 40 of the 230 in this group.
+Name what they ask for together. Return one JSON object: {"theme": "<short name>", "summary": "<two or three sentences: what research is asked for>"}
 
-‹the gaps and requests, numbered›
+- <up to 40 lines of the group, each cut at 220 characters>
 ````
 
 ### 54. Which later studies worked on a gap?

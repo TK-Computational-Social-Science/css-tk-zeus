@@ -40,7 +40,7 @@ def model(system, prompt, tag, room=0, **k):
     elif tag.startswith("explain_sort"):
         book = dict(re.findall(r"(?m)^(C\\\\d+) = ([a-z ]+)", prompt)); code = lambda w: next(c for c, n in book.items() if w in n)
         a = [{"no": int(n), "code": code("contact") if "contact" in t else code("accurate"), "reversed": "lack of" in t} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. (.+)$", prompt.split("Predictors:")[1])]
-    elif tag == "explain_themes": a = [{"theme": "Duration", "summary": "Do effects last?", "lines": ["G1", "G2", "G99"]}]
+    elif tag == "explain_theme_name": a = {"theme": "Duration", "summary": "Do effects last?"}
     elif tag == "explain_later": a = [{"gap": "G1", "by": ["E7", "E99"], "how": "part", "why": "lasted a week"}, {"gap": "G2", "by": [], "how": "none", "why": ""}]
     elif tag == "explain_discussion": return "### Overview\\\\nCorrect beliefs lower hostility [E1, E98]. Nothing else [E97].", "m", False
     elif tag == "explain_predictor": a = {"predictor": "correct beliefs", "predictor_definition": "knowing the facts", "predictor_terms": ["facts"], "opposite_terms": ["misperception"], "mechanism_terms": ["threat"]}

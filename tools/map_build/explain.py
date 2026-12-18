@@ -421,6 +421,29 @@ Return a JSON list, one object per study, with its paperId exactly as given:
         return sorted(rows, key=lambda r: (r["cluster"] == NO_FIT, -size[r["family"]], r["family"], -r["studies"]))
 
     # -------------------------------------------------------------- what the authors ask for
+    def themes(self, lines, n=12):
+        """The gaps in themes. The lines are grouped by meaning (Ward, as the workflow groups predictors), and the model names each group from 40 of its lines:
+        asked to sort 2,700 lines itself, Gemma listed line numbers in a row until its answer was cut off (18 December 2026), and one theme came out."""
+        from scipy.cluster.hierarchy import fcluster, linkage
+        ids = list(lines); n = min(n, len(ids) // 20)
+        if not ids:
+            return []
+        if n < 2:
+            g = np.ones(len(ids), dtype=int)
+        else:
+            X = np.asarray(self.w.vectors([lines[i]["text"] for i in ids])); X = X / np.linalg.norm(X, axis=1, keepdims=True)
+            g = fcluster(linkage(X, "ward"), n, "maxclust")
+        rng = np.random.default_rng(0)
+
+        def name(k):
+            mine = [i for i, x in zip(ids, g) if x == k]; seen = [mine[j] for j in sorted(rng.choice(len(mine), min(40, len(mine)), replace=False))]
+            o, _ = DS.ask_obj("You are a senior social scientist summarizing a research agenda. Output only valid JSON." + LS.THINK_ONE, f"""These directions for future research and gaps were named by authors of reviews and studies on {self.inputs['concept']}. They were grouped by meaning; below are {len(seen)} of the {len(mine)} in this group.
+Name what they ask for together. Return one JSON object: {{"theme": "<short name>", "summary": "<two or three sentences: what research is asked for>"}}
+
+""" + "\n".join(f"- {lines[i]['text'][:220]}" for i in seen), "explain_theme_name", ROOM * 3000)
+            return {"theme": one((o or {}).get("theme")) or f"group {k}", "summary": one((o or {}).get("summary")), "lines": mine}
+        return W.each(name, range(1, int(g.max()) + 1))
+
     def directions(self, coded):
         """future_directions.json and directions_themes.json. The gaps of the map are what reviews name; what an abstract asks for is added. Each gap keeps its number of
         gaps.json (G12), gets a theme, and the later studies of the map that have worked on it."""
@@ -428,10 +451,7 @@ Return a JSON list, one object per study, with its paperId exactly as given:
         lines = {f"G{n}": {"text": g["gap"], "key": g["review"], "quote": g.get("quote")} for n, g in enumerate(G["named_by_syntheses"], 1)}
         lines.update({f"A{n}": {"text": t, "key": r} for n, (r, t) in enumerate(((r, t) for r, p in coded.items() for t in p["future_directions"] if p["role"] in ("outcome", "mediator")), 1)})
         listed = "\n".join(f"[{k}] {v['text'][:220]}" for k, v in lines.items())
-        themes = W.ask_list("You are a senior social scientist summarizing a research agenda. Output only valid JSON." + LS.THINK_ONE, f"""Below are the directions for future research and the gaps named by the authors of reviews and studies on {self.inputs['concept']}. Group them into 8-15 themes. For each theme: a short name, two or three sentences summarizing what the authors call for, and the number of every line that fits. Use only what is listed. Leave out lines that are not about {self.inputs['concept']}, what explains it or how it is measured or reduced.
-Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", "lines": ["G1", "A4"]}}
-
-{listed}""", "explain_themes", ROOM * 14000)
+        themes = self.themes(lines)
         short = lambda r: f"[{r}] {self.studies[r]['short']}: {one(self.studies[r]['finding'])[:260]}"                                     # noqa: E731
         refs = list(self.studies); X = self.w.vectors([f"{self.studies[r]['title']}. {self.studies[r]['finding']}" for r in refs])
         year = lambda k: int((reviews.get(k) or self.studies.get(k) or {}).get("year") or 0)                                             # noqa: E731
@@ -444,6 +464,8 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
                 near[i] = [refs[j] for j in np.argsort(-(X @ v)) if int(self.studies[refs[j]].get("year") or 0) > year(lines[i]["key"])][:6]
             got = [o for b in batches([i for i in ids if near[i]], 12) for o in W.ask_list(CODER, "For each gap: which of the studies listed under it did what it asks for? A study counts when its own data answer the gap or a clear part of it, not when it only shares the topic. Most gaps have none.\n"
                    'Return a JSON list with every gap: {"gap": "G1", "by": ["E5"], "how": "full"|"part"|"none", "why": "<what the studies show about it, at most 20 words; empty when none>"}\n\n' + "\n\n".join(f"GAP {i} ({year(lines[i]['key'])}): {lines[i]['text']}\n" + "\n".join(map(short, near[i])) for i in b), "explain_later", ROOM * 5000)]
+            for o in got:
+                o["gap"] = (re.findall(r"[GA]\d+", str(o.get("gap"))) or [""])[0]           # "GAP A48 (2021): ..." as well as "A48"
             done = {o["gap"]: {"by": [r for r in o.get("by") or [] if r in near[o["gap"]]], "how": o.get("how"), "why": one(o.get("why"))} for o in got if o.get("gap") in near}
             return {"theme": one(t.get("theme")), "summary": one(t.get("summary")), "keys": list(dict.fromkeys(lines[i]["key"] for i in ids)), "lines": ids, "worked_on": {i: d for i, d in done.items() if d["by"] and d["how"] in ("full", "part")}}
         themes = sorted((t for t in W.each(later, themes) if len(t["lines"]) > 1), key=lambda t: -len(t["keys"]))
