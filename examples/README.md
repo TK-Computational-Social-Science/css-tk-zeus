@@ -4,8 +4,8 @@
 nobody has checked them against the papers. They are here so that colleagues can see what each tier produces,
 whatever its quality.
 
-There are two sets on the same question in `inputs/` (visible warmth between opposing leaders and affective
-polarization). **Look at the fresh set first:** it was made with the current code. The first set shows the earlier
+There are two sets on the question in `inputs/` (visible warmth between opposing leaders and affective
+polarization) and one on a second topic (school phone bans). **Look at the fresh set first:** it was made with the current code. The first set shows the earlier
 state and the problems that led to the changes.
 
 **To open either:** ask Levente Littvay for the password. The zips use AES-256, which needs 7-Zip (Windows, Linux) or
@@ -49,6 +49,45 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## Second topic: `example_runs_2026-12-18_phoneless_schools.zip`
+
+The first topic other than the one the code was developed on: does comparing school phone bans to past safety rules
+(such as seatbelt laws) change support for phone-free schools? Inputs are in `inputs/phoneless_schools/`. Made on
+2026-12-18 in the order slow, middle, fast.
+
+| | `EXAMPLE_phoneless_fast` | `EXAMPLE_phoneless_middle` | `EXAMPLE_phoneless_slow` |
+|---|---|---|---|
+| Time, first pass (and rerun of steps 2 and 3) | 31 min (12 min) | 30 min (19 min) | 27 min (34 min) |
+| Step 1: studies coded | 85 | 85 | 85 |
+| Step 1: studies that explain the concept (findings) | 6 (18) | 7 (23) | 5 (18) |
+| Step 2: studies coded | 350 | 562 | 562 |
+| Step 2: studies that test effects (findings) | 59 (94) | 78 (128) | 61 (149) |
+| Step 2: findings on the predictor itself / its opposite / a variant | 3 / 15 / 76 | 0 / 48 / 80 | 2 / 48 / 99 |
+| Step 2: studies coded again from full text | 0 | 0 | 41 |
+| Step 3: studies compared | 150 | 214 | 222 |
+| Step 3: relevant studies (causal) | 39 (14) | 39 (11) | 40 (13) |
+| Step 3: relevant studies read in full text | 0 | 1 | 8 |
+
+What to know:
+
+- **Nobody has tested this question.** Step 3's discussion says so plainly; its "relevant" studies are about what
+  phone bans do to students, or about who supports them, not about the comparison.
+- **The literature on the concept is small:** 97 papers use its names, 85 could be coded, and five to seven explain
+  support. All three tiers therefore coded the same studies in step 1 and differ little.
+- **Middle and fast started from slow's search names, search terms and saved searches,** so the three differ only by
+  tier. All codings are their own.
+- **Steps 2 and 3 were run twice.** In the first pass the model marked nearly every neighbouring study (other
+  analogies, framing in general) as a test of the predictor's opposite, which turned its direction round. The code got a
+  third label, "variant"; the folders hold the second pass, and each log shows both.
+- **Many "opposite" findings are still doubtful** (48 in slow and middle): check them before using the verdicts.
+- **Step 2's search phrases are broad** ("analogical reasoning", "historical analogy"), so most coded studies are not
+  about safety comparisons; the model sorted them out as not about the predictor or as variants.
+- **The survey item runs against the concept:** a higher score means less support. These runs took the inputs as given.
+- **Three problems had to be fixed before this topic ran at all:** the generated names of the concept ("support for
+  ...") matched no paper, step 1 crashed on the empty search, and a first repair accepted a half phrase. Step 1 now
+  judges every name by the titles it finds and asks for the names the field uses.
+- **Models:** MiniMax-M3.1-Flash throughout; no request was refused or failed.
 
 ## First set: `example_runs_2026-12-17.zip`
 
@@ -102,6 +141,5 @@ The folders also hold the tables, codings, saved searches and logs.
   finds, but as the fresh middle run shows, it can also reject too much.
 - More than a third of the slow run's predictors fit no explanation. Many are tested by one study only.
 - Some explanations are broad, such as "personality trait profile" in the slow run.
-- The change to the codebook was tried on this topic and a small made-up one, not yet on a second real topic.
 - In the first set step 2 did not yet code studies with the model, so its tiers do not differ. Its paper counts differ
   because the model wrote new search terms. The code does this since later the same day; these runs do not show it.
