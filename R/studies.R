@@ -24,6 +24,11 @@ has_name <- function(text, names) grepl(paste0("(*UCP)(?:", name_regex(names), "
 shorter_names <- function(names) {
   w <- strsplit(tolower(trimws(names)), "\\s+")
   out <- unlist(lapply(w[lengths(w) >= 3], function(x) vapply(seq_along(x), function(i) paste(x[-i], collapse = " "), "")))
+  # no half phrases: a form that begins or ends with a function word ("for phone bans") is cut back to its
+  # content words, and dropped when only one word is left
+  edge <- "(a|an|the|of|for|to|in|on|at|by|with|and|or|toward|towards|about|against)"
+  repeat { cut <- trimws(gsub(paste0("^", edge, "\\s+|\\s+", edge, "$"), "", out)); if (identical(cut, out)) break; out <- cut }
+  out <- out[grepl("\\s", out)]
   setdiff(unique(as.character(out)), tolower(names))
 }
 

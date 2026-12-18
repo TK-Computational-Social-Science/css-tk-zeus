@@ -70,7 +70,16 @@ gen <- generate_cached(
 # the literature (2026-12-17: "affective polarization" for "affective political polarization", 890
 # of 937 papers missed). So shorter forms of the names that many papers use are put to the model
 # once more. Only for newly generated names: existing ones, also edited by hand, are kept.
-if (!gen_kept) gen <- tryCatch({
+# The same when an earlier run could not reach the search service for this check (names_unchecked).
+MIN_CORE <- 50        # fewer papers using the names: ask for the names the field uses
+gen_unchecked <- gen_kept && isTRUE(read_json(gen_path, simplifyVector = TRUE)$names_unchecked)
+save_names <- function(gen, ...) {
+  saved <- read_json(gen_path, simplifyVector = TRUE)
+  saved$generated$synonyms <- gen$synonyms; saved$names_unchecked <- NULL
+  saved <- modifyList(saved, list(...))
+  write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
+}
+if (!gen_kept || gen_unchecked) gen <- tryCatch({
   short <- shorter_names(c(concept, gen$synonyms))
   n <- map_int(short, ~ search_count(phrase_query(.x)))
   common <- head(order(-n), 12); common <- common[n[common] >= 50]
@@ -84,14 +93,67 @@ if (!gen_kept) gen <- tryCatch({
     add <- intersect(tolower(trimws(unlist(yes))), short[common])
     if (length(add)) {
       gen$synonyms <- c(gen$synonyms, add)
-      saved <- read_json(gen_path, simplifyVector = TRUE)
-      saved$generated$synonyms <- gen$synonyms; saved$added_shorter_names <- I(add)
-      write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
+      save_names(gen, added_shorter_names = I(add))
       message("  added shorter names the field uses: ", paste(add, collapse = "; "))
     }
   }
+  # Some concepts have no name of their own in the literature (2026-12-18: an attitude toward a policy, whose
+  # generated names all began with "support for" and matched no paper). When the names together match few
+  # papers, the model is shown the counts and asked what studies of the concept call it or its object.
+  # Every name is also checked against the titles it finds: a phrase can match many papers on something else.
+  librarian <- "You are an expert research librarian in the social and behavioral sciences."
+  names_first <- tolower(gen$synonyms); dropped <- character(); found <- list()
+  for (try in 1:4) {
+    names_now <- unique(tolower(c(concept, gen$synonyms)))
+    new <- setdiff(names_now, names(found))
+    for (x in new) found[[x]] <- search_titles(phrase_query(x))
+    new <- new[map_int(found[new], "total") > 0]
+    if (length(new)) {
+      ok <- llm_json(system = librarian, effort = "medium",
+        prompt = paste0("A literature review searches for studies of a concept by exact phrases in titles and abstracts.\n\nConcept: ", concept,
+          "\nDefinition: ", definition, "\n\nBelow are search phrases with the most-cited papers each one finds. ",
+          "List in off_topic the phrases that mostly find papers on something else: another field, another sense of the words, or a much wider ",
+          "subject. Judge by the titles, not by the phrase. A phrase is fine when most of its papers deal with this concept or with the thing it is about.\n\n",
+          paste(map_chr(new, ~ paste0("PHRASE: ", .x, " (", found[[.x]]$total, " papers)\n", paste("  -", found[[.x]]$titles, collapse = "\n"))), collapse = "\n")),
+        schema = obj_schema(list(off_topic = str_array("Phrases from the list, exactly as given; empty if all are fine"))))
+      off <- setdiff(intersect(tolower(trimws(unlist(ok$off_topic))), new), tolower(concept))
+      if (length(off)) {
+        message("  left out, they find other topics: ", paste(off, collapse = "; "))
+        dropped <- c(dropped, off); gen$synonyms <- gen$synonyms[!tolower(gen$synonyms) %in% off]
+        names_now <- setdiff(names_now, off)
+      }
+    }
+    n_now <- map_int(found[names_now], "total")
+    total <- if (sum(n_now > 0) > 1) search_count(phrase_query(names_now[n_now > 0])) else sum(n_now)
+    if (total >= MIN_CORE || try == 4) break
+    message(sprintf("  the names match only %d papers; asking for the names the field uses", total))
+    listed <- c(names_now, setdiff(names(found), names_now))
+    more <- llm_json(system = librarian, effort = "medium",
+      prompt = paste0("A literature review searches for studies of a concept by exact phrases in titles and abstracts.\n\nConcept: ", concept,
+        "\nDefinition: ", definition, "\n\nThese phrases were tried; the usable ones together match only ", total, " papers:\n",
+        paste(sprintf("- %s (%s)", listed, ifelse(listed %in% dropped, "finds papers on other topics", paste(map_int(found[listed], "total"), "papers"))), collapse = "\n"),
+        "\n\nStudies of this concept seldom use such phrases. Give 6-10 shorter phrases that studies of this concept do use in titles and ",
+        "abstracts: the usual names of the thing the concept is about, in their common variants and spellings (for an attitude toward ",
+        "something, the names of that something). 2 words where possible, 3 at most, lowercase. Each must be specific enough that most ",
+        "papers using it deal with this concept or its object, not a wider field."),
+      schema = obj_schema(list(names = str_array("Exact phrases that studies of the concept use"))))$names
+    more <- setdiff(unique(tolower(trimws(unlist(more)))), c("", names(found)))
+    if (!length(more)) break
+    gen$synonyms <- c(gen$synonyms, more)
+  }
+  added <- setdiff(tolower(gen$synonyms), c(names_first, dropped)); added <- added[map_int(found[added], function(f) f$total %||% 0L) > 0]
+  gen$synonyms <- gen$synonyms[tolower(gen$synonyms) %in% c(added, setdiff(names_first, dropped))]
+  if (length(dropped)) save_names(gen, dropped_names = I(dropped))
+  if (length(added)) {
+    save_names(gen, added_field_names = I(added))
+    message("  added names the field uses: ", paste(added, collapse = "; "))
+  } else if (gen_unchecked) save_names(gen)
   gen
-}, error = function(e) { message("  shorter names could not be checked (", conditionMessage(e), ")"); gen })
+}, error = function(e) {
+  message("  the names could not be checked (", conditionMessage(e), "); the next run tries again")
+  saved <- read_json(gen_path, simplifyVector = TRUE); saved$names_unchecked <- TRUE
+  write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
+  gen })
 
 names_all <- unique(tolower(c(concept, gen$synonyms)))
 # Semantic Scholar matches phrases literally, so search British spellings too
@@ -127,6 +189,8 @@ name_words <- unlist(strsplit(names_all, "[[:space:]]+"))
 rel_def  <- cached("definition", search_keywords(keywords(definition, drop = name_words), "definition"))
 rel_item <- cached("item", search_keywords(keywords(question), "item"))
 
+if (!nrow(core)) stop("No paper uses any of the concept's names: ", paste(names_all, collapse = "; "),
+                      ". Put the names the literature uses under 'synonyms' in ", gen_path, " and run again.", call. = FALSE)
 pool <- merge_found(core, meas, rel_def, rel_item)
 
 # ---- 4. Foundational works: what the most-cited core papers themselves cite.

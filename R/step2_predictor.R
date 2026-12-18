@@ -109,7 +109,7 @@ try_terms <- function(terms, subject) {
   query  <- function(x) paste(phrase_query(x), "+", any_of(gen$domain_words))
   librarian <- "You are an expert research librarian in the social and behavioral sciences."
   terms <- unique(tolower(trimws(terms))); first <- terms
-  found <- list(); off <- character()
+  found <- list(); off <- character(); best <- list(terms = character(), total = -1L)
   for (try in seq_len(TERM_TRIES)) {
     new <- setdiff(terms, names(found))
     for (x in new) found[[x]] <- search_titles(query(x))
@@ -127,6 +127,7 @@ try_terms <- function(terms, subject) {
     }
     terms <- setdiff(terms[n(terms) > 0], off)
     total <- if (length(terms)) search_count(query(terms)) else 0L
+    if (total > best$total) best <- list(terms = terms, total = total)      # a later round may find less: keep the best
     if (total >= MIN_PAPERS || try == TERM_TRIES) break
     message(sprintf("  the terms match only %d papers on the subject; asking for more usual ones", total))
     more <- llm_json(system = librarian, effort = "medium",
@@ -143,6 +144,7 @@ try_terms <- function(terms, subject) {
     terms <- c(terms, more)
   }
   if (length(off)) message("  left out, they find other topics: ", paste(off, collapse = "; "))
+  terms <- best$terms
   if (!length(terms)) return(first)
   message("  terms: ", paste(terms, collapse = "; "))
   terms
@@ -179,7 +181,9 @@ message("\n[3/5] Opposite of the predictor")
 oppo <- cached("opposite", search_bulk(paste(phrase_query(gen$opposite_terms), "+", any_of(gen$domain_words)),
                     max_results = 1000) %>% mutate(src = "opposite"))
 message("\n  Relevance searches on the predictor definition and the mechanism")
-rel_def  <- cached("definition", search_keywords(keywords(predictor_definition, drop = outcome_words), "definition"))
+# min_hits: the query loses words until it finds at least 40 papers; Part 2 codes the closest of them when the
+# phrases above find few studies, and the model then says which are about the predictor.
+rel_def  <- cached("definition", search_keywords(keywords(predictor_definition, drop = outcome_words), "definition", min_hits = 40))
 rel_mech <- cached("mechanism_text", search_keywords(keywords(mechanism, drop = outcome_words), "mechanism_text"))
 
 pool <- merge_found(direct, mech, oppo, rel_def, rel_mech) %>%

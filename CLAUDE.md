@@ -64,9 +64,12 @@ Rscript check_setup.R                     # checks every API key without printin
   search finds that step 2 has coded are reused the same way, in separate requests (`coded_before`, `use2`).
   Don't add concept searches or re-coding to steps 2-3; `tests/test_steps23.R` fails if they reappear.
 - **Search terms are checked against counts**, only when newly generated (kept or hand-edited `generated.json` is left
-  alone): step 1 puts shorter forms of the names that many papers use to the model again (`shorter_names()`), step 2
+  alone): step 1 puts shorter forms of the names that many papers use to the model again (`shorter_names()`), has every name judged by the
+  titles it finds, and asks for the names the field uses while they match under 50 papers (`MIN_CORE`; a concept such as an attitude
+  toward a policy has no name of its own); if the search service fails, `names_unchecked` in `generated.json` makes the next run retry. Step 2
   (`try_terms()`) shows the model the most-cited titles behind each phrase for the predictor and its opposite, drops phrases that find
-  other topics, and asks for more usual ones while the rest match under 100 papers (`MIN_PAPERS`).
+  other topics, and asks for more usual ones while the rest match under 100 papers (`MIN_PAPERS`, up to `TERM_TRIES` rounds, best set kept).
+  Part 2 of step 2 also codes up to 60 studies (`BY_MEANING`) that the search on the predictor's definition found without any phrase.
 - **Everything is cached and resumable.** Searches of steps 1 and 2: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.

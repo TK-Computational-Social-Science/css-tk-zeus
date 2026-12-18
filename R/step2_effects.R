@@ -25,11 +25,19 @@ STEP2_FIELDS <- list(items = "effects", label = "outcome", texts = c("outcome_as
 message("\n[P1/6] Selecting studies of the predictor and its opposite")
 eff_path <- file.path(OUT, "effects_coded.json")
 old_ids <- if (file.exists(eff_path)) names(read_json(eff_path, simplifyVector = FALSE)$coded) else character()
-sel <- pool %>% filter(group != "mechanism", has_predictor_term | has_opposite_term | (n_markers >= 2 & strong_domain)) %>%
+# Exact phrases can miss a predictor the literature has no fixed name for (2026-12-18: 0 studies in a middle run). So the
+# studies the search on the predictor's definition found are added, the closest first, up to BY_MEANING; the model's
+# role 'not_about_predictor' screens them.
+BY_MEANING <- 60
+named <- pool$group != "mechanism" & (pool$has_predictor_term | pool$has_opposite_term | (pool$n_markers >= 2 & pool$strong_domain))
+meant <- pool$group != "mechanism" & !named & grepl("definition", pool$found_by, fixed = TRUE)
+meant[meant][rank(-pool$sim_predictor[meant], ties.method = "first") > BY_MEANING] <- FALSE
+n_meant <- sum(meant)
+sel <- pool[named | meant, ] %>%
   select_studies(TIER, old_ids, rank = setNames(pool$relevance, pool$paperId))
 eff_cands <- sel$studies
-message(sprintf("  %d studies mention either and have an abstract (%d repeated records merged; %d without an abstract left out)",
-                sel$n_mention, sel$n_merged, sel$n_no_abstract))
+message(sprintf("  %d studies mention either or were found by the predictor's definition (%d of the candidates) and have an abstract (%d repeated records merged; %d without an abstract left out)",
+                sel$n_mention, n_meant, sel$n_merged, sel$n_no_abstract))
 message(sprintf("  coding %d of them: %s", nrow(eff_cands), sel$shares_txt))
 
 # ---- P2. Coding
@@ -165,10 +173,10 @@ report_effects <- c(
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases for the future directions",
             slow = "abstracts + studies coded again from database full texts and open-access PDFs")[[TIER]]), "",
-  sprintf(paste0("_%d of the %d studies that mention the predictor or its opposite were coded by a language model from their abstracts%s; ",
+  sprintf(paste0("_%d of the %d studies that mention the predictor or its opposite, or that a search on its definition found (%d of them; the model says which are about the predictor), were coded by a language model from their abstracts%s; ",
                  "%d test effects of either, with %d findings (%d on the opposite) on %d distinct outcomes, sorted into %d. ",
                  "Studies naming %s are left to steps 1 and 3._"),
-          nrow(eff_cands), sel$n_mention, if (eff_n_ft) sprintf(" (%d of them from the full text)", eff_n_ft) else "",
+          nrow(eff_cands), sel$n_mention, n_meant, if (eff_n_ft) sprintf(" (%d of them from the full text)", eff_n_ft) else "",
           nrow(eff_papers), nrow(effects), sum(effects$tested == "opposite"), n_distinct(effects$outcome), sum(out_clusters$cluster != NO_FIT), outcome), "",
   sprintf("_Selection: %s%s. %s%d repeated records were merged; %d studies without an abstract could not be coded._", sel$shares_txt,
           if (nrow(eff_cands) < eff_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", eff_selected, nrow(eff_cands)) else "",
