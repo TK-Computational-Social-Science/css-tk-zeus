@@ -11,7 +11,9 @@
     zeus-lab worker --runs <folder>       take jobs and run them (--once: one job, then stop)
     zeus-lab gateway --config gateway.yaml   the model gateway (port 8200)
     zeus-lab token create <name> --kind person|run|sandbox|service [--daily-cap N]   prints the token once
+    zeus-lab token ensure <name> --from-env VAR [--kind service]                 a token whose value the environment holds
     zeus-lab token list | revoke <name>
+    zeus-lab hash-password                                                         the pages' login (ZEUS_UI_PASSWORD_HASH)
     zeus-lab cache --config httpcache.yaml   the scholarly HTTP cache (port 15100)
 
 The store is chosen with --db or ZEUS_LAB_DB (default: sqlite:///zeus_lab.db in the current folder).
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -82,15 +85,38 @@ def main(argv: list[str] | None = None) -> int:
     tc.add_argument("--kind", default="person", choices=["person", "run", "sandbox", "service"])
     tc.add_argument("--queue", choices=["pipeline", "background", "sandbox"])
     tc.add_argument("--daily-cap", type=int)
+    te = tok_sub.add_parser("ensure", help="create or update a token whose value an environment variable holds")
+    te.add_argument("name")
+    te.add_argument("--from-env", required=True, metavar="VAR", help="the environment variable with the value")
+    te.add_argument("--kind", default="service", choices=["person", "run", "sandbox", "service"])
+    te.add_argument("--queue", choices=["pipeline", "background", "sandbox"])
+    te.add_argument("--daily-cap", type=int)
     tok_sub.add_parser("list")
     tr = tok_sub.add_parser("revoke")
     tr.add_argument("name")
+    sub.add_parser("hash-password", help="hash a password for ZEUS_UI_PASSWORD_HASH (the pages' login)")
     hc = sub.add_parser("cache", help="run the scholarly HTTP cache")
     hc.add_argument("--config", required=True)
     hc.add_argument("--host", default="127.0.0.1")
     hc.add_argument("--port", type=int, default=15100)
     args = parser.parse_args(argv)
 
+    if args.command == "hash-password":       # needs no database
+        import getpass
+
+        from .auth import hash_password
+        first = getpass.getpass("password: ")
+        if not first or first != getpass.getpass("again: "):
+            print("the two passwords differ (or are empty)", file=sys.stderr)
+            return 1
+        print(hash_password(first))
+        return 0
+    if args.command == "cache":               # needs no database
+        import uvicorn
+
+        from .httpcache import CacheConfig, create_cache
+        uvicorn.run(create_cache(CacheConfig.load(args.config)), host=args.host, port=args.port)
+        return 0
     engine = store.connect(args.db)
     if args.command == "init":
         print(f"tables ready in {engine.url.render_as_string(hide_password=True)}")
@@ -165,6 +191,13 @@ def main(argv: list[str] | None = None) -> int:
             token = gateway.create_token(engine, args.name, args.kind, args.queue, args.daily_cap)
             print(f"token for {args.name} ({args.kind}); shown once, store it in the user's .env:")
             print(token)
+        elif args.token_command == "ensure":
+            value = os.environ.get(args.from_env, "")
+            if not value:
+                print(f"{args.from_env} is not set: no token {args.name}", file=sys.stderr)
+                return 1
+            state = gateway.ensure_token(engine, args.name, value, args.kind, args.queue, args.daily_cap)
+            print(f"token {args.name} ({args.kind}): {state}")
         elif args.token_command == "list":
             print(_table(gateway.list_tokens(engine), ["name", "kind", "queue", "daily_call_cap", "active",
                                                        "created_at", "last_used_at"]))
@@ -173,17 +206,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"no token named {args.name}", file=sys.stderr)
                 return 1
             print(f"revoked {args.name}")
-    elif args.command == "cache":
-        import uvicorn
-
-        from .httpcache import CacheConfig, create_cache
-        uvicorn.run(create_cache(CacheConfig.load(args.config)), host=args.host, port=args.port)
     elif args.command == "serve":
         import uvicorn
 
         from .api import create_app, run_roots
         roots = run_roots(args.roots) if args.roots else None
-        uvicorn.run(create_app(engine, roots), host=args.host, port=args.port)
+        uvicorn.run(create_app(engine, roots, login=True), host=args.host, port=args.port)
     return 0
 
 

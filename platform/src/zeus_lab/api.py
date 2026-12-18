@@ -245,10 +245,15 @@ def job_log(job: dict, tail: int = 200) -> str:
     return "\n".join(lines[-tail:])
 
 
-def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui: bool = True) -> FastAPI:
+def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui: bool = True,
+               login: bool = False) -> FastAPI:
+    """login=True puts the basic-auth login of zeus_lab.auth in front (when ZEUS_UI_PASSWORD_HASH is set)."""
     engine = engine or store.connect()
     roots = run_roots() if roots is None else roots
     app = FastAPI(title="Zeus Lab", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
+    if login:
+        from .auth import add_basic_auth
+        add_basic_auth(app)
 
     @app.get("/api/health")
     def health():

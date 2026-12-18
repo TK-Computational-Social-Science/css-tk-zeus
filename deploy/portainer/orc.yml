@@ -1,0 +1,45 @@
+# The trace store and job table as a Portainer stack on Orc: Postgres 16, data in a named volume.
+# Stacks > Add stack > Repository, this file as the compose path, ZEUS_DB_PASSWORD under "Environment
+# variables" (deploy/PORTAINER_HU.md). Port outside 8000-15000: only Faramir (server room) connects.
+services:
+  db:
+    image: postgres:16
+    container_name: zeus-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zeus
+      POSTGRES_DB: zeus_lab
+      POSTGRES_PASSWORD: ${ZEUS_DB_PASSWORD:?a long random string, letters and digits only}
+    volumes:
+      - zeus-pgdata:/var/lib/postgresql/data
+      - zeus-pgbackups:/backups
+    ports: ["${ZEUS_DB_PORT:-15432}:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "zeus", "-d", "zeus_lab"]
+      interval: 10s
+
+  # a pg_dump at start and then every 24 hours into the zeus-pgbackups volume, kept 14 days (no crontab or host folder needed)
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${ZEUS_DB_PASSWORD}
+      KEEP_DAYS: ${ZEUS_BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - zeus-pgbackups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          f=/backups/zeus_lab-$$(date +%Y%m%d-%H%M).dump
+          pg_dump -h db -U zeus -d zeus_lab -Fc > "$$f.part" && mv "$$f.part" "$$f" && echo "backup $$f"
+          find /backups -name 'zeus_lab-*.dump' -mtime +$$KEEP_DAYS -delete
+          sleep 86400
+        done
+    depends_on:
+      db: {condition: service_healthy}
+
+volumes:
+  zeus-pgdata:
+  zeus-pgbackups:

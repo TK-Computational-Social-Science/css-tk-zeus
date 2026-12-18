@@ -95,3 +95,18 @@ def test_a_rescan_picks_up_a_changed_run(lab):
     assert client.post("/api/import").status_code == 200
     run = client.get(f"/api/runs/{key}").json()["run"]
     assert run["status"] == "failed" and run["error"] == "analysis crashed"
+
+
+def test_the_login_guards_everything_but_the_health_check(engine, monkeypatch):
+    from zeus_lab.auth import check_password, hash_password
+    stored = hash_password("s3cret", iterations=1000)
+    assert "$" not in stored and check_password("s3cret", stored) and not check_password("wrong", stored)
+    monkeypatch.setenv("ZEUS_UI_USER", "zeus")
+    monkeypatch.setenv("ZEUS_UI_PASSWORD_HASH", stored)
+    client = TestClient(create_app(engine, roots=[], login=True))
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/runs").status_code == 401
+    assert client.get("/", auth=("zeus", "wrong")).status_code == 401
+    assert client.get("/api/runs", auth=("zeus", "s3cret")).status_code == 200
+    monkeypatch.delenv("ZEUS_UI_PASSWORD_HASH")
+    assert TestClient(create_app(engine, roots=[], login=True)).get("/api/runs").status_code == 200

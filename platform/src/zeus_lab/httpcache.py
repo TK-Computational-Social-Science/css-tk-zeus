@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import threading
@@ -73,7 +74,8 @@ class CacheConfig:
         if secrets_file and not Path(secrets_file).is_absolute():
             secrets_file = base / secrets_file
         store = Path(raw.get("store") or "httpcache.sqlite")
-        return cls(hosts=hosts, secrets=read_env_file(secrets_file), timeout=float(raw.get("timeout", 120)),
+        return cls(hosts=hosts, secrets={**(dict(os.environ) if raw.get("secrets_from_env") else {}),
+                                                **read_env_file(secrets_file)}, timeout=float(raw.get("timeout", 120)),
                    store=store if store.is_absolute() else base / store)
 
 

@@ -1,0 +1,90 @@
+# Zeus Lab as a Portainer stack on Faramir: Stacks > Add stack > Repository, this file as the compose path,
+# the variables below under "Environment variables" (step by step: deploy/PORTAINER_HU.md).
+# Nothing here needs a user account or a folder on the host: the image is built from the repository,
+# the data lives in named volumes, keys and passwords only in the stack's variables in Portainer.
+#
+# Ports: the pages on ZEUS_UI_PORT (VPN reaches 8000-15000 only), the gateway on ZEUS_GATEWAY_PORT (Elrond
+# and laptops on the VPN), the cache on ZEUS_CACHE_PORT, outside that range: only the server room needs it.
+x-zeus: &zeus
+  image: zeus-lab:${ZEUS_RELEASE:-balint-integration}
+  build:
+    context: ../..
+    dockerfile: deploy/Dockerfile
+  pull_policy: build
+  restart: unless-stopped
+  volumes:
+    - zeus-runs:/zeus/runs
+    - zeus-cache:/zeus/cache
+
+services:
+  lab:
+    <<: *zeus
+    # makes the tables and the worker's gateway token at every start (both no-ops when they exist)
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /zeus/cache/home /zeus/runs &&
+        zeus-lab init &&
+        zeus-lab token ensure worker --kind service --from-env ZEUS_WORKER_TOKEN &&
+        exec zeus-lab serve --host 0.0.0.0 --port 8100
+    environment:
+      ZEUS_LAB_DB: ${ZEUS_LAB_DB:?the database URL, see PORTAINER_HU.md}
+      ZEUS_WORKER_TOKEN: ${ZEUS_WORKER_TOKEN:?a long random string}
+      ZEUS_UI_USER: ${ZEUS_UI_USER:-zeus}
+      ZEUS_UI_PASSWORD_HASH: ${ZEUS_UI_PASSWORD_HASH:?from zeus-lab hash-password}
+      ZEUS_LAB_RUN_ROOTS: /zeus/runs
+    ports: ["${ZEUS_UI_PORT:-8100}:8100"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/api/health')"]
+      interval: 15s
+      start_period: 30s
+
+  worker:
+    <<: *zeus
+    command: ["zeus-lab", "worker", "--runs", "/zeus/runs", "--queues", "pipeline,background",
+              "--memory-mb", "${ZEUS_JOB_MEMORY_MB:-6000}"]
+    environment:
+      ZEUS_LAB_DB: ${ZEUS_LAB_DB}
+      # zeus-run reaches every model through the gateway, with the worker's token
+      BIFROST_BASE_URL: http://gateway:8200/bifrost/v1
+      BIFROST_VIRTUAL_KEY: ${ZEUS_WORKER_TOKEN}
+      ZEUS_SCORER_URL: http://gateway:8200/scorer/v1
+      ZEUS_SCORER_KEY: ${ZEUS_WORKER_TOKEN}
+      ZEUS_HTTP_CACHE: http://httpcache:15100
+      HOME: /zeus/cache/home
+    depends_on:
+      lab: {condition: service_healthy}
+
+  gateway:
+    <<: *zeus
+    command: ["zeus-lab", "gateway", "--config", "/opt/zeus/deploy/portainer/gateway.yaml",
+              "--host", "0.0.0.0", "--port", "8200"]
+    # the only container with provider keys (MVP criterion 6)
+    environment:
+      ZEUS_LAB_DB: ${ZEUS_LAB_DB}
+      BIFROST_BASE_URL: ${BIFROST_BASE_URL:?the institute Bifrost address, ending in /v1}
+      BIFROST_VIRTUAL_KEY: ${BIFROST_VIRTUAL_KEY:?your Bifrost virtual key}
+      ZEUS_SCORER_URL: ${ZEUS_SCORER_URL:-}
+      ZEUS_SCORER_KEY: ${ZEUS_SCORER_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports: ["${ZEUS_GATEWAY_PORT:-8200}:8200"]
+    depends_on:
+      lab: {condition: service_healthy}
+
+  httpcache:
+    <<: *zeus
+    command: ["zeus-lab", "cache", "--config", "/opt/zeus/deploy/portainer/httpcache.yaml",
+              "--host", "0.0.0.0", "--port", "15100"]
+    environment:
+      S2_API_KEY: ${S2_API_KEY:-}
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      CORE_API_KEY: ${CORE_API_KEY:-}
+      CROSSREF_MAILTO: ${CROSSREF_MAILTO:-}
+    ports: ["${ZEUS_CACHE_PORT:-15100}:15100"]
+
+volumes:
+  zeus-runs:
+  zeus-cache:

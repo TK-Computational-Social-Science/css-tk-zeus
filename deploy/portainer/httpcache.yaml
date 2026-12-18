@@ -1,0 +1,3 @@
+# The scholarly cache's settings in the Portainer stack. API keys come from the container's environment.
+secrets_from_env: true
+store: /zeus/cache/http/answers.sqlite

@@ -97,3 +97,11 @@ def test_the_rate_gate_spaces_requests_for_all_callers():
         await asyncio.gather(*(gate.wait() for _ in range(5)))
         return time.monotonic() - start
     assert asyncio.run(scenario()) >= 0.19
+
+
+def test_keys_can_come_from_the_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("S2_API_KEY", "s2-from-env")
+    (tmp_path / "httpcache.yaml").write_text("secrets_from_env: true\nstore: answers.sqlite\n")
+    assert CacheConfig.load(tmp_path / "httpcache.yaml").secrets["S2_API_KEY"] == "s2-from-env"
+    (tmp_path / "httpcache.yaml").write_text("store: answers.sqlite\n")
+    assert "S2_API_KEY" not in CacheConfig.load(tmp_path / "httpcache.yaml").secrets

@@ -59,20 +59,47 @@ def _sha(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_token(engine: Engine, name: str, kind: str = "person", queue: str | None = None,
-                 daily_call_cap: int | None = None) -> str:
-    """Make a token; returns it once (only its hash is stored)."""
+def _check_token_args(kind: str, queue: str | None, token: str | None) -> str:
     if kind not in {"person", "run", "sandbox", "service"}:
         raise ValueError("kind must be person, run, sandbox or service")
     queue = queue or ("sandbox" if kind == "sandbox" else "pipeline")
     if queue not in QUEUE_PRIORITY:
         raise ValueError("queue must be pipeline, background or sandbox")
-    token = "zl-" + secrets.token_urlsafe(32)
+    if token is not None and len(token) < 24:
+        raise ValueError("a given token must have at least 24 characters")
+    return queue
+
+
+def create_token(engine: Engine, name: str, kind: str = "person", queue: str | None = None,
+                 daily_call_cap: int | None = None, token: str | None = None) -> str:
+    """Make a token; returns it once (only its hash is stored). `token` sets its value (at least 24
+    characters) instead of drawing one, for a token that the deployment's environment already holds."""
+    queue = _check_token_args(kind, queue, token)
+    token = token or "zl-" + secrets.token_urlsafe(32)
     with engine.begin() as conn:
         conn.execute(insert(s.gateway_token).values(
             id=secrets.token_hex(8), name=name, kind=kind, token_sha256=_sha(token), queue=queue,
             daily_call_cap=daily_call_cap, active=True, created_at=dt.datetime.now(dt.timezone.utc)))
     return token
+
+
+def ensure_token(engine: Engine, name: str, token: str, kind: str = "service", queue: str | None = None,
+                 daily_call_cap: int | None = None) -> str:
+    """Make sure the token `name` exists, is active and has this value: "created", "updated" (the value,
+    kind, queue or cap changed, e.g. a new value in the deployment's environment) or "unchanged". For
+    service tokens that a deployment sets from its environment at every start (deploy/portainer)."""
+    queue = _check_token_args(kind, queue, token)
+    want = dict(kind=kind, token_sha256=_sha(token), queue=queue, daily_call_cap=daily_call_cap, active=True)
+    with engine.begin() as conn:
+        row = conn.execute(select(s.gateway_token).where(s.gateway_token.c.name == name)).first()
+        if row is None:
+            conn.execute(insert(s.gateway_token).values(id=secrets.token_hex(8), name=name,
+                                                        created_at=dt.datetime.now(dt.timezone.utc), **want))
+            return "created"
+        if all(row._mapping[k] == v for k, v in want.items()):
+            return "unchanged"
+        conn.execute(update(s.gateway_token).where(s.gateway_token.c.name == name).values(**want))
+        return "updated"
 
 
 def revoke_token(engine: Engine, name: str) -> bool:
@@ -128,7 +155,8 @@ class GatewayConfig:
             secrets_file = base / secrets_file
         bodies = Path(raw.get("bodies_dir") or "bodies")
         return cls(models=registry.get("models") or {}, providers=registry.get("providers") or {},
-                   secrets={**read_env_file(secrets_file), **(raw.get("secrets") or {})},
+                   secrets={**(dict(os.environ) if raw.get("secrets_from_env") else {}),
+                            **read_env_file(secrets_file), **(raw.get("secrets") or {})},
                    bodies_dir=bodies if bodies.is_absolute() else base / bodies,
                    default_concurrency=int(raw.get("default_concurrency", 4)),
                    concurrency=dict(raw.get("concurrency") or {}),

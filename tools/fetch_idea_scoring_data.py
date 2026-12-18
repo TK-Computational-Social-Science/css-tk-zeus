@@ -39,8 +39,11 @@ def sha256(data: bytes) -> str:
 
 
 def from_git(commit: str, path: str) -> bytes | None:
-    r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "blob", f"{commit}:{path}"],
-                       capture_output=True)
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "blob", f"{commit}:{path}"],
+                           capture_output=True)
+    except FileNotFoundError:          # no git (a container image): download instead
+        return None
     return r.stdout if r.returncode == 0 else None
 
 

@@ -6,6 +6,9 @@ nyilvános): a `<faramir>`, `<orc>` és `<elrond>` helyére a belső dokumentác
 reference / machines) szereplő címet írd. Címek, jelszavak és kulcsok **csak** a gépeken lévő
 `~/zeus/secrets/` mappába kerülnek, gitbe soha.
 
+Ha még nincs fiókod a gépeken, de Portainerben eléred őket, a [PORTAINER_HU.md](PORTAINER_HU.md) ugyanezt
+telepíti fiók és SSH nélkül.
+
 ## 0. Mi hova kerül
 
 | Gép | Mi fut rajta | Port | Ki éri el |

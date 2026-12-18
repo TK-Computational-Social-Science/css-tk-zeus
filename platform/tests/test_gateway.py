@@ -182,3 +182,34 @@ def test_tokens_from_the_command_line(tmp_path, capsys):
     listing = capsys.readouterr().out
     assert "gena" in listing and "sandbox" in listing and token not in listing
     assert cli.main(["--db", db, "token", "revoke", "gena"]) == 0
+
+
+def test_a_deployment_sets_its_service_token_and_keys_from_the_environment(tmp_path, engine, monkeypatch, capsys):
+    # deploy/portainer: no files on the host, so the worker's token and the provider keys come from the
+    # stack's environment
+    db = f"sqlite:///{tmp_path / 'env.db'}"
+    monkeypatch.setenv("ZEUS_WORKER_TOKEN", "w" * 32)
+    assert cli.main(["--db", db, "init"]) == 0
+    assert cli.main(["--db", db, "token", "ensure", "worker", "--from-env", "ZEUS_WORKER_TOKEN"]) == 0
+    assert cli.main(["--db", db, "token", "ensure", "worker", "--from-env", "ZEUS_WORKER_TOKEN"]) == 0
+    monkeypatch.setenv("ZEUS_WORKER_TOKEN", "v" * 32)
+    assert cli.main(["--db", db, "token", "ensure", "worker", "--from-env", "ZEUS_WORKER_TOKEN"]) == 0
+    out = capsys.readouterr().out
+    assert [line.rsplit(": ", 1)[1] for line in out.splitlines() if "token worker" in line] == \
+        ["created", "unchanged", "updated"]
+    monkeypatch.delenv("ZEUS_WORKER_TOKEN")
+    assert cli.main(["--db", db, "token", "ensure", "worker", "--from-env", "ZEUS_WORKER_TOKEN"]) == 1
+
+    (tmp_path / "models.yaml").write_text(yaml.safe_dump(MODELS))
+    (tmp_path / "gateway.yaml").write_text(yaml.safe_dump({
+        "models_file": "models.yaml", "secrets_from_env": True, "bodies_dir": "bodies"}))
+    monkeypatch.setenv("BIFROST_BASE_URL", "http://bifrost.test/v1")
+    monkeypatch.setenv("BIFROST_VIRTUAL_KEY", "sk-bf-from-env")
+    seen: list = []
+    app = create_gateway(engine, GatewayConfig.load(tmp_path / "gateway.yaml"),
+                         transport=httpx.ASGITransport(app=upstream_app(seen)))
+    from zeus_lab.gateway import ensure_token
+    assert ensure_token(engine, "worker", "t" * 30) == "created"
+    with TestClient(app) as client:
+        assert chat(client, "t" * 30).status_code == 200
+    assert seen[0]["headers"]["x-bf-vk"] == "sk-bf-from-env"

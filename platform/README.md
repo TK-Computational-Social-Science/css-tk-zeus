@@ -19,7 +19,7 @@ only place where a result lives.
 | 2.4 | Jobs and workers (`zeus_lab.jobs`, `zeus_lab.worker`) | done; the release environment is the Docker image of 2.7 |
 | 2.1 | Model gateway (`zeus_lab.gateway`, `zeus-lab gateway`, `zeus-lab token`) | code and tests done; first real run on Faramir |
 | 2.2 | Scholarly HTTP cache (`zeus_lab.httpcache`, `zeus-lab cache`) | code and tests done; the base-URL patches in Levente's and Gena's search code are still open |
-| 2.7 | Deployment ([`deploy/`](../deploy/INSTALL_HU.md): image, Compose, Caddy login, Postgres on Orc, backups) | files and Hungarian guide done; not yet started on the machines |
+| 2.7 | Deployment ([`deploy/`](../deploy/INSTALL_HU.md): image, Compose, Caddy login, Postgres on Orc, backups; Portainer stacks in `deploy/portainer/`) | files and Hungarian guides done; the Faramir stack runs end to end in Docker; not yet started on the machines |
 | 2.8 | Sandbox (Gena on Elrond: sandbox token with a daily cap, cache, draft evidence folder) | described in [INSTALL_HU.md](../deploy/INSTALL_HU.md), section 11 |
 
 ## The trace store
@@ -158,7 +158,17 @@ cache key or the store (one SQLite file, safe to delete).
 Compose file for Faramir (pages and API behind a Caddy login on port 8100, worker, gateway on 8200, cache
 on 15100), Postgres for Orc, example secret files (`deploy/env/*.example`) and `deploy/backup.sh` (nightly
 `pg_dump` on Orc, run folders copied to Orc). Everything runs as the user's own account with Docker, no
-sudo. The step-by-step guide is in Hungarian: [INSTALL_HU.md](../deploy/INSTALL_HU.md). Over the VPN only
+sudo. The step-by-step guide is in Hungarian: [INSTALL_HU.md](../deploy/INSTALL_HU.md).
+
+Without an account on the machines, the same platform goes up as two Portainer stacks built straight from
+this branch ([PORTAINER_HU.md](../deploy/PORTAINER_HU.md)): `deploy/portainer/orc.yml` (Postgres and a
+nightly `pg_dump`) and `deploy/portainer/faramir.yml` (pages, worker, gateway, cache). They need no host
+folder: data in named volumes, keys and passwords in the stack's variables. The pages then have their own
+login (`zeus_lab.auth`: `ZEUS_UI_PASSWORD_HASH` from `zeus-lab hash-password`, PBKDF2), the gateway and
+the cache read their keys from the environment (`secrets_from_env: true`), and the lab container sets the
+worker's token from `ZEUS_WORKER_TOKEN` at every start (`zeus-lab token ensure`). The Faramir stack was run
+end to end in Docker: login, a gateway call with the key swapped, and a mock run launched from the pages and
+finished by the worker. Over the VPN only
 ports 8000-15000 are reachable, which is why the pages and the gateway are inside that range and the
 database and the cache outside it.
 

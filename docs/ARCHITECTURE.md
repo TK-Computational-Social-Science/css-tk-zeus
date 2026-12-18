@@ -406,7 +406,7 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 2.4 | (this branch) | Zeus Lab jobs and workers: launch a run from the browser, queues, leases, cancel, limits | new code |
 | 2.1 | (this branch) | Zeus Lab model gateway: one endpoint, keys only there, gateway tokens, per-model limits and priorities, every call traced | new code |
 | 2.2 | (this branch) | Zeus Lab scholarly HTTP cache: one cache and rate gate per API for all modules | new code |
-| 2.7 | (this branch) | deployment files (`deploy/`): Docker image per commit, Compose, Caddy login, Postgres on Orc, backups, Hungarian guide | new code |
+| 2.7 | (this branch) | deployment files (`deploy/`): Docker image per commit, Compose, Caddy login, Postgres on Orc, backups, Portainer stacks, Hungarian guides | new code |
 | 2.8 | (this branch) | Gena's sandbox on Elrond: sandbox token with a daily cap, cache, draft evidence folder (guide, section 11) | docs |
 
 ## 9. What the code can do today, and what comes next

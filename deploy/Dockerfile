@@ -20,6 +20,7 @@ COPY examples/ examples/
 COPY tools/ tools/
 COPY prompts/ prompts/
 COPY models.yaml ./
+COPY deploy/ deploy/
 RUN pip install --no-cache-dir -e python -e "platform[postgres]"
 # Levente's workflow at its pin, for R jobs (needs network at build time; without it R jobs are unavailable)
 RUN python tools/fetch_literature_workflow.py code || echo "literature workflow not fetched"

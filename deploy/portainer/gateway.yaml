@@ -1,0 +1,16 @@
+# The gateway's settings in the Portainer stack (deploy/portainer/faramir.yml). Keys come from the
+# container's environment, which the stack's variables fill; nothing secret is in this file.
+models_file: /opt/zeus/models.yaml
+secrets_from_env: true
+bodies_dir: /zeus/cache/llm
+timeout: 600
+default_concurrency: 4
+sandbox_share: 0.5
+# Limits across all runs and people (06, section 3). Names of models.yaml or <provider>:<model id>.
+concurrency:
+  tk-mistral: 16
+  tk-qwen: 4
+  tk-gemma: 4
+  tk-deepseek: 2
+  tk-paper-scorer: 1
+  tk-idea-grader: 1
