@@ -14,6 +14,7 @@ inputs, codes the studies in all three steps, and writes the discussions.
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.3.1 (tag `v0.3.1`) | Scripts, input files and output folders renamed to the five steps (old output folders are renamed on the next run); `LIT_SHARE` to give runs in separate folders the same search terms; the opposite of the predictor is no longer padded with variants; a second attempt at the codebook and a time budget for step 5 in the fast tier | none yet |
 | 0.3 (tag `v0.3`) | Five named steps (concept, explanations, predictor, effects, link); input templates; a check that the survey item runs the same way as the concept; runs that need nobody watching | none yet |
 | 0.2 (tag `v0.2`) | Three steps; the predictor step also codes studies with the language model; search names and terms checked against what they find | `examples/example_runs_2026-12-18_fresh.zip`, `examples/example_runs_2026-12-18_phoneless_schools.zip` |
 | 0.1 (tag `v0.1`) | Three steps in three tiers; the predictor step tags studies by keyword rules only | `examples/example_runs_2026-12-17.zip` |
@@ -189,7 +190,7 @@ the scores and the desired direction round for the run, says so in its report an
 `desired_direction` (`"increase"` or `"decrease"`) is not used by this workflow; it is passed on in
 steps 1-2's `result.json` for other workflows.
 
-`inputs/step2_mechanism.json`
+`inputs/step3_mechanism.json`
 ```json
 { "mechanism": "Citizens take cues from party leaders. Seeing leaders from both sides treat each other warmly signals that the out-party is acceptable, works like vicarious intergroup contact, and shifts the norm toward warmth." }
 ```
@@ -200,7 +201,7 @@ Step 5 needs no input.
 folder, so nothing of the first topic is moved or overwritten:
 
 ```
-LIT_INPUT=inputs/phoneless_schools/step1_concept.json LIT_INPUT2=inputs/phoneless_schools/step2_mechanism.json \
+LIT_INPUT=inputs/phoneless_schools/step1_concept.json LIT_INPUT2=inputs/phoneless_schools/step3_mechanism.json \
   LIT_OUTPUT=output/phoneless/slow Rscript run_workflow.R --tier slow
 ```
 
@@ -223,8 +224,12 @@ Rscript run_workflow.R concept explanations predictor effects link --tier slow  
 | 5 LINK | Has anyone tested the predictor's effect on the concept? |
 
 Steps 2 and 4 use the searches of the step before them; asked for alone, they repeat that step from its saved work.
-Steps 1-2 write to `output/step1_concept/`, steps 3-4 to `output/step2_predictor/`, step 5 to `output/step3_link/`
-(the folder names date from when there were three steps).
+Steps 1-2 write to `output/steps12_concept/`, steps 3-4 to `output/steps34_predictor/`, step 5 to `output/step5_link/`
+Outputs of earlier versions (`step1_concept`, `step2_predictor`, `step3_link`) are renamed on the next run. Run step 5 again after that.
+
+One output folder serves all tiers: search names, search terms and saved searches are made once and shared. If you
+keep tiers or trials in separate folders, start the later ones with `LIT_SHARE=<the first run's output folder>`: they
+then take over its names, terms and saved searches (never its codings) and differ only in what they read and code.
 
 A run needs nobody watching. A step that fails (a search service or the model server down for a while) is started
 again, up to three times (`STEP_TRIES`), and continues where it stopped. `run_status.json` in the output folder lists
@@ -254,7 +259,7 @@ it predicts), as causal or correlational evidence with a direction. The predicto
 into explanations, and each explanation's evidence is judged by rule as confident, mixed or mostly null. The
 model also reads the closing sections of the open-access full texts (CORE, open-access PDFs, Europe
 PMC; full-text passages otherwise) for the future research the authors suggest. Step 2's files in
-`output/step1_concept/`:
+`output/steps12_concept/`:
 
 | File | What it is |
 |---|---|
@@ -270,7 +275,7 @@ mechanism, with designs and findings tagged by keyword rules. Step 4 ( sections 
 the language model codes the studies that mention the predictor or its opposite, sorts the outcomes and judges the
 evidence for each by the same rules as steps 1-2. Results are counted as the effect of *more of the predictor*: those for its
 opposite, and for reversed outcomes (distrust under trust), are turned round, and the tables show where. Its
-files in `output/step2_predictor/`:
+files in `output/steps34_predictor/`:
 
 | File | What it is |
 |---|---|
@@ -326,7 +331,7 @@ discussion covers at most the 200 closest studies.
 
 Step 5 caches its searches, comparisons and codings: a re-run with
 unchanged inputs takes seconds. If the coding instructions change (`CODING_VERSION` in
-`R/step3_link.R`), only relevant studies whose labels fail the consistency checks are re-coded.
+`R/step5_link.R`), only relevant studies whose labels fail the consistency checks are re-coded.
 Changing the steps 1-2 or 2 inputs re-codes everything.
 
 **How the steps divide the work.** Steps 1-2 collect and codes every study of the concept. Steps 3-4 review
@@ -341,18 +346,18 @@ Step 5 searches only for the predictor with adjacent outcomes and for full-text 
 | File | Role |
 |---|---|
 | `run_workflow.R` | Runs the steps in order |
-| `R/step1_concept.R`, `R/step2_predictor.R`, `R/step3_link.R` | The steps |
-| `R/step1_explanations.R` | Steps 1-2, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
-| `R/step2_effects.R` | Steps 3-4, part 2: what the predictor affects (sourced by `R/step2_predictor.R`) |
+| `R/step1_concept.R`, `R/step3_predictor.R`, `R/step5_link.R` | The steps |
+| `R/step2_explanations.R` | Steps 1-2, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
+| `R/step4_effects.R` | Steps 3-4, part 2: what the predictor affects (sourced by `R/step3_predictor.R`) |
 | `R/coding.R` | Coding studies, sorting, verdicts, future directions and report tables, shared by steps 1-4 |
 | `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
 | `R/studies.R` | Choosing studies (duplicates, types, shares) and checking the model's codings |
 | `R/cache.R` | Saved search results; moving old results to `output/archive/` |
 | `R/codebook.R` | Sorts predictors into explanations, and outcomes into kinds, with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
-| `tests/test_steps23.R` | Toy diagnostic for steps 3-5 (seconds): they run, and repeat nothing an earlier step does |
+| `tests/test_steps345.R` | Toy diagnostic for steps 3-5 (seconds): they run, and repeat nothing an earlier step does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
-| `tests/record_step1.R` | Records all of steps 1-2's requests and outputs on toy data, to compare two versions of the code |
+| `tests/record_steps12.R` | Records all of steps 1-2's requests and outputs on toy data, to compare two versions of the code |
 | `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |
 | `R/llm.R` | Language-model client (OpenAI-compatible or Claude), JSON-schema output, caching |

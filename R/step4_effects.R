@@ -1,8 +1,8 @@
-# step2_effects.R -- STEP 2, part 2: what does the predictor affect?
+# step4_effects.R -- STEP 4: what does the predictor affect? (sourced by step3_predictor.R)
 #
-# Sourced by step2_predictor.R (uses its variables: pool, gen, predictor, OUT, TIER, outcome).
-# Covers the studies on the predictor or its opposite that step 2 found; the papers found only through
-# the mechanism stay in part 1. Works like step 1, part 2, with the same code (R/coding.R):
+# Sourced by step3_predictor.R (uses its variables: pool, gen, predictor, OUT, TIER, outcome).
+# Covers the studies on the predictor or its opposite that step 4 found; the papers found only through
+# the mechanism stay in step 3. Works like step 2, with the same code (R/coding.R):
 #   1. The language model codes each study: every effect of the predictor (or its opposite) it tests,
 #      on which outcome, with evidence type and result.
 #   2. Sorts the outcomes with a codebook (R/codebook.R).
@@ -10,14 +10,14 @@
 #      a result for its opposite is turned round, and so is one for a reversed outcome (distrust under
 #      trust); when both hold, it stands as reported.
 #   4. Reads the future research the authors suggest, and writes a discussion.
-# Output (in output/step2_predictor/):
-#   effects_coded.json, effects_coded_fulltext.json   the codings (cached per paper); step 3 reuses them
+# Output (in output/steps34_predictor/):
+#   effects_coded.json, effects_coded_fulltext.json   the codings (cached per paper); step 5 reuses them
 #   outcome_clusters.json    the outcomes and which measured outcome goes where (editable)
 #   outcome_clusters.csv     one row per outcome with the evidence counts and verdict
 #   effect_findings.csv      one row per study x effect
 #   future_directions.json, effects_synthesis.json, directions_themes.json
 
-EFFECTS_VERSION <- 2       # bump when the coding schema or instructions change
+EFFECTS_VERSION <- 3       # bump when the coding schema or instructions change
 STEP2_FIELDS <- list(items = "effects", label = "outcome", texts = c("outcome_as_studied", "predictor_as_studied", "finding"), extra = "tested",
   roles = "tests_effects", no_role = "not_about_predictor", word = "effect", bears = "tests effects of the predictor")
 
@@ -66,7 +66,8 @@ eff_spec <- list(
   version = EFFECTS_VERSION,
   instructions = paste0(
     "The predictor: ", predictor, ".\nDefinition: ", predictor_definition, "\n",
-    "Phrases studies use for its opposite: ", paste(gen$opposite_terms, collapse = ", "), ".\n\n",
+    "Phrases that were searched to find studies of its opposite (they also find other things, so they say nothing about a single study): ",
+    paste(gen$opposite_terms, collapse = ", "), ".\n\n",
     "For each study, set role: 'tests_effects' if it reports an effect or association of the predictor, a close variant of it, ",
     "or its opposite or absence, on anything else. A close variant is the same kind of thing in a broader or neighbouring form; ",
     "a study of something else, however similar its topic, is 'not_about_predictor'; 'outcome_only' if the predictor is only explained by other things; ",
@@ -80,7 +81,7 @@ eff_spec <- list(
     "quasi-experiment such as a discontinuity, difference-in-differences or instrument); panel or other ",
     "observational data are 'correlational'. result is what more of predictor_as_studied does to the outcome, as the study ",
     "reports it: do not turn it round when tested is 'opposite'. Set tested to 'opposite' only when the study varies or measures the ",
-    "reverse or the absence of the predictor itself; when it studies a close variant, set 'variant', never 'opposite'. 'null' only if the text reports no effect or association."),
+    "reverse or the absence of the predictor itself; when it studies a close variant, set 'variant', never 'opposite'. Decide this from what the study did, not from the phrase that found it: another form, framing or example of the same kind of thing is a variant, however different it looks. 'null' only if the text reports no effect or association."),
   label_rule = paste("\noutcome must name what was affected, so that it makes sense on its own ('trust in politicians',",
                      "not 'trust scores', 'attitudes', 'effect' or 'outcome'). When the text says an effect was tested but",
                      "not what was found, result is 'not reported', not 'null'."),
@@ -167,9 +168,9 @@ syn <- if (!nrow(effects)) list(discussion_markdown = "_No study with a coded ef
     "6. Gaps: outcomes that are rarely tested, tested only correlationally, or only in few contexts."),
   schema = obj_schema(list(discussion_markdown = list(type = "string")))),
   error = function(e) list(discussion_markdown = paste0(
-    "_The discussion could not be written (", conditionMessage(e), "). Run step 2 again to retry; everything else is reused._")))
+    "_The discussion could not be written (", conditionMessage(e), "). Run step 4 again to retry; everything else is reused._")))
 
-# ---- Report sections and result, used by step2_predictor.R
+# ---- Report sections and result, used by step3_predictor.R
 q <- out_cl$quality
 out_none <- out_asg$label[out_asg$cluster == NO_FIT]
 eff_tables <- function(causal_only) findings_md(effects, out_clusters, causal_only,
@@ -214,7 +215,7 @@ report_effects <- c(
                  "and %d abstracts; %d studies had none. Limitations the authors acknowledge are in future_directions.json._"), tools::toTitleCase(TIER),
           sum(startsWith(eff_src, "full text")), sum(eff_src == "full-text passages"), sum(eff_src == "abstract"), sum(eff_src == "none")), "",
   themes_md(themes), "",
-  "## 17. References for Part 2", "", refs_md(filter(eff_papers, key %in% c(effects$key, eff_dirs$key))), "")
+  "## 17. References for step 4", "", refs_md(filter(eff_papers, key %in% c(effects$key, eff_dirs$key))), "")
 
 eff_result <- list(
   tier = TIER, n_coded = nrow(eff_cands), n_testing = nrow(eff_papers), n_findings = nrow(effects), n_opposite = sum(effects$tested == "opposite"), n_variant = sum(effects$tested == "variant"),

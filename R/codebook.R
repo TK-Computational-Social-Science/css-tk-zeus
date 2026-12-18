@@ -1,6 +1,6 @@
-# codebook.R -- sort predictors into explanations (step 1) and outcomes into kinds of outcome (step 2).
+# codebook.R -- sort predictors into explanations (step 2) and outcomes into kinds of outcome (step 4).
 # Below, "predictor" and "explanation" stand for both; the wording comes from a `frame`
-# (CAUSES, the default, or OUTCOMES). Changing CAUSES makes saved step 1 answers be asked again.
+# (CAUSES, the default, or OUTCOMES). Changing CAUSES makes saved step 2 answers be asked again.
 #
 # Works for any concept: nothing here refers to a topic.
 #   1. tight_groups()     small groups of predictors with nearly the same meaning; a similarity

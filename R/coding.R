@@ -1,6 +1,6 @@
-# coding.R -- have the language model code studies, and judge what they find (steps 1 and 2).
+# coding.R -- have the language model code studies, and judge what they find (steps 1-4).
 #
-# Step 1 codes what explains the concept, step 2 what the predictor affects. Both give a `spec` of
+# Step 2 codes what explains the concept, step 4 what the predictor affects. Both give a `spec` of
 # their coding to these functions. Everything is passed as an argument: source() puts the
 # functions in the global environment, where a step's own variables are not visible.
 #
@@ -189,7 +189,7 @@ code_fulltexts <- function(spec, studies, coded, tier) {
     save_ft()
     message(sprintf("  coded %d / %d from the full text", sum(todo$paperId %in% names(ft_coded)), nrow(todo)))
   }
-  ft_coded <- lapply(ft_coded, clean_coding, allowed_values(spec), spec$fields)      # also those from earlier runs; step 3 reads this file
+  ft_coded <- lapply(ft_coded, clean_coding, allowed_values(spec), spec$fields)      # also those from earlier runs; step 5 reads this file
   if (length(ft_coded)) save_ft()
   for (id in intersect(studies$paperId, names(ft_coded))) {
     fdirs <- coded[[id]]$future_directions
@@ -223,8 +223,16 @@ sort_labels <- function(labels, freq, path, parts, basis, concept, definition, c
   }
   if (!nrow(labels)) return(NULL)
   dir.create(parts, showWarnings = FALSE)
-  cl <- tryCatch(build_clusters(labels, concept, definition, concept_names, llm_json, parts, llm_map, frame = frame), error = function(e) {
-    message("  no codebook (", conditionMessage(e), "); grouping by similarity only"); NULL })
+  # Two attempts: the codebook is the longest request of a step, and a busy or slow fallback model can time out on
+  # it (2026-12-18, a fast run without a codebook). Finished parts are kept, so the second attempt only asks again
+  # for what failed.
+  cl <- NULL
+  for (attempt in 1:2) {
+    cl <- tryCatch(build_clusters(labels, concept, definition, concept_names, llm_json, parts, llm_map, frame = frame), error = function(e) {
+      message("  no codebook (", conditionMessage(e), ")", if (attempt == 1) "; trying once more in a minute" else "; grouping by similarity only"); NULL })
+    if (!is.null(cl) || identical(Sys.getenv("LLM_MOCK"), "1") || identical(Sys.getenv("OFFLINE"), "1")) break
+    if (attempt == 1) Sys.sleep(60)
+  }
   if (is.null(cl)) {
     complete <- FALSE
     grp <- cluster_texts(labels$text)

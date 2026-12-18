@@ -1,10 +1,10 @@
-# step1_concept.R -- STEP 1: literature review on the concept (the outcome).
+# step1_concept.R -- STEPS 1-2: literature review on the concept (the outcome).
 #
 # Input:   inputs/step1_concept.json   (concept, definition, desired direction
 #                                       ("increase"/"decrease"), survey item with scored options)
-# Output:  output/step1_concept/
+# Output:  output/steps12_concept/
 #            generated.json  what the language model generated from the input (synonyms); editable
-#            result.json     inputs + generated content, read by step 2
+#            result.json     inputs + generated content, read by steps 3-4
 #            report.md, all_papers.csv, key_papers.bib
 # Sources: Semantic Scholar (searches, abstracts, recommendations) and OpenAlex
 #          (reference lists for the foundational works; an extra search that mainly
@@ -19,7 +19,7 @@ source("R/clustering.R")
 source("R/cache.R")
 
 IN  <- Sys.getenv("LIT_INPUT", "inputs/step1_concept.json")   # LIT_INPUT: e.g. a test input
-OUT <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "step1_concept")   # LIT_OUTPUT: e.g. a test folder
+OUT <- file.path(Sys.getenv("LIT_OUTPUT", "output"), "steps12_concept")   # LIT_OUTPUT: e.g. a test folder
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 max_core <- 1000     # papers pulled from the main search (most-cited first)
 TIER <- Sys.getenv("LIT_TIER", "fast")   # fast / middle / slow: see run_workflow.R
@@ -31,7 +31,7 @@ definition <- clean(inp$definition)
 question   <- clean(inp$survey_item$question)
 options    <- as_tibble(inp$survey_item$response_options)          # label, score
 # A different concept than last time: move the previous concept's results aside instead of
-# overwriting them (output/archive/<concept>_<time>/step1_concept).
+# overwriting them (output/archive/<concept>_<time>/steps12_concept).
 prev <- if (file.exists(file.path(OUT, "result.json")))
   clean(read_json(file.path(OUT, "result.json"), simplifyVector = TRUE)$inputs$concept)
 if (length(prev) && !identical(tolower(prev), tolower(concept))) {
@@ -162,7 +162,7 @@ if (!gen_kept || gen_unchecked) gen <- tryCatch({
   gen0 })
 
 # ---- Direction check: the concept and the survey item must run the same way, a higher score meaning MORE of
-#      the concept (inputs/templates/README.md). Step 3 tells the model how the item is scored, and other
+#      the concept (inputs/templates/README.md). Step 5 tells the model how the item is scored, and other
 #      workflows read desired_direction, so an item that runs the other way turns results round (2026-12-18:
 #      "support for phoneless schools" with 1 = strong support). The model is asked once; when the item is
 #      reversed, the scores are turned round here and the desired direction with them. The input file is left
@@ -236,7 +236,7 @@ rel_def  <- cached("definition", search_keywords(keywords(definition, drop = nam
 rel_item <- cached("item", search_keywords(keywords(question), "item"))
 
 # No paper uses any name: the review goes on with the papers closest to the definition, and says so, so that an
-# unattended run still ends with a report (and steps 2 and 3 can run).
+# unattended run still ends with a report (and the later steps can run).
 no_core <- !nrow(core)
 if (no_core) {
   message("  NO PAPER USES ANY OF THE CONCEPT'S NAMES; continuing with the papers closest to the definition. ",
@@ -331,12 +331,12 @@ pool <- pool %>% arrange(desc(citations)) %>%
            measurement, review, cited_by_n_core, authors, venue, doi)
 save_csv(pool, file.path(OUT, "all_papers.csv"))
 
-# ---- Part 2: what explains the concept (sections 10-16 of the report)
+# ---- Step 2: what explains the concept (sections 10-16 of the report)
 # Step 2 of the workflow. run_workflow.R sets LIT_CODED=0 when only step 1 was asked for: step 2's last report
 # part and result are then reused as they were saved.
 stage_file <- file.path(OUT, "explanations_stage.rds")
 if (Sys.getenv("LIT_CODED", "1") != "0") {
-  source("R/step1_explanations.R", local = TRUE)
+  source("R/step2_explanations.R", local = TRUE)
   saveRDS(list(report = report_expl, result = expl_result), stage_file)
 } else if (file.exists(stage_file)) {
   st <- readRDS(stage_file); report_expl <- st$report; expl_result <- st$result

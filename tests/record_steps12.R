@@ -1,18 +1,18 @@
-# record_step1.R -- record what step 1 asks the model and writes, on toy data, to compare two versions
+# record_steps12.R -- record what steps 1-2 asks the model and writes, on toy data, to compare two versions
 # of the code (about a minute; no network, no model).
 #
-#   Rscript tests/record_step1.R <code folder> <folder for the recording>
+#   Rscript tests/record_steps12.R <code folder> <folder for the recording>
 #   diff -r <recording of the old code> <recording of the new code>
-#   With a third argument "none", no study explains the concept and step 1 runs once (used by test_offline.R).
+#   With a third argument "none", no study explains the concept and steps 1-2 runs once (used by test_offline.R).
 #
-# Runs the real step 1 of <code folder> on 420 made-up studies with stand-ins for every service:
+# Runs the real steps 1-2 of <code folder> on 420 made-up studies with stand-ins for every service:
 # fast, then middle, then slow in one folder (caches shared, as in real use), then slow from nothing.
 # Saves every request (prompt, system, schema, effort), every search and full-text call, and all output
-# files. If a change is meant to leave step 1 alone, diff must print nothing: a changed prompt or cache
+# files. If a change is meant to leave steps 1-2 alone, diff must print nothing: a changed prompt or cache
 # format would make existing results be coded again.
 
 a <- commandArgs(trailingOnly = TRUE)
-if (!length(a) %in% 2:3) stop("Usage: Rscript tests/record_step1.R <code folder> <folder for the recording>")
+if (!length(a) %in% 2:3) stop("Usage: Rscript tests/record_steps12.R <code folder> <folder for the recording>")
 dir.create(a[2], recursive = TRUE, showWarnings = FALSE); rec <- normalizePath(a[2]); setwd(a[1])
 Sys.setenv(LLM_MOCK = "1", OFFLINE = "1", LLM_PARALLEL = "1", EXPL_LIMIT = "0", REFRESH_SEARCHES = "0", LIT_INPUT = "inputs/step1_concept.json")
 suppressPackageStartupMessages({ library(dplyr); library(purrr); library(tibble); library(jsonlite) })
@@ -107,9 +107,9 @@ run <- function(tier, out, name) {
   to <- file.path(rec, name); unlink(to, recursive = TRUE); dir.create(to)
   clean <- function(x) { x <- gsub(out, "<out>", x, fixed = TRUE); x <- gsub('"(created|generated_at)": ?"[^"]*"', '"\\1": "-"', x); x <- gsub('"models": "[^"]*"', '"models": "-"', x); gsub("_Generated [0-9-]+", "_Generated -", x) }
   writeLines(clean(log), file.path(to, "requests.txt"))
-  for (f in list.files(file.path(out, "step1_concept"), recursive = TRUE)) {
+  for (f in list.files(file.path(out, "steps12_concept"), recursive = TRUE)) {
     dir.create(dirname(file.path(to, f)), recursive = TRUE, showWarnings = FALSE)
-    writeLines(clean(readLines(file.path(out, "step1_concept", f), warn = FALSE)), file.path(to, f))
+    writeLines(clean(readLines(file.path(out, "steps12_concept", f), warn = FALSE)), file.path(to, f))
   }
   cat(sprintf("%-12s %d requests to the model, %d other calls, %d files\n", name, sum(startsWith(log, "LLM ")), sum(!startsWith(log, "LLM ")), length(list.files(to, recursive = TRUE))))
 }

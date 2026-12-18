@@ -57,7 +57,7 @@ the selection, not the field.
 
 ## Steps 3-4: the predictor
 
-**Input:** `inputs/step2_mechanism.json` with the mechanism in plain words.
+**Input:** `inputs/step3_mechanism.json` with the mechanism in plain words.
 
 1. The model turns the mechanism into a predictor, a definition and search terms.
 2. Semantic Scholar is searched for the predictor, its opposite (such as elite incivility) and the

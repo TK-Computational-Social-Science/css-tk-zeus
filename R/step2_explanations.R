@@ -1,4 +1,4 @@
-# step1_explanations.R -- STEP 1, part 2: what explains the concept?
+# step2_explanations.R -- STEP 2: what explains the concept? (sourced by step1_concept.R)
 #
 # Sourced by step1_concept.R (uses its variables: pool, concept, definition,
 # names_all, phrase_q, OUT). Covers studies where the concept is the outcome, or a
@@ -14,7 +14,7 @@
 #      passages for the rest) for the future research the authors suggest.
 #   5. The language model writes a discussion of the explanations and groups the
 #      future directions into themes.
-# Output (in output/step1_concept/):
+# Output (in output/steps12_concept/):
 #   explanations_coded.json    the model's coding of each study (cached per paper)
 #   explanations_coded_fulltext.json   slow tier: the same coding made from the full text
 #   predictor_clusters.json    the clusters and which predictor goes where (editable)
@@ -176,7 +176,7 @@ syn_e <- if (!nrow(findings)) list(discussion_markdown = "_No study that explain
     "6. Gaps: explanations that are rarely tested, tested only correlationally, or only in few contexts."),
   schema = obj_schema(list(discussion_markdown = list(type = "string")))),
   error = function(e) list(discussion_markdown = paste0(
-    "_The discussion could not be written (", conditionMessage(e), "). Run step 1 again to retry; ",
+    "_The discussion could not be written (", conditionMessage(e), "). Run step 2 again to retry; ",
     "everything else is reused._")))
 
 themes <- write_themes(directions, file.path(OUT, "directions_themes.json"), EXPL_VERSION, concept)
@@ -232,7 +232,7 @@ report_expl <- c(
           sum(startsWith(fd_sources, "full text")), sum(fd_sources == "full-text passages"),
           sum(fd_sources == "abstract"), sum(fd_sources == "none")), "",
   themes_md(themes),
-  "## 16. References for Part 2", "", e_refs, "")
+  "## 16. References for step 2", "", e_refs, "")
 
 expl_result <- list(
   tier = TIER, n_coded = nrow(expl_cands), n_explanatory = nrow(expl_papers),

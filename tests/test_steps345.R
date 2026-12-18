@@ -1,16 +1,16 @@
-# test_steps23.R -- toy diagnostic for steps 2 and 3 (seconds; no network, no model).
+# test_steps345.R -- toy diagnostic for steps 3 to 5 (seconds; no network, no model).
 #
-#   Rscript tests/test_steps23.R
+#   Rscript tests/test_steps345.R
 #
-# Runs the real step 2 and step 3 scripts in a temporary folder on a made-up step 1 result,
+# Runs the real step 4 and step 5 scripts in a temporary folder on a made-up step 2 result,
 # with stand-ins for Semantic Scholar and the language model that record every request.
-# Checks that steps 2 and 3 do not repeat what step 1 does (searching for the concept,
+# Checks that steps 3 to 5 do not repeat what step 2 does (searching for the concept,
 # coding studies it has coded), that their reports are complete, and that the tiers read what they should.
 
 args_all <- commandArgs(trailingOnly = FALSE)
 this <- sub("^--file=", "", args_all[grepl("^--file=", args_all)])
 if (length(this)) setwd(dirname(dirname(normalizePath(this))))
-tmp <- tempfile("toy_"); d1 <- file.path(tmp, "step1_concept")
+tmp <- tempfile("toy_"); d1 <- file.path(tmp, "steps12_concept")
 dir.create(file.path(d1, "search_cache"), recursive = TRUE)
 Sys.setenv(LIT_OUTPUT = tmp, LLM_MOCK = "1", OFFLINE = "1", LLM_PARALLEL = "1")
 suppressMessages({ source("R/semantic_scholar_lit_review.R"); source("R/llm.R") })
@@ -28,8 +28,8 @@ lit <- bind_rows(
   paper("P1", "Elite civility and political trust", "An experiment shows that elite civility increases political trust among voters of both parties."),
   paper("A1", "Elite civility and social distance", "An experiment shows elite civility reduces social distance between voters of different parties."),
   paper("M1", "Extended contact theory", "Vicarious contact improves attitudes between groups of voters and parties."))
-# Studies step 2 codes (longer abstracts). What each tests: V1-V4 every combination of the predictor or its
-# opposite with trust or distrust; V5 no effect of it; V6 an outcome step 3 searches for as well; V7 fits no outcome.
+# Studies step 4 codes (longer abstracts). What each tests: V1-V4 every combination of the predictor or its
+# opposite with trust or distrust; V5 no effect of it; V6 an outcome step 5 searches for as well; V7 fits no outcome.
 long <- function(x, w) paste(x, "among voters.", paste0("word", w, letters[1:20], collapse = " "), "We report several further analyses of the same data in detail, together with robustness checks.")
 lit <- bind_rows(lit,
   paper("V1", "Elite civility builds trust", long("Elite civility raises trust", "va"), 70), paper("V2", "Elite incivility harms trust", long("An experiment: elite incivility lowers trust", "vb"), 60),
@@ -123,15 +123,15 @@ run <- function(file, tier = "fast", out = tmp) {
 }
 concept <- "affective polari"
 
-cat("Step 2\n")
-run("R/step2_predictor.R")
-p2 <- read.csv(file.path(tmp, "step2_predictor", "all_papers.csv"))
+cat("Step 4\n")
+run("R/step3_predictor.R")
+p2 <- read.csv(file.path(tmp, "steps34_predictor", "all_papers.csv"))
 check(!any(grepl(concept, searches, ignore.case = TRUE)), "no search uses the concept's name")
-check(!any(c("C1", "C2", "C3", "N1") %in% p2$paperId) && all(c("P1", "M1") %in% p2$paperId), "studies of the concept are left to step 1, the others kept")
-rep2 <- readLines(file.path(tmp, "step2_predictor", "report.md"))
+check(!any(c("C1", "C2", "C3", "N1") %in% p2$paperId) && all(c("P1", "M1") %in% p2$paperId), "studies of the concept are left to step 2, the others kept")
+rep2 <- readLines(file.path(tmp, "steps34_predictor", "report.md"))
 check(sum(grepl("^## [0-9]+\\. ", rep2)) == 17, "report has its 17 sections")
-check(!any(grepl("Social media and affective", rep2)), "step 1's classics are not listed again")
-d2 <- file.path(tmp, "step2_predictor")
+check(!any(grepl("Social media and affective", rep2)), "step 2's classics are not listed again")
+d2 <- file.path(tmp, "steps34_predictor")
 check(any(grepl("the opposite or absence of", prompts) & grepl("PHRASE: elite incivility", prompts)), "the terms of the opposite are tried too")
 check(setequal(read_json(file.path(d2, "generated.json"), simplifyVector = TRUE)$generated$predictor_terms, c("elite civility", "cross-party friendship")), "a phrase that finds another topic is dropped, however many papers it has")
 cod <- function(x, id) any(grepl("effects EVERY outcome", x) & grepl(paste0("paperId: ", id, "\n"), x, fixed = TRUE))
@@ -145,84 +145,84 @@ check(!"attitudes" %in% oc$cluster && ef$cluster[ef$paperId == "V7"] == "ungroup
 check(ef$outcome[ef$paperId == "V7"] == "odd thing", "a label that names no outcome is asked again")
 check(!"V5" %in% ef$paperId && any(grepl("Study more countries", prompts)), "a study without an effect has no findings; directions in abstracts are grouped")
 check(!length(ft_calls), "the fast tier reads no full texts")
-run("R/step2_predictor.R")
-check(!length(searches) && !length(prompts) && identical(rep2, readLines(file.path(tmp, "step2_predictor", "report.md"))), "a rerun repeats no search and gives the same report")
+run("R/step3_predictor.R")
+check(!length(searches) && !length(prompts) && identical(rep2, readLines(file.path(tmp, "steps34_predictor", "report.md"))), "a rerun repeats no search and gives the same report")
 
 n_usual <- 5L; n_civil <- 0L; few <- file.path(tempfile("toyfew_")); dir.create(few); file.copy(d1, few, recursive = TRUE)
-run("R/step2_predictor.R", out = few)
-gen2 <- read_json(file.path(few, "step2_predictor", "generated.json"), simplifyVector = TRUE)$generated
+run("R/step3_predictor.R", out = few)
+gen2 <- read_json(file.path(few, "steps34_predictor", "generated.json"), simplifyVector = TRUE)$generated
 check(any(grepl("match only 5 papers", prompts)) && identical(gen2$predictor_terms, c("cross-party friendship", "elite comity")), "terms that match few papers are put to the model again, and those that find other topics are dropped")
 check(!any(grepl("affective", gen2$predictor_terms)), "new terms never name the concept")
-counts <- character(); run("R/step2_predictor.R", out = few); check(!length(prompts) && !length(counts), "kept terms are not checked again")
+counts <- character(); run("R/step3_predictor.R", out = few); check(!length(prompts) && !length(counts), "kept terms are not checked again")
 n_usual <- 500L; n_civil <- 300L
 
 no_effects <- TRUE; none <- file.path(tempfile("toynone_")); dir.create(none); file.copy(d1, none, recursive = TRUE)
-run("R/step2_predictor.R", out = none); no_effects <- FALSE
-check(read_json(file.path(none, "step2_predictor", "result.json"))$effects$n_findings == 0, "a search without any study to code gives an empty part 2")
-run("R/step3_link.R", out = none)
+run("R/step3_predictor.R", out = none); no_effects <- FALSE
+check(read_json(file.path(none, "steps34_predictor", "result.json"))$effects$n_findings == 0, "a search without any study to code gives an empty part 2")
+run("R/step5_link.R", out = none)
 
-cat("Step 2, tiers and a new mechanism\n")
-t2 <- file.path(tempfile("toytier_")); dir.create(t2); file.copy(c(d1, d2), t2, recursive = TRUE); r2 <- file.path(t2, "step2_predictor")
-run("R/step2_predictor.R", "middle", t2)
+cat("Step 4, tiers and a new mechanism\n")
+t2 <- file.path(tempfile("toytier_")); dir.create(t2); file.copy(c(d1, d2), t2, recursive = TRUE); r2 <- file.path(t2, "steps34_predictor")
+run("R/step3_predictor.R", "middle", t2)
 check(length(ft_calls) == 1 && !ft_calls[[1]]$pdf && !"V5" %in% ft_calls[[1]]$ids && !any(grepl("effects EVERY outcome", prompts)), "middle asks for full texts without PDFs and codes nothing again")
 check(any(grepl("what its AUTHORS suggest", prompts)) && any(grepl("READ V1", readLines(file.path(r2, "future_directions.json")))), "middle reads future directions in the full texts")
-run("R/step2_predictor.R", "slow", t2)
+run("R/step3_predictor.R", "slow", t2)
 check(ft_calls[[1]]$pdf && sum(grepl("Full text (shortened)", prompts, fixed = TRUE) & grepl("effects EVERY outcome", prompts)) == 1, "slow codes the study with a full text again")
 check(read_json(file.path(r2, "result.json"))$effects$files$coded_fulltext == "effects_coded_fulltext.json", "the full-text codings are passed on")
-run("R/step2_predictor.R", "slow", t2); check(!length(prompts) && !length(searches), "a rerun asks nothing")
-run("R/step2_predictor.R", "fast", t2); check(!any(grepl("effects EVERY outcome", prompts)) && file.exists(file.path(r2, "effects_coded_fulltext.json")), "fast after slow codes nothing again and keeps the full-text codings")
+run("R/step3_predictor.R", "slow", t2); check(!length(prompts) && !length(searches), "a rerun asks nothing")
+run("R/step3_predictor.R", "fast", t2); check(!any(grepl("effects EVERY outcome", prompts)) && file.exists(file.path(r2, "effects_coded_fulltext.json")), "fast after slow codes nothing again and keeps the full-text codings")
 old <- read_json(file.path(r2, "result.json"), simplifyVector = FALSE); old$inputs$mechanism <- "Another mechanism"; write_json(old, file.path(r2, "result.json"), auto_unbox = TRUE)
-run("R/step2_predictor.R", "fast", t2)
+run("R/step3_predictor.R", "fast", t2)
 check(length(list.files(file.path(t2, "archive"), "effects_coded.json", recursive = TRUE)) == 1 && length(searches) > 0, "a new mechanism moves the old results to the archive")
 
-cat("Step 3\n")
-run("R/step3_link.R")
+cat("Step 5\n")
+run("R/step5_link.R")
 check(length(searches) == 1 && !any(grepl(concept, searches, ignore.case = TRUE)), sprintf("only the adjacent-outcome search is made (%d search), not one for the concept", length(searches)))
 full <- prompts[grepl("predictor_as_studied, outcome_as_studied", prompts)]; comp <- prompts[grepl("already coded", prompts)]
 asked <- function(x, id) any(grepl(paste0("paperId: ", id, "\n"), x, fixed = TRUE))
-check(!asked(full, "C1") && !asked(full, "C2"), "studies coded in step 1 are not coded again")
-check(asked(comp, "C1") && any(grepl("STEP1 FINDING", comp)), "they are compared using step 1's findings")
-check(!asked(c(full, comp), "C3"), "studies step 1 found to be about the concept's effects are skipped")
+check(!asked(full, "C1") && !asked(full, "C2"), "studies coded in step 2 are not coded again")
+check(asked(comp, "C1") && any(grepl("STEP1 FINDING", comp)), "they are compared using step 2's findings")
+check(!asked(c(full, comp), "C3"), "studies step 2 found to be about the concept's effects are skipped")
 check(!asked(full, "V6") && asked(comp, "V6") && any(grepl("[on social distance scale] STEP2 FINDING", comp, fixed = TRUE)) && !any(grepl("paperId: C1\n", comp[grepl("paperId: V6\n", comp, fixed = TRUE)], fixed = TRUE)),
-      "studies coded in step 2 are compared using its findings, apart from step 1's")
-check(!asked(c(full, comp), "V5"), "studies step 2 found to test no effect are skipped")
-check(asked(full, "N1") && asked(full, "A1"), "studies step 1 did not code, and new finds, are coded here")
-st <- read.csv(file.path(tmp, "step3_link", "coded_studies.csv"))
-c1 <- st[st$paperId == "C1", ]; check(identical(st$coded_in[st$paperId == "V6"], "step 2"), "the table says which step coded a study")
-check(nrow(c1) == 1 && c1$direction == "reduces outcome" && c1$causal_identification == "randomized" && c1$step1_key == "E1", "direction, design and key carry over from step 1")
-rep3 <- readLines(file.path(tmp, "step3_link", "report.md"))
+      "studies coded in step 4 are compared using its findings, apart from step 2's")
+check(!asked(c(full, comp), "V5"), "studies step 4 found to test no effect are skipped")
+check(asked(full, "N1") && asked(full, "A1"), "studies step 2 did not code, and new finds, are coded here")
+st <- read.csv(file.path(tmp, "step5_link", "coded_studies.csv"))
+c1 <- st[st$paperId == "C1", ]; check(identical(st$coded_in[st$paperId == "V6"], "step 4"), "the table says which step coded a study")
+check(nrow(c1) == 1 && c1$direction == "reduces outcome" && c1$causal_identification == "randomized" && c1$step1_key == "E1", "direction, design and key carry over from step 2")
+rep3 <- readLines(file.path(tmp, "step5_link", "report.md"))
 check(all(c("## Discussion", "## Causal and experimental studies", "## References") %in% rep3), "report is complete")
-run("R/step3_link.R")
+run("R/step5_link.R")
 check(!length(searches) && !length(prompts), "a rerun repeats no search and no model request")
 
 check(!length(ft_calls), "the fast tier reads no full texts")
 
-cat("Step 3, middle and slow tiers\n")
-d3 <- file.path(tmp, "step3_link")
+cat("Step 5, middle and slow tiers\n")
+d3 <- file.path(tmp, "step5_link")
 abstract_files <- function() tools::md5sum(file.path(d3, c("compared_papers.json", "coded_papers.json", "searches.csv")))
 fast_files <- abstract_files(); fast_table <- readLines(file.path(d3, "coded_studies.csv"))
 full_of <- function(id) { x <- prompts[grepl(paste0("paperId: ", id, "\n"), prompts, fixed = TRUE) & grepl("Full text (shortened)", prompts, fixed = TRUE)]; x }
-run("R/step3_link.R", "middle")
+run("R/step5_link.R", "middle")
 check(length(ft_calls) == 1 && !ft_calls[[1]]$pdf && setequal(ft_calls[[1]]$ids, c("C1", "C2", "N1", "A1", "V6")), "middle asks the databases for the relevant studies, no PDFs")
-check(!any(grepl("predictor_as_studied, outcome_as_studied", full_of("C1"))) && any(grepl("already coded", full_of("C1"))) && any(grepl("STEP1 FINDING", full_of("C1"))), "a study coded in step 1 is compared again, not coded again")
-check(any(grepl("predictor_as_studied, outcome_as_studied", full_of("A1"))) && !length(full_of("N1")), "a study coded in step 3 is coded again; one without a text is not")
+check(!any(grepl("predictor_as_studied, outcome_as_studied", full_of("C1"))) && any(grepl("already coded", full_of("C1"))) && any(grepl("STEP1 FINDING", full_of("C1"))), "a study coded in step 2 is compared again, not coded again")
+check(any(grepl("predictor_as_studied, outcome_as_studied", full_of("A1"))) && !length(full_of("N1")), "a study coded in step 5 is coded again; one without a text is not")
 check(length(prompts) > 0 && all(nchar(prompts) < 45000) && nchar(full_of("A1")[1]) > 7000, "the texts are shortened")
 check(!length(searches), "a higher tier searches nothing again")
 rep3 <- readLines(file.path(d3, "report.md")); st <- read.csv(file.path(d3, "coded_studies.csv"))
-check(any(grepl("Tier: **middle**", rep3, fixed = TRUE)) && any(grepl("Run step 1 with --tier middle", rep3)), "the report names the tier, and says step 1 ran in a lower one")
+check(any(grepl("Tier: **middle**", rep3, fixed = TRUE)) && any(grepl("Run steps 1 and 2 with --tier middle", rep3)), "the report names the tier, and says step 2 ran in a lower one")
 check(setequal(st$paperId[st$read_from == "full text"], c("C1", "A1")) && any(grepl(" † \\| ", rep3)), "studies read in full text are marked")
-run("R/step3_link.R", "middle"); check(!length(prompts), "a rerun asks nothing")
-run("R/step3_link.R", "slow")
+run("R/step5_link.R", "middle"); check(!length(prompts), "a rerun asks nothing")
+run("R/step5_link.R", "slow")
 check(ft_calls[[1]]$pdf && length(full_of("N1")) == 1, "slow also reads the PDFs")
 check(length(full_of("A1")) == 1 && nchar(full_of("A1")) > 35000 && !any(grepl("paperId: N1", full_of("A1"))), "slow reads longer texts, one study per request")
 slow_table <- readLines(file.path(d3, "coded_studies.csv"))
-run("R/step3_link.R", "middle"); check(!length(prompts), "middle after slow keeps the longer readings")
-run("R/step3_link.R", "fast")
+run("R/step5_link.R", "middle"); check(!length(prompts), "middle after slow keeps the longer readings")
+run("R/step5_link.R", "fast")
 check(all(grepl("Write the discussion in Markdown", prompts)) && identical(fast_files, abstract_files()) && identical(fast_table, readLines(file.path(d3, "coded_studies.csv"))), "fast after slow only writes the discussion again and gives the fast result")
 
-cat("Step 3, many studies\n")
-big <- tempfile("toybig_"); dir.create(big); file.copy(tmp, big, recursive = TRUE); big <- file.path(big, basename(tmp)); b1 <- file.path(big, "step1_concept")
-unlink(file.path(big, "step3_link"), recursive = TRUE)
+cat("Step 5, many studies\n")
+big <- tempfile("toybig_"); dir.create(big); file.copy(tmp, big, recursive = TRUE); big <- file.path(big, basename(tmp)); b1 <- file.path(big, "steps12_concept")
+unlink(file.path(big, "step5_link"), recursive = TRUE)
 ab <- function(i) paste(letters[i %% 26 + 1], letters[i %/% 26 %% 26 + 1], letters[i %/% 676 + 1], letters, sep = "word")
 many <- map_dfr(1:800, function(i) paper(paste0("X", i), paste("Affective polarization case", i, paste(ab(i)[1:3], collapse = " ")), paste("Affective polarization", paste(gsub("word", paste0("word", letters[i %% 26 + 1]), ab(i)), collapse = " "))))
 write.csv(mutate(many, found_by = "explanations"), file.path(b1, "search_cache", "explanations.csv"), row.names = FALSE)
@@ -233,16 +233,16 @@ write_json(list(coded = cb["X1"]), file.path(b1, "explanations_coded_fulltext.js
 r1 <- read_json(file.path(b1, "result.json"), simplifyVector = FALSE)
 r1$explanations$tier <- "slow"; r1$explanations$files$coded_fulltext <- "explanations_coded_fulltext.json"
 write_json(r1, file.path(b1, "result.json"), auto_unbox = TRUE)
-size <- function(tier) { run("R/step3_link.R", tier, big); x <- read.csv(file.path(big, "step3_link", "coded_studies.csv"))
+size <- function(tier) { run("R/step5_link.R", tier, big); x <- read.csv(file.path(big, "step5_link", "coded_studies.csv"))
   c(all = nrow(x), step1 = sum(grepl("^step1", x$found_by)), uncoded = sum(x$paperId %in% many$paperId[601:800])) }
-f <- size("fast"); check(f[["step1"]] == 100 && f[["all"]] <= 150, sprintf("fast: 100 studies from step 1 (%d in all)", f[["all"]]))
-m <- size("middle"); check(m[["step1"]] == 350 && m[["all"]] <= 500 && m[["uncoded"]] <= 100, sprintf("middle: 350 from step 1 (%d in all, %d not coded there)", m[["all"]], m[["uncoded"]]))
+f <- size("fast"); check(f[["step1"]] == 100 && f[["all"]] <= 150, sprintf("fast: 100 studies from step 2 (%d in all)", f[["all"]]))
+m <- size("middle"); check(m[["step1"]] == 350 && m[["all"]] <= 500 && m[["uncoded"]] <= 100, sprintf("middle: 350 from step 2 (%d in all, %d not coded there)", m[["all"]], m[["uncoded"]]))
 dis <- prompts[grepl("Write the discussion in Markdown", prompts)]
-check(length(dis) == 1 && lengths(regmatches(dis, gregexpr("\n\\[S[0-9]+\\]", dis))) == 200 && any(grepl("more are only in the tables", readLines(file.path(big, "step3_link", "report.md")))), "the discussion gets 200 studies and says so")
-s <- size("slow"); check(s[["step1"]] >= 700 && s[["uncoded"]] == 100, sprintf("slow: all %d from step 1, but only 100 that step 1 has not coded", s[["step1"]]))
-check(any(grepl("FROM THE FULL TEXT", readLines(file.path(big, "step3_link", "coded_studies.csv")))), "step 1's full-text coding is used when it has one")
-check(!any(grepl("Run step 1 with", readLines(file.path(big, "step3_link", "report.md")))), "no note about step 1's tier when it ran in the same one")
+check(length(dis) == 1 && lengths(regmatches(dis, gregexpr("\n\\[S[0-9]+\\]", dis))) == 200 && any(grepl("more are only in the tables", readLines(file.path(big, "step5_link", "report.md")))), "the discussion gets 200 studies and says so")
+s <- size("slow"); check(s[["step1"]] >= 700 && s[["uncoded"]] == 100, sprintf("slow: all %d from step 2, but only 100 that step 2 has not coded", s[["step1"]]))
+check(any(grepl("FROM THE FULL TEXT", readLines(file.path(big, "step5_link", "coded_studies.csv")))), "step 2's full-text coding is used when it has one")
+check(!any(grepl("Run steps 1 and 2 with", readLines(file.path(big, "step5_link", "report.md")))), "no note about step 2's tier when it ran in the same one")
 
-check(identical(before, tools::md5sum(list.files(d1, recursive = TRUE, full.names = TRUE))), "step 1's output is untouched")
+check(identical(before, tools::md5sum(list.files(d1, recursive = TRUE, full.names = TRUE))), "step 2's output is untouched")
 cat(if (fails == 0) "\nAll toy checks passed.\n" else sprintf("\n%d check(s) failed.\n", fails))
 quit(status = if (fails == 0) 0 else 1)

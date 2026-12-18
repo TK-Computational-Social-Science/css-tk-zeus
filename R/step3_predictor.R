@@ -1,21 +1,21 @@
-# step2_predictor.R -- STEP 2: literature review on the predictor in the mechanism.
+# step3_predictor.R -- STEPS 3-4: literature review on the predictor in the mechanism.
 # Reviews which studies use the predictor, how (designs), and what effects they
 # report -- on ANY outcome. It deliberately does not link the predictor to the
-# step-1 concept; that is step 3. Studies that name the concept are left out: step 1
-# has already collected and coded them, and step 3 takes them from there.
+# steps 1-2 concept; that is step 5. Studies that name the concept are left out: steps 1-2
+# has already collected and coded them, and step 5 takes them from there.
 #
-# Input:   inputs/step2_mechanism.json        ({"mechanism": "..."}); LIT_INPUT2 = another file
-#          output/step1_concept/result.json   (from step 1)
-# Output:  output/step2_predictor/
+# Input:   inputs/step3_mechanism.json        ({"mechanism": "..."}); LIT_INPUT2 = another file
+#          output/steps12_concept/result.json   (from steps 1-2)
+# Output:  output/steps34_predictor/
 #            generated.json  predictor, definition and search terms the language model derived
 #                            from the mechanism; editable
-#            result.json     inputs + generated content, read by step 3
+#            result.json     inputs + generated content, read by step 5
 #            search_cache/   the searches, reused while the terms are unchanged (see R/cache.R)
 #            report.md, all_papers.csv, key_papers.bib
-#            effects_coded.json, outcome_clusters.json, effect_findings.csv, ...   part 2: what the
-#                            predictor affects, coded by the language model (R/step2_effects.R)
-# The tiers (see run_workflow.R) differ only in part 2; the searches are the same.
-# Run from the project folder:  Rscript R/step2_predictor.R   (or via run_workflow.R)
+#            effects_coded.json, outcome_clusters.json, effect_findings.csv, ...   step 4: what the
+#                            predictor affects, coded by the language model (R/step4_effects.R)
+# The tiers (see run_workflow.R) differ only in step 4; the searches are the same.
+# Run from the project folder:  Rscript R/step3_predictor.R   (or via run_workflow.R)
 
 source("R/semantic_scholar_lit_review.R")
 source("R/llm.R")
@@ -27,13 +27,13 @@ source("R/fulltext.R")
 source("R/codebook.R")
 source("R/coding.R")
 
-IN    <- Sys.getenv("LIT_INPUT2", "inputs/step2_mechanism.json")   # LIT_INPUT2: another mechanism file
+IN    <- Sys.getenv("LIT_INPUT2", "inputs/step3_mechanism.json")   # LIT_INPUT2: another mechanism file
 ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
-STEP1 <- file.path(ROOT, "step1_concept", "result.json")
-OUT   <- file.path(ROOT, "step2_predictor")
+STEP1 <- file.path(ROOT, "steps12_concept", "result.json")
+OUT   <- file.path(ROOT, "steps34_predictor")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 TIER  <- Sys.getenv("LIT_TIER", "fast")   # fast / middle / slow: see run_workflow.R
-if (!file.exists(STEP1)) stop("Run step 1 first: ", STEP1, " not found", call. = FALSE)
+if (!file.exists(STEP1)) stop("Run steps 1 and 2 first: ", STEP1, " not found", call. = FALSE)
 
 inp   <- read_json(IN, simplifyVector = TRUE)
 step1 <- read_json(STEP1, simplifyVector = TRUE)
@@ -43,7 +43,7 @@ outcome   <- step1$inputs$concept
 # A different mechanism than last time: move the previous results aside instead of overwriting them.
 prev <- if (file.exists(file.path(OUT, "result.json"))) read_json(file.path(OUT, "result.json"), simplifyVector = TRUE)
 if (length(prev) && !identical(tolower(clean(prev$inputs$mechanism)), tolower(mechanism))) {
-  arch <- archive_results(OUT, prev$generated$predictor %||% "step 2")
+  arch <- archive_results(OUT, prev$generated$predictor %||% "predictor")
   message("The mechanism changed: the results for '", prev$generated$predictor, "' are now in ", arch)
 }
 
@@ -105,12 +105,12 @@ any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
 # the rest match few papers it gives more usual ones, at most twice. Edited terms are kept as they are.
 MIN_PAPERS <- 100
 TERM_TRIES <- 5     # rounds of asking for other phrases while they match fewer
-try_terms <- function(terms, subject) {
+try_terms <- function(terms, subject, tries = TERM_TRIES) {
   query  <- function(x) paste(phrase_query(x), "+", any_of(gen$domain_words))
   librarian <- "You are an expert research librarian in the social and behavioral sciences."
   terms <- unique(tolower(trimws(terms))); first <- terms
   found <- list(); off <- character(); best <- list(terms = character(), total = -1L)
-  for (try in seq_len(TERM_TRIES)) {
+  for (try in seq_len(tries)) {
     new <- setdiff(terms, names(found))
     for (x in new) found[[x]] <- search_titles(query(x))
     n <- function(x) map_int(x, ~ found[[.x]]$total)
@@ -128,7 +128,7 @@ try_terms <- function(terms, subject) {
     terms <- setdiff(terms[n(terms) > 0], off)
     total <- if (length(terms)) search_count(query(terms)) else 0L
     if (total > best$total) best <- list(terms = terms, total = total)      # a later round may find less: keep the best
-    if (total >= MIN_PAPERS || try == TERM_TRIES) break
+    if (total >= MIN_PAPERS || try == tries) break
     message(sprintf("  the terms match only %d papers on the subject; asking for more usual ones", total))
     more <- llm_json(system = librarian, effort = "medium",
       prompt = paste0("A literature review needs search phrases for this subject.\n\n", subject,
@@ -160,7 +160,9 @@ gen0 <- gen
 if (!gen_kept || gen_unchecked) gen <- tryCatch({
   subject <- paste0("Subject: ", gen$predictor, "\nDefinition: ", gen$predictor_definition)
   gen$predictor_terms <- try_terms(gen$predictor_terms, subject)
-  gen$opposite_terms <- try_terms(gen$opposite_terms, paste0("Subject: the opposite or absence of '", gen$predictor, "'\nDefinition of '", gen$predictor, "': ", gen$predictor_definition))
+  # The opposite is only screened, not topped up: asked for "more usual" phrases for an opposite that few study, the model
+  # gave names of variants ("policy framing" as the opposite of a policy comparison), and step 4 then coded those as opposite.
+  gen$opposite_terms <- try_terms(tries = 1, gen$opposite_terms, paste0("Subject: the opposite or absence of '", gen$predictor, "'\nDefinition of '", gen$predictor, "': ", gen$predictor_definition))
   saved <- read_json(gen_path, simplifyVector = TRUE)
   saved$generated[c("predictor_terms", "opposite_terms")] <- gen[c("predictor_terms", "opposite_terms")]; saved$terms_unchecked <- NULL
   write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
@@ -170,7 +172,7 @@ if (!gen_kept || gen_unchecked) gen <- tryCatch({
 predictor <- gen$predictor; predictor_definition <- gen$predictor_definition
 to_rx <- function(w) paste0("\\b(", paste(gsub("\\*", "\\\\w*", w), collapse = "|"), ")\\b")
 
-# Words of the step-1 outcome are removed from free-text queries so this review
+# Words of the steps 1-2 outcome are removed from free-text queries so this review
 # is about the predictor, not about the outcome.
 outcome_words <- unlist(strsplit(tolower(step1$names_all), "[[:space:]]+"))
 
@@ -189,7 +191,7 @@ message("\n[3/5] Opposite of the predictor")
 oppo <- cached("opposite", search_bulk(paste(phrase_query(gen$opposite_terms), "+", any_of(gen$domain_words)),
                     max_results = 1000) %>% mutate(src = "opposite"))
 message("\n  Relevance searches on the predictor definition and the mechanism")
-# min_hits: the query loses words until it finds at least 40 papers; Part 2 codes the closest of them when the
+# min_hits: the query loses words until it finds at least 40 papers; step 4 codes the closest of them when the
 # phrases above find few studies, and the model then says which are about the predictor.
 rel_def  <- cached("definition", search_keywords(keywords(predictor_definition, drop = outcome_words), "definition", min_hits = 40))
 rel_mech <- cached("mechanism_text", search_keywords(keywords(mechanism, drop = outcome_words), "mechanism_text"))
@@ -203,11 +205,11 @@ free_only <- map_lgl(srcs, ~ all(.x %in% c("definition", "mechanism_text")))
 pool <- pool[!free_only | (grepl(to_rx(gen$domain_words), txt, ignore.case = TRUE, perl = TRUE) &
                             grepl(paste(gen$free_text_fields, collapse = "|"), pool$fields)), ]
 
-# Studies that name the step-1 concept belong to step 1 (collected and coded there).
+# Studies that name the steps 1-2 concept belong to steps 1-2 (collected and coded there).
 in_step1 <- has_name(paste(pool$title, coalesce(pool$abstract, "")), step1$names_all)
 n_in_step1 <- sum(in_step1)
 pool <- pool[!in_step1, ]
-message(sprintf("  %d studies naming '%s' left to step 1", n_in_step1, outcome))
+message(sprintf("  %d studies naming '%s' left to steps 1-2", n_in_step1, outcome))
 
 # ---- 2. Tags from abstracts: design, findings, null results
 message("\n[4/5] Tagging designs and findings")
@@ -312,11 +314,11 @@ outc <- head(outc[outc >= 2], 40)
 outcome_table <- if (length(outc)) c("| outcome | papers |", "|---|---|",
   sprintf("| %s | %d |", names(outc), as.integer(outc))) else "_Not enough finding sentences._"
 
-# ---- Part 2: what the predictor affects, coded by the language model
+# ---- Step 4: what the predictor affects, coded by the language model
 # Step 4 of the workflow; with LIT_CODED=0 (only step 3 asked for) its last report part and result are reused.
 stage_file <- file.path(OUT, "effects_stage.rds")
 if (Sys.getenv("LIT_CODED", "1") != "0") {
-  source("R/step2_effects.R", local = TRUE)
+  source("R/step4_effects.R", local = TRUE)
   saveRDS(list(report = report_effects, result = eff_result), stage_file)
 } else if (file.exists(stage_file)) {
   st <- readRDS(stage_file); report_effects <- st$report; eff_result <- st$result
@@ -362,7 +364,7 @@ report <- c(
   "**Searched as the mechanism:** ", paste(gen$mechanism_terms, collapse = "; "), "",
   "**Searched as the opposite:** ", paste(gen$opposite_terms, collapse = "; "), "",
   "# Step 3 PREDICTOR — The literature on the predictor", "",
-  sprintf("_This review covers effects on any outcome except %s: %d studies naming it were left out here, because step 1 covers them and step 3 links the two._", outcome, n_in_step1), "",
+  sprintf("_This review covers effects on any outcome except %s: %d studies naming it were left out here, because steps 1-2 cover them and step 5 links the two._", outcome, n_in_step1), "",
   "## 1. Study designs",
   "_Classified from abstracts by keywords; check before relying on it._", "", design_md, "",
   "## 2. Studies closest to the predictor as conceptualized",
@@ -391,7 +393,7 @@ report <- c(
   cite_md(sec$found_mech, if (nrow(sec$found_mech)) sprintf("cited by %d", sec$found_mech$cited_by_n)), "",
   "## 10. Growth of the predictor literature", "", "```", year_bars(c(pred$year, oppo_d$year)), "```", "",
   "---",
-  "_Caveats for part 1: designs, findings and null results are pulled from abstracts by keyword rules, so they",
+  "_Caveats for step 3: designs, findings and null results are pulled from abstracts by keyword rules, so they",
   "are leads, not coded results. Similarity is word overlap. Semantic Scholar covers books and",
   "non-English work poorly, and the searches are capped at the 1000 most-cited papers each._", "",
   report_effects)

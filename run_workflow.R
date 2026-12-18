@@ -12,7 +12,7 @@
 #   4 EFFECTS       what the predictor affects (studies coded by the language model)
 #   5 LINK          has anyone tested the predictor's effect on the concept?
 # Steps 2 and 4 use the searches of the step before them: asked for alone, they repeat it from its saved work.
-# Steps 1-2 write to output/step1_concept/, steps 3-4 to output/step2_predictor/, step 5 to output/step3_link/
+# Steps 1-2 write to output/steps12_concept/, steps 3-4 to output/steps34_predictor/, step 5 to output/step5_link/
 # (folder names from the time there were three steps).
 #
 # A run needs nobody watching: a step that fails is started again (STEP_TRIES, default 3) and continues where it
@@ -29,7 +29,7 @@
 # You write only the files in inputs/. Everything else is generated:
 #   (templates and the rule that everything must run the same way: inputs/templates/README.md)
 #   inputs/step1_concept.json     concept, definition, survey item (scored options; higher score = more of the concept)
-#   inputs/step2_mechanism.json   the mechanism, in plain words
+#   inputs/step3_mechanism.json   the mechanism, in plain words
 #   (step 5 needs no input: it links the outputs of the steps before it)
 #
 # Each folder holds:
@@ -48,10 +48,10 @@
 # step before them, whose saved searches they need: asking for step 2 alone repeats step 1 from its saved work first.
 STEP_NAMES <- c("1" = "CONCEPT", "2" = "EXPLANATIONS", "3" = "PREDICTOR", "4" = "EFFECTS", "5" = "LINK")
 SCRIPTS <- c("1" = "R/step1_concept.R",      # 1 CONCEPT: the literature on the concept; 2 EXPLANATIONS: what explains it
-             "2" = "R/step1_concept.R",      #   (R/step1_explanations.R, sourced by it)
-             "3" = "R/step2_predictor.R",    # 3 PREDICTOR: the literature on the predictor; 4 EFFECTS: what it affects
-             "4" = "R/step2_predictor.R",    #   (R/step2_effects.R, sourced by it)
-             "5" = "R/step3_link.R")         # 5 LINK: studies of predictor -> concept (no new input)
+             "2" = "R/step1_concept.R",      #   (R/step2_explanations.R, sourced by it)
+             "3" = "R/step3_predictor.R",    # 3 PREDICTOR: the literature on the predictor; 4 EFFECTS: what it affects
+             "4" = "R/step3_predictor.R",    #   (R/step4_effects.R, sourced by it)
+             "5" = "R/step5_link.R")         # 5 LINK: studies of predictor -> concept (no new input)
 
 # Work from the folder this file is in
 args_all <- commandArgs(trailingOnly = FALSE)
@@ -89,6 +89,25 @@ STEP_TRIES <- suppressWarnings(as.integer(Sys.getenv("STEP_TRIES", "3"))); if (i
 STEP_PAUSE <- as.numeric(Sys.getenv("STEP_PAUSE", "120"))      # seconds before a step is started again
 out_root <- Sys.getenv("LIT_OUTPUT", "output")
 dir.create(out_root, recursive = TRUE, showWarnings = FALSE)
+# Outputs made before version 0.3.1 used the folder names of the three-step workflow: they are renamed once.
+FOLDERS <- c(step1_concept = "steps12_concept", step2_predictor = "steps34_predictor", step3_link = "step5_link")
+for (old in names(FOLDERS)) if (dir.exists(file.path(out_root, old)) && !dir.exists(file.path(out_root, FOLDERS[[old]]))) {
+  file.rename(file.path(out_root, old), file.path(out_root, FOLDERS[[old]]))
+  message("Renamed ", file.path(out_root, old), " to ", FOLDERS[[old]], " (five-step names)")
+}
+# LIT_SHARE=<another output folder>: start from that run's search names, search terms and saved searches, so that
+# two runs (say, two tiers kept in separate folders) differ only in what they read and code. Only what this folder
+# does not have yet is copied; codings are never copied.
+share <- Sys.getenv("LIT_SHARE")
+if (nzchar(share) && dir.exists(share)) for (d in FOLDERS) {
+  from <- file.path(share, d); to <- file.path(out_root, d)
+  if (!dir.exists(from) || file.exists(file.path(to, "generated.json"))) next
+  dir.create(to, recursive = TRUE, showWarnings = FALSE)
+  for (f in c("generated.json", "direction_check.json", "search_meta.json", "searches.csv"))
+    if (file.exists(file.path(from, f))) file.copy(file.path(from, f), file.path(to, f))
+  if (dir.exists(file.path(from, "search_cache"))) file.copy(file.path(from, "search_cache"), to, recursive = TRUE)
+  message("Search names, terms and saved searches of ", d, " taken from ", from)
+}
 status <- list(tier = tier, steps_asked = I(run), started = format(Sys.time(), "%Y-%m-%d %H:%M"), finished = NA, ok = FALSE, steps = list())
 save_status <- function() writeLines(jsonlite::toJSON(status, pretty = TRUE, auto_unbox = TRUE, na = "null"),
                                      file.path(out_root, "run_status.json"))
@@ -120,7 +139,7 @@ for (job in jobs) {
 # What a reader should know before trusting the reports, gathered from the steps' results.
 status$notes <- tryCatch({
   rd <- function(d) { f <- file.path(out_root, d, "result.json"); if (file.exists(f)) jsonlite::read_json(f) }
-  s1 <- rd("step1_concept"); s2 <- rd("step2_predictor"); s3 <- rd("step3_link"); n <- character()
+  s1 <- rd("steps12_concept"); s2 <- rd("steps34_predictor"); s3 <- rd("step5_link"); n <- character()
   num <- function(x) if (is.null(x) || !length(x) || is.na(suppressWarnings(as.numeric(x)))) 0 else as.numeric(x)
   if (!any(c("1", "2") %in% run)) s1 <- NULL; if (!any(c("3", "4") %in% run)) s2 <- NULL; if (!"5" %in% run) s3 <- NULL
   if (isTRUE(s1$direction_check$item_reversed)) n <- c(n, "The survey item ran against the concept; its scores and the desired direction were turned round for this run (step 1's aligned_input.json).")

@@ -3,11 +3,11 @@
 Copy the two files into a folder of your own (for example `inputs/my_topic/`), replace every `<...>`, and run:
 
 ```
-LIT_INPUT=inputs/my_topic/step1_concept.json LIT_INPUT2=inputs/my_topic/step2_mechanism.json \
+LIT_INPUT=inputs/my_topic/step1_concept.json LIT_INPUT2=inputs/my_topic/step3_mechanism.json \
   LIT_OUTPUT=output/my_topic Rscript run_workflow.R --tier fast
 ```
 
-Without these settings the workflow reads `inputs/step1_concept.json` and `inputs/step2_mechanism.json` and writes
+Without these settings the workflow reads `inputs/step1_concept.json` and `inputs/step3_mechanism.json` and writes
 to `output/`.
 
 ## The one rule: everything runs the same way

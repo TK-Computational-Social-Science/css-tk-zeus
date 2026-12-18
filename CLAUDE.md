@@ -15,7 +15,7 @@ All scripts run from the project root (`run_workflow.R` and `tests/test_offline.
 Rscript run_workflow.R                    # steps 1-5
 Rscript run_workflow.R 1 --tier fast      # one step (1-5 or concept explanations predictor effects link); tiers: fast (default) | middle | slow
 Rscript tests/test_offline.R              # offline check: unit checks + full fast-tier steps 1-2 with mock answers
-Rscript tests/test_steps23.R              # toy diagnostic for steps 3-5 (seconds, made-up steps 1-2 data, stubbed services)
+Rscript tests/test_steps345.R              # toy diagnostic for steps 3-5 (seconds, made-up steps 1-2 data, stubbed services)
 Rscript check_setup.R                     # checks every API key without printing it
 ```
 
@@ -24,9 +24,9 @@ Rscript check_setup.R                     # checks every API key without printin
 - Run `tests/test_offline.R` before any real run. It makes its own toy searches; nothing in `output/` is needed.
 - After changing code steps 1-2 use, show that its requests and files are unchanged (a changed prompt re-codes
   everything): `git archive <old commit> | tar -x -C <dir>`, put any text in `<dir>/.key`, then
-  `Rscript tests/record_step1.R <dir> <rec1>`, `Rscript tests/record_step1.R . <rec2>`, `diff -r <rec1> <rec2>`.
+  `Rscript tests/record_steps12.R <dir> <rec1>`, `Rscript tests/record_steps12.R . <rec2>`, `diff -r <rec1> <rec2>`.
 - Small real test without touching `output/`: `LIT_OUTPUT=<scratch dir> EXPL_LIMIT=10 Rscript run_workflow.R 1 --tier middle`
-  (copy `generated.json` and `search_cache/` into `<scratch dir>/step1_concept/` first to skip the searches).
+  (copy `generated.json` and `search_cache/` into `<scratch dir>/steps12_concept/` first to skip the searches).
 - Useful env vars: `LLM_MOCK=1` (mock model answers), `OFFLINE=1` (no network), `LLM_PARALLEL`,
   `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, whose effort is the constant `BOOK_EFFORT` in `R/codebook.R`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
   `LLM_JSON_MODE=prompt` (for servers that break JSON-schema output: MiniMax, vLLM Gemma),
@@ -34,11 +34,12 @@ Rscript check_setup.R                     # checks every API key without printin
 
 ## Architecture
 
-- **Five steps, three scripts.** 1 CONCEPT and 2 EXPLANATIONS = `R/step1_concept.R` (+ `step1_explanations.R`), folder `step1_concept`;
-  3 PREDICTOR and 4 EFFECTS = `R/step2_predictor.R` (+ `step2_effects.R`), folder `step2_predictor`; 5 LINK = `R/step3_link.R`, folder
-  `step3_link`. File, folder and many variable names, code comments and stored values (`coded_in = "step 1"`) still carry the old
-  three-step numbers: old step 1 = steps 1-2, old step 2 = steps 3-4, old step 3 = step 5. `run_workflow.R` starts each script once per
-  pair and sets `LIT_CODED` (0 = skip the model-coded step and reuse its last saved report part and result, `*_stage.rds`).
+- **Five steps, three script starts.** 1 CONCEPT = `R/step1_concept.R`, which `source()`s 2 EXPLANATIONS = `R/step2_explanations.R`; folder
+  `steps12_concept`. 3 PREDICTOR = `R/step3_predictor.R`, which sources 4 EFFECTS = `R/step4_effects.R`; folder `steps34_predictor`.
+  5 LINK = `R/step5_link.R`, folder `step5_link`. `run_workflow.R` starts each script once per pair and sets `LIT_CODED` (0 = skip the
+  model-coded step and reuse its last saved report part and result, `*_stage.rds`). Some variable names keep older numbers (`STEP1`, `s1`,
+  `coded2`, `use2`, `max_step1`, `step1_key`): 1 there means steps 1-2, 2 means steps 3-4. Old output folders are renamed by `run_workflow.R`;
+  `LIT_SHARE=<folder>` copies search names, terms and saved searches (never codings) into a new output folder.
 - **Runs are unattended.** `run_workflow.R` starts a failed step again (`STEP_TRIES`, default 3, after `STEP_PAUSE` s) and writes
   `run_status.json` (steps, starts, minutes, last error) to the output folder. A step must end with a report even when it finds little:
   no paper naming the concept -> the papers closest to the definition (`no_core`); no qualifying study -> empty tables, no discussion request.
@@ -54,11 +55,11 @@ Rscript check_setup.R                     # checks every API key without printin
   tables); each gives it a `spec` with its prompt, schema, field names (`STEP1_FIELDS`, `STEP2_FIELDS`) and files. `source()` puts
   functions in the global environment, so pass everything as arguments. `R/codebook.R` takes its wording from a `frame`
   (`CAUSES` for steps 1-2, `OUTCOMES` for steps 3-4). Any change to these must leave steps 1-2's recording unchanged (see Commands).
-- **Steps 3 and 4 share a script the same way.** `R/step2_predictor.R` is step 3 (PREDICTOR; sections 1-10, keyword rules) and `source()`s
-  `R/step2_effects.R` for Step 4 ( sections 11-17): what the predictor affects. Results are stored as reported and counted as the
+- **Steps 3 and 4 share a script the same way.** `R/step3_predictor.R` is step 3 (PREDICTOR; sections 1-10, keyword rules) and `source()`s
+  `R/step4_effects.R` for Step 4 ( sections 11-17): what the predictor affects. Results are stored as reported and counted as the
   effect of MORE of the predictor: flipped when exactly one holds, the opposite was tested or the outcome is reversed. `tested` is predictor, opposite or variant (a neighbouring form, marked in the tables, never flipped for that reason).
 - **Steps 1 and 2 share a script.** `R/step1_concept.R` is step 1 (CONCEPT; report sections 1-9) and `source()`s
-  `R/step1_explanations.R` (local = TRUE) for Step 2 ( sections 10-16), stages E1-E6: search, code
+  `R/step2_explanations.R` (local = TRUE) for step 2 (EXPLANATIONS; sections 10-16), stages E1-E6: search, code
   studies, sort predictors into explanations, rule-based verdicts, future directions by tier, synthesis. Step 2 shares
   step 1's environment variables (`OUT`, `TIER`, pool, names).
 - **Tiers** apply to all steps. In steps 1-4 they differ only in steps 2 and 4, with the same limits. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
@@ -73,7 +74,7 @@ Rscript check_setup.R                     # checks every API key without printin
   studies; step 5 reads them from steps 1-2 (`all_papers.csv`, `search_cache/explanations.csv`,
   `explanations_coded.json`), reuses steps 1-2's coding and only asks the model to compare (`compared_papers.json`). Studies its own
   search finds that steps 3-4 have coded are reused the same way, in separate requests (`coded_before`, `use2`).
-  Don't add concept searches or re-coding to steps 3-5; `tests/test_steps23.R` fails if they reappear.
+  Don't add concept searches or re-coding to steps 3-5; `tests/test_steps345.R` fails if they reappear.
 - **Search terms are checked against counts**, only when newly generated (kept or hand-edited `generated.json` is left
   alone): steps 1-2 put shorter forms of the names that many papers use to the model again (`shorter_names()`), has every name judged by the
   titles it finds, and asks for the names the field uses while they match under 50 papers (`MIN_CORE`; a concept such as an attitude
