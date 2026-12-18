@@ -174,7 +174,9 @@ def test_the_fetched_folder_matches_the_pin():
     m = json.loads((ROOT / "tools" / "literature_workflow.json").read_text())
     if not (ROOT / m["target"] / "run_workflow.R").exists():
         pytest.skip("not fetched: python tools/fetch_literature_workflow.py")
-    r = subprocess.run([sys.executable, str(ROOT / "tools" / "fetch_literature_workflow.py"), "--check"],
+    # only the groups that were fetched: CI fetches "code" alone (python-tests), a full fetch has all four
+    fetched = sorted({f["group"] for f in m["files"] if (ROOT / m["target"] / f["path"]).exists()})
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "fetch_literature_workflow.py"), "--check", *fetched],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert lit.workflow_interface(ROOT / m["target"]) == "v2"
