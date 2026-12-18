@@ -625,7 +625,7 @@ save_bibtex(studies, file.path(OUT, "key_papers.bib"))
 
 # ---- 6. Result for the next steps
 message("\n[6/6] Saving result")
-write_json(list(step = 3, created = format(Sys.time(), "%Y-%m-%d %H:%M"), tier = TIER, tier_step1 = tier1,
+write_json(list(step = "5", created = format(Sys.time(), "%Y-%m-%d %H:%M"), tier = TIER, tier_step1 = tier1,
                 n_full_text = sum(studies$read_from == "full text"),
                 step1 = STEP1, step2 = STEP2, generated = gen,
                 n_candidates = nrow(pool), n_coded = n_coded, n_coded_in_step2 = sum(from_link$coded_in == "step 2"), n_coded_in_step4 = sum(from_link$coded_in == "step 4"), n_relevant = nrow(studies),

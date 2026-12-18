@@ -219,7 +219,7 @@ report_effects <- c(
 
 eff_result <- list(
   tier = TIER, n_coded = nrow(eff_cands), n_testing = nrow(eff_papers), n_findings = nrow(effects), n_opposite = sum(effects$tested == "opposite"), n_variant = sum(effects$tested == "variant"),
-  n_full_texts = eff_n_ft,
+  n_full_texts = sum(startsWith(eff_src, "full text")), n_coded_fulltext = eff_n_ft,
   clusters = select(out_clusters, family, cluster, description, studies, verdict, verdict_causal),
   files = list(findings = "effect_findings.csv", clusters = "outcome_clusters.csv", coded = "effects_coded.json",
                coded_fulltext = if (eff_n_ft) "effects_coded_fulltext.json",

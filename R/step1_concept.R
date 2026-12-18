@@ -415,7 +415,7 @@ key_ids <- unique(unlist(map(sec, "paperId")))
 save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
 
 # ---- Result for the next steps
-write_json(list(step = 1, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
+write_json(list(step = "1-2", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 inputs = inp, desired_direction = desired_direction,
                 direction_check = list(higher_score_means = dir_chk$higher_score_means %||% NA, reason = dir_chk$reason %||% NA,
                                        item_reversed = item_reversed),

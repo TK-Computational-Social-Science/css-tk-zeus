@@ -403,7 +403,7 @@ key_ids <- unique(unlist(map(sec, "paperId")))
 save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
 
 # ---- Result for the next steps
-write_json(list(step = 2, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
+write_json(list(step = "3-4", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 inputs = inp, step1 = STEP1, generated = gen, n_papers = nrow(pool), n_left_to_step1 = n_in_step1, effects = eff_result,
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)

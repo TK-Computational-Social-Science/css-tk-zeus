@@ -14,7 +14,8 @@ inputs, codes the studies in all three steps, and writes the discussions.
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
-| 0.3.1 (tag `v0.3.1`) | Scripts, input files and output folders renamed to the five steps (old output folders are renamed on the next run); `LIT_SHARE` to give runs in separate folders the same search terms; the opposite of the predictor is no longer padded with variants; a second attempt at the codebook and a time budget for step 5 in the fast tier | none yet |
+| 0.3.2 (tag `v0.3.2`) | `result.json` names the steps with the new numbers (`"1-2"`, `"3-4"`, `"5"`); in steps 3-4, `n_full_texts` counts the full texts read (as in steps 1-2) and `n_coded_fulltext` the studies coded again from full text | none (same results as 0.3.1) |
+| 0.3.1 (tag `v0.3.1`) | Scripts, input files and output folders renamed to the five steps (old output folders are renamed on the next run); `LIT_SHARE` to give runs in separate folders the same search terms; the opposite of the predictor is no longer padded with variants; a second attempt at the codebook and a time budget for step 5 in the fast tier | `examples/example_runs_2026-12-18_racial_prejudice_v0.3.1.zip` |
 | 0.3 (tag `v0.3`) | Five named steps (concept, explanations, predictor, effects, link); input templates; a check that the survey item runs the same way as the concept; runs that need nobody watching | none yet |
 | 0.2 (tag `v0.2`) | Three steps; the predictor step also codes studies with the language model; search names and terms checked against what they find | `examples/example_runs_2026-12-18_fresh.zip`, `examples/example_runs_2026-12-18_phoneless_schools.zip` |
 | 0.1 (tag `v0.1`) | Three steps in three tiers; the predictor step tags studies by keyword rules only | `examples/example_runs_2026-12-17.zip` |

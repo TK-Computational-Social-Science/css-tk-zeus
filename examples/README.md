@@ -4,14 +4,17 @@
 nobody has checked them against the papers. They are here so that colleagues can see what each tier produces,
 whatever its quality.
 
-**Step numbers:** these runs were made with versions 0.1 and 0.2, which had three steps. In version 0.3 their step 1 is
+**Step numbers:** all sets but the third topic were made with versions 0.1 and 0.2, which had three steps. In version 0.3 their step 1 is
 steps 1-2 (concept, explanations), their step 2 is steps 3-4 (predictor, effects) and their step 3 is step 5 (link).
 
+**Look at the third topic first** (`example_runs_2026-12-18_racial_prejudice_v0.3.1.zip`): it is the only set made with
+the five-step version, and its three tiers share their search terms.
+
 There are two sets on the question in `inputs/` (visible warmth between opposing leaders and affective
-polarization) and one on a second topic (school phone bans). **Look at the fresh set first:** it was made with the current code. The first set shows the earlier
+polarization) and one on a second topic (school phone bans). Of these, the fresh set is the newer. The first set shows the earlier
 state and the problems that led to the changes.
 
-**To open either:** ask Levente Littvay for the password. The zips use AES-256, which needs 7-Zip (Windows, Linux) or
+**To open any of them:** ask Levente Littvay for the password. The zips use AES-256, which needs 7-Zip (Windows, Linux) or
 Keka (Mac); the built-in unzip tools may fail. File names are visible without the password. Start with `report.md` in
 each step's folder. Downloaded full texts are left out for copyright reasons.
 
@@ -52,6 +55,48 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## Third topic, version 0.3.1: `example_runs_2026-12-18_racial_prejudice_v0.3.1.zip`
+
+Does taking the perspective of a member of another racial group lower racial prejudice? Inputs are in
+`inputs/racial_prejudice/`. Made on 2026-12-18 with version 0.3.1 in the order slow, middle, fast; the slow run started
+from nothing, middle and fast took its search names, terms and saved searches (`LIT_SHARE`). All codings are their own.
+Folders: `steps12_concept` (steps 1-2), `steps34_predictor` (steps 3-4), `step5_link` (step 5), and `run_status.json`.
+
+| | `EXAMPLE_racial_prejudice_fast` | `EXAMPLE_racial_prejudice_middle` | `EXAMPLE_racial_prejudice_slow` |
+|---|---|---|---|
+| Time (steps 1-2 / 3-4 / 5, minutes) | 32 min (15 / 12 / 4) | 1 hour 14 minutes (44 / 19 / 11) | 2 hours 9 minutes (68 / 40 / 21) |
+| Step 2: studies coded | 350 | 1,296 | 1,296 |
+| Step 2: studies that explain the concept (findings) | 129 (271) | 372 (766) | 348 (986) |
+| Step 2: predictors that fit no explanation | 22 of 265 | 170 of 720 | 227 of 874 |
+| Step 2: full texts read | 0 | 49 | 103 |
+| Step 4: studies coded | 325 | 325 | 325 |
+| Step 4: studies that test effects (findings) | 123 (228) | 129 (228) | 113 (339) |
+| Step 4: findings on the predictor itself / its opposite / a variant | 20 / 5 / 203 | 39 / 6 / 183 | 43 / 8 / 288 |
+| Step 4: full texts read | 0 | 39 | 62 |
+| Step 5: studies compared | 150 | 496 | 827 |
+| Step 5: relevant studies (causal) | 97 (34) | 298 (95) | 384 (114) |
+| Step 5: direct tests of predictor on outcome (randomized or quasi-experimental) | 19 (7) | 39 (16) | 49 (23) |
+| Step 5: relevant studies read in full text | 0 | 44 | 126 |
+
+What to know:
+
+- **Every step ran once, without restarts,** and nobody intervened. MiniMax-M3.1-Flash answered everything;
+  it refused one request in the slow run, which was repeated.
+- **The three runs differ only by tier.** The times are from-scratch times for slow; middle and fast did not repeat the
+  searches (a few minutes).
+- **Most of step 4's findings are marked "variant".** The model named the predictor "intergroup perspective taking",
+  while the search phrases are general ("perspective taking"), so most coded studies are about perspective taking
+  between individuals (in therapy, school, negotiation). They are kept, marked, and not counted as the predictor's
+  opposite. `run_status.json` notes this.
+- **The opposite of the predictor got one search phrase** ("ingroup perspective"), and few findings are marked opposite.
+  This is the first run with the change that keeps variants out of the opposite's phrases.
+- **The survey item was found to run the same way as the concept** (cold = 5 = more prejudice), so nothing was reversed.
+- **Step 5 reused few of step 4's codings** (4 studies in slow and middle, none in fast), because steps 3-4 leave
+  studies that name the concept to steps 1-2.
+- In these files `result.json` of steps 3-4 and step 5 still says `"step": 2` and `3`, and step 4's `n_full_texts`
+  counts only studies coded again from full text (0 in middle). Version 0.3.2 corrects both.
+- In step 4 all tiers coded the same 325 studies, fewer than the fast tier's limit of 350.
 
 ## Second topic: `example_runs_2026-12-18_phoneless_schools.zip`
 
