@@ -10,6 +10,7 @@
 <header class="band"><div class="inner">
   <a class="brand" href="/">Zeus Lab</a>
   <nav><a href="/" class="{% block nav_runs %}{% endblock %}">Runs</a><a href="/jobs" class="{% block nav_jobs %}{% endblock %}">Jobs</a><a href="/launch" class="{% block nav_launch %}{% endblock %}">Launch</a><a href="/models" class="{% block nav_models %}{% endblock %}">Models</a><a href="/api/docs">API</a></nav>
+  {% if request.state.user is defined %}<form class="logout" method="post" action="/logout"><button type="submit">Sign out</button></form>{% endif %}
 </div></header>
 <main>{% block main %}{% endblock %}</main>
 <footer>Zeus Lab {{ version }} · times in UTC · the run folder is the source of truth; this page indexes it</footer>

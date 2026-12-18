@@ -105,8 +105,28 @@ def test_the_login_guards_everything_but_the_health_check(engine, monkeypatch):
     monkeypatch.setenv("ZEUS_UI_PASSWORD_HASH", stored)
     client = TestClient(create_app(engine, roots=[], login=True))
     assert client.get("/api/health").status_code == 200
+    assert client.get("/static/zeus_lab.css").status_code == 200
+    # a browser is sent to the sign-in page and back to where it was going
+    r = client.get("/models?x=1", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login?next=/models%3Fx%3D1"
+    assert "Sign in" in client.get("/login").text
+    bad = client.post("/login", data={"username": "zeus", "password": "wrong", "next": "/models"}, follow_redirects=False)
+    assert bad.status_code == 401 and "Wrong user name or password" in bad.text
+    ok = client.post("/login", data={"username": "zeus", "password": "s3cret", "next": "//evil.example"},
+                     follow_redirects=False)
+    assert ok.status_code == 303 and ok.headers["location"] == "/"          # no redirect off the site
+    assert client.get("/").status_code == 200 and "Sign out" in client.get("/").text
+    client.post("/logout")
+    assert client.get("/", follow_redirects=False).status_code == 303
+    # scripts: basic auth on the API, 401 without it
     assert client.get("/api/runs").status_code == 401
-    assert client.get("/", auth=("zeus", "wrong")).status_code == 401
+    assert client.get("/api/runs", auth=("zeus", "wrong")).status_code == 401
     assert client.get("/api/runs", auth=("zeus", "s3cret")).status_code == 200
+    # a forged or expired cookie does not count
+    from zeus_lab.auth import COOKIE, make_session
+    client.cookies.set(COOKIE, make_session("zeus", stored, now=0))
+    assert client.get("/api/runs").status_code == 401
+    client.cookies.set(COOKIE, make_session("zeus", hash_password("other", iterations=1000)))
+    assert client.get("/api/runs").status_code == 401
     monkeypatch.delenv("ZEUS_UI_PASSWORD_HASH")
     assert TestClient(create_app(engine, roots=[], login=True)).get("/api/runs").status_code == 200

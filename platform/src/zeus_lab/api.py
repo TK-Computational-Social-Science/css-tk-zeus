@@ -252,8 +252,8 @@ def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui
     roots = run_roots() if roots is None else roots
     app = FastAPI(title="Zeus Lab", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     if login:
-        from .auth import add_basic_auth
-        add_basic_auth(app)
+        from .auth import add_login
+        add_login(app)
 
     @app.get("/api/health")
     def health():

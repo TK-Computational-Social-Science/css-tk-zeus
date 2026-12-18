@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Zeus Lab</title>
+<link rel="stylesheet" href="/static/zeus_lab.css">
+</head>
+<body class="login">
+<main class="login-box">
+  <h1>Zeus Lab</h1>
+  <p class="muted">Runs, model calls and module tests of the Zeus pipeline.</p>
+  {% if error %}<div class="card error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/login" class="card">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>User name<input name="username" autocomplete="username" value="{{ user }}" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required autofocus></label>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+</main>
+</body>
+</html>

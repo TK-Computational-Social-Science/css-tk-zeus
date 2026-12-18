@@ -92,3 +92,15 @@ pre.block { background: var(--felulet); border: 1px solid var(--vonal); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
 img.view { max-width: 100%; background: #fff; border: 1px solid var(--vonal); }
+
+/* sign-in */
+body.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--css-mely); }
+.login-box { width: 100%; max-width: 22rem; padding: 1.5rem; }
+.login-box h1 { color: #fff; font-size: 1.8rem; }
+.login-box > p.muted { color: var(--css-100); margin-top: 0; }
+.login-box form { display: flex; flex-direction: column; gap: .9rem; padding: 1.5rem; }
+.login-box label { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; color: var(--ink-halk); }
+.login-box input { padding: .5rem .6rem; }
+.login-box button { padding: .55rem; margin-top: .25rem; }
+header.band form.logout { margin-left: auto; }
+header.band form.logout button { background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; cursor: pointer; font-size: .85rem; }
