@@ -46,7 +46,7 @@ A map has four layers. Each one is made from the layer above it, and only the fi
 | 1. Records | `evidence.json` (one row per study), `findings.csv`, `treatments.jsonl`, `measures.jsonl`, `benchmarks.csv`, `reviews.csv`, `conclusions.json`, `gaps.json`, `cards.yaml`, `stats.json`; later arrivals in `added.jsonl`, notes of modules in `notes.jsonl` | what each paper found, with a sentence copied from the paper for every item | the build; afterwards only additions, never a rewrite |
 | 2. The page | `MAP.md` | the whole map on one page, written by a script from the records, no model | rebuilt from the records |
 | 3. The wiki | `wiki/` (one page per question, `sources/` per paper, `answers/`, `index.md`, `log.md`, `SCHEMA.md`) | the same literature as prose that changes with every new paper | a model, sentence by sentence, under checks by script |
-| 4. Dreams and ideas | `dreams/<date-model>/DREAM.md`, `ideas/`, `idea_notes/`, `reviews/` | what a model makes of everything stored: repairs of the wiki, disagreements between studies, patterns, new ideas, literature reviews | a model; guesses, not evidence |
+| 4. Dreams and ideas | `dreams/<date-model>/DREAM.md`, `ideas/`, `reviews/` | what a model makes of everything stored: repairs of the wiki, disagreements between studies, patterns, new ideas, literature reviews | a model; guesses, not evidence |
 
 Beside the layers: `around/` holds the neighbouring topics, one folder per topic, and `texts.csv` lists
 the full texts and PDFs that are kept outside git. Both have a section below. `index/` holds the

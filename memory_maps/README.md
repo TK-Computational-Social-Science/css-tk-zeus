@@ -13,7 +13,6 @@ memory_maps/
     dreams/           what a model makes of everything stored: repairs of the wiki, disagreements, ideas. Guesses, not evidence
     ideas/            ideas made from a dream, and which of them somebody has already done
     reviews/          literature reviews written from the wiki
-    idea_notes/       a one-page literature note for each idea of the test set (between idea generation and review)
     evidence.json     one row per study, the file the modules read; its "claims" are the map's categories
     added.jsonl       studies that came in later, with the same fields
     findings.csv      the coded studies            treatments.jsonl  what participants did, wording, effect
