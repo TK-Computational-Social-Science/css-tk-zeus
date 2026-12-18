@@ -19,6 +19,7 @@ SERVED = ["vllm/good", "vllm/cut", "vllm/thinker"]
 class _Handler(BaseHTTPRequestHandler):
     seen_keys: list = []
     seen_formats: list = []
+    seen_tags: list = []
 
     def log_message(self, *a):
         pass
@@ -37,6 +38,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         _Handler.seen_keys.append(self.headers.get("x-bf-vk"))
+        _Handler.seen_tags.append((self.headers.get("X-Zeus-Run"), self.headers.get("X-Zeus-Stage")))
         m = body["model"]
         if m not in SERVED:
             return self._send(404, {"error": {"message": f"model {m} not found"}})
@@ -118,6 +120,15 @@ def test_key_is_sent_when_set(run, monkeypatch):
     _Handler.seen_keys.clear()
     _ask(run, "gw:vllm/good")
     assert _Handler.seen_keys == ["vk-123"]
+
+
+def test_a_run_started_by_the_platform_tags_its_calls_for_the_gateway(run, monkeypatch):
+    """The Zeus Lab worker sets ZEUS_RUN_ID; the gateway files each call under that run and stage."""
+    _Handler.seen_tags.clear()
+    _ask(run, "good")
+    monkeypatch.setenv("ZEUS_RUN_ID", "lab-20261218")
+    zeus.chat(run, "good", [{"role": "user", "content": "tagged"}], stage="respondent")
+    assert _Handler.seen_tags == [(None, None), ("lab-20261218", "respondent")]
 
 
 def test_required_key_missing_fails_with_clear_message(run):

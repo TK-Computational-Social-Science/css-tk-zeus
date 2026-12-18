@@ -511,11 +511,25 @@ def import_tree(engine: Engine, root, **kwargs) -> list[dict]:
 
 
 def read_pointer(folder, pointer: str) -> dict | None:
-    """The record a request_path or response_path points to ("calls.jsonl:12"), read from the run folder."""
-    if not pointer or ":" not in pointer:
+    """The record a request_path or response_path points to, read from the run folder: a line of a JSONL
+    file ("calls.jsonl:12") or a whole compressed JSON file (the gateway's "2026-12-18/ab12.json.gz")."""
+    if not pointer:
+        return None
+    base = Path(folder).resolve()
+    if pointer.endswith(".json.gz"):
+        path = (base / pointer).resolve()
+        if base not in path.parents or not path.is_file():
+            return None
+        import gzip
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
+    if ":" not in pointer:
         return None
     rel, _, line = pointer.rpartition(":")
-    base = Path(folder).resolve()
     path = (base / rel).resolve()
     if base not in path.parents or not path.is_file() or not line.isdigit():
         return None

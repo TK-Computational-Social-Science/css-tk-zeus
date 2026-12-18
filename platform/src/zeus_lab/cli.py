@@ -9,6 +9,10 @@
     zeus-lab launch config.yaml           queue a zeus-run job (the config's relative paths: from its folder)
     zeus-lab jobs                         the jobs, newest first
     zeus-lab worker --runs <folder>       take jobs and run them (--once: one job, then stop)
+    zeus-lab gateway --config gateway.yaml   the model gateway (port 8200)
+    zeus-lab token create <name> --kind person|run|sandbox|service [--daily-cap N]   prints the token once
+    zeus-lab token list | revoke <name>
+    zeus-lab cache --config httpcache.yaml   the scholarly HTTP cache (port 15100)
 
 The store is chosen with --db or ZEUS_LAB_DB (default: sqlite:///zeus_lab.db in the current folder).
 """
@@ -67,6 +71,24 @@ def main(argv: list[str] | None = None) -> int:
     worker.add_argument("--once", action="store_true", help="run one job if there is one, then stop")
     worker.add_argument("--memory-mb", type=int, help="memory limit per job")
     worker.add_argument("--cpu-seconds", type=int, help="CPU time limit per job")
+    gw = sub.add_parser("gateway", help="run the model gateway")
+    gw.add_argument("--config", required=True)
+    gw.add_argument("--host", default="127.0.0.1")
+    gw.add_argument("--port", type=int, default=8200)
+    tok = sub.add_parser("token", help="gateway tokens")
+    tok_sub = tok.add_subparsers(dest="token_command", required=True)
+    tc = tok_sub.add_parser("create")
+    tc.add_argument("name")
+    tc.add_argument("--kind", default="person", choices=["person", "run", "sandbox", "service"])
+    tc.add_argument("--queue", choices=["pipeline", "background", "sandbox"])
+    tc.add_argument("--daily-cap", type=int)
+    tok_sub.add_parser("list")
+    tr = tok_sub.add_parser("revoke")
+    tr.add_argument("name")
+    hc = sub.add_parser("cache", help="run the scholarly HTTP cache")
+    hc.add_argument("--config", required=True)
+    hc.add_argument("--host", default="127.0.0.1")
+    hc.add_argument("--port", type=int, default=15100)
     args = parser.parse_args(argv)
 
     engine = store.connect(args.db)
@@ -132,6 +154,30 @@ def main(argv: list[str] | None = None) -> int:
             print(f"job {done['id']}: {done['status']}" if done else "no job queued")
             return 0 if done is None or done["status"] == "done" else 1
         w.run_forever()
+    elif args.command == "gateway":
+        import uvicorn
+
+        from .gateway import GatewayConfig, create_gateway
+        uvicorn.run(create_gateway(engine, GatewayConfig.load(args.config)), host=args.host, port=args.port)
+    elif args.command == "token":
+        from . import gateway
+        if args.token_command == "create":
+            token = gateway.create_token(engine, args.name, args.kind, args.queue, args.daily_cap)
+            print(f"token for {args.name} ({args.kind}); shown once, store it in the user's .env:")
+            print(token)
+        elif args.token_command == "list":
+            print(_table(gateway.list_tokens(engine), ["name", "kind", "queue", "daily_call_cap", "active",
+                                                       "created_at", "last_used_at"]))
+        else:
+            if not gateway.revoke_token(engine, args.name):
+                print(f"no token named {args.name}", file=sys.stderr)
+                return 1
+            print(f"revoked {args.name}")
+    elif args.command == "cache":
+        import uvicorn
+
+        from .httpcache import CacheConfig, create_cache
+        uvicorn.run(create_cache(CacheConfig.load(args.config)), host=args.host, port=args.port)
     elif args.command == "serve":
         import uvicorn
 

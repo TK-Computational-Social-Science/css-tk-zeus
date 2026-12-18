@@ -287,6 +287,9 @@ def _http(p: dict) -> tuple[str, dict]:
     pc, mc = p["pcfg"], p["mcfg"]
     base = _base_url(pc, p["provider"])
     headers = _headers(pc)
+    if os.environ.get("ZEUS_RUN_ID"):          # set by the Zeus Lab worker: the gateway files the call under its run
+        headers["X-Zeus-Run"] = os.environ["ZEUS_RUN_ID"]
+        headers["X-Zeus-Stage"] = p["stage"]
     timeout = float(mc.get("timeout") or pc.get("timeout") or DEFAULT_TIMEOUT)
     body: dict[str, Any] = {"model": p["model_id"], "messages": p["messages"]}
     if p["temperature"] is not None:

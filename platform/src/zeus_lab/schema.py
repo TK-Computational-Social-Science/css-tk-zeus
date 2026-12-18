@@ -180,5 +180,20 @@ job = Table(
     Index("ix_job_queue", "status", "queue", "priority", "created_at"),
 )
 
+# Gateway tokens (step 2.1; 04, section 3.2): one per person, run, sandbox or service. Only the SHA-256 of
+# the token is stored; the token itself is shown once, when it is made.
+gateway_token = Table(
+    "gateway_token", metadata,
+    Column("id", String(32), primary_key=True),
+    Column("name", Text, nullable=False, unique=True),
+    Column("kind", String(16), nullable=False),          # person | run | sandbox | service
+    Column("token_sha256", String(64), nullable=False, unique=True),
+    Column("queue", String(16), nullable=False),         # pipeline | background | sandbox: the priority
+    Column("daily_call_cap", Integer),                   # none: no cap
+    Column("active", Boolean, nullable=False, default=True),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Column("last_used_at", UTCDateTime()),
+)
+
 # Children before parents: the order in which a run's rows are deleted before a re-import.
 RUN_CHILDREN = (contract_check, artifact, llm_call, span, stage_run)
