@@ -1,0 +1,7 @@
+# ~/zeus/secrets/httpcache.yaml on Faramir: the scholarly HTTP cache (zeus_lab.httpcache).
+secrets_file: cache.env
+store: /zeus/cache/http/answers.sqlite
+# The defaults (S2 1/s, OpenAlex 10/s, Crossref 5/s, CORE 1/s, Europe PMC 5/s; search answers 3 days,
+# records 30 days) can be changed per host:
+hosts:
+  s2: {rate: 1.0, search_ttl_days: 3, ttl_days: 30}

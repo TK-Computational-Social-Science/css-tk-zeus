@@ -16,8 +16,11 @@ only place where a result lives.
 | 2.3 | Trace store (`zeus_lab.schema`) and importer (`zeus_lab.importer`) | done |
 | 2.5 | API (`zeus_lab.api`) | done; live updates are page reloads for now, server-sent events later |
 | 2.6 | UI (`zeus_lab.ui`): Runs, Run detail with the stage timeline, Calls explorer, one call, Files, a file viewer, Launch, Jobs | done |
-| 2.4 | Jobs and workers (`zeus_lab.jobs`, `zeus_lab.worker`) | done; release environments come with 2.7 |
-| 2.1, 2.2, 2.7, 2.8 | Gateway, HTTP cache, deployment, sandbox | next; they need the TK machines to be tested for real |
+| 2.4 | Jobs and workers (`zeus_lab.jobs`, `zeus_lab.worker`) | done; the release environment is the Docker image of 2.7 |
+| 2.1 | Model gateway (`zeus_lab.gateway`, `zeus-lab gateway`, `zeus-lab token`) | code and tests done; first real run on Faramir |
+| 2.2 | Scholarly HTTP cache (`zeus_lab.httpcache`, `zeus-lab cache`) | code and tests done; the base-URL patches in Levente's and Gena's search code are still open |
+| 2.7 | Deployment ([`deploy/`](../deploy/INSTALL_HU.md): image, Compose, Caddy login, Postgres on Orc, backups) | files and Hungarian guide done; not yet started on the machines |
+| 2.8 | Sandbox (Gena on Elrond: sandbox token with a daily cap, cache, draft evidence folder) | described in [INSTALL_HU.md](../deploy/INSTALL_HU.md), section 11 |
 
 ## The trace store
 
@@ -113,8 +116,51 @@ Each job has a folder `<runs>/.jobs/<job id>/` with its `config.yaml` and `log.t
 worker imports the run folder every 30 seconds, so the run page follows it (the page reloads itself); at
 the end the run is imported once more with its contract checks.
 
-Not yet: release environments (a virtualenv and R library per pinned release; until the deployment, a
-worker runs the code it is installed with), a call budget check before queueing, and a login.
+Not yet: a call budget check before queueing. The release environment is the Docker image (one tag per
+commit, `deploy/Dockerfile`); the login is Caddy's, in front of the pages (`deploy/`).
+
+## The model gateway
+
+One OpenAI-compatible endpoint in front of Bifrost, the scorer service and the providers of `models.yaml`
+(04, section 3.2). Provider keys live only in the gateway's secret file; clients hold a gateway token.
+
+```bash
+zeus-lab token create worker --kind service          # printed once; the store keeps its SHA-256
+zeus-lab token create gena --kind sandbox --daily-cap 3000
+zeus-lab gateway --config gateway.yaml               # port 8200; deploy/env/gateway.yaml.example
+```
+
+Clients send the token as `Authorization: Bearer` or as Bifrost's `x-bf-vk`, so code written for Bifrost
+works when `BIFROST_BASE_URL` points at `http://<gateway>:8200/bifrost/v1`. `POST /v1/chat/completions`
+takes a `models.yaml` name (`tk-mistral`) or `<provider>:<model id>`. Each upstream model has a
+concurrency limit across all runs and people; waiting calls go by the token's queue (pipeline, background,
+sandbox), and a sandbox token holds at most `sandbox_share` of a model's slots. Every call becomes a span
+and an `llm_call` row (time to first byte, latency, tokens, queue wait, token name), tagged with the run and
+stage when the client sends `X-Zeus-Run` and `X-Zeus-Stage` (`zeus-run` does when the platform starts it);
+the request and answer go to a compressed file under `bodies_dir`. Calls without a run tag are grouped per
+token and day into runs with the layout `gateway`.
+
+## The scholarly HTTP cache
+
+```bash
+zeus-lab cache --config httpcache.yaml               # port 15100; deploy/env/httpcache.yaml.example
+curl 'http://localhost:15100/s2/graph/v1/paper/search?query=polarization'
+```
+
+`/<host>/<path>` for `s2`, `openalex`, `crossref`, `core` and `europepmc`. The cache adds the API key
+from its secret file, keeps one rate per host for everyone, keeps 200 answers (searches for days, records
+for weeks; `Cache-Control: no-cache` skips it) and says `x-zeus-cache: hit` or `miss`. Keys never enter the
+cache key or the store (one SQLite file, safe to delete).
+
+## Deployment
+
+[`deploy/`](../deploy/INSTALL_HU.md) holds the image (`deploy/Dockerfile`, tagged with the commit), the
+Compose file for Faramir (pages and API behind a Caddy login on port 8100, worker, gateway on 8200, cache
+on 15100), Postgres for Orc, example secret files (`deploy/env/*.example`) and `deploy/backup.sh` (nightly
+`pg_dump` on Orc, run folders copied to Orc). Everything runs as the user's own account with Docker, no
+sudo. The step-by-step guide is in Hungarian: [INSTALL_HU.md](../deploy/INSTALL_HU.md). Over the VPN only
+ports 8000-15000 are reachable, which is why the pages and the gateway are inside that range and the
+database and the cache outside it.
 
 ## Tests
 

@@ -1,0 +1,13 @@
+# The pages and the API behind one login (05, section 8: TK network or VPN, plus a login). Plain HTTP
+# inside the TK network; a TLS certificate can be added once the host has a name in the TK's DNS.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	basic_auth {
+		{$ZEUS_UI_USER} {$ZEUS_UI_HASH}
+	}
+	reverse_proxy lab:8100
+}

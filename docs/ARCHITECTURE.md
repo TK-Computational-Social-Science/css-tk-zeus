@@ -379,6 +379,8 @@ gitGraph
   commit id: "2.5 platform API"
   commit id: "2.6 platform pages"
   commit id: "2.4 platform jobs"
+  commit id: "2.1-2.2 gateway, HTTP cache"
+  commit id: "2.7-2.8 deployment, sandbox"
 ```
 
 The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions` and
@@ -402,6 +404,10 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 2.5 | (this branch) | Zeus Lab API, read side: runs, timeline, calls with their prompts and citing rows, artifacts | new code |
 | 2.6 | (this branch) | Zeus Lab pages: runs, run with timeline and contract checks, calls, one call, files | new code |
 | 2.4 | (this branch) | Zeus Lab jobs and workers: launch a run from the browser, queues, leases, cancel, limits | new code |
+| 2.1 | (this branch) | Zeus Lab model gateway: one endpoint, keys only there, gateway tokens, per-model limits and priorities, every call traced | new code |
+| 2.2 | (this branch) | Zeus Lab scholarly HTTP cache: one cache and rate gate per API for all modules | new code |
+| 2.7 | (this branch) | deployment files (`deploy/`): Docker image per commit, Compose, Caddy login, Postgres on Orc, backups, Hungarian guide | new code |
+| 2.8 | (this branch) | Gena's sandbox on Elrond: sandbox token with a daily cap, cache, draft evidence folder (guide, section 11) | docs |
 
 ## 9. What the code can do today, and what comes next
 
@@ -437,7 +443,7 @@ flowchart TB
     B1["Gena_branch: map evidence in the idea prompt<br/>(1.7 scorers: done)"]
     B2["Levente's workflow v2: call log and budget,<br/>Bifrost header (1.8 pin: done)"]
     B3["zeus-run on the TK machines:<br/>a live study to analysis (1.9 wiring: done)"]
-    B4["platform: model gateway, HTTP cache,<br/>deployment, sandbox (2.3-2.6 done)"]
+    B4["platform on the TK machines: first deployment<br/>(2.1-2.8 code and guide done)"]
     B5["S13 results paper, S14 paper review"]
     B6["selection policy across the reviewers"]
   end

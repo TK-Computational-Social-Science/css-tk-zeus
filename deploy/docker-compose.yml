@@ -1,0 +1,59 @@
+# Zeus Lab on the platform host (Faramir): pages and API, a worker, the model gateway, the scholarly HTTP
+# cache and Caddy with a login in front of the pages. Runs as your own user; everything lives under
+# ZEUS_HOME (default ~/zeus). The database is on Orc (deploy/orc/docker-compose.yml).
+#
+#   cd ~/zeus/src && docker compose -f deploy/docker-compose.yml --env-file ~/zeus/secrets/compose.env up -d
+#
+# Two stacks side by side: COMPOSE_PROJECT_NAME=zeus-stable and zeus-dev, each with its own compose.env
+# (other ports, another ZEUS_HOME, another image tag).
+x-zeus: &zeus
+  image: zeus-lab:${ZEUS_RELEASE:?set ZEUS_RELEASE to the image tag}
+  user: "${UID:?}:${GID:?}"
+  restart: unless-stopped
+  env_file: ${ZEUS_HOME:?}/secrets/platform.env
+  volumes:
+    - ${ZEUS_HOME}/runs:/zeus/runs
+    - ${ZEUS_HOME}/secrets:/zeus/secrets:ro
+    - ${ZEUS_HOME}/cache:/zeus/cache
+
+services:
+  lab:
+    <<: *zeus
+    command: ["zeus-lab", "serve", "--host", "0.0.0.0", "--port", "8100"]
+    environment: {ZEUS_LAB_RUN_ROOTS: /zeus/runs}
+
+  worker:
+    <<: *zeus
+    command: ["zeus-lab", "worker", "--runs", "/zeus/runs", "--queues", "pipeline,background",
+              "--memory-mb", "${ZEUS_JOB_MEMORY_MB:-6000}"]
+    # zeus-run reads its provider URLs from here: point them at the gateway, with a run token
+    environment:
+      BIFROST_BASE_URL: http://gateway:8200/bifrost/v1
+      ZEUS_SCORER_URL: http://gateway:8200/scorer/v1
+      HOME: /zeus/cache/home
+
+  gateway:
+    <<: *zeus
+    command: ["zeus-lab", "gateway", "--config", "/zeus/secrets/gateway.yaml", "--host", "0.0.0.0", "--port", "8200"]
+    ports: ["${ZEUS_GATEWAY_PORT:-8200}:8200"]          # Elrond (sandbox) and laptops on the VPN use it
+
+  httpcache:
+    <<: *zeus
+    command: ["zeus-lab", "cache", "--config", "/zeus/secrets/httpcache.yaml", "--host", "0.0.0.0", "--port", "15100"]
+    ports: ["${ZEUS_CACHE_PORT:-15100}:15100"]          # outside 8000-15000: only our machines need it
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    user: "${UID}:${GID}"
+    ports: ["${ZEUS_UI_PORT:-8100}:8080"]
+    environment:
+      ZEUS_UI_USER: ${ZEUS_UI_USER:?}
+      ZEUS_UI_HASH: ${ZEUS_UI_HASH:?make it with docker run --rm caddy:2 caddy hash-password}
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /config
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${ZEUS_HOME}/cache/caddy/data:/data
+      - ${ZEUS_HOME}/cache/caddy/config:/config
+    depends_on: [lab]

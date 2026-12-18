@@ -1,0 +1,25 @@
+# The trace store and job table on Orc: Postgres 16 in Docker, under your own user, its data on Orc's disk
+# (put ZEUS_DB_HOME on the RAID). Port outside 8000-15000: only the platform host connects.
+#
+#   cd ~/zeus/src && docker compose -f deploy/orc/docker-compose.yml --env-file ~/zeus/secrets/db.env up -d
+#
+# If the institute's own Postgres on Orc can give us a database instead, skip this file and put that
+# database's URL into platform.env.
+services:
+  db:
+    image: postgres:16
+    container_name: ${ZEUS_DB_CONTAINER:-zeus-db}     # backup.sh finds it by this name
+    restart: unless-stopped
+    user: "${UID:?}:${GID:?}"
+    environment:
+      POSTGRES_USER: zeus
+      POSTGRES_DB: zeus_lab
+      POSTGRES_PASSWORD: ${ZEUS_DB_PASSWORD:?set it in db.env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ${ZEUS_DB_HOME:?}/pgdata:/var/lib/postgresql/data
+      - /etc/passwd:/etc/passwd:ro
+    ports: ["${ZEUS_DB_PORT:-15432}:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "zeus", "-d", "zeus_lab"]
+      interval: 10s

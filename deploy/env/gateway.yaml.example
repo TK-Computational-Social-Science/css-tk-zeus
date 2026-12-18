@@ -1,0 +1,15 @@
+# ~/zeus/secrets/gateway.yaml on Faramir: the model gateway (zeus_lab.gateway).
+models_file: /opt/zeus/models.yaml          # the release's models.yaml: model names and providers
+secrets_file: gateway.env                   # next to this file: the provider keys (only here)
+bodies_dir: /zeus/cache/llm                 # prompts and answers, compressed; metadata goes to the database
+timeout: 600
+default_concurrency: 4
+sandbox_share: 0.5                          # a sandbox token may hold at most half of a model's slots
+# Limits across all runs and people (06, section 3). Names of models.yaml or <provider>:<model id>.
+concurrency:
+  tk-mistral: 16
+  tk-qwen: 4
+  tk-gemma: 4
+  tk-deepseek: 2
+  tk-paper-scorer: 1
+  tk-idea-grader: 1
