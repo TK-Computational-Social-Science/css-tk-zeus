@@ -17,7 +17,7 @@
 #   effect_findings.csv      one row per study x effect
 #   future_directions.json, effects_synthesis.json, directions_themes.json
 
-EFFECTS_VERSION <- 1       # bump when the coding schema or instructions change
+EFFECTS_VERSION <- 2       # bump when the coding schema or instructions change
 STEP2_FIELDS <- list(items = "effects", label = "outcome", texts = c("outcome_as_studied", "predictor_as_studied", "finding"), extra = "tested",
   roles = "tests_effects", no_role = "not_about_predictor", word = "effect", bears = "tests effects of the predictor")
 
@@ -48,8 +48,11 @@ eff_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(l
   role = enum("tests_effects", "outcome_only", "descriptive_or_measurement", "not_empirical", "not_about_predictor"),
   effects = list(type = "array", items = obj_schema(list(
     predictor_as_studied = str_f("What the study varied or measured as the predictor or its opposite, as it defines it; at most 15 words"),
-    tested = list(type = "string", enum = list("predictor", "opposite"),
-                  description = "opposite when MORE of predictor_as_studied means LESS of the predictor as defined above"),
+    # 'variant' since version 2: with only two values the model filed every neighbouring treatment under 'opposite'
+    # (2026-12-18: 127 of 131 findings), and those were then turned round.
+    tested = list(type = "string", enum = list("predictor", "opposite", "variant"),
+                  description = paste("predictor: what the definition describes. opposite: its reverse or absence, so that MORE of predictor_as_studied",
+                                      "means LESS of the predictor. variant: something of the same kind that the definition does not describe")),
     outcome_as_studied = str_f("What was affected, as the study measures it; at most 15 words"),
     finding = str_f("The effect of predictor_as_studied on outcome_as_studied, at most 25 words; only what the text supports"),
     outcome = str_f("A short general label for what was affected, 1-5 words, lowercase, e.g. 'trust in parliament'"),
@@ -65,7 +68,8 @@ eff_spec <- list(
     "The predictor: ", predictor, ".\nDefinition: ", predictor_definition, "\n",
     "Phrases studies use for its opposite: ", paste(gen$opposite_terms, collapse = ", "), ".\n\n",
     "For each study, set role: 'tests_effects' if it reports an effect or association of the predictor, a close variant of it, ",
-    "or its opposite or absence, on anything else; 'outcome_only' if the predictor is only explained by other things; ",
+    "or its opposite or absence, on anything else. A close variant is the same kind of thing in a broader or neighbouring form; ",
+    "a study of something else, however similar its topic, is 'not_about_predictor'; 'outcome_only' if the predictor is only explained by other things; ",
     "'not_about_predictor' if neither the predictor nor its opposite, in the sense of the definition, is studied; ",
     "otherwise one of the remaining labels.\n",
     "For 'tests_effects' studies, list in effects EVERY outcome the study reports for the predictor or its opposite, one entry each. ",
@@ -75,7 +79,8 @@ eff_spec <- list(
     "evidence is 'causal' only when the design identifies a causal effect (random assignment, or a natural or ",
     "quasi-experiment such as a discontinuity, difference-in-differences or instrument); panel or other ",
     "observational data are 'correlational'. result is what more of predictor_as_studied does to the outcome, as the study ",
-    "reports it: do not turn it round when tested is 'opposite'; 'null' only if the text reports no effect or association."),
+    "reports it: do not turn it round when tested is 'opposite'. Set tested to 'opposite' only when the study varies or measures the ",
+    "reverse or the absence of the predictor itself; when it studies a close variant, set 'variant', never 'opposite'. 'null' only if the text reports no effect or association."),
   label_rule = paste("\noutcome must name what was affected, so that it makes sense on its own ('trust in politicians',",
                      "not 'trust scores', 'attitudes', 'effect' or 'outcome'). When the text says an effect was tested but",
                      "not what was found, result is 'not reported', not 'null'."),
@@ -118,6 +123,7 @@ effects <- effects %>% left_join(out_asg, by = c(outcome = "label")) %>%
            result == cluster_result ~ result,
            tested %in% "opposite" ~ sprintf("%s (opposite of the predictor tested, so counted as: %s)", result, cluster_result),
            TRUE ~ sprintf("%s (opposite of the outcome, so counted as: %s)", result, cluster_result)),
+         result_shown = ifelse(tested %in% "variant", paste(result_shown, "[variant of the predictor]"), result_shown),
          causal = startsWith(evidence, "causal"))
 
 # ---- P4. Evidence per outcome (the rules are in R/coding.R)
@@ -174,10 +180,10 @@ report_effects <- c(
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases for the future directions",
             slow = "abstracts + studies coded again from database full texts and open-access PDFs")[[TIER]]), "",
   sprintf(paste0("_%d of the %d studies that mention the predictor or its opposite, or that a search on its definition found (%d of them; the model says which are about the predictor), were coded by a language model from their abstracts%s; ",
-                 "%d test effects of either, with %d findings (%d on the opposite) on %d distinct outcomes, sorted into %d. ",
+                 "%d test effects of either, with %d findings (%d on the opposite, %d on a variant of the predictor, marked in the tables) on %d distinct outcomes, sorted into %d. ",
                  "Studies naming %s are left to steps 1 and 3._"),
           nrow(eff_cands), sel$n_mention, n_meant, if (eff_n_ft) sprintf(" (%d of them from the full text)", eff_n_ft) else "",
-          nrow(eff_papers), nrow(effects), sum(effects$tested == "opposite"), n_distinct(effects$outcome), sum(out_clusters$cluster != NO_FIT), outcome), "",
+          nrow(eff_papers), nrow(effects), sum(effects$tested == "opposite"), sum(effects$tested == "variant"), n_distinct(effects$outcome), sum(out_clusters$cluster != NO_FIT), outcome), "",
   sprintf("_Selection: %s%s. %s%d repeated records were merged; %d studies without an abstract could not be coded._", sel$shares_txt,
           if (nrow(eff_cands) < eff_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", eff_selected, nrow(eff_cands)) else "",
           if (eff_selected < sel$n_mention) "Within each type the most cited come first. The shares are fixed, so the mix of designs below says nothing about the field. " else "",
@@ -211,7 +217,7 @@ report_effects <- c(
   "## 17. References for Part 2", "", refs_md(filter(eff_papers, key %in% c(effects$key, eff_dirs$key))), "")
 
 eff_result <- list(
-  tier = TIER, n_coded = nrow(eff_cands), n_testing = nrow(eff_papers), n_findings = nrow(effects), n_opposite = sum(effects$tested == "opposite"),
+  tier = TIER, n_coded = nrow(eff_cands), n_testing = nrow(eff_papers), n_findings = nrow(effects), n_opposite = sum(effects$tested == "opposite"), n_variant = sum(effects$tested == "variant"),
   n_full_texts = eff_n_ft,
   clusters = select(out_clusters, family, cluster, description, studies, verdict, verdict_causal),
   files = list(findings = "effect_findings.csv", clusters = "outcome_clusters.csv", coded = "effects_coded.json",

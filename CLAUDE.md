@@ -45,7 +45,7 @@ Rscript check_setup.R                     # checks every API key without printin
   (`CAUSES` for step 1, `OUTCOMES` for step 2). Any change to these must leave step 1's recording unchanged (see Commands).
 - **Step 2 is two parts as well.** `R/step2_predictor.R` is Part 1 (sections 1-10, keyword rules) and `source()`s
   `R/step2_effects.R` for Part 2 (sections 11-17): what the predictor affects. Results are stored as reported and counted as the
-  effect of MORE of the predictor: flipped when exactly one holds, the opposite was tested or the outcome is reversed.
+  effect of MORE of the predictor: flipped when exactly one holds, the opposite was tested or the outcome is reversed. `tested` is predictor, opposite or variant (a neighbouring form, marked in the tables, never flipped for that reason).
 - **Step 1 is two parts.** `R/step1_concept.R` is Part 1 (report sections 1-9) and `source()`s
   `R/step1_explanations.R` (local = TRUE) for Part 2 (sections 10-16), stages E1-E6: search, code
   studies, sort predictors into explanations, rule-based verdicts, future directions by tier, synthesis. Part 2 shares
