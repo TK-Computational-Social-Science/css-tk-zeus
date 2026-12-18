@@ -196,6 +196,7 @@ the workflow takes the map's codings as already done instead of asking a model a
 | `tools/map_build/explain.py <map> link "<a mechanism>"` | step 3 for one mechanism: who has tested it, how close, with which effect |
 | `tools/map_build/search_service.py <map>` | answers like Semantic Scholar, from the map, so all three steps of the workflow retrieve from it; what the map lacks is fetched once and kept |
 | `tools/map_build/around.py <map> "<topic>"` | a neighbouring topic (negative campaigning, intergroup contact, incivility) and what it does to any outcome: the question of the workflow's step 2 |
+| `tools/map_build/codebook_cards.py <map> <archive>` | the map's categories (`cards.yaml`) become the workflow's codebook, one card per explanation; findings and records are filed under them, and the categories taken from reviews go to the archive, outside git |
 
 The files that `explain.py` writes are made on request and are not in git at present. The topics of
 `around.py` are in the map: see the next section.

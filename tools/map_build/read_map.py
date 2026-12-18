@@ -62,7 +62,7 @@ for side, head in (("treatments", "What has been tried to change it"), ("causes"
         print(f"## {head}\n\n| Category | Meaning | Papers | Randomized | Hostility in the randomized studies |\n|---|---|---|---|---|")
         for c in cs:
             h = Counter(e.get("hostility", "unsure") for e in E if e["role"] == "threat" and c["id"] in e["claims"])
-            print(f"| **{cell(c['display_name'])}**{'' if c['named_by_reviews'] else ' (no review names it)'} | {cell(c['definition'])} | {c['n_papers']} | {c['n_randomized']} | "
+            print(f"| **{cell(c['display_name'])}**{'' if c['named_by_reviews'] or c.get('source') else ' (no review names it)'} | {cell(c['definition'])} | {c['n_papers']} | {c['n_randomized']} | "
                   f"{', '.join(f'{SAYS[k]} {h[k]}' for k in SAYS if h[k])} |")
         print()
     for c in cs if side == "treatments" else []:
