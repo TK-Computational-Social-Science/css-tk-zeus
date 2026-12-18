@@ -4,6 +4,9 @@
 nobody has checked them against the papers. They are here so that colleagues can see what each tier produces,
 whatever its quality.
 
+**Step numbers:** these runs were made with versions 0.1 and 0.2, which had three steps. In version 0.3 their step 1 is
+steps 1-2 (concept, explanations), their step 2 is steps 3-4 (predictor, effects) and their step 3 is step 5 (link).
+
 There are two sets on the question in `inputs/` (visible warmth between opposing leaders and affective
 polarization) and one on a second topic (school phone bans). **Look at the fresh set first:** it was made with the current code. The first set shows the earlier
 state and the problems that led to the changes.

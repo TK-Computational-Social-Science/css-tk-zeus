@@ -56,6 +56,8 @@ batch_n  <- 5        # studies per request
 s1 <- read_json(STEP1, simplifyVector = TRUE)
 s2 <- read_json(STEP2, simplifyVector = TRUE)
 g2 <- s2$generated
+if (is.null(s1$explanations) || is.null(s2$effects))
+  stop("Step 5 needs steps 2 and 4: run `Rscript run_workflow.R ", paste(c(if (is.null(s1$explanations)) 2, if (is.null(s2$effects)) 4), collapse = " "), "` first.", call. = FALSE)
 outcome      <- s1$inputs$concept
 outcome_def  <- s1$inputs$definition
 item         <- s1$inputs$survey_item
@@ -573,7 +575,7 @@ refs <- paste0("[", studies$key, "] ", sub("^[0-9]+\\. ", "", refs),
                ifelse(is.na(studies$step1_key), "", paste0(" (step 1: ", studies$step1_key, ")")))
 
 report <- c(
-  paste("# Step 3 — Predictor → outcome:", g2$predictor, "→", outcome), "",
+  paste("# Step 5 LINK — Predictor → outcome:", g2$predictor, "→", outcome), "",
   sprintf("_Generated %s. %d candidate papers; the top %d were compared with your conceptualization (%d using step 1's coding, %d using step 2's, %d coded here) by a language model (%s); %d are relevant._",
           Sys.Date(), nrow(pool), n_coded, sum(from_link$coded_in == "step 1"), sum(from_link$coded_in == "step 2"), nrow(from_code), llm_models_used(), nrow(studies)), "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
@@ -622,5 +624,5 @@ write_json(list(step = 3, created = format(Sys.time(), "%Y-%m-%d %H:%M"), tier =
                 files = list(report = "report.md", studies = "coded_studies.csv",
                              candidates = "candidates.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
-message(sprintf("\nStep 3 done. %d relevant studies (%d causal). Report: %s",
+message(sprintf("\nStep 5 done. %d relevant studies (%d causal). Report: %s",
                 nrow(studies), nrow(causal_d), file.path(OUT, "report.md")))

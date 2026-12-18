@@ -10,6 +10,16 @@ Three steps that review the literature for a research idea:
 Semantic Scholar does the searching. A language model generates search terms from your plain-language
 inputs, codes the studies in all three steps, and writes the discussions.
 
+## Versions
+
+| Version | What it is | Example runs made with it |
+|---|---|---|
+| 0.3 (tag `v0.3`) | Five named steps (concept, explanations, predictor, effects, link); input templates; a check that the survey item runs the same way as the concept; runs that need nobody watching | none yet |
+| 0.2 (tag `v0.2`) | Three steps; the predictor step also codes studies with the language model; search names and terms checked against what they find | `examples/example_runs_2026-12-18_fresh.zip`, `examples/example_runs_2026-12-18_phoneless_schools.zip` |
+| 0.1 (tag `v0.1`) | Three steps in three tiers; the predictor step tags studies by keyword rules only | `examples/example_runs_2026-12-17.zip` |
+
+The examples of 0.1 and 0.2 use the old numbering: their step 1 is now steps 1-2, their step 2 is steps 3-4, their step 3 is step 5.
+
 ## Setup
 
 Requirements: R with the packages `httr`, `jsonlite`, `dplyr`, `purrr`, `tibble`, `tidyr`, `pdftools`,
@@ -71,7 +81,7 @@ to run with them.
 
 **3. OpenAlex — `.openalex_key`** (optional)
 
-- Free key: <https://openalex.org/settings/api>. It gives its own budget of $1 a day; a full step 1
+- Free key: <https://openalex.org/settings/api>. It gives its own budget of $1 a day; a full steps 1-2
   uses well under $0.10.
 - Used for reference lists (OpenAlex has them for most papers whose publishers withhold them from
   Semantic Scholar), a search that adds books, chapters and non-English work, and the locations of
@@ -82,7 +92,7 @@ to run with them.
 
 - Free key: <https://core.ac.uk/services/api>.
 - CORE returns the full text of open-access papers it aggregates from repositories, without
-  downloading PDFs. Step 1 uses it first when reading full texts for future research directions.
+  downloading PDFs. Steps 1-2 use it first when reading full texts for future research directions.
   Without a key, CORE is skipped and full texts come from open-access PDFs and Europe PMC only.
 
 ### Check the setup
@@ -131,7 +141,7 @@ by many users. Its defaults:
 ### Resilience: fallback endpoints, resuming, offline test
 
 - **Fallback endpoints (optional).** Copy `llm_endpoints.example.json` to `llm_endpoints.json` (git-ignored)
-  and list other OpenAI-compatible endpoints, each with the file holding its key. At the start of step 1's
+  and list other OpenAI-compatible endpoints, each with the file holding its key. At the start of steps 1-2's
   Part 2 every endpoint gets one tiny test request; those that answer are used first. A request that fails twice
   on one endpoint moves to the next, so a run finishes on whichever works. The report names the models that
   answered. To use another order than the `.env` model first, list the model names under `"order"`.
@@ -146,12 +156,17 @@ by many users. Its defaults:
   as soon as they are made, and a rerun continues from there. If the discussion or the themes cannot be written,
   the report says so and the rest is kept; a rerun retries them.
 - **Offline test**: `Rscript tests/test_offline.R` checks the code in seconds without any server or model
-  (mock answers, `LLM_MOCK=1`; no network, `OFFLINE=1`), including a complete fast-tier step 1 on 15 studies
+  (mock answers, `LLM_MOCK=1`; no network, `OFFLINE=1`), including a complete fast-tier steps 1-2 on 15 studies
   in a temporary folder. Run it after changing the code, before a real run.
 
 ## Inputs
 
-You write only the files in `inputs/`:
+You write only the files in `inputs/`. Templates with instructions are in `inputs/templates/`.
+
+**Everything must run the same way:** a higher score on the survey item means MORE of the concept as you named it,
+and `desired_direction` is about the concept as named. If your questionnaire scores it the other way, reverse the
+scores, not the wording. Steps 1-2 check this with the language model; when the item runs against the concept it turns
+the scores and the desired direction round for the run, says so in its report and writes `aligned_input.json`.
 
 `inputs/step1_concept.json`
 ```json
@@ -172,14 +187,14 @@ You write only the files in `inputs/`:
 }
 ```
 `desired_direction` (`"increase"` or `"decrease"`) is not used by this workflow; it is passed on in
-step 1's `result.json` for other workflows.
+steps 1-2's `result.json` for other workflows.
 
 `inputs/step2_mechanism.json`
 ```json
 { "mechanism": "Citizens take cues from party leaders. Seeing leaders from both sides treat each other warmly signals that the out-party is acceptable, works like vicarious intergroup contact, and shifts the norm toward warmth." }
 ```
 
-Step 3 needs no input.
+Step 5 needs no input.
 
 **A second topic next to the first:** keep its two input files in their own folder and give it its own output
 folder, so nothing of the first topic is moved or overwritten:
@@ -196,7 +211,24 @@ From the project folder:
 ```
 Rscript run_workflow.R          # all steps
 Rscript run_workflow.R 3        # one step (earlier steps' output must exist)
+Rscript run_workflow.R concept explanations predictor effects link --tier slow     # steps by name
 ```
+
+| Step | Question |
+|---|---|
+| 1 CONCEPT | What is the concept: key works, definitions, measurement? |
+| 2 EXPLANATIONS | What explains the concept? (coded by the language model) |
+| 3 PREDICTOR | What is known about the predictor in your mechanism? |
+| 4 EFFECTS | What does the predictor affect? (coded by the language model) |
+| 5 LINK | Has anyone tested the predictor's effect on the concept? |
+
+Steps 2 and 4 use the searches of the step before them; asked for alone, they repeat that step from its saved work.
+Steps 1-2 write to `output/step1_concept/`, steps 3-4 to `output/step2_predictor/`, step 5 to `output/step3_link/`
+(the folder names date from when there were three steps).
+
+A run needs nobody watching. A step that fails (a search service or the model server down for a while) is started
+again, up to three times (`STEP_TRIES`), and continues where it stopped. `run_status.json` in the output folder lists
+each step with its starts, minutes and last error. Thin literatures end in a report that says so, not in an error.
 
 ## Outputs
 
@@ -209,19 +241,19 @@ Each step writes to `output/stepN_*/` (git-ignored; regenerate by running the wo
 | `report.md` | The readable review |
 | `generated.json` | What the language model generated from your inputs. Readable and editable: it is reused until the inputs change; delete it to regenerate |
 | `result.json` | Inputs + generated content; the next step reads this |
-| `all_papers.csv` / `coded_studies.csv`, `candidates.csv` | All papers found, with scores and tags (step 3: the model's coding of each study) |
+| `all_papers.csv` / `coded_studies.csv`, `candidates.csv` | All papers found, with scores and tags (step 5: the model's coding of each study) |
 | `key_papers.bib` | BibTeX for the papers in the report |
-| `coded_papers.json`, `synthesis.json` | Step 3 only: the model's coding (cached per study) and its discussion |
-| `search_meta.json` | Step 3 only: records the searches behind `searches.csv`; delete it to search again |
+| `coded_papers.json`, `synthesis.json` | Step 5 only: the model's coding (cached per study) and its discussion |
+| `search_meta.json` | Step 5 only: records the searches behind `searches.csv`; delete it to search again |
 
-Step 1 has two parts. Part 1 (report sections 1-9) reviews the concept: most-cited and foundational
-works, reviews, definitions, measurement, synonyms, works found only in OpenAlex. Part 2 (sections
+Steps 1 and 2 share one folder and one report. Step 1 (CONCEPT; report sections 1-9) reviews the concept: most-cited and foundational
+works, reviews, definitions, measurement, synonyms, works found only in OpenAlex. Step 2 ( sections
 10-16) asks what explains the concept. The language model codes studies that name the concept (how many depends on the tier)
 for the predictors it tests, where the concept is the outcome or a link in a causal chain (not what
 it predicts), as causal or correlational evidence with a direction. The predictors are sorted
 into explanations, and each explanation's evidence is judged by rule as confident, mixed or mostly null. The
 model also reads the closing sections of the open-access full texts (CORE, open-access PDFs, Europe
-PMC; full-text passages otherwise) for the future research the authors suggest. Part 2's files in
+PMC; full-text passages otherwise) for the future research the authors suggest. Step 2's files in
 `output/step1_concept/`:
 
 | File | What it is |
@@ -233,10 +265,10 @@ PMC; full-text passages otherwise) for the future research the authors suggest. 
 | `future_directions.json` | Future directions and limitations per study, with their source |
 | `explanations_synthesis.json`, `directions_themes.json` | The model's discussion and the themes of the future directions |
 
-Step 2 has the same two parts. Part 1 (sections 1-10) maps the literature on the predictor, its opposite and the
-mechanism, with designs and findings tagged by keyword rules. Part 2 (sections 11-17) asks what the predictor affects:
+Steps 3 and 4 do the same for the predictor. Step 3 (PREDICTOR; sections 1-10) maps the literature on the predictor, its opposite and the
+mechanism, with designs and findings tagged by keyword rules. Step 4 ( sections 11-17) asks what the predictor affects:
 the language model codes the studies that mention the predictor or its opposite, sorts the outcomes and judges the
-evidence for each by the same rules as step 1. Results are counted as the effect of *more of the predictor*: those for its
+evidence for each by the same rules as steps 1-2. Results are counted as the effect of *more of the predictor*: those for its
 opposite, and for reversed outcomes (distrust under trust), are turned round, and the tables show where. Its
 files in `output/step2_predictor/`:
 
@@ -245,21 +277,21 @@ files in `output/step2_predictor/`:
 | `effects_coded.json`, `effects_coded_fulltext.json` | The model's coding of each study; slow tier: made from the full text |
 | `outcome_clusters.json` | The codebook of outcomes and where each measured outcome was sorted (editable) |
 | `effect_findings.csv`, `outcome_clusters.csv` | One row per study x effect; one row per outcome with counts and verdicts |
-| `future_directions.json`, `effects_synthesis.json`, `directions_themes.json` | As in step 1 |
+| `future_directions.json`, `effects_synthesis.json`, `directions_themes.json` | As in steps 1-2 |
 
 Full texts are cached in `output/fulltext/`. The slow tier codes every study (2,000 or
 more for a broad concept), so a first run takes hours; it saves after every round, so an interrupted run continues
 where it stopped. Model requests run in parallel: 3 at a time by default (see "Using the APIs
 considerately").
 
-**Tiers** (`--tier`): in steps 1 and 2 they differ in Part 2 only, and share their caches. The table holds for both.
-Step 2 often finds fewer than 350 studies to code; its tiers then differ only in the text read. Step 3's are below.
+**Tiers** (`--tier`): in steps 1-4 they differ in steps 2 and 4 only, and share their caches. The table holds for both.
+Steps 3-4 often finds fewer than 350 studies to code; its tiers then differ only in the text read. Step 5's are below.
 
 | Tier | Studies coded | Text used |
 |---|---|---|
 | `fast` (default) | at most 350 | abstracts; stops starting requests after 30 minutes (`FAST_BUDGET_MIN`) |
 | `middle` | at most 1,500 | abstracts; future directions from full texts the databases return (CORE, Europe PMC) and passages |
-| `slow` | all | also downloads open-access PDFs, and codes the studies that explain the concept (step 2: that test an effect) again from their full texts, one per request |
+| `slow` | all | also downloads open-access PDFs, and codes the studies that explain the concept (steps 3-4: that test an effect) again from their full texts, one per request |
 
 When there are more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments, 3/7
 other (mostly observational) studies, the most cited of each first. The mix of designs in the report
@@ -272,37 +304,37 @@ once, then corrected or dropped. The checks cannot tell whether a finding is att
 predictor: verify key claims against the papers. The report names the model behind the codings.
 
 **Search terms.** When the model first writes the search terms, they are checked against Semantic Scholar's counts:
-shorter forms of the concept's names that many papers use are offered to the model again, and step 2 looks at the
-titles each phrase finds, drops phrases that find other topics, and asks for more usual ones when few papers are left. Look at the names in step 1's report anyway: a missing usual name
+shorter forms of the concept's names that many papers use are offered to the model again, and steps 3-4 look at the
+titles each phrase finds, drops phrases that find other topics, and asks for more usual ones when few papers are left. Look at the names in steps 1-2's report anyway: a missing usual name
 means a missing literature. You can add names or terms in `generated.json`.
 
-**A new concept** in `inputs/step1_concept.json` moves the previous concept's step 1 results to
-`output/archive/`, and a new mechanism does the same for step 2. Step 3 is not archived.
+**A new concept** in `inputs/step1_concept.json` moves the previous concept's steps 1-2 results to
+`output/archive/`, and a new mechanism does the same for steps 3-4. Step 5 is not archived.
 
-**Step 3's tiers:**
+**Step 5's tiers:**
 
 | Tier | Candidates | Text used |
 |---|---|---|
-| `fast` (default) | at most 150, 100 of them from step 1 | abstracts and full-text passages |
-| `middle` | at most 500, 350 of them from step 1 | relevant studies also in full texts the databases return, shortened to 8,000 characters |
+| `fast` (default) | at most 150, 100 of them from steps 1-2 | abstracts and full-text passages |
+| `middle` | at most 500, 350 of them from steps 1-2 | relevant studies also in full texts the databases return, shortened to 8,000 characters |
 | `slow` | all | also open-access PDFs, up to 40,000 characters, one study per request |
 
-In every tier at most 100 candidates are studies step 1 found but has not coded, so run step 1 in the same tier
+In every tier at most 100 candidates are studies steps 1-2 found but has not coded, so run steps 1-2 in the same tier
 first. The full-text round is saved apart (`compared_papers_fulltext.json`, `coded_papers_fulltext.json`), so
 you can switch tiers without losing codings. Studies read in full text are marked † in the report. The
 discussion covers at most the 200 closest studies.
 
-Step 3 caches its searches, comparisons and codings: a re-run with
+Step 5 caches its searches, comparisons and codings: a re-run with
 unchanged inputs takes seconds. If the coding instructions change (`CODING_VERSION` in
 `R/step3_link.R`), only relevant studies whose labels fail the consistency checks are re-coded.
-Changing the step 1 or 2 inputs re-codes everything.
+Changing the steps 1-2 or 2 inputs re-codes everything.
 
-**How the steps divide the work.** Step 1 collects and codes every study of the concept. Step 2 reviews
-the predictor's effects on any *other* outcome and leaves out studies naming the concept. Step 3 takes
-the studies of the concept closest to the predictor from step 1 and reuses step 1's coding (finding,
+**How the steps divide the work.** Steps 1-2 collect and codes every study of the concept. Steps 3-4 review
+the predictor's effects on any *other* outcome and leaves out studies naming the concept. Step 5 takes
+the studies of the concept closest to the predictor from steps 1-2 and reuses steps 1-2's coding (finding,
 direction, design); the model only compares them with your conceptualization (`compared_papers.json`).
-Step 3 searches only for the predictor with adjacent outcomes and for full-text passages
-(`searches.csv`). It reuses step 2's coding of those studies in the same way, and codes only studies neither step has coded.
+Step 5 searches only for the predictor with adjacent outcomes and for full-text passages
+(`searches.csv`). It reuses steps 3-4's coding of those studies in the same way, and codes only studies neither step has coded.
 
 ## Code
 
@@ -310,17 +342,17 @@ Step 3 searches only for the predictor with adjacent outcomes and for full-text 
 |---|---|
 | `run_workflow.R` | Runs the steps in order |
 | `R/step1_concept.R`, `R/step2_predictor.R`, `R/step3_link.R` | The steps |
-| `R/step1_explanations.R` | Step 1, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
-| `R/step2_effects.R` | Step 2, part 2: what the predictor affects (sourced by `R/step2_predictor.R`) |
-| `R/coding.R` | Coding studies, sorting, verdicts, future directions and report tables, shared by steps 1 and 2 |
+| `R/step1_explanations.R` | Steps 1-2, part 2: what explains the concept (sourced by `R/step1_concept.R`) |
+| `R/step2_effects.R` | Steps 3-4, part 2: what the predictor affects (sourced by `R/step2_predictor.R`) |
+| `R/coding.R` | Coding studies, sorting, verdicts, future directions and report tables, shared by steps 1-4 |
 | `R/openalex.R`, `R/core.R`, `R/fulltext.R` | OpenAlex client; CORE client; open-access full texts (CORE, PDFs, Europe PMC) |
 | `R/studies.R` | Choosing studies (duplicates, types, shares) and checking the model's codings |
 | `R/cache.R` | Saved search results; moving old results to `output/archive/` |
 | `R/codebook.R` | Sorts predictors into explanations, and outcomes into kinds, with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
-| `tests/test_steps23.R` | Toy diagnostic for steps 2 and 3 (seconds): they run, and repeat nothing an earlier step does |
+| `tests/test_steps23.R` | Toy diagnostic for steps 3-5 (seconds): they run, and repeat nothing an earlier step does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
-| `tests/record_step1.R` | Records all of step 1's requests and outputs on toy data, to compare two versions of the code |
+| `tests/record_step1.R` | Records all of steps 1-2's requests and outputs on toy data, to compare two versions of the code |
 | `llm_endpoints.example.json` | Example list of fallback model endpoints and an embedding endpoint |
 | `R/semantic_scholar_lit_review.R` | Semantic Scholar client (rate limits, retries) and review helpers |
 | `R/llm.R` | Language-model client (OpenAI-compatible or Claude), JSON-schema output, caching |
@@ -331,7 +363,7 @@ Step 3 searches only for the predictor with adjacent outcomes and for full-text 
 ## Caveats
 
 Similarity scores are closeness of meaning (embeddings) or, without an embedding endpoint, word overlap;
-neither is a judgement of relevance. In the fast tier step 3 codes studies from titles, abstracts and short
+neither is a judgement of relevance. In the fast tier step 5 codes studies from titles, abstracts and short
 full-text passages, not full texts; its report lists codings whose labels disagree with the model's own
 text ("Coding checks"). Semantic Scholar covers books and non-English work poorly. Verify claims against
 the papers before relying on them.

@@ -175,7 +175,7 @@ out_none <- out_asg$label[out_asg$cluster == NO_FIT]
 eff_tables <- function(causal_only) findings_md(effects, out_clusters, causal_only,
   c("Predictor as studied" = "predictor_as_studied", "Outcome as studied" = "outcome_as_studied"), "effect_findings.csv")
 report_effects <- c(
-  "# Part 2 — What does the predictor affect?", "",
+  "# Step 4 EFFECTS — What does the predictor affect?", "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases for the future directions",
             slow = "abstracts + studies coded again from database full texts and open-access PDFs")[[TIER]]), "",

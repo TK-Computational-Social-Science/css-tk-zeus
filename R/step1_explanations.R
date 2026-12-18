@@ -39,7 +39,7 @@ expl_q <- paste(phrase_q, "+ (determinant* | predictor* | predict* | cause* | dr
 expl_found <- cached("explanations", search_bulk(expl_q, max_results = 5000) %>% mutate(found_by = "explanations"))
 coded_path <- file.path(OUT, "explanations_coded.json")
 old_ids <- if (file.exists(coded_path)) names(read_json(coded_path, simplifyVector = FALSE)$coded) else character()
-expl_cands <- bind_rows(pool, filter(expl_found, !paperId %in% pool$paperId)) %>%
+expl_cands <- bind_rows(pool, if (nrow(expl_found)) filter(expl_found, !paperId %in% pool$paperId)) %>%
   distinct(paperId, .keep_all = TRUE) %>%
   filter(has_name(paste(title, coalesce(abstract, "")), names_all))
 sel <- select_studies(expl_cands, TIER, old_ids)
@@ -189,7 +189,7 @@ evidence_tables <- function(causal_only) findings_md(findings, clusters, causal_
 e_refs <- refs_md(expl_papers %>% filter(key %in% c(findings$key, directions$key)))
 
 report_expl <- c(
-  "# Part 2 — What explains the concept?", "",
+  "# Step 2 EXPLANATIONS — What explains the concept?", "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases",
             slow = "abstracts + database full texts + open-access PDFs read paper by paper")[[TIER]]), "",

@@ -163,7 +163,7 @@ cat("2. Step 1, fast tier, 15 studies, mock model, no network\n")
   block("^max_core <- ", "^TIER <- "); block("^names_all <- ", "^phrase_q "); block("^SEARCH_VERSION <- ", "^cached <- search_cache")
   jsonlite::write_json(list(created = "toy", based_on = env$search_basis), file.path(sc, "meta.json"), auto_unbox = TRUE, pretty = TRUE)
   log <- file.path(tmp, "run.log")
-  status <- system2("Rscript", c("run_workflow.R", "1", "--tier", "fast"), stdout = log, stderr = log,
+  status <- system2("Rscript", c("run_workflow.R", "1", "2", "--tier", "fast"), stdout = log, stderr = log,
                     env = c(paste0("LIT_OUTPUT=", tmp), "EXPL_LIMIT=15", "LLM_MOCK=1", "OFFLINE=1"))
   check(status == 0, "step 1 runs to the end")
   check(any(grepl("Reusing the searches", readLines(log))), "step 1 uses the saved searches")
@@ -178,7 +178,7 @@ cat("2. Step 1, fast tier, 15 studies, mock model, no network\n")
   inp2 <- jsonlite::read_json("inputs/step1_concept.json"); inp2$concept <- "social trust"
   f2 <- file.path(tmp, "other.json"); jsonlite::write_json(inp2, f2, auto_unbox = TRUE)
   suppressWarnings(system2("Rscript", c("run_workflow.R", "1"), stdout = log, stderr = log,
-                           env = c(paste0("LIT_OUTPUT=", tmp), paste0("LIT_INPUT=", f2), "LLM_MOCK=1", "OFFLINE=1")))
+                           env = c(paste0("LIT_OUTPUT=", tmp), paste0("LIT_INPUT=", f2), "LLM_MOCK=1", "OFFLINE=1", "STEP_TRIES=1")))
   check(length(list.files(file.path(tmp, "archive"), "report.md", recursive = TRUE)) == 1 &&
         !length(list.files(file.path(tmp, "step1_concept", "search_cache"), "csv$")), "a new concept archives the old results and reuses none of its searches")
 }

@@ -12,17 +12,17 @@ plain words; this file covers what you need to change the code.
 All scripts run from the project root (`run_workflow.R` and `tests/test_offline.R` `setwd` themselves).
 
 ```
-Rscript run_workflow.R                    # steps 1-3
-Rscript run_workflow.R 1 --tier fast      # one step; tiers: fast (default) | middle | slow
-Rscript tests/test_offline.R              # offline check: unit checks + full fast-tier step 1 with mock answers
-Rscript tests/test_steps23.R              # toy diagnostic for steps 2-3 (seconds, made-up step 1 data, stubbed services)
+Rscript run_workflow.R                    # steps 1-5
+Rscript run_workflow.R 1 --tier fast      # one step (1-5 or concept explanations predictor effects link); tiers: fast (default) | middle | slow
+Rscript tests/test_offline.R              # offline check: unit checks + full fast-tier steps 1-2 with mock answers
+Rscript tests/test_steps23.R              # toy diagnostic for steps 3-5 (seconds, made-up steps 1-2 data, stubbed services)
 Rscript check_setup.R                     # checks every API key without printing it
 ```
 
 - There is no build or lint step. After editing, at least parse every file:
   `Rscript -e 'for (f in c(list.files("R", full.names=TRUE), "run_workflow.R", "check_setup.R")) invisible(parse(f))'`
 - Run `tests/test_offline.R` before any real run. It makes its own toy searches; nothing in `output/` is needed.
-- After changing code step 1 uses, show that its requests and files are unchanged (a changed prompt re-codes
+- After changing code steps 1-2 use, show that its requests and files are unchanged (a changed prompt re-codes
   everything): `git archive <old commit> | tar -x -C <dir>`, put any text in `<dir>/.key`, then
   `Rscript tests/record_step1.R <dir> <rec1>`, `Rscript tests/record_step1.R . <rec2>`, `diff -r <rec1> <rec2>`.
 - Small real test without touching `output/`: `LIT_OUTPUT=<scratch dir> EXPL_LIMIT=10 Rscript run_workflow.R 1 --tier middle`
@@ -30,51 +30,62 @@ Rscript check_setup.R                     # checks every API key without printin
 - Useful env vars: `LLM_MOCK=1` (mock model answers), `OFFLINE=1` (no network), `LLM_PARALLEL`,
   `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, whose effort is the constant `BOOK_EFFORT` in `R/codebook.R`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
   `LLM_JSON_MODE=prompt` (for servers that break JSON-schema output: MiniMax, vLLM Gemma),
-  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` / `LIT_INPUT2` (another input file for step 1 / step 2; with `LIT_OUTPUT` they keep a second topic apart, e.g. `inputs/phoneless_schools/`). (`FAST_MAX_CODE`, 350, is a constant in `R/coding.R`.)
+  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` / `LIT_INPUT2` (another input file for steps 1-2 / steps 3-4; with `LIT_OUTPUT` they keep a second topic apart, e.g. `inputs/phoneless_schools/`). (`FAST_MAX_CODE`, 350, is a constant in `R/coding.R`.)
 
 ## Architecture
 
+- **Five steps, three scripts.** 1 CONCEPT and 2 EXPLANATIONS = `R/step1_concept.R` (+ `step1_explanations.R`), folder `step1_concept`;
+  3 PREDICTOR and 4 EFFECTS = `R/step2_predictor.R` (+ `step2_effects.R`), folder `step2_predictor`; 5 LINK = `R/step3_link.R`, folder
+  `step3_link`. File, folder and many variable names, code comments and stored values (`coded_in = "step 1"`) still carry the old
+  three-step numbers: old step 1 = steps 1-2, old step 2 = steps 3-4, old step 3 = step 5. `run_workflow.R` starts each script once per
+  pair and sets `LIT_CODED` (0 = skip the model-coded step and reuse its last saved report part and result, `*_stage.rds`).
+- **Runs are unattended.** `run_workflow.R` starts a failed step again (`STEP_TRIES`, default 3, after `STEP_PAUSE` s) and writes
+  `run_status.json` (steps, starts, minutes, last error) to the output folder. A step must end with a report even when it finds little:
+  no paper naming the concept -> the papers closest to the definition (`no_core`); no qualifying study -> empty tables, no discussion request.
+- **Direction check.** Steps 1-2 ask the model whether a higher item score means more of the concept (`direction_check.json`); if less, it
+  reverses the scores and `desired_direction` for the run (`aligned_input.json`, `result.json$direction_check`). `inputs/templates/` explains the rule to users. `desired_direction` is about the concept as named and is never flipped. A check that
+  did not get through is repeated next run (`names_unchecked`, `terms_unchecked` in `generated.json`). Never edit `run_workflow.R` while it runs: Rscript reads it as it goes.
 - **Steps chain through JSON files.** Each step reads only `inputs/*.json` and the previous step's
   `output/stepN_*/result.json`, and writes `report.md`, `result.json`, `generated.json`, CSVs and BibTeX.
   User inputs stay minimal; everything else is generated by the model and cached in `generated.json`
   (`generate_cached(path, based_on, ...)` in `R/llm.R` reuses it until `based_on` changes, so hand
   edits survive).
-- **Steps 1 and 2 share one coding engine,** `R/coding.R` (select, code, full texts, sort, verdicts, directions, report
+- **Steps 1-4 share one coding engine,** `R/coding.R` (select, code, full texts, sort, verdicts, directions, report
   tables); each gives it a `spec` with its prompt, schema, field names (`STEP1_FIELDS`, `STEP2_FIELDS`) and files. `source()` puts
   functions in the global environment, so pass everything as arguments. `R/codebook.R` takes its wording from a `frame`
-  (`CAUSES` for step 1, `OUTCOMES` for step 2). Any change to these must leave step 1's recording unchanged (see Commands).
-- **Step 2 is two parts as well.** `R/step2_predictor.R` is Part 1 (sections 1-10, keyword rules) and `source()`s
-  `R/step2_effects.R` for Part 2 (sections 11-17): what the predictor affects. Results are stored as reported and counted as the
+  (`CAUSES` for steps 1-2, `OUTCOMES` for steps 3-4). Any change to these must leave steps 1-2's recording unchanged (see Commands).
+- **Steps 3 and 4 share a script the same way.** `R/step2_predictor.R` is step 3 (PREDICTOR; sections 1-10, keyword rules) and `source()`s
+  `R/step2_effects.R` for Step 4 ( sections 11-17): what the predictor affects. Results are stored as reported and counted as the
   effect of MORE of the predictor: flipped when exactly one holds, the opposite was tested or the outcome is reversed. `tested` is predictor, opposite or variant (a neighbouring form, marked in the tables, never flipped for that reason).
-- **Step 1 is two parts.** `R/step1_concept.R` is Part 1 (report sections 1-9) and `source()`s
-  `R/step1_explanations.R` (local = TRUE) for Part 2 (sections 10-16), stages E1-E6: search, code
-  studies, sort predictors into explanations, rule-based verdicts, future directions by tier, synthesis. Part 2 shares
-  Part 1's environment variables (`OUT`, `TIER`, pool, names).
-- **Tiers** apply to all steps. In steps 1 and 2 they differ only in Part 2, with the same limits. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
+- **Steps 1 and 2 share a script.** `R/step1_concept.R` is step 1 (CONCEPT; report sections 1-9) and `source()`s
+  `R/step1_explanations.R` (local = TRUE) for Step 2 ( sections 10-16), stages E1-E6: search, code
+  studies, sort predictors into explanations, rule-based verdicts, future directions by tier, synthesis. Step 2 shares
+  step 1's environment variables (`OUT`, `TIER`, pool, names).
+- **Tiers** apply to all steps. In steps 1-4 they differ only in steps 2 and 4, with the same limits. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
   experiments, 3/7 other), so never read the design mix as a fact about the field. Fast codes at most 350
   from abstracts; middle at most 1,500 and reads database full texts (CORE, Europe PMC,
   S2 snippets) several per request; slow codes all, adds PDFs, and recodes explanatory studies
   from full text (`explanations_coded_fulltext.json`, replaces the abstract coding). Caches are shared across tiers.
-  Step 3: 150 / 500 / all candidates (`max_code`, `max_step1`); middle and slow read the relevant ones again in full
-  text, saved apart in `*_fulltext.json` with the characters read, so no tier discards another's work. It reads step 1's
+  Step 5: 150 / 500 / all candidates (`max_code`, `max_step1`); middle and slow read the relevant ones again in full
+  text, saved apart in `*_fulltext.json` with the characters read, so no tier discards another's work. It reads steps 1-2's
   tier and full-text codings from `result.json` (`explanations$tier`, `files$coded_fulltext`).
-- **Division of work:** step 1 owns every study naming the concept (search and coding). Step 2 drops those
-  studies; step 3 reads them from step 1 (`all_papers.csv`, `search_cache/explanations.csv`,
-  `explanations_coded.json`), reuses step 1's coding and only asks the model to compare (`compared_papers.json`). Studies its own
-  search finds that step 2 has coded are reused the same way, in separate requests (`coded_before`, `use2`).
-  Don't add concept searches or re-coding to steps 2-3; `tests/test_steps23.R` fails if they reappear.
+- **Division of work:** steps 1-2 own every study naming the concept (search and coding). Steps 3-4 drop those
+  studies; step 5 reads them from steps 1-2 (`all_papers.csv`, `search_cache/explanations.csv`,
+  `explanations_coded.json`), reuses steps 1-2's coding and only asks the model to compare (`compared_papers.json`). Studies its own
+  search finds that steps 3-4 have coded are reused the same way, in separate requests (`coded_before`, `use2`).
+  Don't add concept searches or re-coding to steps 3-5; `tests/test_steps23.R` fails if they reappear.
 - **Search terms are checked against counts**, only when newly generated (kept or hand-edited `generated.json` is left
-  alone): step 1 puts shorter forms of the names that many papers use to the model again (`shorter_names()`), has every name judged by the
+  alone): steps 1-2 put shorter forms of the names that many papers use to the model again (`shorter_names()`), has every name judged by the
   titles it finds, and asks for the names the field uses while they match under 50 papers (`MIN_CORE`; a concept such as an attitude
-  toward a policy has no name of its own); if the search service fails, `names_unchecked` in `generated.json` makes the next run retry. Step 2
+  toward a policy has no name of its own); if the search service fails, `names_unchecked` in `generated.json` makes the next run retry. Steps 3-4
   (`try_terms()`) shows the model the most-cited titles behind each phrase for the predictor and its opposite, drops phrases that find
   other topics, and asks for more usual ones while the rest match under 100 papers (`MIN_PAPERS`, up to `TERM_TRIES` rounds, best set kept).
-  Part 2 of step 2 also codes up to 60 studies (`BY_MEANING`) that the search on the predictor's definition found without any phrase.
-- **Everything is cached and resumable.** Searches of steps 1 and 2: `search_cache/` + `meta.json` (`R/cache.R`); codings:
+  Step 4 also codes up to 60 studies (`BY_MEANING`) that the search on the predictor's definition found without any phrase.
+- **Everything is cached and resumable.** Searches of steps 1-4: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
-  `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 3: `search_meta.json`, `coded_papers.json`.
-  Bump the relevant version constant (`SEARCH_VERSION` in step 1, `EXPL_VERSION`, `CODEBOOK_VERSION`,
-  `SEARCH_VERSION` and `EFFECTS_VERSION` in step 2, `CODING_VERSION` and `search_basis$search_version` in step 3) when a prompt or schema change should invalidate cached results.
+  `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 5: `search_meta.json`, `coded_papers.json`.
+  Bump the relevant version constant (`SEARCH_VERSION` in steps 1-2, `EXPL_VERSION`, `CODEBOOK_VERSION`,
+  `SEARCH_VERSION` and `EFFECTS_VERSION` in steps 3-4, `CODING_VERSION` and `search_basis$search_version` in step 5) when a prompt or schema change should invalidate cached results.
 - **`R/llm.R` is the only model client.** `llm_json(prompt, schema)` returns parsed JSON; `llm_map()`
   runs requests in forked processes (`mclapply`), so cross-process state (rate gate, cool-down,
   models-used log) lives in files in `tempdir()`. Streaming requests via `curl::multi_*`; endpoint

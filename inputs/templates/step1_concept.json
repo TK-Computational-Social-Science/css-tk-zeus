@@ -1,0 +1,14 @@
+{
+  "concept": "<the outcome, as a noun phrase that grows when there is MORE of it, e.g. 'support for phone-free schools'>",
+  "definition": "<about 100 words: what the concept is, who holds it, what it is not, and what HIGH and LOW levels of it look like>",
+  "desired_direction": "<increase or decrease: do you want MORE or LESS of the concept as named above?>",
+  "survey_item": {
+    "question": "<the survey question, word for word>",
+    "response_options": [
+      { "label": "<the answer that shows the LEAST of the concept>", "score": 1 },
+      { "label": "<...>", "score": 2 },
+      { "label": "<...>", "score": 3 },
+      { "label": "<the answer that shows the MOST of the concept>", "score": 4 }
+    ]
+  }
+}

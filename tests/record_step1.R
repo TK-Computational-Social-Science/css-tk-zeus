@@ -45,6 +45,7 @@ answer <- function(prompt, schema) {
   ids <- regmatches(prompt, gregexpr("(?<=paperId: )\\S+", prompt, perl = TRUE))[[1]]
   p <- names(schema$properties); pp <- names(schema$properties$papers$items$properties)
   if ("off_topic" %in% p) return(list(off_topic = list()))
+  if ("higher_score_means" %in% p) return(list(higher_score_means = "more", reason = "toy"))
   if ("same_concept" %in% p) return(list(same_concept = list("affective polarization")))
   if ("synonyms" %in% p) return(list(synonyms = list("affective polarization", "partisan animosity")))
   if ("explanations" %in% pp) {

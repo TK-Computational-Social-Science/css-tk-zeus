@@ -3,24 +3,35 @@
 Three steps review the literature for a research idea. The running example: can visible warmth
 between opposing political leaders reduce affective polarization?
 
-You write two short input files. Everything else is generated, saved and reused.
+You write two short input files (templates: `inputs/templates/`). Everything else is generated, saved and reused.
+Steps 1 and 3 search and describe the literature; steps 2, 4 and 5 are coded by the language model and are where the tiers differ.
+
+**One rule for the inputs:** a higher score on the survey item must mean more of the concept as you named it. Steps 1-2
+checks this with the model, turns the scores and the desired direction round for the run when they disagree, and says so
+at the top of its report.
+
+**Nobody needs to watch a run.** A step that fails is started again up to three times and continues where it stopped;
+`run_status.json` in the output folder says how each step went. When the literature is thin the reports say so instead
+of stopping: no paper naming the concept, no study explaining it, nobody having tested the question.
 
 | Step | Question | You provide |
 |---|---|---|
-| 1 | What is the concept, and what explains it? | Concept, definition, survey item, desired direction |
-| 2 | What is known about the predictor in your mechanism? | The mechanism, in plain words |
-| 3 | Has anyone tested the predictor's effect on the concept? | Nothing |
+| 1 CONCEPT | What is the concept: key works, definitions, measurement? | Concept, definition, survey item, desired direction |
+| 2 EXPLANATIONS | What explains the concept? | Nothing more |
+| 3 PREDICTOR | What is known about the predictor in your mechanism? | The mechanism, in plain words |
+| 4 EFFECTS | What does the predictor affect? | Nothing more |
+| 5 LINK | Has anyone tested the predictor's effect on the concept? | Nothing |
 
-## Step 1: the concept
+## Steps 1-2: the concept
 
 **Input:** `inputs/step1_concept.json` with the concept, a short definition, a survey item with scored
 answers, and whether you want the concept to go up or down.
 
 1. A language model generates other names for the concept, such as "partisan animosity".
 2. Semantic Scholar and OpenAlex are searched for all the names, in US and British spelling.
-3. **Part 1, the concept:** most-cited and foundational works, reviews, definitions, measurement, the
+3. **Step 1, the concept map:** most-cited and foundational works, reviews, definitions, measurement, the
    same idea under other names, recent work, and growth over time.
-4. **Part 2, what explains the concept:**
+4. **Step 2, explanations (what explains the concept):**
    - The model codes each selected study: which predictors it tests, whether the evidence is causal or
      correlational, and the result. What the concept itself *causes* is left out.
    - Codings are checked by rule. Those that fail are asked again once, then corrected or dropped.
@@ -44,32 +55,32 @@ When there are more studies than the limit, fixed shares are coded: 1/7 reviews,
 3/7 other studies, the most cited of each first. The mix of designs in the report therefore describes
 the selection, not the field.
 
-## Step 2: the predictor
+## Steps 3-4: the predictor
 
 **Input:** `inputs/step2_mechanism.json` with the mechanism in plain words.
 
 1. The model turns the mechanism into a predictor, a definition and search terms.
 2. Semantic Scholar is searched for the predictor, its opposite (such as elite incivility) and the
    theory behind the mechanism.
-3. Studies that name the concept from step 1 are left out. Linking the two is step 3.
-4. **Part 1, the literature:** study designs, the closest and most-cited studies, experiments, null findings,
+3. Studies that name the concept from steps 1-2 are left out. Linking the two is step 5.
+4. **Step 3, the predictor map:** study designs, the closest and most-cited studies, experiments, null findings,
    foundational works, and the theory behind the mechanism. Keyword rules tag these.
-5. **Part 2, what the predictor affects:**
+5. **Step 4, effects (what the predictor affects):**
    - The model codes the studies on the predictor or its opposite: which outcomes they test, whether the
      evidence is causal or correlational, and the result. Studies only about the mechanism are not coded.
-   - Outcomes are sorted with a codebook and judged by fixed rules, as in step 1.
+   - Outcomes are sorted with a codebook and judged by fixed rules, as in steps 1-2.
    - Every result is counted as the effect of *more* of the predictor. If incivility lowers trust, that
      counts as civility raising trust. The tables show which results were turned round.
    - The model writes a discussion and groups the future directions.
 
-The tiers are the same as in step 1. Many predictors have fewer than 350 studies: then every tier codes
+The tiers are the same as in steps 1-2. Many predictors have fewer than 350 studies: then every tier codes
 the same ones, and only the text read differs.
 
-## Step 3: predictor → concept
+## Step 5: predictor → concept
 
-**Input:** none. It uses the results of steps 1 and 2.
+**Input:** none. It uses the results of steps 1-4.
 
-1. It takes the step 1 studies closest in meaning to the predictor. Where step 1 or step 2 has coded a
+1. It takes the steps 1-2 studies closest in meaning to the predictor. Where steps 1-2 or steps 3-4 have coded a
    study, that coding is reused.
 2. It adds two searches of its own: the predictor with neighbouring outcomes, and passages inside full
    texts.
@@ -82,12 +93,12 @@ The same three tiers set how much is read:
 
 | Tier | Studies compared | What is read |
 |---|---|---|
-| Fast | up to 150 (100 from step 1) | Abstracts and short passages |
-| Middle | up to 500 (350 from step 1) | Relevant studies also in shortened full texts available in the databases |
+| Fast | up to 150 (100 from steps 1-2) | Abstracts and short passages |
+| Middle | up to 500 (350 from steps 1-2) | Relevant studies also in shortened full texts available in the databases |
 | Slow | All | Relevant studies also in full text, including downloaded open-access PDFs |
 
-For studies steps 1 and 2 have coded, the full text only improves the comparison; the findings stay theirs. Run
-them in the same tier first: otherwise the report notes that step 1 has coded fewer studies.
+For studies steps 1-4 have coded, the full text only improves the comparison; the findings stay theirs. Run
+them in the same tier first: otherwise the report notes that steps 1-2 have coded fewer studies.
 
 ## Who does what
 
@@ -99,13 +110,13 @@ them in the same tier first: otherwise the report notes that step 1 has coded fe
 
 ## Known limits
 
-1. **Step 2 depends on its search terms.** A predictor without an established name is hard to search for, and
+1. **Steps 3-4 depend on its search terms.** A predictor without an established name is hard to search for, and
    its opposite is often studied more. In a test on the running example, 8 of the 10 studies that looked most
    relevant turned out not to be about the predictor; the model sets such studies aside. Turning those results round assumes that the two mirror each other,
    which need not be true.
 2. **The fast tier takes future directions from abstracts only,** and few abstracts state any.
-3. **Most coding is from abstracts,** which often leave out null results. Steps 1 and 2 code from full texts only in
-   the slow tier; step 3 does so in middle (shortened) and slow.
+3. **Most coding is from abstracts,** which often leave out null results. Steps 1-4 code from full texts only in
+   the slow tier; step 5 does so in middle (shortened) and slow.
 4. **Some predictors and outcomes fit no group.** The report lists them instead of forcing them into a group. Some
    explanations rest on one or two predictors; the report gives the number of studies behind each.
 5. **The desired direction is not used here.** It is passed on for other workflows.

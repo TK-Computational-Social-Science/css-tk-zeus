@@ -1,7 +1,7 @@
 {
   "concept": "support for phoneless schools",
   "definition": "Support for phoneless schools is a person's approval of policies that require students in elementary, middle and high schools to store their mobile phones away for the entire school day, so that they cannot use them in lessons, breaks or lunch. It is an attitude toward a school rule, held by parents, students, teachers and the general public, not the rule itself or its effects on students. High support means favoring a full-day restriction, on the grounds that it brings calmer, more focused classrooms with less distraction and social pressure. Low support means preferring that students keep their phones, for parent contact, learning with technology and personal autonomy.",
-  "desired_direction": "decrease",
+  "desired_direction": "increase",
   "survey_item": {
     "question": "Some elementary, middle, and high schools require students to store their phones for the entire school day. Supporters of such policies say this creates calmer, more focused classrooms and helps reduce distractions and social pressure. Others say it limits parent contact, restricts learning with technology, and interferes with students' personal autonomy. Which of the following best reflects your view?",
     "response_options": [

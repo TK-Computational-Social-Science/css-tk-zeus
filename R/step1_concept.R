@@ -75,10 +75,16 @@ MIN_CORE <- 50        # fewer papers using the names: ask for the names the fiel
 gen_unchecked <- gen_kept && isTRUE(read_json(gen_path, simplifyVector = TRUE)$names_unchecked)
 save_names <- function(gen, ...) {
   saved <- read_json(gen_path, simplifyVector = TRUE)
-  saved$generated$synonyms <- gen$synonyms; saved$names_unchecked <- NULL
+  saved$generated$synonyms <- gen$synonyms
   saved <- modifyList(saved, list(...))
   write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
 }
+set_flag <- function(path, name, value) {       # a note in generated.json that survives a failed or killed run
+  saved <- read_json(path, simplifyVector = TRUE); saved[[name]] <- value
+  write_json(saved, path, pretty = TRUE, auto_unbox = TRUE)
+}
+if (!gen_kept) set_flag(gen_path, "names_unchecked", TRUE)      # cleared only when the check below got through
+gen0 <- gen
 if (!gen_kept || gen_unchecked) gen <- tryCatch({
   short <- shorter_names(c(concept, gen$synonyms))
   n <- map_int(short, ~ search_count(phrase_query(.x)))
@@ -147,13 +153,53 @@ if (!gen_kept || gen_unchecked) gen <- tryCatch({
   if (length(added)) {
     save_names(gen, added_field_names = I(added))
     message("  added names the field uses: ", paste(added, collapse = "; "))
-  } else if (gen_unchecked) save_names(gen)
+  }
+  set_flag(gen_path, "names_unchecked", NULL)
   gen
 }, error = function(e) {
   message("  the names could not be checked (", conditionMessage(e), "); the next run tries again")
-  saved <- read_json(gen_path, simplifyVector = TRUE); saved$names_unchecked <- TRUE
-  write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
-  gen })
+  set_flag(gen_path, "names_unchecked", TRUE)
+  gen0 })
+
+# ---- Direction check: the concept and the survey item must run the same way, a higher score meaning MORE of
+#      the concept (inputs/templates/README.md). Step 3 tells the model how the item is scored, and other
+#      workflows read desired_direction, so an item that runs the other way turns results round (2026-12-18:
+#      "support for phoneless schools" with 1 = strong support). The model is asked once; when the item is
+#      reversed, the scores are turned round here and the desired direction with them. The input file is left
+#      as it is; aligned_input.json holds the corrected version.
+dir_chk <- generate_cached(file.path(OUT, "direction_check.json"),
+  based_on = list(concept = concept, definition = definition, question = question, options = options),
+  system = "You are a careful survey methodologist.", effort = "medium",
+  prompt = paste0("Concept: ", concept, "\nDefinition: ", definition, "\n\nSurvey item: ", question, "\nResponse options and their scores:\n",
+    paste(sprintf("- %s = %s", options$label, options$score), collapse = "\n"),
+    "\n\nDoes a HIGHER score on this item mean MORE of the concept as it is named and defined, or LESS of it? Answer 'more' or 'less'; ",
+    "'unclear' only if the options are not ordered along the concept at all. Give the reason in one sentence."),
+  schema = obj_schema(list(higher_score_means = list(type = "string", enum = list("more", "less", "unclear")),
+                           reason = list(type = "string"))))
+# A failed request stops the step here (run_workflow.R starts it again): going on unchecked could turn the item
+# round in a later run, after step 5 has coded with the other scoring.
+dir_chk$higher_score_means <- as.character(unlist(dir_chk$higher_score_means))[1]
+if (!isTRUE(dir_chk$higher_score_means %in% c("more", "less"))) dir_chk$higher_score_means <- "unclear"
+dir_chk$reason <- paste(as.character(unlist(dir_chk$reason)), collapse = " ")
+# Only a plain scale can be turned round: numbers, all different, evenly spaced (no "don't know = 99").
+sc <- suppressWarnings(as.numeric(options$score))
+plain_scale <- length(sc) >= 2 && !anyNA(sc) && !anyDuplicated(sc) && length(unique(round(diff(sort(sc)), 8))) == 1
+item_reversed <- dir_chk$higher_score_means == "less" && plain_scale
+aim <- sprintf("The aim is to %s %s, that is, to get %s scores.", desired_direction, concept, c(increase = "higher", decrease = "lower")[[desired_direction]])
+direction_note <- switch(dir_chk$higher_score_means,
+    more = "A higher score on the survey item means more of the concept (checked by a language model).",
+    less = if (item_reversed) paste0("**The survey item ran against the concept** (a higher score meant less of it: ", dir_chk$reason,
+      "). The scores below were turned round, so that a higher score means more of the concept. The desired direction is about the ",
+      "concept as named and stays as given. The input file is unchanged; aligned_input.json holds the corrected version.") else
+      "**Check the input:** a higher score on the survey item means LESS of the concept, and the scores are not a plain evenly spaced scale, so they were not turned round. Reverse the response options in the input file.",
+    paste0("**Check the input:** the language model could not tell whether a higher score on the survey item means more or less of the concept (",
+           dir_chk$reason %||% "no reason given", ")."))
+if (item_reversed) {
+  options$score <- max(sc) + min(sc) - sc
+  inp$survey_item$response_options <- as.data.frame(options)
+  write_json(inp, file.path(OUT, "aligned_input.json"), pretty = TRUE, auto_unbox = TRUE)
+  message("  the survey item ran against the concept: scores turned round (see aligned_input.json); the desired direction, '", desired_direction, "', is about the concept as named")
+} else if (!identical(dir_chk$higher_score_means, "more")) message("  ", gsub("\\*", "", direction_note))
 
 names_all <- unique(tolower(c(concept, gen$synonyms)))
 # Semantic Scholar matches phrases literally, so search British spellings too
@@ -189,8 +235,16 @@ name_words <- unlist(strsplit(names_all, "[[:space:]]+"))
 rel_def  <- cached("definition", search_keywords(keywords(definition, drop = name_words), "definition"))
 rel_item <- cached("item", search_keywords(keywords(question), "item"))
 
-if (!nrow(core)) stop("No paper uses any of the concept's names: ", paste(names_all, collapse = "; "),
-                      ". Put the names the literature uses under 'synonyms' in ", gen_path, " and run again.", call. = FALSE)
+# No paper uses any name: the review goes on with the papers closest to the definition, and says so, so that an
+# unattended run still ends with a report (and steps 2 and 3 can run).
+no_core <- !nrow(core)
+if (no_core) {
+  message("  NO PAPER USES ANY OF THE CONCEPT'S NAMES; continuing with the papers closest to the definition. ",
+          "To search by name, put the names the literature uses under 'synonyms' in ", gen_path)
+  core <- rel_def %>% mutate(src = "core")
+  if (!nrow(core)) core <- rel_item %>% mutate(src = "core")
+  if (!nrow(core)) stop("Neither the concept's names nor its definition found any paper. Check the input file and the search service.", call. = FALSE)
+}
 pool <- merge_found(core, meas, rel_def, rel_item)
 
 # ---- 4. Foundational works: what the most-cited core papers themselves cite.
@@ -222,7 +276,7 @@ oa_extra <- cached("openalex", {
   d <- oa_try({
     w <- oa_works(paste0("title_and_abstract.search:", paste0('"', names_search, '"', collapse = "|")),
                   OA_SELECT, max = 400, sort = "cited_by_count:desc")
-    oa_to_df(w) %>% filter(!(!is.na(doi) & tolower(doi) %in% tolower(na.omit(pool$doi))),
+    if (!length(w)) tibble() else oa_to_df(w) %>% filter(!(!is.na(doi) & tolower(doi) %in% tolower(na.omit(pool$doi))),
                            !norm_title(title) %in% norm_title(pool$title))
   }, tibble())
   if (nrow(d)) {
@@ -278,7 +332,18 @@ pool <- pool %>% arrange(desc(citations)) %>%
 save_csv(pool, file.path(OUT, "all_papers.csv"))
 
 # ---- Part 2: what explains the concept (sections 10-16 of the report)
-source("R/step1_explanations.R", local = TRUE)
+# Step 2 of the workflow. run_workflow.R sets LIT_CODED=0 when only step 1 was asked for: step 2's last report
+# part and result are then reused as they were saved.
+stage_file <- file.path(OUT, "explanations_stage.rds")
+if (Sys.getenv("LIT_CODED", "1") != "0") {
+  source("R/step1_explanations.R", local = TRUE)
+  saveRDS(list(report = report_expl, result = expl_result), stage_file)
+} else if (file.exists(stage_file)) {
+  st <- readRDS(stage_file); report_expl <- st$report; expl_result <- st$result
+  message("\nStep 2 (explanations) not asked for: its report part and result are kept from the last run")
+} else {
+  report_expl <- c("# Step 2 EXPLANATIONS — What explains the concept?", "", "_Not run yet: `Rscript run_workflow.R 2`._"); expl_result <- NULL
+}
 
 # ---- 6. Report
 message("\n[6/6] Writing report")
@@ -301,16 +366,18 @@ sec <- list(
 first_use <- on_topic %>% filter(!is.na(year)) %>% arrange(year) %>% head(5)
 
 report <- c(
-  paste("# Step 1 — Literature review:", concept), "",
+  paste("# Steps 1 and 2 — Literature review:", concept), "",
   sprintf("_Generated %s from Semantic Scholar and OpenAlex. %d papers collected; %d use the concept's name(s). %s_",
           Sys.Date(), nrow(pool), nrow(on_topic), oa_note()), "",
+  if (no_core) c("**No paper uses any of the names searched.** The papers below are the ones closest to the definition; none of them names the concept, so read every count as 'near the concept', not 'on it'.", ""),
   "**Definition:** ", definition, "",
   "**Desired direction:** ", desired_direction, "",
   "**Survey item:** ", question, "",
   "| Response | Score |", "|---|---|", sprintf("| %s | %s |", options$label, options$score), "",
+  paste0("_", direction_note, " ", aim, "_"), "",
   "**Names searched** _(concept + synonyms generated by a language model, see generated.json)_: ",
   paste(names_all, collapse = "; "), "",
-  "# Part 1 — The concept", "",
+  "# Step 1 CONCEPT — The concept", "",
   "## 1. Most-cited papers on the concept", cite_md(sec$most_cited), "",
   "## 2. Foundational works",
   sprintf("_Papers most often cited by the most-cited papers on the concept (the field's classics). Based on the %d of the top 100 papers with a reference list available (%d from OpenAlex, %d from Semantic Scholar)._",
@@ -350,9 +417,11 @@ save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
 # ---- Result for the next steps
 write_json(list(step = 1, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 inputs = inp, desired_direction = desired_direction,
+                direction_check = list(higher_score_means = dir_chk$higher_score_means %||% NA, reason = dir_chk$reason %||% NA,
+                                       item_reversed = item_reversed),
                 generated = gen, names_all = I(names_all),
                 n_papers = nrow(pool), explanations = expl_result,
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 
-message(sprintf("\nStep 1 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))
+message(sprintf("\nSteps 1-2 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))

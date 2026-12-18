@@ -1,0 +1,15 @@
+{
+  "concept": "racial prejudice",
+  "definition": "Racial prejudice is a negative attitude toward people because of the racial or ethnic group they belong to: disliking them, feeling uneasy or cold toward them, or believing they are less capable, less trustworthy or less deserving than one's own group. It is an attitude held by individuals, measured by what they say or by indirect tests, not discrimination in behavior or inequality built into institutions, although it may contribute to both. High racial prejudice means cold feelings and unfavorable beliefs about a racial outgroup and a wish to keep distance from its members. Low racial prejudice means warm or neutral feelings and seeing the group's members as individuals of equal worth.",
+  "desired_direction": "decrease",
+  "survey_item": {
+    "question": "How would you rate your feelings toward people of a different race than your own, on a scale from very warm to very cold?",
+    "response_options": [
+      { "label": "Very warm", "score": 1 },
+      { "label": "Somewhat warm", "score": 2 },
+      { "label": "Neither warm nor cold", "score": 3 },
+      { "label": "Somewhat cold", "score": 4 },
+      { "label": "Very cold", "score": 5 }
+    ]
+  }
+}

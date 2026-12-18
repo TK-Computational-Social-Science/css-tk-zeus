@@ -149,15 +149,23 @@ try_terms <- function(terms, subject) {
   message("  terms: ", paste(terms, collapse = "; "))
   terms
 }
-if (!gen_kept) gen <- tryCatch({
+# terms_unchecked in generated.json: the check did not get through (service down, run killed); the next run repeats it.
+set_flag <- function(path, name, value) {
+  saved <- read_json(path, simplifyVector = TRUE); saved[[name]] <- value
+  write_json(saved, path, pretty = TRUE, auto_unbox = TRUE)
+}
+gen_unchecked <- gen_kept && isTRUE(read_json(gen_path, simplifyVector = TRUE)$terms_unchecked)
+if (!gen_kept) set_flag(gen_path, "terms_unchecked", TRUE)
+gen0 <- gen
+if (!gen_kept || gen_unchecked) gen <- tryCatch({
   subject <- paste0("Subject: ", gen$predictor, "\nDefinition: ", gen$predictor_definition)
   gen$predictor_terms <- try_terms(gen$predictor_terms, subject)
   gen$opposite_terms <- try_terms(gen$opposite_terms, paste0("Subject: the opposite or absence of '", gen$predictor, "'\nDefinition of '", gen$predictor, "': ", gen$predictor_definition))
   saved <- read_json(gen_path, simplifyVector = TRUE)
-  saved$generated[c("predictor_terms", "opposite_terms")] <- gen[c("predictor_terms", "opposite_terms")]
+  saved$generated[c("predictor_terms", "opposite_terms")] <- gen[c("predictor_terms", "opposite_terms")]; saved$terms_unchecked <- NULL
   write_json(saved, gen_path, pretty = TRUE, auto_unbox = TRUE)
   gen
-}, error = function(e) { message("  the search terms could not be checked (", conditionMessage(e), ")"); gen })
+}, error = function(e) { message("  the search terms could not be checked (", conditionMessage(e), "); the next run tries again"); gen0 })
 
 predictor <- gen$predictor; predictor_definition <- gen$predictor_definition
 to_rx <- function(w) paste0("\\b(", paste(gsub("\\*", "\\\\w*", w), collapse = "|"), ")\\b")
@@ -305,7 +313,17 @@ outcome_table <- if (length(outc)) c("| outcome | papers |", "|---|---|",
   sprintf("| %s | %d |", names(outc), as.integer(outc))) else "_Not enough finding sentences._"
 
 # ---- Part 2: what the predictor affects, coded by the language model
-source("R/step2_effects.R", local = TRUE)
+# Step 4 of the workflow; with LIT_CODED=0 (only step 3 asked for) its last report part and result are reused.
+stage_file <- file.path(OUT, "effects_stage.rds")
+if (Sys.getenv("LIT_CODED", "1") != "0") {
+  source("R/step2_effects.R", local = TRUE)
+  saveRDS(list(report = report_effects, result = eff_result), stage_file)
+} else if (file.exists(stage_file)) {
+  st <- readRDS(stage_file); report_effects <- st$report; eff_result <- st$result
+  message("\nStep 4 (effects) not asked for: its report part and result are kept from the last run")
+} else {
+  report_effects <- c("# Step 4 EFFECTS — What does the predictor affect?", "", "_Not run yet: `Rscript run_workflow.R 4`._"); eff_result <- NULL
+}
 
 # ---- 5. Report
 fnd <- function(d) d$findings
@@ -334,7 +352,7 @@ sec <- list(
   found_mech  = head(found_mech, 15))
 
 report <- c(
-  paste("# Step 2 — Literature review (predictor):", predictor), "",
+  paste("# Steps 3 and 4 — Literature review of the predictor:", predictor), "",
   sprintf("_Generated %s from Semantic Scholar. %d papers: %d on the predictor, %d on its opposite, %d on the mechanism._",
           Sys.Date(), nrow(pool), nrow(pred), nrow(oppo_d), nrow(mech_d)), "",
   "**Mechanism (input):** ", mechanism, "",
@@ -343,7 +361,7 @@ report <- c(
   "**Searched as the predictor:** ", paste(gen$predictor_terms, collapse = "; "), "",
   "**Searched as the mechanism:** ", paste(gen$mechanism_terms, collapse = "; "), "",
   "**Searched as the opposite:** ", paste(gen$opposite_terms, collapse = "; "), "",
-  "# Part 1 — The literature on the predictor", "",
+  "# Step 3 PREDICTOR — The literature on the predictor", "",
   sprintf("_This review covers effects on any outcome except %s: %d studies naming it were left out here, because step 1 covers them and step 3 links the two._", outcome, n_in_step1), "",
   "## 1. Study designs",
   "_Classified from abstracts by keywords; check before relying on it._", "", design_md, "",
@@ -388,4 +406,4 @@ write_json(list(step = 2, created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 
-message(sprintf("\nStep 2 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))
+message(sprintf("\nSteps 3-4 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))
