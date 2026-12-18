@@ -14,7 +14,7 @@ telepíti fiók és SSH nélkül.
 | Gép | Mi fut rajta | Port | Ki éri el |
 |---|---|---|---|
 | Faramir | Zeus Lab oldalak és API (Caddy bejelentkezéssel), worker, modell-gateway, szakirodalmi HTTP cache | 8100 (felület), 8200 (gateway), 15100 (cache) | 8100 és 8200: VPN-ről is; 15100: csak a gépteremből |
-| Orc | Postgres 16 (trace store és job tábla), az adatok a RAID-en | 15432 | csak a gépteremből (Faramir) |
+| Orc | Postgres 16 (trace store és job tábla), az adatok a RAID-en | 14432 | a TK gépek (jelszóval) |
 | Elrond | Gena sandboxa: a gateway-t és a cache-t használja saját tokennel | - | - |
 
 Miért ezek a portok: VPN-ről csak a 8000-15000 tartomány érhető el (gépleírás, „General”). A felület és a
@@ -34,7 +34,7 @@ ssh balint@<elrond>  'bash -s' < ~/zeus_survey.sh > ~/zeus_survey_elrond.txt
 ```
 
 A script csak olvas. Ebből derül ki a szabad lemez, a magok száma, a Docker és a foglalt portok. Ha
-valamelyik port (8100, 8200, 15100, 15432) foglalt, a `compose.env`-ben és a `db.env`-ben másikat adj meg.
+valamelyik port (8100, 8200, 15100, 14432) foglalt, a `compose.env`-ben és a `db.env`-ben másikat adj meg.
 
 ## 2. Orc: az adatbázis
 
@@ -99,7 +99,7 @@ Mit írj bele:
 - `.pgpass` (új fájl, az adatbázis jelszava csak itt van):
 
   ```bash
-  echo '<orc>:15432:zeus_lab:zeus:<a 2. lépés jelszava>' > ~/zeus/secrets/.pgpass
+  echo '<orc>:14432:zeus_lab:zeus:<a 2. lépés jelszava>' > ~/zeus/secrets/.pgpass
   chmod 600 ~/zeus/secrets/.pgpass
   ```
 

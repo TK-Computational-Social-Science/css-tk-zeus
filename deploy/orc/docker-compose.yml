@@ -1,5 +1,5 @@
 # The trace store and job table on Orc: Postgres 16 in Docker, under your own user, its data on Orc's disk
-# (put ZEUS_DB_HOME on the RAID). Port outside 8000-15000: only the platform host connects.
+# (put ZEUS_DB_HOME on the RAID). Port 14432: machines on different switches reach only 8000-15000.
 #
 #   cd ~/zeus/src && docker compose -f deploy/orc/docker-compose.yml --env-file ~/zeus/secrets/db.env up -d
 #
@@ -19,7 +19,7 @@ services:
     volumes:
       - ${ZEUS_DB_HOME:?}/pgdata:/var/lib/postgresql/data
       - /etc/passwd:/etc/passwd:ro
-    ports: ["${ZEUS_DB_PORT:-15432}:5432"]
+    ports: ["${ZEUS_DB_PORT:-14432}:5432"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "zeus", "-d", "zeus_lab"]
       interval: 10s

@@ -1,6 +1,6 @@
 # The trace store and job table as a Portainer stack on Orc: Postgres 16, data in a named volume.
 # Stacks > Add stack > Repository, this file as the compose path, ZEUS_DB_PASSWORD under "Environment
-# variables" (deploy/PORTAINER_HU.md). Port outside 8000-15000: only Faramir (server room) connects.
+# variables" (deploy/PORTAINER_HU.md). Port 14432: inside 8000-15000, because machines on different switches reach only that range.
 services:
   db:
     image: postgres:16
@@ -13,7 +13,7 @@ services:
     volumes:
       - zeus-pgdata:/var/lib/postgresql/data
       - zeus-pgbackups:/backups
-    ports: ["${ZEUS_DB_PORT:-15432}:5432"]
+    ports: ["${ZEUS_DB_PORT:-14432}:5432"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "zeus", "-d", "zeus_lab"]
       interval: 10s

@@ -13,11 +13,14 @@ vannak. Aki a Portainerben látja a stacket, az a változókat is látja.
 
 | Portainer környezet | Stack | Fájl a repóban | Port | Ki éri el |
 |---|---|---|---|---|
-| Orc | `zeus-db` | `deploy/portainer/orc.yml` | 15432 | csak a gépterem (Faramir) |
+| Orc | `zeus-db` | `deploy/portainer/orc.yml` | 14432 | a TK gépek (VPN-ről is elérhető, de jelszó kell) |
 | Faramir | `zeus-lab` | `deploy/portainer/faramir.yml` | 8100 felület, 8200 gateway, 15100 cache | 8100 és 8200 VPN-ről is, 15100 csak a gépteremből |
 
-VPN-ről csak a 8000-15000 portok érhetők el: a felület és a gateway ezen belül van, az adatbázis és a cache
-kívül. Az adatok named volume-okban vannak (Orcon `zeus-pgdata` és `zeus-pgbackups`, Faramiron `zeus-runs`
+VPN-ről csak a 8000-15000 portok érhetők el: a felület és a gateway ezen belül van, a cache
+kívül. A gépek közt, ha más switchen vannak, szintén csak a 8000-15000 portok mennek át (Faramirról Orc 15432-es
+portja timeoutolt), ezért az adatbázis a 14432-es porton van. A belső gépleírás címei elavultak lehetnek: a pontos címet
+a Portainer Home oldala mutatja (az agentek címe), vagy a rendszergazda tudja.
+Az adatok named volume-okban vannak (Orcon `zeus-pgdata` és `zeus-pgbackups`, Faramiron `zeus-runs`
 és `zeus-cache`).
 
 ## 1. Előkészítés a saját gépeden
@@ -65,7 +68,7 @@ Portainerben: a **Faramir** környezet, majd **Stacks → + Add stack**.
 4. **Environment variables** (az **Advanced mode** gombbal egyben is beillesztheted):
 
    ```
-   ZEUS_LAB_DB=postgresql+psycopg://zeus:<az adatbázis jelszava>@<orc>:15432/zeus_lab
+   ZEUS_LAB_DB=postgresql+psycopg://zeus:<az adatbázis jelszava>@<orc>:14432/zeus_lab
    ZEUS_WORKER_TOKEN=<az 1. lépés második értéke>
    ZEUS_UI_USER=zeus
    ZEUS_UI_PASSWORD_HASH=<a pbkdf2:... sor>
