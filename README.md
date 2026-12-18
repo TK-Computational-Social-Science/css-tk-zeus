@@ -16,7 +16,7 @@ unchanged; nothing in a run reads the map unless you ask for it.
 | Read the field | one page with every category of treatment, how many studies tried it, how many were randomized and what happened to hostility; then a wiki with one page per question | `MAP.md`, `wiki/` |
 | Ask a question | an answer written from the stored studies, each sentence tied to a study, kept as a page for the next reader | `wiki.py <map> ask`, `zeus.map_search` |
 | Get a literature review | the review of a dependent variable, of one idea, or of a question; every reference comes from the map | `literature_review()` |
-| Generate ideas | what has been over-studied, what was tested only by surveys, what authors asked for and nobody did; new ideas with a check whether somebody has done them | `dreams/`, `ideas/`, `zeus.idea_evidence` |
+| Generate ideas | what has been over-studied, what was tested only by surveys, what authors asked for and nobody did; new ideas with a check whether somebody has done them | `dreams/`, `zeus.idea_evidence` |
 | Plan a treatment | what participants were given in earlier experiments, word for word where the paper prints it, with effect sizes and the wording of the outcome questions | `treatments.jsonl`, `measures.jsonl`, `benchmarks.csv` |
 | Feed the literature-review workflow | the map in the files and names of the workflow on `levente/lit-review-v2`, so its steps start from what is already coded | `tools/map_build/explain.py`, `search_service.py` |
 
@@ -46,7 +46,7 @@ A map has four layers. Each one is made from the layer above it, and only the fi
 | 1. Records | `evidence.json` (one row per study), `findings.csv`, `treatments.jsonl`, `measures.jsonl`, `benchmarks.csv`, `reviews.csv`, `conclusions.json`, `gaps.json`, `cards.yaml`, `stats.json`; later arrivals in `added.jsonl`, notes of modules in `notes.jsonl` | what each paper found, with a sentence copied from the paper for every item | the build; afterwards only additions, never a rewrite |
 | 2. The page | `MAP.md` | the whole map on one page, written by a script from the records, no model | rebuilt from the records |
 | 3. The wiki | `wiki/` (one page per question, `sources/` per paper, `answers/`, `index.md`, `log.md`, `SCHEMA.md`) | the same literature as prose that changes with every new paper | a model, sentence by sentence, under checks by script |
-| 4. Dreams and ideas | `dreams/<date-model>/DREAM.md`, `ideas/`, `reviews/` | what a model makes of everything stored: repairs of the wiki, disagreements between studies, patterns, new ideas, literature reviews | a model; guesses, not evidence |
+| 4. Dreams and ideas | `dreams/<date-model>/DREAM.md`, `reviews/` | what a model makes of everything stored: repairs of the wiki, disagreements between studies, patterns, new ideas, literature reviews | a model; guesses, not evidence |
 
 Beside the layers: `around/` holds the neighbouring topics, one folder per topic, and `texts.csv` lists
 the full texts and PDFs that are kept outside git. Both have a section below. `index/` holds the

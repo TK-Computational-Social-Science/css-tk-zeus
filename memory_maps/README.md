@@ -11,7 +11,6 @@ memory_maps/
     MAP.md            the whole map on one page: START HERE
     wiki/             the same literature as pages, one per question; changes with every paper that comes in (wiki/log.md)
     dreams/           what a model makes of everything stored: repairs of the wiki, disagreements, ideas. Guesses, not evidence
-    ideas/            ideas made from a dream, and which of them somebody has already done
     reviews/          literature reviews written from the wiki
     evidence.json     one row per study, the file the modules read; its "claims" are the map's categories
     added.jsonl       studies that came in later, with the same fields

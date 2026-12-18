@@ -249,7 +249,7 @@ python3 explain.py <map> link "Seeing leaders of both sides treat each other war
 `gaps.json` gets for each gap its number, year, theme, and `worked_on`: later studies of the map that did what it asks for. Abstracts are not written to the files; with
 `--abstracts` they are, for use on your own machine.
 
-Other scripts: `idea_twins.py` looks in the map and on Semantic Scholar for studies that already did an idea and writes to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
+Other scripts: `idea_twins.py` looks in the map and on Semantic Scholar for studies that already did an idea and writes to `<map>/ideas/<dream>/` when run by hand (the map keeps no such folder: a dream's ideas and their check stay in the dream). `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
 the measure rose, and warmth is a measure too). `check_findings.py` lets a second model compare every stored finding with its abstract: the model that read the
 abstracts had turned one result round, and stood by it when asked again. `map_search.py` and `memory_map.py` must be importable (`python/src/zeus/`, or copied next to these scripts).
 
