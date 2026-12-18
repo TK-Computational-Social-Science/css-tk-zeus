@@ -95,8 +95,7 @@ Mit írj bele:
 
 - `compose.env`: `ZEUS_RELEASE=` a 3. lépés címkéje (`git -C ~/zeus/src rev-parse --short HEAD`),
   `UID=` és `GID=` (`id -u`, `id -g`). A `ZEUS_UI_HASH` az 7. lépésben jön.
-- `platform.env`: a `ZEUS_LAB_DB` sorban a `<orc>` helyére Orc címe. A `BIFROST_VIRTUAL_KEY` és a
-  `ZEUS_SCORER_KEY` a 6. lépésben jön.
+- `platform.env`: a `ZEUS_LAB_DB` sorban a `<orc>` helyére Orc címe. A `ZEUS_GATEWAY_TOKEN` a 6. lépésben jön.
 - `.pgpass` (új fájl, az adatbázis jelszava csak itt van):
 
   ```bash
@@ -106,8 +105,9 @@ Mit írj bele:
 
 - `gateway.env`: **az egyetlen hely, ahol szolgáltatói kulcs van.** `BIFROST_BASE_URL` (a Bifrost címe a
   belső dokumentációból, `/v1`-gyel a végén), `BIFROST_VIRTUAL_KEY` (a saját Bifrost virtuális kulcsod),
-  ha van scorer szolgáltatás, `ZEUS_SCORER_URL` és `ZEUS_SCORER_KEY`. Az OpenAI, Anthropic és Gemini
-  kulcs csak akkor kell, ha ilyen modellt is használtok.
+  ha van scorer szolgáltatás, `ZEUS_SCORER_URL` és `ZEUS_SCORER_KEY`. A GenAI4Science
+  (`GENAI4SCI_BASE_URL`, `GENAI4SCI_API_KEY`), OpenAI, Anthropic és Gemini kulcs csak akkor kell, ha ilyen
+  modellt is használtok.
 - `cache.env`: a Semantic Scholar, OpenAlex és CORE kulcs, ha van, és a Crossrefhez egy e-mail cím
   (`CROSSREF_MAILTO`). Üresen is működik, csak lassabb rate limittel.
 
@@ -132,9 +132,8 @@ zc run --rm lab zeus-lab token create balint --kind person       # neked, a lapt
 zc run --rm lab zeus-lab token list
 ```
 
-A `worker` tokent írd a `platform.env`-be a `BIFROST_VIRTUAL_KEY=` és a `ZEUS_SCORER_KEY=` után. A sajátodat
-a laptopod `.env`-jébe: `BIFROST_BASE_URL=http://<faramir>:8200/bifrost/v1` és
-`BIFROST_VIRTUAL_KEY=<a token>`. Így a laptopos futásaid is a gateway-en mennek át, és látszanak a
+A `worker` tokent írd a `platform.env`-be a `ZEUS_GATEWAY_TOKEN=` után. A sajátodat
+a laptopod `.env`-jébe: `ZEUS_GATEWAY_URL=http://<faramir>:8200` és `ZEUS_GATEWAY_TOKEN=<a token>`. Így a laptopos futásaid is a gateway-en mennek át, és látszanak a
 felületen. Visszavonás: `zc run --rm lab zeus-lab token revoke <név>`.
 
 ## 7. Faramir: bejelentkezés a felületre
@@ -235,7 +234,9 @@ gateway 429-et ad másnapig.
 Gena Elrondon ezt állítja be (a saját `.env`-jében):
 
 ```bash
-BIFROST_BASE_URL=http://<faramir>:8200/bifrost/v1   # a zeus kód és minden, ami a models.yaml-t használja
+ZEUS_GATEWAY_URL=http://<faramir>:8200               # a zeus kód: minden szolgáltató a gateway-en át
+ZEUS_GATEWAY_TOKEN=<a gena token>
+BIFROST_BASE_URL=http://<faramir>:8200/bifrost/v1   # más, Bifrostra írt kód
 BIFROST_VIRTUAL_KEY=<a gena token>
 OPENAI_BASE_URL=http://<faramir>:8200/v1            # OpenAI SDK-s kód; a modell neve a models.yaml-ból (pl. tk-mistral)
 OPENAI_API_KEY=<a gena token>
@@ -261,7 +262,6 @@ Amit a sandbox még kap:
 - A felület nem érhető el VPN-ről, de Faramiron a `curl` működik: a port nincs a 8000-15000 tartományban,
   vagy más használja (felmérés).
 - A gateway 502-t ad: rossz a `BIFROST_BASE_URL` vagy a kulcs a `gateway.env`-ben; `zc logs gateway`.
-- Egy futás hívásai nem jelennek meg a gateway alatt: a worker `platform.env`-jében nincs token, vagy a
-  konfiguráció nem `bifrost`/`tk-*` modellt használ. A közvetlen OpenAI/Anthropic modellekhez a worker
-  konténer nem kap kulcsot (a kulcsok csak a gateway-nél vannak), ezért a platformon egyelőre a TK modellek
-  (Bifrost) és a scorer futnak; a kereskedelmi modellek gateway-en át vezetése a következő bővítés.
+- Egy futás hívásai nem jelennek meg a gateway alatt: a worker `platform.env`-jében nincs
+  `ZEUS_GATEWAY_TOKEN`. A worker minden szolgáltatót (Bifrost, GenAI4Science, OpenAI, Anthropic, Gemini,
+  scorer) a gateway-en át ér el, a kulcsok csak a `gateway.env`-ben vannak.

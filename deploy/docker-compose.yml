@@ -26,10 +26,9 @@ services:
     <<: *zeus
     command: ["zeus-lab", "worker", "--runs", "/zeus/runs", "--queues", "pipeline,background",
               "--memory-mb", "${ZEUS_JOB_MEMORY_MB:-6000}"]
-    # zeus-run reads its provider URLs from here: point them at the gateway, with a run token
+    # zeus-run sends every provider's calls through the gateway (ZEUS_GATEWAY_TOKEN in platform.env)
     environment:
-      BIFROST_BASE_URL: http://gateway:8200/bifrost/v1
-      ZEUS_SCORER_URL: http://gateway:8200/scorer/v1
+      ZEUS_GATEWAY_URL: http://gateway:8200
       HOME: /zeus/cache/home
 
   gateway:

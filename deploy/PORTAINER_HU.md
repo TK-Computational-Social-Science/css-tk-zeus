@@ -72,7 +72,8 @@ Portainerben: a **Faramir** környezet, majd **Stacks → + Add stack**.
    BIFROST_VIRTUAL_KEY=<a saját Bifrost virtuális kulcsod>
    ```
 
-   Nem kötelező: `ZEUS_SCORER_URL`, `ZEUS_SCORER_KEY` (ha fut a scorer szolgáltatás), `S2_API_KEY`,
+   Nem kötelező: `ZEUS_SCORER_URL`, `ZEUS_SCORER_KEY` (ha fut a scorer szolgáltatás), `GENAI4SCI_BASE_URL`
+   és `GENAI4SCI_API_KEY` (GenAI4Science), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `S2_API_KEY`,
    `OPENALEX_API_KEY`, `CORE_API_KEY`, `CROSSREF_MAILTO` (a szakirodalmi cache-nek), illetve
    `ZEUS_UI_PORT`, `ZEUS_GATEWAY_PORT`, `ZEUS_CACHE_PORT`, ha az alapportok foglaltak.
 5. **Deploy the stack.** Az első telepítéskor a Portainer a repóból építi az image-et, ez néhány percig
@@ -97,7 +98,7 @@ zeus-lab token revoke <név>                                   # visszavonás
 ```
 
 A tokent a parancs csak egyszer írja ki. A laptopod `.env`-jébe ez kerül:
-`BIFROST_BASE_URL=http://<faramir>:8200/bifrost/v1` és `BIFROST_VIRTUAL_KEY=<a token>`. Így a laptopos
+`ZEUS_GATEWAY_URL=http://<faramir>:8200` és `ZEUS_GATEWAY_TOKEN=<a token>`. Így a laptopos
 futásaid is a gateway-en mennek át, és látszanak a felületen.
 
 ## 5. Gena sandboxa Elrondon
@@ -105,7 +106,9 @@ futásaid is a gateway-en mennek át, és látszanak a felületen.
 Gena a saját környezetében (Elrondon) ezt állítja be:
 
 ```bash
-BIFROST_BASE_URL=http://<faramir>:8200/bifrost/v1
+ZEUS_GATEWAY_URL=http://<faramir>:8200               # a zeus kód: minden szolgáltató a gateway-en át
+ZEUS_GATEWAY_TOKEN=<a gena token>
+BIFROST_BASE_URL=http://<faramir>:8200/bifrost/v1   # más, Bifrostra írt kód
 BIFROST_VIRTUAL_KEY=<a gena token>
 OPENAI_BASE_URL=http://<faramir>:8200/v1        # OpenAI SDK-s kód; modellnév a models.yaml-ból, pl. tk-mistral
 OPENAI_API_KEY=<a gena token>

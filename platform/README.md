@@ -131,7 +131,10 @@ zeus-lab gateway --config gateway.yaml               # port 8200; deploy/env/gat
 ```
 
 Clients send the token as `Authorization: Bearer` or as Bifrost's `x-bf-vk`, so code written for Bifrost
-works when `BIFROST_BASE_URL` points at `http://<gateway>:8200/bifrost/v1`. `POST /v1/chat/completions`
+works when `BIFROST_BASE_URL` points at `http://<gateway>:8200/bifrost/v1`. `zeus` itself sends every provider (Bifrost, GenAI4Science, OpenAI, Anthropic,
+Gemini, the scorer) through the gateway when `ZEUS_GATEWAY_URL` and `ZEUS_GATEWAY_TOKEN` are set: to
+`<gateway>/<provider>/v1` with the token, so the process holds no provider key; the worker of a deployment
+does this. `POST /v1/chat/completions`
 takes a `models.yaml` name (`tk-mistral`) or `<provider>:<model id>`. Each upstream model has a
 concurrency limit across all runs and people; waiting calls go by the token's queue (pipeline, background,
 sandbox), and a sandbox token holds at most `sandbox_share` of a model's slots. Every call becomes a span

@@ -265,7 +265,15 @@ def _execute(run, p: dict) -> None:
             p["_failed"] = rec
 
 
+def _gateway() -> str:
+    """ZEUS_GATEWAY_URL: send every provider's calls through the Zeus Lab gateway (platform/), which holds
+    the provider keys; this process then needs only ZEUS_GATEWAY_TOKEN."""
+    return os.environ.get("ZEUS_GATEWAY_URL", "").rstrip("/")
+
+
 def _base_url(pc: dict, provider: str) -> str:
+    if _gateway() and not pc.get("mock"):
+        return f"{_gateway()}/{provider}/v1"
     base = pc.get("base_url") or os.environ.get(pc.get("base_url_env") or "", "")
     if not base:
         raise RuntimeError(f"no base URL for provider '{provider}' (set {pc.get('base_url_env')} in .env)")
@@ -274,6 +282,12 @@ def _base_url(pc: dict, provider: str) -> str:
 
 def _headers(pc: dict) -> dict:
     headers = {"Content-Type": "application/json", **(pc.get("headers") or {})}
+    if _gateway():
+        token = os.environ.get("ZEUS_GATEWAY_TOKEN", "")
+        if not token:
+            raise RuntimeError("ZEUS_GATEWAY_URL is set but ZEUS_GATEWAY_TOKEN is not (a token from zeus-lab token create)")
+        headers["Authorization"] = "Bearer " + token
+        return headers
     if pc.get("api_key_env"):
         key = os.environ.get(pc["api_key_env"], "")
         if key:

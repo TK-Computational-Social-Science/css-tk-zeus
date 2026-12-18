@@ -36,6 +36,10 @@ providers:
     headers: {x-bf-passthrough-extra-params: "true"}
     timeout: 600                      # the gateway cuts requests off at 600 s
     model_defaults: {max_concurrency: 4}   # for "bifrost:<id>" names: the GPUs are shared
+  genai4sci:            # HUN-REN's GenAI4Science (science cloud); use its models as "genai4sci:<model id>"
+    base_url_env: GENAI4SCI_BASE_URL
+    api_key_env: GENAI4SCI_API_KEY
+    timeout: 600
   scorer:               # our own trained scorers (idea grader, paper citation predictor): tools/scorer_service.py
     base_url_env: ZEUS_SCORER_URL     # http://<host>:<port>/v1 of the scorer service (TK network or VPN only)
     api_key_env: ZEUS_SCORER_KEY      # only if the service was started with a key

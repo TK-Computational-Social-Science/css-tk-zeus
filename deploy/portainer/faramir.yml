@@ -46,11 +46,9 @@ services:
               "--memory-mb", "${ZEUS_JOB_MEMORY_MB:-6000}"]
     environment:
       ZEUS_LAB_DB: ${ZEUS_LAB_DB}
-      # zeus-run reaches every model through the gateway, with the worker's token
-      BIFROST_BASE_URL: http://gateway:8200/bifrost/v1
-      BIFROST_VIRTUAL_KEY: ${ZEUS_WORKER_TOKEN}
-      ZEUS_SCORER_URL: http://gateway:8200/scorer/v1
-      ZEUS_SCORER_KEY: ${ZEUS_WORKER_TOKEN}
+      # zeus-run sends every provider's calls through the gateway, with the worker's token
+      ZEUS_GATEWAY_URL: http://gateway:8200
+      ZEUS_GATEWAY_TOKEN: ${ZEUS_WORKER_TOKEN}
       ZEUS_HTTP_CACHE: http://httpcache:15100
       HOME: /zeus/cache/home
     depends_on:
@@ -67,6 +65,8 @@ services:
       BIFROST_VIRTUAL_KEY: ${BIFROST_VIRTUAL_KEY:?your Bifrost virtual key}
       ZEUS_SCORER_URL: ${ZEUS_SCORER_URL:-}
       ZEUS_SCORER_KEY: ${ZEUS_SCORER_KEY:-}
+      GENAI4SCI_BASE_URL: ${GENAI4SCI_BASE_URL:-}
+      GENAI4SCI_API_KEY: ${GENAI4SCI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}

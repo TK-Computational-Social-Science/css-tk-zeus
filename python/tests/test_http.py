@@ -20,6 +20,7 @@ class _Handler(BaseHTTPRequestHandler):
     seen_keys: list = []
     seen_formats: list = []
     seen_tags: list = []
+    seen_routes: list = []
 
     def log_message(self, *a):
         pass
@@ -39,6 +40,7 @@ class _Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         _Handler.seen_keys.append(self.headers.get("x-bf-vk"))
         _Handler.seen_tags.append((self.headers.get("X-Zeus-Run"), self.headers.get("X-Zeus-Stage")))
+        _Handler.seen_routes.append((self.path, self.headers.get("Authorization")))
         m = body["model"]
         if m not in SERVED:
             return self._send(404, {"error": {"message": f"model {m} not found"}})
@@ -129,6 +131,19 @@ def test_a_run_started_by_the_platform_tags_its_calls_for_the_gateway(run, monke
     monkeypatch.setenv("ZEUS_RUN_ID", "lab-20261218")
     zeus.chat(run, "good", [{"role": "user", "content": "tagged"}], stage="respondent")
     assert _Handler.seen_tags == [(None, None), ("lab-20261218", "respondent")]
+
+
+def test_with_a_gateway_every_provider_goes_through_it_with_the_gateway_token(run, server, monkeypatch):
+    """ZEUS_GATEWAY_URL routes a provider's calls to <gateway>/<provider>/v1 with the gateway token, so the
+    provider's own key (required for 'strict') is not needed in this process."""
+    monkeypatch.setenv("ZEUS_GATEWAY_URL", server.removesuffix("/v1") + "/")
+    with pytest.raises(AllCallsFailed, match="ZEUS_GATEWAY_TOKEN"):
+        _ask(run, "strict:vllm/good")
+    monkeypatch.setenv("ZEUS_GATEWAY_TOKEN", "zl-token")
+    _Handler.seen_routes.clear()
+    rec = zeus.chat(run, "strict:vllm/good", [{"role": "user", "content": "via gateway"}], stage="respondent")
+    assert rec["status"] == "ok"
+    assert _Handler.seen_routes == [("/strict/v1/chat/completions", "Bearer zl-token")]
 
 
 def test_required_key_missing_fails_with_clear_message(run):
