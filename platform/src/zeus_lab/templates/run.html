@@ -13,7 +13,7 @@
 {% set fork = (run.manifest_json or {}).get('fork') %}
 {% if fork %}<div class="card"><strong>Module test</strong> of <span class="mono">{{ fork.stage }}</span> on a copy of run <span class="mono">{{ fork.source_run }}</span>: the stages before it replayed {{ fork.source_calls }} calls from the source; only {{ fork.stage }} made new ones. <a href="/modules">Modules</a></div>{% endif %}
 {% if run.error %}<div class="card error"><strong>The run stopped with an error</strong><pre>{{ run.error }}</pre></div>{% endif %}
-<p><a href="/runs/{{ run.id }}/calls">Calls explorer</a> · <a href="/runs/{{ run.id }}/files">Files and contracts</a> · <a href="/api/runs/{{ run.id }}">JSON</a></p>
+<p><a href="/runs/{{ run.id }}/graph">Graph</a> · <a href="/runs/{{ run.id }}/calls">Calls explorer</a> · <a href="/runs/{{ run.id }}/files">Files and contracts</a> · <a href="/api/runs/{{ run.id }}">JSON</a></p>
 
 <h2>Timeline</h2>
 {% if gantt.empty %}

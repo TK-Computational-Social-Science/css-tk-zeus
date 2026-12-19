@@ -15,7 +15,7 @@ only place where a result lives.
 |---|---|---|
 | 2.3 | Trace store (`zeus_lab.schema`) and importer (`zeus_lab.importer`) | done |
 | 2.5 | API (`zeus_lab.api`) | done; live updates are page reloads for now, server-sent events later |
-| 2.6 | UI (`zeus_lab.ui`): Modules (module tests), Runs, Run detail with the stage timeline, Calls explorer, one call, Files, a file viewer, Full run (Launch), Models, Jobs; sign-in page | done |
+| 2.6 | UI (`zeus_lab.ui`): Modules (module tests), Runs, Run detail with the stage timeline, the run as a computation graph (`zeus_lab.graph`), Calls explorer, one call, Files, a file viewer, Full run (Launch), Models, Jobs; sign-in page | done |
 | 2.4 | Jobs and workers (`zeus_lab.jobs`, `zeus_lab.worker`) | done; the release environment is the Docker image of 2.7 |
 | 2.1 | Model gateway (`zeus_lab.gateway`, `zeus-lab gateway`, `zeus-lab token`) and the Models page (`zeus_lab.endpoints`: own endpoints and keys) | code and tests done; first real run on Faramir |
 | 2.2 | Scholarly HTTP cache (`zeus_lab.httpcache`, `zeus-lab cache`) | code and tests done; the base-URL patches in Levente's and Gena's search code are still open |
@@ -73,6 +73,7 @@ Postgres: `postgresql+psycopg://zeus@<host>/zeus_lab`, with the password in `PGP
 | `GET /api/runs/{run}` | a run, its release, its stages in order (calls, failed calls, files per stage), its contract checks |
 | `GET /api/runs/{run}/timeline` | stages and calls with start and end, for the Gantt view |
 | `GET /api/runs/{run}/calls?stage=&model=&status=` | call metadata in time order |
+| `GET /api/runs/{run}/graph` | the run as a computation graph: stages as nodes (kind model, code or gate), the tables they hand on as edges with their row counts; not paged |
 | `GET /api/calls/{span_id}` | one call: metadata, the prompt and answer, and the table rows that cite its `call_id` |
 | `GET /api/calls?call_id=` | where a `call_id` cited in a table was traced |
 | `GET /api/runs/{run}/artifacts`, `/artifacts/{path}?format=rows` | the files; one file, or a table as JSON rows |
@@ -226,3 +227,14 @@ ZEUS_LAB_TEST_DB=postgresql+psycopg://... pytest -q platform/tests   # the same 
 The tests run on the module fixtures of step 1.10 (`fixtures/`); one launches a mock run from the Launch
 page and lets a worker run it to the analysis (MVP criterion 1, on one machine). The CI job `platform` runs
 them on SQLite and Postgres 16.
+
+## The graph view
+
+`/runs/{run}/graph` draws a run the way one draws a network: each stage is a box (rounded: it made model
+calls; square: code only; dashed: a check), each arrow the table one stage hands to the next, labelled
+`name [rows]`. Clicking a box highlights what it came from and what it fed, and the side panel lists its
+inputs, outputs and failed calls. A failed call is the only red on the page; opening it shows the error and
+the traceback through the run (the stages upstream of it, nearest first) and what ran downstream. This is
+concept B of the run visualization design (19 December 2026). The edges of a `zeus-run` folder are written
+out in `zeus_lab.graph.ZEUS_EDGES`; other layouts get a chain in stage order. When the agent tracer writes
+a span per agent invocation, a stage will open into its agents in the same graph, from the same endpoint.

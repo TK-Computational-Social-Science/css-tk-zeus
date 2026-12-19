@@ -9,6 +9,7 @@
 | GET /api/runs/{run} | a run, its stages in order, its contract checks, counts per stage |
 | GET /api/runs/{run}/timeline | stages and calls with start and end, for the Gantt view |
 | GET /api/runs/{run}/calls?stage=&model=&status= | call metadata in time order |
+| GET /api/runs/{run}/graph | the run as a computation graph: nodes (stages), edges (tables), not paged |
 | GET /api/calls/{span_id} | one call: metadata, the prompt and answer records, the table rows citing it |
 | GET /api/calls?call_id= | where a call_id cited in a table was traced |
 | GET /api/runs/{run}/artifacts | the run's files with hash, rows, stage and contract result |
@@ -272,6 +273,11 @@ def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui
     @app.get("/api/runs/{ref}/timeline")
     def api_timeline(ref: str):
         return timeline(engine, ref)
+
+    @app.get("/api/runs/{ref}/graph")
+    def api_graph(ref: str):
+        from . import graph
+        return graph.build(engine, ref)
 
     @app.get("/api/runs/{ref}/calls")
     def api_run_calls(ref: str, stage: str | None = None, model: str | None = None, status: str | None = None):

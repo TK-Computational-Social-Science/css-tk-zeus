@@ -129,6 +129,24 @@ def mount(app: FastAPI, engine: Engine) -> None:
         chart = gantt(api.timeline(engine, ref))
         return page(request, "run.html", gantt=chart, **detail)
 
+    @app.get("/runs/{ref}/graph", response_class=HTMLResponse, include_in_schema=False)
+    def graph_page(request: Request, ref: str, select: str | None = None, call: str | None = None):
+        from . import graph
+        data = graph.build(engine, ref)
+        chosen = None
+        if call:
+            chosen = api.call_detail(engine, call)["call"]
+            select = chosen["stage"]
+        if select and select not in data["layers"]:
+            raise HTTPException(404, f"no stage {select!r} in run {data['run']['id']}")
+        drawn = graph.layout(data, select)
+        nodes = {n["id"]: n for n in data["nodes"]}
+        failed = [f | {"stage": n["id"]} for n in data["nodes"] for f in n["failed"]]
+        return page(request, "graph.html", run=data["run"], graph=drawn, nodes=nodes, selected=select,
+                    node=nodes.get(select), call=chosen, failed=failed,
+                    inputs=[e for e in data["edges"] if e["to"] == select],
+                    outputs=[e for e in data["edges"] if e["from"] == select])
+
     @app.get("/runs/{ref}/calls", response_class=HTMLResponse, include_in_schema=False)
     def calls_page(request: Request, ref: str, stage: str | None = None, model: str | None = None,
                    status: str | None = None):

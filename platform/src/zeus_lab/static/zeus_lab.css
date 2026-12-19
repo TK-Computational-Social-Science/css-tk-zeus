@@ -124,3 +124,38 @@ header.band form.logout button { background: transparent; border: 1px solid rgba
 .call-card summary { cursor: pointer; }
 .call-card pre.block { max-height: 18rem; overflow: auto; }
 [hidden] { display: none !important; }
+
+/* computation graph (run visualization concept B, 19 Dec 2026): one ink colour, the accent for the
+   selection and its lineage, red only for failures */
+.graph-wrap { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.graph-card { flex: 999 1 560px; min-width: 0; overflow-x: auto; margin-bottom: 0; }
+.graph-panel { flex: 1 1 300px; max-width: 26rem; margin-bottom: 0; }
+.graph-panel h2 { margin-top: .25rem; font-size: 1.1rem; }
+.graph-panel .kicker { color: var(--ink-halk); font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; margin-top: 1rem; }
+.graph-panel .kicker:first-child { margin-top: 0; }
+.graph-panel ul.plain, .graph-panel ol.trace { list-style: none; padding: 0; margin: .35rem 0; }
+.graph-panel li { padding: .2rem 0; }
+.graph-panel ol.trace li { padding-left: 1.2rem; position: relative; }
+.graph-panel ol.trace li::before { content: ""; position: absolute; left: 0; top: .55rem; width: .55rem; height: .55rem; border-radius: 50%; border: 1.5px solid var(--ink); }
+.graph-panel ol.trace li.fail-dot::before { background: var(--jelzes-hiba); border-color: var(--jelzes-hiba); }
+pre.failure { color: var(--jelzes-hiba); border-color: var(--jelzes-hiba); margin-top: .75rem; }
+.failtext-html { color: var(--jelzes-hiba); }
+svg.graph { display: block; max-width: 100%; height: auto; font: 13px var(--font-text); }
+svg.graph .edge { fill: none; stroke: var(--tk-szurke); stroke-width: 1.3; }
+svg.graph .edge.gate { stroke-dasharray: 4 3; }
+svg.graph .edge.hot { stroke: var(--css); stroke-width: 1.8; }
+svg.graph .head { fill: var(--tk-szurke); } svg.graph .head.hot { fill: var(--css); }
+svg.graph .elabel { fill: var(--ink-halk); font: 11px var(--font-mono); }
+svg.graph .node { fill: var(--felulet); stroke: var(--tk-szurke); stroke-width: 1.2; }
+svg.graph .node.model { stroke: var(--ink); }
+svg.graph .node.gate { stroke-dasharray: 4 3; }
+svg.graph .node.hot { stroke: var(--css); }
+svg.graph .node.selected { fill: var(--css-050); stroke: var(--css); stroke-width: 2; }
+svg.graph .node.fail { stroke: var(--jelzes-hiba); stroke-width: 2; }
+svg.graph a:hover .node, svg.graph a:focus-visible .node { stroke-width: 2.2; }
+svg.graph .nlabel { fill: var(--ink); font-weight: 600; }
+svg.graph .ntag { fill: var(--ink-halk); font: 11px var(--font-mono); }
+svg.graph .failmark { fill: var(--jelzes-hiba); }
+svg.graph .failcount { fill: #fff; font-size: 11px; font-weight: 600; }
+svg.graph .failtext { fill: var(--jelzes-hiba); font-size: 11px; }
+.legend { margin: .5rem 0 0; font-size: .8rem; }
