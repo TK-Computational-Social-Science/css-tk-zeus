@@ -139,9 +139,12 @@ def lineage(graph: dict, node: str) -> tuple[list[str], list[str]]:
     return walk(node, up), walk(node, down)
 
 
-def layout(graph: dict, selected: str | None = None) -> dict:
+def layout(graph: dict, selected: str | None = None, expand: str | None = None, flow: dict | None = None,
+           agent: str | None = None) -> dict:
     """Positions for the SVG: boxes on a grid, edges as curves bottom to top. Edges that skip a row run
-    along a lane between the columns so that they never cross a box."""
+    along a lane between the columns so that they never cross a box. With expand, that stage's box grows
+    into a group holding its agents (flow: GET /api/runs/{run}/dataflow?collapse=agent), and the boxes
+    below and to the right of it move to make room."""
     bw, bh, unit, row_h, top, left_pad = 200, 40, 260, 88, 24, 140
     if graph["layout"] == "zeus":
         grid = {n["id"]: ZEUS_GRID[n["id"]] for n in graph["nodes"]}
@@ -163,11 +166,12 @@ def layout(graph: dict, selected: str | None = None) -> dict:
         x, y = cx(c) - bw / 2, cy(r)
         boxes[n["id"]] = {**n, "x": x, "y": y, "w": bw, "h": bh, "selected": n["id"] == selected,
                           "hot": n["id"] in hot, "tag": _tag(n)}
+    inner = _expand(boxes, expand, flow, agent) if expand and flow else None
     skip = {(e["from"], e["to"]): grid[e["to"]][1] - grid[e["from"]][1] > 1 for e in graph["edges"]}
     # Edges between neighbouring rows leave and enter boxes at spread-out ports, ordered by the other end's x,
     # so that a box with several inputs or outputs does not stack its arrows on one point.
     lane_x = min(bx["x"] for bx in boxes.values()) - 28 if boxes else 0
-    clear = {k: (not v) or _clear_column(boxes, boxes[k[1]]["x"] + bw / 2, boxes[k[0]]["y"] + bh,
+    clear = {k: (not v) or _clear_column(boxes, boxes[k[1]]["x"] + boxes[k[1]]["w"] / 2, boxes[k[0]]["y"] + boxes[k[0]]["h"],
                                          boxes[k[1]]["y"], k[1]) for k, v in skip.items()}
     # One output port per table a box hands on (a table read by several stages leaves as one arrow that
     # branches, labelled once), and one input port per arrow between neighbouring rows; ports are spread
@@ -186,7 +190,7 @@ def layout(graph: dict, selected: str | None = None) -> dict:
         targets = members[key]
         if any(not clear[(t["from"], t["to"])] for t in targets):
             return -1e9
-        return min(boxes[t["to"]]["x"] + bw / 2 for t in targets)
+        return min(boxes[t["to"]]["x"] + boxes[t["to"]]["w"] / 2 for t in targets)
 
     def spread(box, i, n):
         return box["x"] + box["w"] * (i + 1) / (n + 1)
@@ -195,12 +199,12 @@ def layout(graph: dict, selected: str | None = None) -> dict:
     for e in graph["edges"]:
         a, b, k = boxes[e["from"]], boxes[e["to"]], (e["from"], e["to"])
         ports = sorted(out_ports[e["from"]], key=out_key)
-        x1, y1 = spread(a, ports.index(bundle(e)), len(ports)), a["y"] + bh
+        x1, y1 = spread(a, ports.index(bundle(e)), len(ports)), a["y"] + a["h"]
         if e in in_ports[e["to"]]:
             ins = sorted(in_ports[e["to"]], key=lambda x: boxes[x["from"]]["x"])
             x2 = spread(b, ins.index(e), len(ins))
         else:
-            x2 = b["x"] + bw / 2
+            x2 = b["x"] + b["w"] / 2
         y2 = b["y"] - 6
         shared = len(members[bundle(e)]) > 1
         first = members[bundle(e)][0] is e
@@ -219,7 +223,7 @@ def layout(graph: dict, selected: str | None = None) -> dict:
             lx, ly, anchor = x2 + 8, (y1s + 48 + y2) / 2, "start"
         else:
             # down a lane left of every box, then in from the left
-            ty = b["y"] + bh / 2
+            ty = b["y"] + b["h"] / 2
             d = (f"{stem or f'M{x1:.0f} {y1s:.0f} '}C{x1:.0f} {y1s + 24:.0f} {lane_x:.0f} {y1s + 8:.0f} {lane_x:.0f} {y1s + 40:.0f} "
                  f"L{lane_x:.0f} {ty - 20:.0f} Q{lane_x:.0f} {ty:.0f} {lane_x + 20:.0f} {ty:.0f} L{b['x'] - 6:.0f} {ty:.0f}")
             lx, ly, anchor, rotate = lane_x - 8, (y1 + 40 + ty) / 2, "middle", True
@@ -232,10 +236,108 @@ def layout(graph: dict, selected: str | None = None) -> dict:
                                       or (e["from"] in set(down) | {selected} and e["to"] in down))
         edges.append({**e, "d": d, "label": label, "lx": lx, "ly": ly, "anchor": anchor, "rotate": rotate,
                       "hot": on_path})
-    width = max(b["x"] + bw for b in boxes.values()) + 180 if boxes else 400
-    height = max(b["y"] + bh for b in boxes.values()) + 24 if boxes else 100
+    width = max(b["x"] + b["w"] for b in boxes.values()) + 180 if boxes else 400
+    height = max(b["y"] + b["h"] for b in boxes.values()) + 24 if boxes else 100
     return {"boxes": list(boxes.values()), "edges": edges, "width": width, "height": height,
-            "up": up, "down": down}
+            "up": up, "down": down, "inner": inner}
+
+
+def _expand(boxes: dict, stage: str, flow: dict, selected: str | None) -> dict | None:
+    """Grow the stage's box into a group of its agents. Agents sit in rows by how far down the dataflow
+    they are (an edge to an agent that started earlier is feedback, drawn as a loop on the right)."""
+    members = [n for n in flow["nodes"] if n["layer"] == stage]
+    if not members or stage not in boxes:
+        return None
+    aw, ah, gap, arow, header, pad = 200, 40, 24, 76, 40, 20
+    members.sort(key=lambda n: (n["offset_ms"] is None, n["offset_ms"] or 0, n["id"]))
+    order = {n["id"]: i for i, n in enumerate(members)}
+    inner = [e for e in flow["edges"] if e["from"] in order and e["to"] in order]
+    # Rows by dataflow depth. Cycles (feedback between rounds) are broken by a depth-first walk that starts
+    # from the agents in the order they first ran: an edge back to an agent still on the walk is feedback.
+    succ = defaultdict(list)
+    for e in inner:
+        if e["from"] != e["to"]:
+            succ[e["from"]].append(e["to"])
+    back, state = set(), {}
+
+    def visit(node):
+        state[node] = "open"
+        for nxt in sorted(succ[node], key=order.get):
+            if state.get(nxt) == "open":
+                back.add((node, nxt))
+            elif nxt not in state:
+                visit(nxt)
+        state[node] = "done"
+    for n in members:
+        if n["id"] not in state:
+            visit(n["id"])
+    depth = {}
+
+    def level(node):
+        if node not in depth:
+            depth[node] = 0
+            preds = [e["from"] for e in inner if e["to"] == node and e["from"] != node
+                     and (e["from"], node) not in back]
+            depth[node] = 1 + max((level(p) for p in preds), default=-1)
+        return depth[node]
+    for n in members:
+        level(n["id"])
+    rows = defaultdict(list)
+    for n in members:
+        rows[depth[n["id"]]].append(n)
+    widest = max(len(r) for r in rows.values())
+    group = boxes[stage]
+    gw = max(group["w"], widest * aw + (widest - 1) * gap + 2 * pad + 72)   # 72: room for feedback loops
+    gh = header + len(rows) * arow - (arow - ah) + pad
+    dx, dy = gw - group["w"], gh - group["h"]
+    centre = group["x"] + group["w"] / 2
+    for b in boxes.values():
+        if b["id"] == stage:
+            continue
+        if b["y"] > group["y"]:
+            b["y"] += dy
+        if b["x"] + b["w"] / 2 > centre + 1:
+            b["x"] += dx
+    group.update(w=gw, h=gh, group=True)
+    up, down = _walk_edges(inner, selected) if selected else ([], [])
+    hot = set(up) | set(down) | ({selected} if selected else set())
+    agents = {}
+    for r, row in sorted(rows.items()):
+        row_w = len(row) * aw + (len(row) - 1) * gap
+        x0 = group["x"] + (gw - 72 - row_w) / 2
+        for i, n in enumerate(row):
+            label = n["name"] or n["agent"] or n["id"]
+            tag = f"×{n['count']}" if n["count"] > 1 else ""
+            agents[n["id"]] = {**n, "x": x0 + i * (aw + gap), "y": group["y"] + header + r * arow, "w": aw,
+                               "h": ah, "label": label, "tag": tag, "selected": n["id"] == selected,
+                               "hot": n["id"] in hot}
+    paths, loop = [], 0
+    for e in inner:
+        a, b = agents[e["from"]], agents[e["to"]]
+        label = (e["entity"] or "") + (f" [{e['count']}]" if e.get("count") else "")
+        on = bool(selected) and e["from"] in hot and e["to"] in hot
+        if b["y"] > a["y"]:
+            x1, y1, x2, y2 = a["x"] + aw / 2, a["y"] + ah, b["x"] + aw / 2, b["y"] - 6
+            my = (y1 + y2) / 2
+            d = f"M{x1:.0f} {y1:.0f} C{x1:.0f} {my:.0f} {x2:.0f} {my:.0f} {x2:.0f} {y2:.0f}"
+            lx, ly, anchor = (x2 - 8, y2 - 6, "end") if x1 > x2 + 1 else (x2 + 8, y2 - 6, "start")
+            back = False
+        else:                                            # feedback, or a hand-over within one row
+            loop += 1
+            x1, y1 = a["x"] + aw, a["y"] + ah / 2
+            x2, y2 = b["x"] + aw + 6, b["y"] + ah / 2
+            far = group["x"] + gw - 24 - 8 * (loop - 1)
+            d = f"M{x1:.0f} {y1:.0f} C{far:.0f} {y1:.0f} {far:.0f} {y2:.0f} {x2:.0f} {y2:.0f}"
+            lx, ly, anchor = far - 4, (y1 + y2) / 2 + 4, "end"
+            back = True
+        paths.append({**e, "d": d, "label": label, "lx": lx, "ly": ly, "anchor": anchor, "back": back, "hot": on})
+    return {"stage": stage, "agents": list(agents.values()), "edges": paths, "up": up, "down": down,
+            "rounds": len({n["round"] for n in members if n["round"] is not None}),
+            "roles": len({n["name"] or n["agent"] for n in members})}
+
+
+def _walk_edges(edges: list[dict], node: str) -> tuple[list[str], list[str]]:
+    return lineage({"edges": edges}, node)
 
 
 def _clear_column(boxes: dict, x: float, y1: float, y2: float, target: str) -> bool:

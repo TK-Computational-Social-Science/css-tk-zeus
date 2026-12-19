@@ -159,3 +159,5 @@ svg.graph .failmark { fill: var(--jelzes-hiba); }
 svg.graph .failcount { fill: #fff; font-size: 11px; font-weight: 600; }
 svg.graph .failtext { fill: var(--jelzes-hiba); font-size: 11px; }
 .legend { margin: .5rem 0 0; font-size: .8rem; }
+svg.graph .group { fill: var(--felulet-alt); stroke: var(--tk-szurke); stroke-width: 1; stroke-dasharray: 5 4; }
+svg.graph .collapse { fill: var(--link); font-size: 12px; }

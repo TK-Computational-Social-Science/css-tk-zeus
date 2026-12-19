@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 from zeus_lab import graph, importer
 from zeus_lab.api import create_app
 
+from test_dataflow import traced  # noqa: F401  (the traced run fixture)
+
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 
@@ -69,3 +71,42 @@ def test_the_page_shows_a_stage_and_a_failed_call_with_its_traceback(site):
     assert "TimeoutError: gateway 504" in failed.text
     assert client.get("/runs/zeus_run/graph", params={"select": "nope"}).status_code == 404
     assert "/runs/" in client.get("/runs/zeus_run").text and "/graph" in client.get("/runs/zeus_run").text
+
+
+def test_a_stage_opens_into_its_agents_in_rows_of_the_dataflow():
+    g = {"layout": "chain", "nodes": [], "edges": [{"from": "ideas", "to": "review", "entity": "ideas",
+                                                    "count": 2, "role": "subject", "gate": False}]}
+    for i, name in enumerate(("ideas", "review", "treatments")):
+        g["nodes"].append({"id": name, "kind": "model", "status": "complete", "calls": 1, "files": 0,
+                           "models": {"mock-a": 1}, "failed": [], "failed_calls": 0})
+    g["edges"].append({"from": "review", "to": "treatments", "entity": "selection_feedback", "count": 1,
+                       "role": "subject", "gate": False})
+    agent = lambda i, name, t: {"id": i, "layer": "review", "name": name, "agent": i, "kind": "model",  # noqa: E731
+                                "status": "ok", "count": 1, "calls": 1, "failed_calls": 0, "offset_ms": t,
+                                "round": 0}
+    flow = {"agents": [], "nodes": [agent("j", "judge", 10), agent("e", "evidence_reviewer", 5),
+                                    agent("it", "iterator", 1)],
+            "edges": [{"from": "it", "to": "j", "entity": "idea", "count": 1, "role": "opponent"},
+                      {"from": "it", "to": "e", "entity": "idea", "count": 1, "role": "subject"},
+                      {"from": "j", "to": "it", "entity": "judgment", "count": 2, "role": "feedback"}]}
+    drawn = graph.layout(g, expand="review", flow=flow, agent="j")
+    boxes = {b["id"]: b for b in drawn["boxes"]}
+    inner = {a["id"]: a for a in drawn["inner"]["agents"]}
+    assert boxes["review"]["group"] and boxes["review"]["h"] > 40
+    assert boxes["treatments"]["y"] > boxes["review"]["y"] + boxes["review"]["h"]   # moved down
+    assert inner["j"]["y"] > inner["it"]["y"] and inner["e"]["y"] == inner["j"]["y"]
+    back = [e for e in drawn["inner"]["edges"] if e["back"]]
+    assert [(e["from"], e["to"]) for e in back] == [("j", "it")]                  # feedback loop
+    assert inner["j"]["selected"] and inner["it"]["hot"]
+
+
+def test_the_page_expands_a_traced_stage_and_shows_an_agent(traced):
+    client, _, _ = traced
+    flow = client.get("/api/runs/traced/dataflow", params={"collapse": "agent"}).json()
+    review = next(n for n in flow["nodes"] if n["layer"] == "review")
+    stage = client.get("/runs/traced/graph", params={"select": "review"})
+    assert "expand into agents" in stage.text
+    page = client.get("/runs/traced/graph", params={"expand": "review", "agent": review["id"]})
+    assert page.status_code == 200 and 'class="group"' in page.text and "collapse" in page.text
+    assert "Agent in review" in page.text and "reviewer" in page.text
+    assert client.get("/runs/traced/graph", params={"expand": "review", "agent": "nope"}).status_code == 404

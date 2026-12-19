@@ -18,22 +18,59 @@
   {% endfor %}
   {% for b in graph.boxes %}
   {% set fail = b.status in ('failed', 'error') %}
+  {% if b.group %}
+  <rect class="group" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="6"/>
+  <a href="?select={{ b.id }}"><text class="nlabel" x="{{ b.x + 16 }}" y="{{ b.y + 24 }}">{{ b.id }}</text></a>
+  <text class="ntag" x="{{ b.x + 24 + b.id | length * 8 }}" y="{{ b.y + 24 }}">{{ graph.inner.roles }} role{{ '' if graph.inner.roles == 1 else 's' }}{% if graph.inner.rounds > 1 %} · {{ graph.inner.rounds }} rounds{% endif %}</text>
+  <a href="?select={{ b.id }}"><text class="collapse" x="{{ b.x + b.w - 14 }}" y="{{ b.y + 24 }}" text-anchor="end">collapse ▴</text></a>
+  {% else %}
   <a href="?select={{ b.id }}">
     <rect class="node {{ b.kind }}{% if b.selected %} selected{% endif %}{% if b.hot %} hot{% endif %}{% if fail %} fail{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="{{ 20 if b.kind == 'model' else 2 }}"><title>{{ b.id }} · {{ b.status }}</title></rect>
     <text class="nlabel" x="{{ b.x + 16 }}" y="{{ b.y + 25 }}">{% if b.status not in ('complete', 'ok') %}{{ STATUS.get(b.status, ('○',''))[0] }} {% endif %}{{ b.id }}</text>
     <text class="ntag" x="{{ b.x + b.w - 14 }}" y="{{ b.y + 25 }}" text-anchor="end">{{ b.tag }}</text>
   </a>
+  {% endif %}
   {% if b.failed_calls %}
   <a href="?call={{ b.failed[0].span_id | urlencode }}"><circle class="failmark" cx="{{ b.x + b.w }}" cy="{{ b.y }}" r="9"/><text class="failcount" x="{{ b.x + b.w }}" y="{{ b.y + 4 }}" text-anchor="middle">{{ b.failed_calls }}</text>
   <text class="failtext" x="{{ b.x + b.w + 16 }}" y="{{ b.y + 24 }}">{{ b.failed_calls }} failed</text></a>
   {% endif %}
   {% endfor %}
+  {% if graph.inner %}
+  {% for e in graph.inner.edges %}
+  <path class="edge{% if e.hot %} hot{% endif %}{% if e.back %} gate{% endif %}" d="{{ e.d }}" marker-end="url(#g-head{% if e.hot %}-hot{% endif %})"><title>{{ e.from }} → {{ e.to }}: {{ e.label }} ({{ e.role }})</title></path>
+  {% if e.label %}<text class="elabel" x="{{ e.lx }}" y="{{ e.ly }}" text-anchor="{{ e.anchor }}">{{ e.label }}</text>{% endif %}
+  {% endfor %}
+  {% for a in graph.inner.agents %}
+  <a href="?expand={{ expand }}&amp;agent={{ a.id | urlencode }}">
+    <rect class="node {{ a.kind }}{% if a.selected %} selected{% endif %}{% if a.hot %} hot{% endif %}{% if a.status == 'error' %} fail{% endif %}" x="{{ a.x }}" y="{{ a.y }}" width="{{ a.w }}" height="{{ a.h }}" rx="{{ 20 if a.kind == 'model' else 2 }}"><title>{{ a.label }} · {{ a.status }}</title></rect>
+    <text class="nlabel" x="{{ a.x + 14 }}" y="{{ a.y + 25 }}">{{ a.label[:18] }}</text>
+    <text class="ntag" x="{{ a.x + a.w - 12 }}" y="{{ a.y + 25 }}" text-anchor="end">{{ a.tag }}</text>
+  </a>
+  {% if a.failed_calls %}<circle class="failmark" cx="{{ a.x + a.w }}" cy="{{ a.y }}" r="8"/><text class="failcount" x="{{ a.x + a.w }}" y="{{ a.y + 4 }}" text-anchor="middle">{{ a.failed_calls }}</text>{% endif %}
+  {% endfor %}
+  {% endif %}
 </svg>
 <p class="muted legend">Rounded: a step with model calls · square: a code step · dashed: a check · <span class="mono">name [n]</span>: the table an arrow carries and its rows · red only for failures. Click a box to follow what it came from and what it fed.</p>
 </div>
 
 <aside class="card graph-panel">
-{% if call %}
+{% if agent %}
+  <div class="kicker">Agent in {{ expand }}</div>
+  <h2>{{ agent.name or agent.agent }} {{ badge(agent.status) }}</h2>
+  <dl class="meta">
+    <dt>Kind</dt><dd>{{ {'model': 'model agent', 'code': 'code step', 'gate': 'check'}[agent.kind] }}</dd>
+    {% if agent_model %}<dt>Model</dt><dd class="mono">{{ agent_model }}</dd>{% endif %}
+    <dt>Invocations</dt><dd>{{ agent.count }}</dd>
+    <dt>Calls</dt><dd>{{ agent.calls }}{% if agent.cached_calls %} · {{ agent.cached_calls }} cached{% endif %}{% if agent.failed_calls %} · <span class="failtext-html">{{ agent.failed_calls }} failed</span>{% endif %}</dd>
+    {% if agent.tokens %}<dt>Tokens</dt><dd>{{ agent.tokens | number }}</dd>{% endif %}
+    {% if agent.latency_ms %}<dt>Time</dt><dd>{{ '%.1f s' % (agent.latency_ms / 1000) }}</dd>{% endif %}
+  </dl>
+  {% set ins = agent_edges | selectattr('to', 'equalto', agent.id) | list %}{% set outs = agent_edges | selectattr('from', 'equalto', agent.id) | list %}
+  {% if ins %}<div class="kicker">Reads</div><ul class="plain">{% for e in ins %}<li><span class="mono">{{ e.entity }} [{{ e.count }}]</span> {{ e.role }}, from {% if e.from in agents %}<a href="?expand={{ expand }}&amp;agent={{ e.from | urlencode }}">{{ agents[e.from].name or agents[e.from].agent }}</a>{% else %}{{ e.from.split('|')[0] }} stage{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if outs %}<div class="kicker">Hands on</div><ul class="plain">{% for e in outs %}<li><span class="mono">{{ e.entity }} [{{ e.count }}]</span> {{ e.role }}, to {% if e.to in agents %}<a href="?expand={{ expand }}&amp;agent={{ e.to | urlencode }}">{{ agents[e.to].name or agents[e.to].agent }}</a>{% else %}{{ e.to.split('|')[0] }} stage{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if agent.produces %}<div class="kicker">Produced</div><p class="mono">{{ agent.produces[:6] | join(', ') }}{% if agent.produces | length > 6 %} … ({{ agent.produces | length }}){% endif %}</p>{% endif %}
+  <p><a href="?select={{ expand }}">back to the stage</a></p>
+{% elif call %}
   <div class="kicker">{{ 'Failed call' if call.status in ('error', 'failed', 'no answer') else 'Call' }}</div>
   <h2>{{ call.stage }} · {{ call.name }}</h2>
   <dl class="meta">
@@ -67,7 +104,7 @@
   {% if inputs %}<div class="kicker">In</div><ul class="plain">{% for e in inputs %}<li><span class="mono">{{ e.entity or '' }}{% if e.count is not none %} [{{ e.count }}]{% endif %}</span> from <a href="?select={{ e.from }}">{{ e.from }}</a></li>{% endfor %}</ul>{% endif %}
   {% if outputs %}<div class="kicker">Out</div><ul class="plain">{% for e in outputs %}<li><span class="mono">{{ e.entity or '' }}{% if e.count is not none %} [{{ e.count }}]{% endif %}</span> to <a href="?select={{ e.to }}">{{ e.to }}</a></li>{% endfor %}</ul>{% endif %}
   {% if node.failed %}<div class="kicker">Failed calls</div><ul class="plain">{% for f in node.failed %}<li><a href="?call={{ f.span_id | urlencode }}">{{ f.name }}</a> <span class="mono muted">{{ f.model }}</span></li>{% endfor %}</ul>{% endif %}
-  <p>{% if node.calls %}<a href="/runs/{{ run.id }}/calls?stage={{ node.id }}">{{ node.calls }} calls</a> · {% endif %}<a href="/runs/{{ run.id }}/files">files</a></p>
+  <p>{% if roles[node.id] and expand != node.id %}<a href="?expand={{ node.id }}&amp;select={{ node.id }}">expand into agents ({{ roles[node.id] }})</a> · {% endif %}{% if node.calls %}<a href="/runs/{{ run.id }}/calls?stage={{ node.id }}">{{ node.calls }} calls</a> · {% endif %}<a href="/runs/{{ run.id }}/files">files</a></p>
 {% else %}
   <div class="kicker">Run</div>
   <h2>{{ nodes | length }} stages</h2>

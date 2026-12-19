@@ -237,5 +237,8 @@ calls; square: code only; dashed: a check), each arrow the table one stage hands
 inputs, outputs and failed calls. A failed call is the only red on the page; opening it shows the error and
 the traceback through the run (the stages upstream of it, nearest first) and what ran downstream. This is
 concept B of the run visualization design (19 December 2026). The edges of a `zeus-run` folder are written
-out in `zeus_lab.graph.ZEUS_EDGES`; other layouts get a chain in stage order. When the agent tracer writes
-a span per agent invocation, a stage will open into its agents in the same graph, from the same endpoint.
+out in `zeus_lab.graph.ZEUS_EDGES`; other layouts get a chain in stage order. For a run with a trace (`spans.jsonl`), a
+stage opens into its agents (`?expand=<stage>`, from `GET /api/runs/{run}/dataflow?collapse=agent`): one box per
+role in a dashed group, in rows of the dataflow, with feedback between rounds as loops on the right;
+clicking an agent lists what it read and handed on, with the entity roles (subject, context, feedback,
+opponent).

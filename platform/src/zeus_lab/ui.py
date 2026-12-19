@@ -5,6 +5,7 @@ explorer, one call, Artifacts and a file viewer. Server-rendered with Jinja (dec
 from __future__ import annotations
 
 import datetime as dt
+from collections import defaultdict
 import json
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -130,20 +131,33 @@ def mount(app: FastAPI, engine: Engine) -> None:
         return page(request, "run.html", gantt=chart, **detail)
 
     @app.get("/runs/{ref}/graph", response_class=HTMLResponse, include_in_schema=False)
-    def graph_page(request: Request, ref: str, select: str | None = None, call: str | None = None):
-        from . import graph
+    def graph_page(request: Request, ref: str, select: str | None = None, call: str | None = None,
+                   expand: str | None = None, agent: str | None = None):
+        from . import dataflow, graph
         data = graph.build(engine, ref)
+        flow = dataflow.build(engine, ref, "agent")
         chosen = None
         if call:
             chosen = api.call_detail(engine, call)["call"]
             select = chosen["stage"]
-        if select and select not in data["layers"]:
-            raise HTTPException(404, f"no stage {select!r} in run {data['run']['id']}")
-        drawn = graph.layout(data, select)
+        for name in (select, expand):
+            if name and name not in data["layers"]:
+                raise HTTPException(404, f"no stage {name!r} in run {data['run']['id']}")
+        agents = {n["id"]: n for n in flow["nodes"] if n["layer"] == expand}
+        if agent and agent not in agents:
+            raise HTTPException(404, f"no agent {agent!r} in stage {expand!r}")
+        drawn = graph.layout(data, None if agent else select, expand, flow, agent)
         nodes = {n["id"]: n for n in data["nodes"]}
         failed = [f | {"stage": n["id"]} for n in data["nodes"] for f in n["failed"]]
+        roles = defaultdict(int)
+        for n in flow["nodes"]:
+            roles[n["layer"]] += 1
+        flow_edges = [e for e in flow["edges"] if agent in (e["from"], e["to"])] if agent else []
         return page(request, "graph.html", run=data["run"], graph=drawn, nodes=nodes, selected=select,
-                    node=nodes.get(select), call=chosen, failed=failed,
+                    node=nodes.get(select), call=chosen, failed=failed, expand=expand, roles=roles,
+                    agent=agents.get(agent), agents=agents, agent_edges=flow_edges,
+                    agent_model=next((a["model"] for a in flow["agents"]
+                                      if agent in agents and a["id"] == agents[agent]["agent"]), None),
                     inputs=[e for e in data["edges"] if e["to"] == select],
                     outputs=[e for e in data["edges"] if e["from"] == select])
 
