@@ -101,8 +101,11 @@ Rscript check_setup.R                     # checks every API key without printin
 - **`R/llm.R` is the only model client.** `llm_json(prompt, schema)` returns parsed JSON; `llm_map()`
   runs requests in forked processes (`mclapply`), so cross-process state (rate gate, cool-down,
   models-used log) lives in files in `tempdir()`. Streaming requests via `curl::multi_*`; endpoint
-  fallback from `.env` + `llm_endpoints.json`; `llm_health_check()` orders endpoints. An endpoint whose plan is used up is set aside for `QUOTA_PAUSE_MIN` minutes
-  (`.llm_quota()`). The fallback may have a small context (40,000 tokens): step 7's discussion halves its studies until a model takes it.
+  fallback from `.env` + `llm_endpoints.json`; endpoints are used in configured order with a per-endpoint state file in `LLM_STATE_DIR` (default `tempdir()`, so shared
+  by forks and by all steps of a run): `.llm_route()` skips endpoints set aside, `.ep_failed()` / `.ep_ok()` set them aside
+  (two failures, used-up plan, gone, too slow: `LLM_MIN_SPEED`, `LLM_SLOW_FACTOR`) with doubling pauses and take them back
+  after one good answer. `.openai_json_ep()` reports failures with `.llm_fail(kind, msg)`; a new kind needs a rule in `.ep_failed()`.
+  The fallback may have a small context (40,000 tokens): step 7's discussion halves its studies until a model takes it.
   Combine `llm_map()` results with `bind_rows(unname(...))`: a named list with gaps broke this before.
 - **Model answers are untrusted shapes.** Arrays of objects can arrive as data frames (use `df_rows`),
   fields can be missing, misspelled (`fix_field_names()` in `R/llm.R` repairs names) or malformed. Validate, re-ask once, then fall back; never let one bad answer
@@ -129,7 +132,7 @@ Rscript check_setup.R                     # checks every API key without printin
 - **Test small before running big.** Time a 10-study run with the real model before a full run; a full
   middle or slow tier can take hours.
 - **Secrets.** Key files (`.key`, `.env`, `.anthropic_key`, `.openalex_key`, `.core_key`, `.bifrost_key`,
-  `.minimax_key`) and `llm_endpoints.json` are git-ignored; read them only inside scripts, never print
+  `.minimax_key`, `.glm_key`, `.genai_key`, `.kimi_key`) and `llm_endpoints.json` are git-ignored; read them only inside scripts, never print
   them. The GitHub repo (TK-Computational-Social-Science/css-tk-zeus) is public: scan staged diffs for
   keys and the internal server IP before committing, and never commit `output/`, `tmp.txt` or `tmp/`.
 - **`examples/`** holds labelled example runs in a password-protected zip. Never write its password in a file or commit message.

@@ -138,6 +138,10 @@ for (job in jobs) {
   total <- round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1)
   for (s in job) status$steps[[STEP_NAMES[[s]]]] <- list(step = s, ok = is.null(err), starts = try,
     minutes = if (is.null(err) && !is.null(own[[s]])) own[[s]] else if (length(job) == 1) total else NA, minutes_script = total, ran_with = setdiff(job, s), error = err %||% NA)
+  # What each model endpoint did so far in this run (answers, failures, speed, set aside or not): see R/llm.R.
+  # (The steps source R/llm.R into the global environment.)
+  if (exists("llm_endpoint_summary") && exists("LLM_ENDPOINTS") && length(LLM_ENDPOINTS) > 1)
+    status$models <- tryCatch(as.list(llm_endpoint_summary()), error = function(e) NULL)
   save_status()
   if (!is.null(err)) {
     status$finished <- format(Sys.time(), "%Y-%m-%d %H:%M"); save_status()

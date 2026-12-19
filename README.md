@@ -137,8 +137,6 @@ by many users. Its defaults:
 - **Back off together**: when the server is overloaded (HTTP 429/5xx) or a request stalls, all
   requests of the run pause for the server's Retry-After, or 10 s, then 20 s; at most 2 retries.
   An invalid answer is asked again once, at once.
-- **A used-up plan**: when an endpoint says its plan or balance is used up and a fallback endpoint is
-  configured, the run stops asking that endpoint for 10 minutes and uses the next one, then tries again.
 - **At most 2 calls per second to any service** (language model, OpenAlex, CORE, Europe PMC, PDF
   downloads), counted across all parallel requests of a run; Semantic Scholar about 1 per second,
   the limit for its keys. Open-access PDFs: at most 4 downloads in progress. All retry after the
@@ -153,12 +151,23 @@ by many users. Its defaults:
 ### Resilience: fallback endpoints, resuming, offline test
 
 - **Fallback endpoints (optional).** Copy `llm_endpoints.example.json` to `llm_endpoints.json` (git-ignored)
-  and list other OpenAI-compatible endpoints, each with the file holding its key. At the start of steps 1-3's
-  Part 2 every endpoint gets one tiny test request; those that answer are used first. A request that fails twice
-  on one endpoint moves to the next, so a run finishes on whichever works. The report names the models that
-  answered. Step 7's discussion covers up to 200 studies; if no endpoint takes a prompt that long, it is asked
-  again with the 100 and then the 50 closest studies, and the report says how many it covers. To use another order than the `.env` model first, list the model names under `"order"`.
-  The same file can name an embedding endpoint for grouping predictors.
+  and list other OpenAI-compatible endpoints in the order you want them used, each with the file holding its key
+  (add that file to `.gitignore`). The `.env` model comes first unless `"order"` says otherwise. `Rscript check_setup.R`
+  sends one tiny request to each and says which answer. The same file can name an embedding endpoint for grouping predictors.
+- **The run moves down the list and comes back up.** It keeps a short record of what each endpoint did lately:
+  - An endpoint that fails twice in a row (busy, error, no complete answer in time) is set aside for 2 minutes;
+    each further time the pause doubles, up to 30 minutes.
+  - One whose plan or balance is used up is set aside for 10 minutes, doubling up to an hour. One that refuses the
+    key or does not offer the model is set aside for a day.
+  - One that slows down is set aside too: under 15 characters of answer a second over its last answers
+    (`LLM_MIN_SPEED`), or under a fifth of its own best speed in this run (`LLM_SLOW_FACTOR`).
+  - While an endpoint is set aside, requests go to the next one. When the pause is over the next request tries it
+    again; a good, fast answer puts it back in its place, otherwise it is set aside for longer.
+  - A request too long for an endpoint with a small context goes on down the list without counting against it.
+  The log says each time an endpoint is set aside or back, the reports name the models that answered, and
+  `run_status.json` lists per endpoint how many requests it answered and failed and how fast it was.
+  Step 7's discussion covers up to 200 studies; if no endpoint takes a prompt that long, it is asked
+  again with the 100 and then the 50 closest studies, and the report says how many it covers.
 - **Grouping predictors** uses a codebook the model writes for your concept (`R/codebook.R`): families of
   explanation, and within them specific explanations with definitions. Rules reject vague names and names that
   restate the concept. The model then sorts every predictor by definition; a predictor may fit none. If many fit

@@ -65,6 +65,12 @@ if (file.exists(".env") && llm_loaded) {
                   error = function(e) e)
   say(!inherits(res, "error"), if (inherits(res, "error")) paste("JSON-schema request failed:", conditionMessage(res))
                                else "JSON-schema output works")
+  if (length(LLM_ENDPOINTS) > 1) {
+    cat(sprintf("  %d endpoints, used in this order (llm_endpoints.json); one tiny request to each:\n", length(LLM_ENDPOINTS)))
+    for (e in LLM_ENDPOINTS) unlink(.ep_file(e))
+    alive <- llm_health_check()
+    say(any(alive[-1]), sprintf("%d of %d fallback endpoints answer", sum(alive[-1]), length(alive) - 1))
+  }
 } else if (file.exists(".anthropic_key") && llm_loaded) {
   res <- tryCatch(llm_json("Reply with the word ok.", obj_schema(list(answer = list(type = "string")))),
                   error = function(e) e)

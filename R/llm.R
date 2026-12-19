@@ -58,7 +58,7 @@ if (file.exists("llm_endpoints.json")) {
       k <- .read_keyfile(e$key_file)
       dup <- any(vapply(LLM_ENDPOINTS, function(x) identical(x$link, e$link) && identical(x$model, e$model), TRUE))
       if (nzchar(k) && !startsWith(k, "EXAMPLE-") && !dup && !is.null(e$link) && !is.null(e$model))
-        LLM_ENDPOINTS[[length(LLM_ENDPOINTS) + 1]] <- list(link = e$link, key = k, model = e$model,
+        LLM_ENDPOINTS[[length(LLM_ENDPOINTS) + 1]] <- list(link = e$link, key = k, model = e$model, name = e$name,
                                                            json_mode = e$json_mode %||% "schema")
     }
   # "order": model names, first to last, to use another order than .env first. Models not
@@ -73,6 +73,16 @@ if (file.exists("llm_endpoints.json")) {
     if (nzchar(k)) LLM_EMBED <- list(link = .cfg$embeddings$link, key = k, model = .cfg$embeddings$model)
   }
 }
+
+# What an endpoint is called in messages, logs and reports: "name" from llm_endpoints.json, else the model;
+# with the host added when two endpoints offer a model of the same name.
+.label_endpoints <- function(eps) {
+  lab <- vapply(eps, function(e) e$name %||% e$model, "")
+  dup <- lab %in% lab[duplicated(lab)]
+  lab[dup] <- sprintf("%s (%s)", lab[dup], vapply(eps[dup], function(e) sub("^https?://([^/:]+).*", "\\1", e$link), ""))
+  Map(function(e, l) { e$label <- l; e }, eps, lab)
+}
+LLM_ENDPOINTS <- .label_endpoints(LLM_ENDPOINTS)
 
 # ---- OpenAI-compatible chat completions with a JSON schema
 if (!exists(".rate_gate")) {
@@ -159,7 +169,8 @@ if (!exists(".rate_gate")) {
   if (prompt_mode) msgs[[length(msgs)]]$content <- paste0(prompt,
     "\n\nAnswer with only a JSON object that matches this JSON schema, with every required field, no other text:\n",
     toJSON(schema, auto_unbox = TRUE))
-  body <- list(model = ep$model, messages = msgs, temperature = 0)
+  body <- list(model = ep$model, messages = msgs)
+  if (!.ep_quirk(ep, "temperature")) body$temperature <- 0        # some models accept only their own temperature
   if (!prompt_mode) body$response_format <- list(type = "json_schema",
                                                  json_schema = list(name = "output", strict = TRUE, schema = schema))
   # How long the model thinks. Without this, reasoning models think at full length about
@@ -193,91 +204,180 @@ if (!exists(".rate_gate")) {
     .llm_cooldown(server = base)                      # wait if another request saw this server overloaded
     r <- tryCatch(.post_chat(paste0(base, "/chat/completions"), toJSON(body, auto_unbox = TRUE, null = "null"), stream, ep$key),
                   error = function(e) list(status = NA, error_text = conditionMessage(e)))
-    if (is.na(r$status) && grepl("Operation timed out after", r$error_text, fixed = TRUE))
-      stop("too slow: no complete answer within the time limit", call. = FALSE)
-    # A used-up plan or balance is not a busy server: waiting seconds does not help. The endpoint is
-    # set aside for QUOTA_PAUSE_MIN minutes (see .llm_quota()) and the request goes to the next one.
-    if (length(LLM_ENDPOINTS) > 1 && !is.na(r$status) && r$status %in% c(402, 403, 429) &&
-        grepl("usage limit|quota|credit|balance|billing|insufficient", r$error_text %||% "", ignore.case = TRUE)) {
-      .llm_quota(ep, set = TRUE)
-      stop("usage limit of the plan reached", call. = FALSE)
-    }
+    err <- r$error_text %||% ""
+    if (is.na(r$status) && grepl("Operation timed out after", err, fixed = TRUE))
+      .llm_fail("slow", "too slow: no complete answer within the time limit")
+    # A used-up plan or balance is not a busy server: waiting seconds does not help.
+    if (!is.na(r$status) && r$status %in% c(402, 403, 429) &&
+        grepl("usage limit|quota|credit|balance|billing|insufficient|recharge|resource package", err, ignore.case = TRUE))
+      .llm_fail("quota", "the plan or balance of this endpoint is used up")
     overloaded <- is.na(r$status) || r$status %in% c(429, 500, 502, 503, 504)
     if (overloaded) {
       if (attempt == tries) break
       wait <- suppressWarnings(as.numeric(r$retry_after %||% NA))
       if (is.na(wait)) wait <- c(10, 20)[attempt]
-      message(sprintf("  (server busy or request stalled: %s; all requests pause %.0f s, then retry)",
-                      substr(if (is.na(r$status)) r$error_text else paste("HTTP", r$status), 1, 60), wait))
+      message(sprintf("  (%s busy or stalled: %s; its requests pause %.0f s, then retry)", ep$label %||% ep$model,
+                      substr(if (is.na(r$status)) err else paste("HTTP", r$status), 1, 60), wait))
       .llm_cooldown(wait, server = base)
       next
     }
-    if (r$status %in% c(400, 422) && !is.null(body$reasoning_effort) && grepl("reasoning|effort|thinking", r$error_text, ignore.case = TRUE)) {
-      message(sprintf("  (%s does not accept the effort setting; asking without it)", ep$model))
+    if (r$status %in% c(400, 422) && !is.null(body$reasoning_effort) && grepl("reasoning|effort|thinking", err, ignore.case = TRUE)) {
+      message(sprintf("  (%s does not accept the effort setting; asking without it)", ep$label %||% ep$model))
       body$reasoning_effort <- NULL; attempt <- attempt - 1
       next
     }
-    if (r$status != 200) stop(sprintf("LLM endpoint HTTP %d: %s", r$status, substr(r$error_text, 1, 300)), call. = FALSE)
-    if (identical(r$finish_reason, "length")) stop("The model's answer was cut off (length limit).", call. = FALSE)
+    if (r$status %in% c(400, 422) && !is.null(body$temperature) && grepl("temperature", err, ignore.case = TRUE)) {
+      message(sprintf("  (%s does not accept temperature 0; asking with its own)", ep$label %||% ep$model))
+      body$temperature <- NULL; .ep_quirk(ep, "temperature", set = TRUE); attempt <- attempt - 1
+      next
+    }
+    if (r$status %in% c(400, 413, 422) && grepl("context length|too long|too many tokens|maximum context|context window|exceeds? the", err, ignore.case = TRUE))
+      .llm_fail("too_long", sprintf("LLM endpoint HTTP %d: %s", r$status, substr(err, 1, 300)))
+    if (r$status %in% c(401, 403, 404) || (r$status == 400 && grepl("model.{0,30}(not found|does not exist|not exist|unknown)", err, ignore.case = TRUE)))
+      .llm_fail("gone", sprintf("LLM endpoint HTTP %d: %s", r$status, substr(err, 1, 300)))
+    if (r$status != 200) .llm_fail("error", sprintf("LLM endpoint HTTP %d: %s", r$status, substr(err, 1, 300)))
+    if (identical(r$finish_reason, "length")) .llm_fail("bad", "The model's answer was cut off (length limit).")
     txt <- r$content
     if (prompt_mode) txt <- sub("^[^{]*", "", sub("[^}]*$", "", txt))      # drop ```json fences and chatter
     out <- tryCatch(fromJSON(txt, simplifyVector = TRUE), error = function(e) NULL)
     if (!is.null(out)) out <- fix_field_names(out, schema)
     lacks <- if (!is.null(out)) setdiff(unlist(schema$required), names(out))
-    if (!is.null(out) && !length(lacks)) return(out)
+    if (!is.null(out) && !length(lacks)) { attr(out, "chars") <- nchar(r$content); attr(out, "timed") <- !always; return(out) }
     why <- if (is.null(out)) "was not valid JSON" else paste("lacked", paste(lacks, collapse = ", "))
-    if (json_retry_used) stop("The model's answer ", why, " (asked twice).", call. = FALSE)
+    if (json_retry_used) .llm_fail("bad", paste0("The model's answer ", why, " (asked twice)."))
     json_retry_used <- TRUE; attempt <- attempt - 1
     message("  (answer ", why, "; asking again)")
   }
-  stop(sprintf("%s did not answer after %d attempts (busy or unreachable).", ep$model, tries), call. = FALSE)
+  .llm_fail("busy", sprintf("%s did not answer after %d attempts (busy or unreachable).", ep$label %||% ep$model, tries))
 }
 
-# All configured endpoints in turn, the ones that passed the health check first. With
-# fallbacks, each endpoint gets 2 attempts before the next one is tried.
+# ---- Which endpoint answers: a list in order of preference, kept healthy while the run goes on.
+#
+# The endpoints are tried in the order configured (.env first, then "fallbacks" in llm_endpoints.json, or
+# "order"). What each one did lately is kept in a small file per endpoint, shared by the parallel requests
+# and by all steps of a run (LLM_STATE_DIR, default the session's temporary folder):
+#   - It fails twice in a row (busy, error, too slow to finish) -> set aside for 2 minutes; each further
+#     time the pause doubles, up to 30 minutes.
+#   - Its plan or balance is used up -> set aside for 10 minutes, doubling up to 60.
+#   - It does not know the model or refuses the key -> set aside for a day.
+#   - It slows down: over its last answers it writes under LLM_MIN_SPEED characters a second (default 15),
+#     or under a fifth (LLM_SLOW_FACTOR) of its own best in this run -> set aside like a failure.
+#   - A request too long for it (small context) moves on to the next endpoint without counting against it.
+# While an endpoint is set aside, requests go to the next one on the list. When its pause is over, the next
+# request tries it again: if that one answer is good and fast enough it is back in its place, otherwise it
+# is set aside for longer. So the run keeps coming back to the endpoints higher on the list.
+# If every endpoint is set aside, a request waits up to a minute and then tries them, soonest back first.
+LLM_STATE_DIR <- if (nzchar(Sys.getenv("LLM_STATE_DIR"))) Sys.getenv("LLM_STATE_DIR") else tempdir()
+LLM_MIN_SPEED   <- as.numeric(Sys.getenv("LLM_MIN_SPEED", "15"))     # characters of answer per second
+LLM_SLOW_FACTOR <- as.numeric(Sys.getenv("LLM_SLOW_FACTOR", "5"))
+SPEED_MIN_CHARS <- 400       # shorter answers say little about speed
+.llm_fail <- function(kind, msg) stop(structure(class = c("llm_fail", "error", "condition"), list(message = msg, call = NULL, kind = kind)))
+.ep_file <- function(ep, what = "state") file.path(LLM_STATE_DIR, paste0("llm_", what, "_", gsub("[^A-Za-z0-9]", "", paste(ep$link, ep$model))))
+.ep_quirk <- function(ep, name, set = FALSE) { f <- .ep_file(ep, paste0("quirk", name)); if (set) file.create(f); file.exists(f) }
+.ep_state <- function(ep) {
+  st <- if (file.exists(.ep_file(ep))) tryCatch(read_json(.ep_file(ep)), error = function(e) NULL)
+  modifyList(list(until = 0, pause = 0, fails = 0, speed = NA, best = NA, n = 0, probation = FALSE, why = "", ok = 0, failed = 0), st %||% list())
+}
+.ep_save <- function(ep, st) {
+  tmp <- paste0(.ep_file(ep), ".", Sys.getpid())
+  write_json(st, tmp, auto_unbox = TRUE, digits = NA, na = "null"); file.rename(tmp, .ep_file(ep))
+}
+.ep_aside <- function(ep, st, why, first = 2, most = 30) {
+  st$pause <- if (st$pause < first) first else min(most, st$pause * 2)
+  st$until <- as.numeric(Sys.time()) + st$pause * 60
+  st$fails <- 0; st$probation <- TRUE; st$n <- 0; st$speed <- NA; st$why <- why
+  message(sprintf("  (%s set aside for %.0f minutes: %s)", ep$label %||% ep$model, st$pause, why))
+  st
+}
+.ep_ok <- function(ep, secs, chars, timed = TRUE) {
+  st <- .ep_state(ep); st$fails <- 0; st$ok <- st$ok + 1
+  if (timed && !is.na(chars) && chars >= SPEED_MIN_CHARS && secs > 0) {
+    sp <- chars / secs
+    st$speed <- if (is.null(st$speed) || is.na(st$speed)) sp else 0.6 * st$speed + 0.4 * sp
+    st$n <- st$n + 1
+    slow <- if (isTRUE(st$probation)) sp < LLM_MIN_SPEED
+            else st$n >= 3 && (st$speed < LLM_MIN_SPEED || (!is.null(st$best) && !is.na(st$best) && st$speed < st$best / LLM_SLOW_FACTOR))
+    if (slow) {
+      if (!is.null(st$best) && !is.na(st$best)) st$best <- st$best / 2          # it may simply be slower now
+      st <- .ep_aside(ep, st, sprintf("too slow, %.0f characters a second", if (isTRUE(st$probation)) sp else st$speed))
+    } else {
+      if (isTRUE(st$probation)) { st$probation <- FALSE; st$pause <- 0; message(sprintf("  (%s is back)", ep$label %||% ep$model)) }
+      if (st$n >= 3 && (is.null(st$best) || is.na(st$best) || st$speed > st$best)) st$best <- st$speed
+    }
+  } else if (isTRUE(st$probation)) { st$probation <- FALSE; st$pause <- 0; message(sprintf("  (%s is back)", ep$label %||% ep$model)) }
+  .ep_save(ep, st)
+}
+.ep_failed <- function(ep, kind, msg) {
+  if (kind == "too_long") return(invisible())
+  st <- .ep_state(ep); st$failed <- st$failed + 1
+  st <- if (kind == "quota") .ep_aside(ep, st, "its plan or balance is used up", first = 10, most = 60)
+        else if (kind == "gone") .ep_aside(ep, st, paste("it refuses the key or does not offer the model:", substr(msg, 1, 80)), first = 1440, most = 1440)
+        else { st$fails <- st$fails + if (kind == "bad") 0.5 else 1
+               if (st$fails >= 2 || isTRUE(st$probation)) .ep_aside(ep, st, substr(msg, 1, 90)) else st }
+  .ep_save(ep, st)
+}
+# The endpoints for one request: those not set aside, in configured order; then the others, soonest back first
+# (those that are gone only if nothing else is left).
+.llm_route <- function() {
+  eps <- LLM_ENDPOINTS
+  if (length(eps) < 2) return(eps)
+  now <- as.numeric(Sys.time())
+  until <- vapply(eps, function(e) as.numeric(.ep_state(e)$until), 0)
+  ready <- until <= now
+  if (!any(ready)) {
+    wait <- min(60, min(until) - now)
+    message(sprintf("  (every model endpoint is set aside; waiting %.0f s)", wait)); Sys.sleep(max(0, wait))
+  }
+  gone <- until - now > 6 * 3600
+  c(eps[ready], eps[!ready & !gone][order(until[!ready & !gone])], if (!any(ready | !gone)) eps[gone])
+}
+# One line per endpoint for the log and the reports' notes.
+llm_endpoint_summary <- function() {
+  now <- as.numeric(Sys.time())
+  vapply(LLM_ENDPOINTS, function(e) { st <- .ep_state(e)
+    sprintf("%s: %d answered, %d failed%s%s", e$label %||% e$model, as.integer(st$ok), as.integer(st$failed),
+            if (!is.null(st$speed) && !is.na(st$speed)) sprintf(", %.0f characters a second", st$speed) else "",
+            if (st$until > now) sprintf(", set aside (%s)", st$why) else "") }, "")
+}
+
+# All configured endpoints in turn, in the order .llm_route() gives. With fallbacks, each endpoint gets
+# 2 attempts before the next one is tried.
 .openai_json <- function(prompt, schema, system = NULL, effort = NULL) {
-  eps <- .llm_order()
+  eps <- .llm_route(); last_error <- "no endpoint"
   for (i in seq_along(eps)) {
-    if (i < length(eps) && .llm_quota(eps[[i]])) next          # plan used up a moment ago: straight to the next endpoint
+    t0 <- Sys.time()
     out <- tryCatch(.openai_json_ep(eps[[i]], prompt, schema, system, tries = if (length(eps) > 1) 2 else 3, effort = effort),
                     error = function(e) {
-                      if (i < length(eps)) message(sprintf("  (%s failed: %s; trying %s)", eps[[i]]$model,
-                                                           substr(conditionMessage(e), 1, 70), eps[[i + 1]]$model))
+                      if (length(LLM_ENDPOINTS) > 1) .ep_failed(eps[[i]], e$kind %||% "error", conditionMessage(e))
+                      if (i < length(eps)) message(sprintf("  (%s failed: %s; trying %s)", eps[[i]]$label %||% eps[[i]]$model,
+                                                           substr(conditionMessage(e), 1, 70), eps[[i + 1]]$label %||% eps[[i + 1]]$model))
                       structure(list(), error = conditionMessage(e))
                     })
-    if (is.null(attr(out, "error"))) { .llm_log_model(eps[[i]]$model); attr(out, "model") <- eps[[i]]$model; return(out) }
+    if (is.null(attr(out, "error"))) {
+      if (length(LLM_ENDPOINTS) > 1) .ep_ok(eps[[i]], as.numeric(Sys.time() - t0, units = "secs"), attr(out, "chars") %||% NA, isTRUE(attr(out, "timed")))
+      .llm_log_model(eps[[i]]$label %||% eps[[i]]$model); attr(out, "model") <- eps[[i]]$label %||% eps[[i]]$model; attr(out, "chars") <- NULL; attr(out, "timed") <- NULL
+      return(out)
+    }
     last_error <- attr(out, "error")
   }
   stop("No model endpoint gave a usable answer: ", last_error, call. = FALSE)
 }
 
-# An endpoint that says its plan or balance is used up is set aside for QUOTA_PAUSE_MIN minutes, then
-# tried again (plans refill). Shared by parallel requests through a file, like the cool-down.
-QUOTA_PAUSE_MIN <- 10
-.llm_quota <- function(ep, set = FALSE) {
-  f <- file.path(tempdir(), paste0("llm_quota_", gsub("[^A-Za-z0-9]", "", paste(ep$link, ep$model))))
-  if (set) {
-    if (!file.exists(f) || as.numeric(readLines(f, warn = FALSE)[1]) < as.numeric(Sys.time()))
-      message(sprintf("  (%s: the usage limit of its plan is reached; not asking it for %d minutes)", ep$model, QUOTA_PAUSE_MIN))
-    writeLines(as.character(as.numeric(Sys.time()) + QUOTA_PAUSE_MIN * 60), f)
-    return(invisible(TRUE))
-  }
-  until <- suppressWarnings(as.numeric(tryCatch(readLines(f, warn = FALSE)[1], error = function(e) NA)))
-  !is.na(until) && until > as.numeric(Sys.time())
-}
-
-# Health check: one tiny request to each endpoint (at most about 30 s each). Endpoints
-# that answer are used first, in their configured order; the others stay as a last resort.
+# Health check: one tiny request to each endpoint that is not set aside (at most about 30 s each), so a
+# long stage does not start by finding out one by one which endpoints are down.
 LLM_HEALTH <- NULL
 llm_health_check <- function() {
   if (!USE_OPENAI || identical(Sys.getenv("LLM_MOCK"), "1") || !is.null(LLM_HEALTH)) return(invisible(LLM_HEALTH))
   old <- Sys.getenv(c("LLM_STALL", "LLM_TIMEOUT"))
   Sys.setenv(LLM_STALL = "30", LLM_TIMEOUT = "60")
+  now <- as.numeric(Sys.time())
   ok <- vapply(LLM_ENDPOINTS, function(ep) {
+    st <- .ep_state(ep)
+    if (st$until > now) { message(sprintf("  model %s: set aside (%s)", ep$label %||% ep$model, st$why)); return(FALSE) }
     t0 <- Sys.time()
     r <- tryCatch({ .openai_json_ep(ep, "Reply with the word ok.", obj_schema(list(a = list(type = "string"))), tries = 1); TRUE },
-                  error = function(e) FALSE)
-    message(sprintf("  model %s: %s", ep$model, if (r) sprintf("answers (%.0f s)", as.numeric(Sys.time() - t0, units = "secs")) else "no answer; kept as a last resort"))
+                  error = function(e) { if (length(LLM_ENDPOINTS) > 1) .ep_failed(ep, if ((e$kind %||% "error") %in% c("quota", "gone")) e$kind else "error", conditionMessage(e)); FALSE })
+    message(sprintf("  model %s: %s", ep$label %||% ep$model, if (r) sprintf("answers (%.0f s)", as.numeric(Sys.time() - t0, units = "secs")) else "no answer"))
     r
   }, TRUE)
   Sys.setenv(LLM_STALL = old[["LLM_STALL"]], LLM_TIMEOUT = old[["LLM_TIMEOUT"]])
@@ -286,7 +386,6 @@ llm_health_check <- function() {
   LLM_HEALTH <<- ok
   invisible(ok)
 }
-.llm_order <- function() if (is.null(LLM_HEALTH)) LLM_ENDPOINTS else c(LLM_ENDPOINTS[LLM_HEALTH], LLM_ENDPOINTS[!LLM_HEALTH])
 
 # Which models answered (shared by parallel processes through a file), for the reports.
 .LLM_USED_FILE <- file.path(tempdir(), "llm_models_used")

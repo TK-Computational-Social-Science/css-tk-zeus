@@ -34,6 +34,43 @@ m <- llm_json("paperId: P1\nx\npaperId: P2\ny", obj_schema(list(papers = list(ty
        items = obj_schema(list(paperId = list(type = "string"), role = list(type = "string", enum = list("outcome", "other"))))))))
 check(identical(as.character(m$papers$paperId), c("P1", "P2")), "mock answers echo the study ids asked about")
 
+# Endpoints: moving down the list and coming back (R/llm.R). Three made-up endpoints; the request function is replaced.
+local({
+  keep <- list(LLM_ENDPOINTS, .openai_json_ep); on.exit({ LLM_ENDPOINTS <<- keep[[1]]; .openai_json_ep <<- keep[[2]] })
+  LLM_ENDPOINTS <<- .label_endpoints(lapply(c("first", "second", "third"), function(m) list(link = "http://test.invalid/v1", key = "k", model = paste0("toy-", m))))
+  for (e in LLM_ENDPOINTS) unlink(.ep_file(e))
+  plan <- list(); asked <- character()
+  .openai_json_ep <<- function(ep, prompt, schema, system = NULL, tries = 3, effort = NULL) {
+    asked <<- c(asked, ep$model); p <- plan[[ep$model]] %||% "ok"
+    if (p != "ok") .llm_fail(p, paste("made-up failure:", p))
+    structure(list(a = "x"), chars = 1000, timed = TRUE)
+  }
+  ask <- function() suppressMessages(attr(.openai_json("p", list()), "model"))
+  back <- function(m) { e <- LLM_ENDPOINTS[[m]]; st <- .ep_state(e); st$until <- 0; .ep_save(e, st) }      # as if its pause were over
+  check(ask() == "toy-first", "the first endpoint on the list answers while it works")
+  plan[["toy-first"]] <- "busy"
+  a <- c(ask(), ask()); asked <- character(); b <- ask()
+  check(all(c(a, b) == "toy-second") && identical(asked, "toy-second"), "an endpoint that fails twice is set aside and the next one answers at once")
+  plan[["toy-first"]] <- "ok"; back(1); asked <- character()
+  check(ask() == "toy-first" && .ep_state(LLM_ENDPOINTS[[1]])$pause == 0, "when its pause is over it is tried again and takes its place back")
+  plan[["toy-first"]] <- "busy"; ask(); ask(); back(1); ask()
+  check(.ep_state(LLM_ENDPOINTS[[1]])$pause == 4, "an endpoint that fails again when tried is set aside for twice as long")
+  plan[["toy-second"]] <- "quota"; asked <- character()
+  check(ask() == "toy-third" && .ep_state(LLM_ENDPOINTS[[2]])$pause == 10 && identical(asked, c("toy-second", "toy-third")), "a used-up plan sets an endpoint aside at once, for 10 minutes")
+  plan[["toy-third"]] <- "too_long"; plan[["toy-first"]] <- "ok"
+  check(ask() == "toy-first" && .ep_state(LLM_ENDPOINTS[[3]])$until == 0, "a request too long for an endpoint goes on down the list without counting against it")
+  plan <- list(); for (e in LLM_ENDPOINTS) unlink(.ep_file(e))
+  suppressMessages(for (i in 1:3) .ep_ok(LLM_ENDPOINTS[[1]], 5, 1000))
+  check(.ep_state(LLM_ENDPOINTS[[1]])$until == 0, "an endpoint writing 200 characters a second stays")
+  suppressMessages(for (i in 1:6) .ep_ok(LLM_ENDPOINTS[[1]], 60, 1000))
+  check(.ep_state(LLM_ENDPOINTS[[1]])$until > 0 && ask() == "toy-second", "an endpoint that slows to a fraction of its own speed is set aside")
+  back(1); suppressMessages(.ep_ok(LLM_ENDPOINTS[[1]], 5, 1000))
+  check(ask() == "toy-first", "and is back once an answer is fast again")
+  suppressMessages(.ep_ok(LLM_ENDPOINTS[[1]], 300, 40))
+  check(.ep_state(LLM_ENDPOINTS[[1]])$until == 0, "short answers do not count toward speed")
+  for (e in LLM_ENDPOINTS) unlink(.ep_file(e))
+})
+
 source("R/studies.R")
 check(all(has_name(c("Affective Polarisation in Europe", "outparty animosity", "out\u2013party animosity"), c("affective polarization", "out-party animosity"))) &&
       !has_name("polarization of light", "affective polarization"), "names match British spelling and hyphen variants")

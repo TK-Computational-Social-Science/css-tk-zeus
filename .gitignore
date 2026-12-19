@@ -15,3 +15,6 @@ output/
 .bifrost_key
 .minimax_key
 llm_endpoints.json
+.glm_key
+.kimi_key
+.genai_key

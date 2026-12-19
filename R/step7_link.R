@@ -34,6 +34,7 @@
 
 source("R/semantic_scholar_lit_review.R")
 source("R/llm.R")
+used_before <- if (file.exists(.LLM_USED_FILE)) length(readLines(.LLM_USED_FILE, warn = FALSE)) else 0L     # requests of earlier steps of this run
 source("R/studies.R")
 source("R/clustering.R")          # embed_texts(): closeness of meaning, if configured
 source("R/cache.R")               # same_json()
@@ -600,7 +601,7 @@ refs <- paste0("[", studies$key, "] ", sub("^[0-9]+\\. ", "", refs),
 # only repeats the discussion would otherwise name one request as if it had coded everything.
 models_path <- file.path(OUT, "models_used.json")
 models_n <- if (file.exists(models_path)) unlist(read_json(models_path)$requests) else integer()
-if (file.exists(.LLM_USED_FILE)) for (m in readLines(.LLM_USED_FILE, warn = FALSE)) models_n[[m]] <- (if (m %in% names(models_n)) models_n[[m]] else 0L) + 1L
+if (file.exists(.LLM_USED_FILE)) for (m in tail(readLines(.LLM_USED_FILE, warn = FALSE), -used_before)) models_n[[m]] <- (if (m %in% names(models_n)) models_n[[m]] else 0L) + 1L
 if (length(models_n)) write_json(list(note = "Requests answered per model, over all starts of step 7 in this folder.", requests = as.list(models_n)), models_path, pretty = TRUE, auto_unbox = TRUE)
 models_txt7 <- if (length(models_n)) paste(sprintf("%s (%d requests)", names(models_n), as.integer(models_n))[order(-models_n)], collapse = ", ") else llm_models_used()
 
