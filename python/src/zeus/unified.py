@@ -13,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from . import trace
 from .artifacts import TABLES, UnifiedRun, digest, validate_handoffs, write_json, write_text
 from .config import LITERATURE_FILE, PACKAGE_DIR, TOPICS, load_dotenv, load_models, load_study, resolve_study
 from .idea_scoring.unified_review import Novelty, evidence_reviews, pairwise_reviews
@@ -47,6 +48,8 @@ STAGES = ("setup", "concept", "ideas", "review", "treatments", "reports",
 # The silicon experiment (S9-S12, step 1.9), after the registered report is written: it runs only when
 # the settings name a population file.
 EXPERIMENT = STAGES[STAGES.index("reports") + 1:]
+# Stage statuses that end a stage with a fault: its span gets status "error" and the run's last error.
+STAGE_FAULTS = {"failed", "budget_exhausted"}
 EXPERIMENT_DEFAULTS = {"n_personas": 600, "room_pilot": 50, "respondent_design": "within", "seed": 1}
 DEFAULTS = {
     "mode": "mock", "n_ideas": 2, "batches": 1, "review_replicates": 1, "min_valid_reviews": 1,
@@ -406,7 +409,7 @@ def _locked_run(config, study, models, directory, through):
 
     def show_files():
         for path in sorted(directory.rglob('*')):
-            if not path.is_file() or path.name == '.lock' or any(
+            if not path.is_file() or path.name in {'.lock', trace.SPANS_FILE} or any(
                 part in {'.literature-work', 'evidence'} for part in path.relative_to(directory).parts
             ):
                 continue
@@ -455,19 +458,23 @@ def _locked_run(config, study, models, directory, through):
         manifest["model_calls"] = run.new_calls
         write_json(manifest_path, manifest)
 
+    clock = trace.StageClock(run, "zeus-run", **{"zeus.run_id": directory.name, "zeus.through": through,
+                                                  "zeus.mode": config["mode"]})
+
     def checkpoint(stage, status="complete"):
         manifest["stages"][stage] = status
         save()
         show_files()
         log(f"[{stage}] {status}")
+        clock.finish(stage, status, manifest.get("last_error") if status in STAGE_FAULTS else None)
         return through == stage
 
-    active = "setup"
+    active = clock.begin("setup")
     manifest.pop("last_error", None)
     try:
         if checkpoint(active):
             return run
-        active = "concept"
+        active = clock.begin("concept")
         log("[concept] Starting concept literature handoff")
         source = config.get("literature_source")
         if config["literature_backend"] == "provided":
@@ -483,7 +490,7 @@ def _locked_run(config, study, models, directory, through):
         run.add("evidence", pd.DataFrame([concept.record]), ["evidence_id"])
         if checkpoint(active):
             return run
-        active = "ideas"
+        active = clock.begin("ideas")
         log("[ideas] Starting idea generation")
         initial = run.read("ideas")
         if initial.empty:
@@ -498,7 +505,7 @@ def _locked_run(config, study, models, directory, through):
         if checkpoint(active, "complete" if (initial["round"] == 0).sum() == intended else "partial"):
             return run
 
-        active = "review"
+        active = clock.begin("review")
         log("[review] Starting idea literature and review")
         novelty = Novelty(config["mode"], run.study, config.get("novelty_index"), config.get("novelty_model"))
         evidence = {}
@@ -542,7 +549,7 @@ def _locked_run(config, study, models, directory, through):
                 checkpoint("reports", "no_eligible_ideas")
             return run
 
-        active = "treatments"
+        active = clock.begin("treatments")
         log("[treatments] Starting treatment and placebo generation")
         arms = generate_treatments(
             run, config["generators"][0], ideas=manifest["selected_ideas"],
@@ -561,7 +568,7 @@ def _locked_run(config, study, models, directory, through):
         if checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial"):
             return run
 
-        active = "reports"
+        active = clock.begin("reports")
         log("[reports] Starting report writing")
         _reports(run, config, selected, evidence, concept, manifest, save, show_files)
         if checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial"):
@@ -573,7 +580,7 @@ def _locked_run(config, study, models, directory, through):
                 checkpoint(stage, "no_design")
             return run
 
-        active = "sample"
+        active = clock.begin("sample")
         if run.read("personas").empty:
             log("[sample] Drawing the silicon sample")
             sample_personas(run, load_population(config["population"]), n=config["n_personas"], seed=config["seed"])
@@ -581,7 +588,7 @@ def _locked_run(config, study, models, directory, through):
         if checkpoint(active):
             return run
 
-        active = "room"
+        active = clock.begin("room")
         log("[room] Room to move: control answers of the first personas")
         room = check_room(run, config["respondents"], n=config["room_pilot"], design=config["respondent_design"])
         manifest["room_flags"] = {flag: int(room["flags"].fillna("").str.contains(flag).sum())
@@ -590,7 +597,7 @@ def _locked_run(config, study, models, directory, through):
         if checkpoint(active):
             return run
 
-        active = "responses"
+        active = clock.begin("responses")
         log("[responses] Silicon respondents answer in every arm")
         simulate_responses(run, config["respondents"], design=config["respondent_design"], seed=config["seed"])
         responses = run.read("responses")
@@ -598,7 +605,7 @@ def _locked_run(config, study, models, directory, through):
         if checkpoint(active, "complete" if (responses["status"] == "ok").all() else "partial"):
             return run
 
-        active = "analysis"
+        active = clock.begin("analysis")
         log("[analysis] Arms against control: t-tests, Holm, Bayes factors")
         analyze(run)
         plot_results(run)
@@ -610,11 +617,15 @@ def _locked_run(config, study, models, directory, through):
     except BudgetExceeded as err:
         manifest["last_error"] = str(err)
         checkpoint(active, "budget_exhausted")
+        clock.close("error", str(err))
         return run
     except Exception as err:
         manifest["last_error"] = str(err)
         checkpoint(active, "failed")
+        clock.close("error", f"{type(err).__name__}: {err}")
         raise
+    finally:
+        clock.close()
 
 
 def main():

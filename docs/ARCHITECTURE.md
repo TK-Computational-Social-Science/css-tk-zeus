@@ -286,6 +286,18 @@ sequenceDiagram
   Note over C,J: R computes the same key, so the two languages share one cache
 ```
 
+### Tracing (`zeus.trace`, Python)
+
+Next to `calls.jsonl`, a Python run writes `spans.jsonl`: one line per span when it ends. The run
+folder is one trace; its spans are the `zeus-run` invocation, its stages, the agents and tools that
+steps wrap in `trace.agent(...)` / `trace.tool(...)`, and one `llm` span per model call, cached calls
+included (`zeus.cache_hit`). A logged call carries `span_id`, `parent_span_id` and `trace_id`, so the
+prompt and answer stay in `calls.jsonl` only. Spans also name the entities they read and produced
+(`reads`, `produces`: `idea:7`, `review:7:r2`): the platform joins them into the dataflow graph.
+Ids and attribute names follow OpenTelemetry (W3C trace ids, GenAI semantic conventions), so the
+spans can be exported to Langfuse or any OTLP collector. `ZEUS_TRACE=0` turns tracing off; a span
+that cannot be written never stops a run.
+
 ## 7. The unified runner (`zeus-run`)
 
 Ricsi's runner keeps a manifest with the status of each stage and a fingerprint of the settings,

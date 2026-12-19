@@ -33,6 +33,7 @@ The steps of the CSV chain:
 | 6b | figures | `plot_results()` | `plots/*.png` |
 | 7 | a registered report per idea, written before any data (Python only; see [Registered reports](#registered-reports-python)) | `generate_reports()` | `reports/<idea_id>.tex` |
 | all | every model call, with the exact prompt and answer | (automatic) | `calls.jsonl` |
+| all | the trace: every stage, agent, tool and model call as a span with its parent and the entities it read and produced (Python) | (automatic; `zeus.trace` for agents) | `spans.jsonl` |
 
 `run_zeus()` runs steps 0 to 6b in one call; steps 0b and 7 are run on their own.
 

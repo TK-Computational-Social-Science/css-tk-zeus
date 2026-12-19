@@ -18,6 +18,7 @@ from typing import Any, Callable
 
 import requests
 
+from . import trace
 from .progress import log
 
 
@@ -124,6 +125,9 @@ def chat_many(
     If every call fails (wrong key, URL or model name, server down) this raises AllCallsFailed
     with the first error, instead of letting the step continue with nothing."""
     prepared = [_prepare(run, **j) for j in jobs]
+    parent = trace.current()            # the agent or step span of the caller; worker threads get it here
+    for p in prepared:
+        p["_parent"] = parent
     todo = [i for i, p in enumerate(prepared) if p["cache_key"] not in run.cache]
     # dedupe identical requests inside one batch
     first: dict[str, int] = {}
@@ -144,6 +148,10 @@ def chat_many(
         for i, p in enumerate(prepared):
             if i not in todo_set:
                 on_result(i, run.cache[p["cache_key"]])
+    todo_keys = set(first)
+    for p in prepared:
+        if p["cache_key"] not in todo_keys:            # answered from calls.jsonl: a span all the same
+            _trace_call(run, p, run.cache[p["cache_key"]], cache_hit=True)
     with ThreadPoolExecutor(max_workers=workers or run.workers) as ex:
         fut_to_key = {ex.submit(_execute, run, prepared[i]): k for k, i in first.items()}
         for fut in as_completed(fut_to_key):
@@ -159,6 +167,11 @@ def chat_many(
                 if rec is not None:
                     for idx in by_key[k]:
                         on_result(idx, rec)
+    for idxs in by_key.values():
+        for idx in idxs[1:]:                           # the same request twice in one batch: answered once
+            rec = run.cache.get(prepared[idx]["cache_key"]) or prepared[idxs[0]].get("_failed")
+            if rec is not None:
+                _trace_call(run, prepared[idx], rec, cache_hit=True)
     out = []
     for p in prepared:
         rec = run.cache.get(p["cache_key"]) or p.get("_failed") or \
@@ -219,7 +232,38 @@ def _prepare(run, model, messages, stage, replicate=0, temperature=None, max_tok
                 max_tokens=mt, hint=hint or {}, cache_key=key, response_format=response_format)
 
 
+def _trace_call(run, p: dict, rec: dict | None = None, cache_hit: bool = False):
+    """The llm span of one call, under the caller's span. Ended at once when `rec` is given (a cached
+    answer); otherwise _execute ends it once the call is logged."""
+    t = trace.tracer(run)
+    if t is None:
+        return None
+    parent = p.get("_parent")
+    s = t.start(f"chat {p['model']}", "llm", parent=parent if parent is not None and parent.tracer is t else None,
+                attributes={
+                    "gen_ai.operation.name": "chat", "gen_ai.provider.name": p["provider"],
+                    "gen_ai.request.model": p["model_id"], "gen_ai.request.temperature": p["temperature"],
+                    "gen_ai.request.max_tokens": p["max_tokens"], "zeus.model": p["model"],
+                    "zeus.call_stage": p["stage"], "zeus.replicate": p["replicate"],
+                    "zeus.call_id": p["cache_key"][:16], "zeus.cache_hit": cache_hit,
+                })
+    if rec is not None:
+        _end_call_span(s, rec)
+    return s
+
+
+def _end_call_span(s, rec: dict) -> None:
+    s.set(**{"gen_ai.usage.input_tokens": rec.get("prompt_tokens"),
+             "gen_ai.usage.output_tokens": rec.get("completion_tokens")})
+    if not s.attributes.get("zeus.cache_hit"):
+        s.set(**{"zeus.latency_s": rec.get("latency_s")})
+    if rec.get("json_valid") is False:
+        s.set(**{"zeus.json_valid": False})
+    s.end("ok" if rec.get("status") == "ok" else "error", rec.get("error"))
+
+
 def _execute(run, p: dict) -> None:
+    span = _trace_call(run, p)
     t0 = time.time()
     output, usage, error = None, {}, None
     try:
@@ -244,6 +288,8 @@ def _execute(run, p: dict) -> None:
         "latency_s": round(time.time() - t0, 3),
         "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens"),
     }
+    if span is not None:
+        rec.update(trace_id=span.trace_id, span_id=span.span_id, parent_span_id=span.parent_span_id)
     if response_format := p["response_format"]:
         rec["response_format"] = response_format
         if rec["status"] == "ok":
@@ -263,6 +309,8 @@ def _execute(run, p: dict) -> None:
             run.cache[p["cache_key"]] = rec
         else:
             p["_failed"] = rec
+    if span is not None:
+        _end_call_span(span, rec)
 
 
 def _gateway() -> str:
