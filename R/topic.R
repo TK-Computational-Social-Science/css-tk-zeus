@@ -14,7 +14,7 @@
 
 TOPIC_VERSION <- 1         # bump when the reading prompt or schema changes
 FOCUS_VERSION <- 2         # bump when the narrowing prompt or schema changes
-TOPIC_MAX   <- c(fast = 100, middle = 300, slow = 600)       # papers read per exploring step
+TOPIC_MAX   <- c(fast = 120, middle = 360, slow = 720)       # papers read per exploring step (a fifth more since 0.4.0, for papers found by tags)
 TOPIC_SHARES <- c(review = 1/4, theory = 1/4, qualitative = 1/4, other = 1/4)
 TOPIC_BATCH <- 8           # papers per request
 TOPIC_MAP_LINES <- 300     # most papers shown to the model when it writes the map

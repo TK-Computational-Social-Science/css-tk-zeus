@@ -42,10 +42,16 @@ DIRECTIONS_FIELD <- str_array("Directions for future research that the abstract 
 # ---- Which studies to code. Fast and middle code at most MAX_CODE studies, in fixed shares so that
 # no kind of evidence crowds out the others: reviews, experiments and quasi-experiments, and all other
 # (mostly observational) studies, each the most cited first. Slow codes all of them.
-FAST_MAX_CODE <- 500; MIDDLE_MAX_CODE <- 2000
+# Version 0.4.0 raised the limits by a fifth (from 500 and 2,000) to make room for studies that OpenAlex's
+# tags and meaning search find without any of the names (`extra`). Those may take up to EXTRA_SHARE of a
+# tier's limit (the added room), and in the slow tier up to a fifth of the number of named studies; named
+# studies use whatever room the extra ones leave. When not all can be coded, the most important come first
+# within each share (importance() in R/studies.R), no longer simply the most cited.
+FAST_MAX_CODE <- 600; MIDDLE_MAX_CODE <- 2400; EXTRA_SHARE <- 1/6
 CODE_SHARES <- c(review = 1/7, experiment = 3/7, other = 3/7)
 # d: studies about the subject. keep_ids: studies already coded. rank: a number per study, for EXPL_LIMIT. Returns studies (to code) and counts.
-select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$citations, d$paperId)) {
+# extra: studies found by tags or meaning that use none of the names. score: importance per paperId (default: citations).
+select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$citations, d$paperId), extra = NULL, score = NULL) {
   n_no_abstract <- sum(is.na(d$abstract) | nchar(d$abstract) <= 200)
   d <- filter(d, !is.na(abstract), nchar(abstract) > 200)
   n_records <- nrow(d)
@@ -55,12 +61,30 @@ select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$ci
   n_mention <- nrow(d)
   d$type <- study_type(d$title, d$abstract)
   n_by_type <- table(factor(d$type, names(CODE_SHARES)))
-  d <- pick_by_shares(d, d$type, c(fast = FAST_MAX_CODE, middle = MIDDLE_MAX_CODE, slow = Inf)[[tier]], CODE_SHARES)
+  cap <- c(fast = FAST_MAX_CODE, middle = MIDDLE_MAX_CODE, slow = Inf)[[tier]]
+  sc <- function(x) if (is.null(score)) x$citations else coalesce(unname(score[x$paperId]), 0)
+  # Studies found without a name: the most important, as many as the added room allows.
+  n_extra_found <- 0L; ex <- d[0, ]
+  if (!is.null(extra) && nrow(extra)) {
+    ex <- extra %>% filter(!is.na(abstract), nchar(abstract) > 200, !paperId %in% d$paperId)
+    if (nrow(ex)) ex <- dedupe_studies(ex, keep_ids = keep_ids) %>% select(paperId, title, year, venue, citations, authors, doi, abstract, pdf, found_by, n_versions)
+    n_extra_found <- nrow(ex)
+    room <- if (is.finite(cap)) round(cap * EXTRA_SHARE) else ceiling(n_mention / 5)
+    ex <- head(ex[order(-sc(ex)), ], room)
+    ex$type <- study_type(ex$title, ex$abstract)
+    ex$found_by <- ifelse(ex$found_by %in% c("tags", "meaning"), ex$found_by, "tags")     # the mark for tables and files
+  }
+  d <- pick_by_shares(d, d$type, cap - nrow(ex), CODE_SHARES, score = sc(d))
+  if (nrow(ex)) d <- bind_rows(d, ex)
   # For testing: EXPL_LIMIT=n codes only the first n by `rank` (default: the most cited).
   limit <- suppressWarnings(as.integer(Sys.getenv("EXPL_LIMIT", "0")))
-  if (!is.na(limit) && limit > 0) d <- head(arrange(d, desc(rank[paperId])), limit)
-  sel_by_type <- table(factor(d$type, names(CODE_SHARES)))
+  if (!is.na(limit) && limit > 0) {       # a sixth of the test's studies from the extra ones, when there are any
+    is_ex <- d$paperId %in% ex$paperId; k <- min(sum(is_ex), round(limit * EXTRA_SHARE))
+    d <- bind_rows(head(arrange(d[!is_ex, ], desc(rank[paperId])), limit - k), head(d[is_ex, ], k))
+  }
+  sel_by_type <- table(factor(d$type[!d$paperId %in% ex$paperId], names(CODE_SHARES)))
   list(studies = d, n_no_abstract = n_no_abstract, n_merged = n_records - n_mention, n_mention = n_mention,
+       n_extra_found = n_extra_found, n_extra = sum(d$paperId %in% ex$paperId),
        shares_txt = paste(sprintf("%d of %d %s", as.integer(sel_by_type), as.integer(n_by_type),
                                   c("reviews", "experiments", "other studies")), collapse = ", "))
 }
@@ -469,7 +493,7 @@ findings_md <- function(findings, clusters, causal_only, cols, file) {
               if (nrow(shown) < nrow(x)) sprintf("; %d most cited shown, all in %s", nrow(shown), file) else ""), "",
       sprintf("| Key | Study | %s | Evidence | Result | Finding |", paste(names(cols), collapse = " | ")),
       paste0("|", strrep("---|", 5 + length(cols))),
-      sprintf("| %s | %s | %s | %s | %s | %s |", shown$key, md_cell(cite_short(shown)),
+      sprintf("| %s%s | %s | %s | %s | %s | %s |", shown$key, if ("found_by" %in% names(shown)) ifelse(shown$found_by %in% c("tags", "meaning"), " ‡", "") else "", md_cell(cite_short(shown)),
               do.call(paste, c(lapply(unname(cols), function(v) md_cell(shown[[v]])), sep = " | ")),
               shown$evidence, shown$result_shown, md_cell(shown$finding)), "")
   }))

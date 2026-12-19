@@ -19,6 +19,7 @@
 
 source("R/semantic_scholar_lit_review.R")
 source("R/openalex.R")
+source("R/tags.R")
 source("R/llm.R")
 source("R/studies.R")
 source("R/clustering.R")
@@ -80,6 +81,15 @@ gen <- generate_cached(
 # of 937 papers missed). So shorter forms of the names that many papers use are put to the model
 # once more. Only for newly generated names: existing ones, also edited by hand, are kept.
 # The same when an earlier run could not reach the search service for this check (names_unchecked).
+# ---- OpenAlex tags (R/tags.R): made-up titles on the concept, seen broadly and as a property of individual
+#      persons, are tagged with OpenAlex's keywords and topics. The keywords and their alternative names are
+#      candidate names for the check below; the tags and the titles find more papers further down.
+message("\nOpenAlex tags for the concept")
+tag_subject <- paste0("Subject: ", concept, "\nDefinition: ", definition, "\nSurvey item that measures it in individual persons: ", survey_item)
+tg_broad  <- tag_frame(OUT, "broad", tag_subject, TAG_FRAMES$broad)
+tg_narrow <- tag_frame(OUT, "narrow", tag_subject, TAG_FRAMES$narrow)
+tag_cand_names <- unique(c(tag_names(tg_narrow), tag_names(tg_broad)))
+
 MIN_CORE <- 50        # fewer papers using the names: ask for the names the field uses
 gen_unchecked <- gen_kept && isTRUE(read_json(gen_path, simplifyVector = TRUE)$names_unchecked)
 save_names <- function(gen, ...) {
@@ -96,8 +106,10 @@ if (!gen_kept) set_flag(gen_path, "names_unchecked", TRUE)      # cleared only w
 gen0 <- gen
 if (!gen_kept || gen_unchecked) gen <- tryCatch({
   short <- shorter_names(c(concept, gen$synonyms))
+  # Names OpenAlex's keywords suggest are put to the same question (version 0.4.0).
+  short <- unique(c(short, setdiff(tag_cand_names, tolower(c(concept, gen$synonyms)))))
   n <- map_int(short, ~ search_count(phrase_query(.x)))
-  common <- head(order(-n), 12); common <- common[n[common] >= 50]
+  common <- head(order(-n), if (length(tag_cand_names)) 24 else 12); common <- common[n[common] >= 50]
   if (length(common)) {
     yes <- llm_json(
       system = "You are an expert research librarian in the social and behavioral sciences.",
@@ -222,10 +234,11 @@ phrase_q  <- phrase_query(names_search)
 #      run continues with the searches still missing. When those inputs change the whole
 #      folder is cleared, so results for different concepts never mix. To search again:
 #      delete search_cache/, or run with REFRESH_SEARCHES=1.
-SEARCH_VERSION <- 2        # bump when a search query in this step changes
+SEARCH_VERSION <- 3        # bump when a search query in this step changes
 cache_dir <- file.path(OUT, "search_cache")
 search_basis <- list(version = SEARCH_VERSION, names = names_search, definition = definition,
-                     question = question, max_core = max_core)
+                     question = question, max_core = max_core,
+                     tags = list(broad = tag_keywords(tg_broad)$id, narrow = tag_keywords(tg_narrow)$id))
 cached <- search_cache(cache_dir, search_basis)      # R/cache.R
 
 # ---- 1. Core literature: papers using the concept's name(s), most cited first
@@ -314,6 +327,23 @@ pool <- bind_rows(pool,
                   recent %>% filter(!paperId %in% pool$paperId)) %>%
   distinct(paperId, .keep_all = TRUE)
 
+# ---- OpenAlex tags and meaning search: works that carry the kept keywords within the kept topics, and the
+#      works closest in meaning to each made-up title. They join the pool whatever words they use; a paper
+#      the name searches also found is marked (by_tags), which counts when a tier cannot code everything.
+message("\n[5c/6] OpenAlex: works by tags and by meaning")
+tags_found <- bind_rows(cached("tags_narrow", tag_papers(tg_narrow), complete = oa_available) %>% mutate(tag_frame = "narrow"),
+                        cached("tags_broad", tag_papers(tg_broad), complete = oa_available) %>% mutate(tag_frame = "broad"))
+if (!nrow(tags_found)) tags_found <- tibble(paperId = character(), title = character(), doi = character(), tag_frame = character())
+same_as_pool <- function(d) d$paperId %in% pool$paperId | (!is.na(d$doi) & tolower(d$doi) %in% tolower(na.omit(pool$doi))) | norm_title(d$title) %in% norm_title(pool$title)
+in_pool <- same_as_pool(tags_found)
+pool_key <- function(d) ifelse(is.na(d$doi), norm_title(d$title), tolower(d$doi))
+pool$by_tags    <- pool$paperId %in% tags_found$paperId | pool_key(pool) %in% pool_key(tags_found)
+pool$tag_narrow <- pool$paperId %in% tags_found$paperId[tags_found$tag_frame == "narrow"] | pool_key(pool) %in% pool_key(filter(tags_found, tag_frame == "narrow"))
+tags_new <- tags_found[!in_pool, ] %>% distinct(paperId, .keep_all = TRUE) %>% mutate(by_tags = TRUE, tag_narrow = tag_frame == "narrow") %>%
+  select(-any_of(c("tag_frame", "oa_id")))
+message(sprintf("  %d works found; %d already in the pool, %d added", n_distinct(tags_found$paperId), sum(pool$by_tags), nrow(tags_new)))
+pool <- bind_rows(pool, tags_new) %>% distinct(paperId, .keep_all = TRUE)
+
 # ---- Scoring and tags
 txt <- paste(pool$title, ifelse(is.na(pool$abstract), "", pool$abstract))
 # Closeness to the definition and the survey question: by meaning if an embedding endpoint is
@@ -336,7 +366,7 @@ pool$measurement    <- grepl("measur|scale|survey item|questionnaire|psychometri
 pool$review         <- grepl("\\breview\\b|meta-analy|overview|state of the", txt, ignore.case = TRUE)
 pool$cited_by_n_core <- foundational$cited_by_n[match(pool$paperId, foundational$paperId)]
 pool <- pool %>% arrange(desc(citations)) %>%
-  relocate(title, year, citations, found_by, sim_definition, sim_item, names_concept,
+  relocate(title, year, citations, found_by, by_tags, tag_narrow, sim_definition, sim_item, names_concept,
            measurement, review, cited_by_n_core, authors, venue, doi)
 save_csv(pool, file.path(OUT, "all_papers.csv"))
 
@@ -347,7 +377,7 @@ message("\n[T/6] Reading the field broadly (", TIER, " tier: at most ", TOPIC_MA
 # papers could be read). So one more search looks for theoretical, qualitative and review work that names the concept.
 topic_q <- paste(phrase_q, "+", TOPIC_WORDS)
 topic_found <- cached("topic", search_bulk(topic_q, max_results = 2000) %>% mutate(found_by = "topic"))
-topic_cands <- bind_rows(filter(pool, names_concept | sim_definition + sim_item >= close_sum),
+topic_cands <- bind_rows(filter(pool, names_concept | sim_definition + sim_item >= close_sum | found_by %in% c("tags", "meaning")),
                          if (nrow(topic_found)) filter(topic_found, !paperId %in% pool$paperId, has_name(paste(title, coalesce(abstract, "")), names_all))) %>%
   distinct(paperId, .keep_all = TRUE)
 topic <- explore_topic(topic_cands, list(name = concept, definition = definition, kind = "concept"), OUT, TIER)
@@ -406,6 +436,11 @@ report <- c(
   paste0("_", direction_note, " ", aim, "_"), "",
   "**Names searched** _(concept + synonyms generated by a language model, see generated.json)_: ",
   paste(names_all, collapse = "; "), "",
+  if (!is.null(tg_broad) || !is.null(tg_narrow)) c(
+    "**OpenAlex tags** _(tags.json: a language model wrote titles of papers that could exist, OpenAlex gave them its keywords and topics; papers carrying these, and papers closest in meaning to the titles, were added to the name searches)_:", "",
+    tag_lines(tg_broad, "The concept broadly"), tag_lines(tg_narrow, "The concept in individual persons"),
+    sprintf("- Papers found this way: %d, of which %d were not found by any name search (marked `tags` or `meaning` under found_by in all_papers.csv).",
+            sum(pool$by_tags), sum(pool$found_by %in% c("tags", "meaning"))), ""),
   "# Step 1 OUTCOME TOPIC — The literature on the concept, broadly", "",
   "_Every approach and level: theoretical, qualitative and quantitative work; persons, groups, institutions and societies. Step 2 then narrows to the individual person._", "",
   topic_report(topic$read, topic$sample, topic$map, TIER, first = 1)$lines,

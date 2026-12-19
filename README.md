@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.4.0 (tag `v0.4.0`) | OpenAlex tags and meaning search in every step: a language model writes titles of papers that could exist (on the outcome and the predictor, each broadly and for individual persons, and on the relationship), OpenAlex tags them with its keywords and topics, and the tags and titles find papers that use none of the search names. The keywords are also offered as search names, which the existing checks accept or drop. All limits are a fifth higher, and when a tier cannot code everything the most important studies come first (found two ways, close to the definition, cited often per year) | none yet |
 | 0.3.6 (tag `v0.3.6`) | Model endpoints are used in the configured order and change by themselves: an endpoint that stops, runs out of plan or slows down is set aside for a growing pause, the next one takes over, and it is taken back after one good answer (`run_status.json` lists what each did). Studies a model leaves out of its answer are asked again in smaller requests, up to six rounds | `examples/example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip` |
 | 0.3.5 (tag `v0.3.5`) | Step 7's report names the models over all starts of the step, not only the last one | `examples/example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip` |
 | 0.3.4 (tag `v0.3.4`) | Step 4 reads the predictor's literature in any field for its map (one more search for theoretical, qualitative and review work, as in step 1); step 7's discussion is asked again with fewer studies when no model takes the full prompt, and no longer stops the run; an endpoint whose plan is used up is set aside for 10 minutes | none yet |
@@ -325,17 +326,37 @@ where it stopped. Model requests run in parallel: 3 at a time by default (see "U
 considerately").
 
 **Tiers** (`--tier`): the searches are the same in every tier, and the tiers share their caches. The table holds for both sides.
-Step 6 often finds fewer than 500 studies to code; its tiers then differ only in the text read. Step 7's are below.
+Step 6 often finds fewer than 600 studies to code; its tiers then differ only in the text read. Step 7's are below.
 
 | Tier | Steps 1 and 4: papers read for the map | Steps 3 and 6: studies coded | Text used |
 |---|---|---|---|
-| `fast` (default) | at most 100 | at most 500 | abstracts; stops starting requests after 30 minutes (`FAST_BUDGET_MIN`) |
-| `middle` | at most 300 | at most 2,000 | abstracts; future directions from full texts the databases return (CORE, Europe PMC) and passages |
-| `slow` | at most 600 | all | also downloads open-access PDFs, and codes the studies that explain the concept (step 6: that test an effect) again from their full texts, one per request |
+| `fast` (default) | at most 120 | at most 600 | abstracts; stops starting requests after 30 minutes (`FAST_BUDGET_MIN`) |
+| `middle` | at most 360 | at most 2,400 | abstracts; future directions from full texts the databases return (CORE, Europe PMC) and passages |
+| `slow` | at most 720 | all | also downloads open-access PDFs, and codes the studies that explain the concept (step 6: that test an effect) again from their full texts, one per request |
 
 When there are more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments, 3/7
 other (mostly observational) studies, the most cited of each first. The mix of designs in the report
 therefore describes the selection, not the field.
+
+**Studies found without a name (since 0.4.0).** The name searches only find papers that contain an exact phrase.
+So a language model also writes six titles of papers that could exist for each of five frames (the outcome
+broadly, the outcome in individual persons, the predictor broadly, the predictor in individual persons, and the
+relationship between them). OpenAlex tags each title with its keywords and topics, and the tags several titles
+share are kept (`tags.json` in each folder, editable). They are used three ways:
+
+- **Names:** the keywords and their alternative names are put to the same checks as the model's own names
+  (against the titles and counts they find). Only when names are newly generated.
+- **Tags:** works that carry a kept keyword inside a kept topic, the most cited first.
+- **Meaning:** the 50 works closest in meaning to each made-up title (OpenAlex's semantic search).
+
+These papers join the maps (steps 1 and 4) and step 7's candidates. In steps 3 and 6 the most important of those
+that use no name are coded too: up to a sixth of the tier's limit (in step 3's slow tier a fifth of the named
+studies; in step 6 up to 72 / 150 / 300 with those the definition search found). They are marked ‡ in the tables and
+`tags` or `meaning` under `found_by` in the files. When a tier cannot code everything, the most important come
+first within each share: found by a name and also by tags or meaning, close to the definition, and cited often
+per year. Tagging costs $0.01 a title (about $0.30 for a new topic; a free OpenAlex key has $1 a day) and is
+shared between tiers by `LIT_SHARE`. Without an OpenAlex key, or with `LIT_TAGS=0`, the steps run on the name
+searches alone.
 
 **Checks.** Preprints, corrections and repeated records of one study are merged, so it counts once. Each
 coding is checked (`R/studies.R`): usable predictor names, allowed values, no "null" where the text
@@ -355,8 +376,8 @@ means a missing literature. You can add names or terms in `generated.json`.
 
 | Tier | Candidates | Text used |
 |---|---|---|
-| `fast` (default) | at most 150, 100 of them from steps 1-3 | abstracts and full-text passages |
-| `middle` | at most 500, 350 of them from steps 1-3 | relevant studies also in full texts the databases return, shortened to 8,000 characters |
+| `fast` (default) | at most 180, 120 of them from steps 1-3 | abstracts and full-text passages |
+| `middle` | at most 600, 420 of them from steps 1-3 | relevant studies also in full texts the databases return, shortened to 8,000 characters |
 | `slow` | all | also open-access PDFs, up to 40,000 characters, one study per request |
 
 In every tier at most 100 candidates are studies steps 1-3 found but has not coded, so run steps 1-3 in the same tier

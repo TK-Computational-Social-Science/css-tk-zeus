@@ -45,7 +45,7 @@ Rscript check_setup.R                     # checks every API key without printin
   renamed by `run_workflow.R`; `LIT_SHARE=<folder>` copies search names, terms, saved searches and the scope (never readings
   or codings) into a new output folder.
 - **Topic and concept steps share `R/topic.R`.** Steps 1 and 4 call `explore_topic()`: a sample in fixed shares
-  (`TOPIC_SHARES`: a quarter each of reviews, theoretical, qualitative, other; `TOPIC_MAX` 100 / 300 / 600 by tier), read by
+  (`TOPIC_SHARES`: a quarter each of reviews, theoretical, qualitative, other; `TOPIC_MAX` 120 / 360 / 720 by tier), read by
   the model per paper (approach, level, understanding; both steps add one search for theoretical, qualitative and review work, `TOPIC_WORDS`, and step 4's is not limited to the outcome's field; cached in `topic_coded.json`, parts in `topic_parts/`), then a map
   (`topic_map.json`). Steps 2 and 5 call `narrow_subject()`: the subject as a property of individual persons, with includes,
   excludes and variants (`concept_focus.json`). Its `based_on` holds the inputs but not the map, so a richer map from a slower
@@ -73,12 +73,12 @@ Rscript check_setup.R                     # checks every API key without printin
 - **Effects are counted for MORE of the predictor.** Step 6 stores results as reported and flips them when exactly one
   holds: the opposite was tested or the outcome is reversed. `tested` is predictor, opposite or variant (a neighbouring
   form, marked in the tables, never flipped for that reason); step 5's list of variants is given to the coder.
-- **Tiers** apply to all steps: the searches are the same, steps 1 and 4 read 100 / 300 / 600 papers, and steps 3 and 6 code with the same limits. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
-  experiments, 3/7 other), so never read the design mix as a fact about the field. Fast codes at most 500
-  from abstracts; middle at most 2,000 and reads database full texts (CORE, Europe PMC,
+- **Tiers** apply to all steps: the searches are the same, steps 1 and 4 read 120 / 360 / 720 papers, and steps 3 and 6 code with the same limits. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
+  experiments, 3/7 other), so never read the design mix as a fact about the field. Fast codes at most 600
+  from abstracts; middle at most 2,400 and reads database full texts (CORE, Europe PMC,
   S2 snippets) several per request; slow codes all, adds PDFs, and recodes explanatory studies
   from full text (`explanations_coded_fulltext.json`, replaces the abstract coding). Caches are shared across tiers.
-  Step 7: 150 / 500 / all candidates (`max_code`, `max_step1`); middle and slow read the relevant ones again in full
+  Step 7: 180 / 600 / all candidates (`max_code`, `max_step1`); middle and slow read the relevant ones again in full
   text, saved apart in `*_fulltext.json` with the characters read, so no tier discards another's work. It reads steps 1-3's
   tier and full-text codings from `result.json` (`explanations$tier`, `files$coded_fulltext`).
 - **Division of work:** steps 1-3 own every study naming the concept (search and coding). Steps 4-6 drop those
@@ -92,7 +92,17 @@ Rscript check_setup.R                     # checks every API key without printin
   toward a policy has no name of its own); if the search service fails, `names_unchecked` in `generated.json` makes the next run retry. Steps 4-6
   (`try_terms()`) shows the model the most-cited titles behind each phrase for the predictor and its opposite, drops phrases that find
   other topics, and asks for more usual ones while the rest match under 100 papers (`MIN_PAPERS`, up to `TERM_TRIES` rounds, best set kept).
-  Step 6 also codes up to 60 studies (`BY_MEANING`) that the search on the predictor's definition found without any phrase.
+  Step 6 also codes up to 72 / 150 / 300 studies (`BY_MEANING`) that the search on the predictor's definition or OpenAlex's tags found without any phrase.
+- **OpenAlex tags and meaning search (`R/tags.R`, since 0.4.0).** `tag_frame()` has the model write `TAG_TITLES` made-up titles per frame
+  (`TAG_FRAMES`: broad, narrow, relation), tags them (`/text`, $0.01 each), keeps tags by `add_up_tags()` and saves them in `tags.json`
+  (copied by `LIT_SHARE`). `tag_names()` gives candidate names for the existing name checks (steps 1 and 4, only for newly
+  generated names; step 4 drops phrases over `TAG_PHRASE_MAX` papers; the opposite's phrases get none); `tag_papers()` returns works
+  by tag and by meaning (`search.semantic`) as papers with `found_by` "tags" / "meaning". Steps 1 and 4 make both frames
+  before their searches (the tag ids are in the search basis) and mark the pool (`by_tags`, `tag_narrow`); step 7 makes the
+  relation frame and also asks for works with a keyword of each side. Studies found without a name enter steps 3 and 6 through
+  `select_studies(extra = )` (`EXTRA_SHARE`) and `BY_MEANING`; `importance()` in `R/studies.R` orders studies when a cap is hit.
+  All of it is optional (`oa_try`, `tags_possible()`, `LIT_TAGS=0`, `OFFLINE=1`): a run without OpenAlex must still finish.
+  Step 4 defines its own `any_of()`: do not use dplyr's there or in steps 5-6.
 - **Everything is cached and resumable.** Searches of steps 1-6: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 7: `search_meta.json`, `coded_papers.json`.

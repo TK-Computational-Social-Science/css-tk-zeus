@@ -28,14 +28,21 @@ old_ids <- if (file.exists(eff_path)) names(read_json(eff_path, simplifyVector =
 # Exact phrases can miss a predictor the literature has no fixed name for (2026-12-18: 0 studies in a middle run). So the
 # studies the search on the predictor's definition found are added, the closest first, up to BY_MEANING; the model's
 # role 'not_about_predictor' screens them.
-BY_MEANING <- 60
+# Since 0.4.0 the studies OpenAlex's tags and meaning search found for the predictor in individual persons join this
+# group, closeness is by meaning (embeddings) when available, and the group may be larger in the slower tiers.
+BY_MEANING <- c(fast = 72, middle = 150, slow = 300)[[TIER]]
 named <- pool$group != "mechanism" & (pool$has_predictor_term | pool$has_opposite_term | (pool$n_markers >= 2 & pool$strong_domain))
-meant <- pool$group != "mechanism" & !named & grepl("definition", pool$found_by, fixed = TRUE)
-meant[meant][rank(-pool$sim_predictor[meant], ties.method = "first") > BY_MEANING] <- FALSE
+meant <- pool$group != "mechanism" & !named & (grepl("definition", pool$found_by, fixed = TRUE) | coalesce(pool$tag_narrow, FALSE))
+pool_txt <- paste(pool$title, coalesce(pool$abstract, ""))
+close_to <- rep(NA_real_, nrow(pool))
+close_to[named | meant] <- sim_to(paste(predictor_definition, focus$individual_definition %||% ""), pool_txt[named | meant])
+meant[meant][rank(-close_to[meant], ties.method = "first") > BY_MEANING] <- FALSE
 n_meant <- sum(meant)
+eff_score <- setNames(importance(both = named & coalesce(pool$by_tags, FALSE), closeness = close_to, citations = pool$citations, year = pool$year), pool$paperId)
 sel <- pool[named | meant, ] %>%
-  select_studies(TIER, old_ids, rank = setNames(pool$relevance, pool$paperId))
+  select_studies(TIER, old_ids, rank = setNames(pool$relevance, pool$paperId), score = eff_score)
 eff_cands <- sel$studies
+eff_cands$found_by[eff_cands$paperId %in% pool$paperId[meant]] <- "meaning"     # found without a phrase: marked ‡ in the tables
 message(sprintf("  %d studies mention either or were found by the predictor's definition (%d of the candidates) and have an abstract (%d repeated records merged; %d without an abstract left out)",
                 sel$n_mention, n_meant, sel$n_merged, sel$n_no_abstract))
 message(sprintf("  coding %d of them: %s", nrow(eff_cands), sel$shares_txt))
@@ -135,7 +142,7 @@ ev <- judge_evidence(effects, out_desc)
 out_clusters <- ev$clusters
 save_csv(out_clusters, file.path(OUT, "outcome_clusters.csv"))
 eff_papers <- eff_papers %>% arrange(desc(citations)) %>% mutate(key = paste0("P", row_number()))      # keys: P1, P2, ... by citations
-effects <- effects %>% left_join(select(eff_papers, paperId, key, title, year, authors, venue, citations, doi), by = "paperId")
+effects <- effects %>% left_join(eff_papers[intersect(c("paperId", "key", "title", "year", "authors", "venue", "citations", "doi", "found_by"), names(eff_papers))], by = "paperId")
 save_csv(effects, file.path(OUT, "effect_findings.csv"))
 
 # ---- P5. Future directions suggested by the authors
@@ -182,14 +189,14 @@ report_effects <- c(
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "abstracts only", middle = "abstracts + full texts and passages available in the databases for the future directions",
             slow = "abstracts + studies coded again from database full texts and open-access PDFs")[[TIER]]), "",
-  sprintf(paste0("_%d of the %d studies that mention the predictor or its opposite, or that a search on its definition found (%d of them; the model says which are about the predictor), were coded by a language model from their abstracts%s; ",
+  sprintf(paste0("_%d of the %d studies that mention the predictor or its opposite, or that were found without a phrase by a search on its definition or by OpenAlex's tags and meaning search (%d of them, the closest to the definition, marked ‡; the model says which are about the predictor), were coded by a language model from their abstracts%s; ",
                  "%d test effects of either, with %d findings (%d on the opposite, %d on a variant of the predictor, marked in the tables) on %d distinct outcomes, sorted into %d. ",
                  "Studies naming %s are left to steps 3 and 7._"),
           nrow(eff_cands), sel$n_mention, n_meant, if (eff_n_ft) sprintf(" (%d of them from the full text)", eff_n_ft) else "",
           nrow(eff_papers), nrow(effects), sum(effects$tested == "opposite"), sum(effects$tested == "variant"), n_distinct(effects$outcome), sum(out_clusters$cluster != NO_FIT), outcome), "",
   sprintf("_Selection: %s%s. %s%d repeated records were merged; %d studies without an abstract could not be coded._", sel$shares_txt,
           if (nrow(eff_cands) < eff_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", eff_selected, nrow(eff_cands)) else "",
-          if (eff_selected < sel$n_mention) "Within each type the most cited come first. The shares are fixed, so the mix of designs below says nothing about the field. " else "",
+          if (eff_selected < sel$n_mention) "Within each type the most important come first: found by a phrase and also by OpenAlex's tags, close to the definition, cited often per year. The shares are fixed, so the mix of designs below says nothing about the field. " else "",
           sel$n_merged, sel$n_no_abstract), "",
   if (nrow(eff_cands)) c(sprintf("_Coded by: %s. %d codings failed the consistency checks and were redone or corrected._", models_txt(coded[eff_cands$paperId]),
                                  sum(map_lgl(coded[eff_cands$paperId], ~ length(.x$problems) > 0))), ""),

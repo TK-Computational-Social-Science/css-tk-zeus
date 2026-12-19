@@ -39,6 +39,7 @@ source("R/studies.R")
 source("R/clustering.R")          # embed_texts(): closeness of meaning, if configured
 source("R/cache.R")               # same_json()
 source("R/openalex.R")
+source("R/tags.R")
 source("R/fulltext.R")
 
 ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
@@ -48,8 +49,9 @@ OUT   <- file.path(ROOT, "link")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 for (f in c(STEP1, STEP2)) if (!file.exists(f)) stop("Run the earlier steps first: ", f, " not found", call. = FALSE)
 TIER <- Sys.getenv("LIT_TIER", "fast")   # fast / middle / slow: see run_workflow.R
-max_code  <- c(fast = 150, middle = 500, slow = Inf)[[TIER]]   # most candidates sent to the language model
-max_step1 <- c(fast = 100, middle = 350, slow = Inf)[[TIER]]   # of those, from step 3's collection (closest to the predictor)
+# (a fifth more since 0.4.0, to make room for candidates found by OpenAlex's tags and meaning search)
+max_code  <- c(fast = 180, middle = 600, slow = Inf)[[TIER]]   # most candidates sent to the language model
+max_step1 <- c(fast = 120, middle = 420, slow = Inf)[[TIER]]   # of those, from step 3's collection (closest to the predictor)
 max_uncoded <- 100   # of those, at most this many that step 3 has not coded: coding them is step 3's job
 ft_chars  <- c(fast = 0, middle = 8000, slow = 40000)[[TIER]]  # full text read per study
 batch_n  <- 5        # studies per request
@@ -104,8 +106,19 @@ gen <- generate_cached(
 #         and full-text passages. Reused from searches.csv while the terms are unchanged
 #         (delete search_meta.json to search again).
 pred_side <- unique(c(g2$predictor_terms, g2$opposite_terms))
-search_basis <- list(search_version = 2, predictor_terms = pred_side,
-                     adjacent = gen$adjacent_outcome_terms, snippet_queries = gen$snippet_queries)
+# OpenAlex tags for the relationship itself (R/tags.R): made-up titles of studies that test whether the predictor
+# changes the outcome. Works closest in meaning to these titles, works carrying their keywords, and works that
+# carry a keyword of the predictor's side AND one of the outcome's side (from steps 1 and 4) become candidates.
+message("\nOpenAlex tags for the relationship")
+tg_rel <- tag_frame(OUT, "relation", paste0("Predictor: ", g2$predictor, "\nDefinition: ", g2$predictor_definition,
+                                           "\nOutcome: ", outcome_names[1], "\nDefinition: ", outcome_def, "\nThe researcher's reasoning: ", mechanism), TAG_FRAMES$relation)
+side_keywords <- function(dir) { f <- file.path(dir, "tags.json"); if (!file.exists(f)) return(character())
+  unique(unlist(map(read_json(f, simplifyVector = TRUE)$frames, ~ tag_keywords(.x)$id))) }
+kw_out <- side_keywords(dirname(STEP1)); kw_pred <- side_keywords(dirname(STEP2))
+kw_both <- intersect(kw_out, kw_pred); kw_out <- setdiff(kw_out, kw_both); kw_pred <- setdiff(kw_pred, kw_both)
+search_basis <- list(search_version = 3, predictor_terms = pred_side,
+                     adjacent = gen$adjacent_outcome_terms, snippet_queries = gen$snippet_queries,
+                     tags = list(relation = tag_keywords(tg_rel)$id, outcome = kw_out, predictor = kw_pred))
 meta_path <- file.path(OUT, "search_meta.json")
 own_path  <- file.path(OUT, "searches.csv")
 if (file.exists(meta_path) && file.exists(own_path) &&
@@ -135,7 +148,14 @@ if (file.exists(meta_path) && file.exists(own_path) &&
       arrange(desc(score)) %>% group_by(paperId) %>%
       summarise(snippets = paste(head(unique(snippet), 2), collapse = " … "), .groups = "drop")
   }
-  own <- merge_found(adj, snip_papers) %>% left_join(snip_by_paper, by = "paperId")
+  message("  OpenAlex: works by the relationship's tags and meaning, and by a keyword of each side")
+  as_src <- function(d) if (!nrow(d)) tibble() else d %>% mutate(src = found_by) %>% select(-any_of(c("found_by", "oa_id", "oa_type", "language")))
+  rel <- as_src(tag_papers(tg_rel, max_tags = 300))
+  pair <- if (length(kw_out) && length(kw_pred)) as_src(tag_papers(list(keywords = tibble(id = kw_pred, name = kw_pred, n_titles = 1L)), max_tags = 400,
+                                                                   and_keywords = kw_out, meaning = FALSE)) else tibble()
+  if (nrow(pair)) pair$src <- "tag_pair"
+  own <- merge_found(adj, snip_papers, rel, pair) %>% left_join(snip_by_paper, by = "paperId")
+  if (!"snippets" %in% names(own)) own$snippets <- NA_character_
   save_csv(own, own_path)
   write_json(list(note = "The searches that produced searches.csv; reused until 'based_on' changes.",
                   based_on = search_basis), meta_path, pretty = TRUE, auto_unbox = TRUE)
@@ -187,7 +207,9 @@ docs  <- substr(paste(step1_all$title, step1_all$abstract), 1, 2000)
 emb   <- embed_texts(c(about, docs))
 step1_all$closeness <- if (is.null(emb)) text_similarity(about, docs) else {
   emb <- emb / sqrt(rowSums(emb^2)); as.vector(emb[-1, , drop = FALSE] %*% emb[1, ]) }
-from1 <- step1_all %>% arrange(desc(closeness))
+# Studies of the outcome that the relationship's tags or titles also found come first: two independent signs.
+own_rel <- own$paperId[grepl("tags|meaning|tag_pair", own$found_by)]
+from1 <- step1_all %>% arrange(desc(paperId %in% own_rel), desc(closeness))
 uncoded <- !from1$paperId %in% names(coded1)
 from1 <- from1[!uncoded | cumsum(uncoded) <= max_uncoded, ]
 from1 <- head(from1, max_step1) %>% mutate(found_by = "step1")
@@ -211,9 +233,10 @@ pool <- pool %>% mutate(
   m_predictor = hit(c(g2$predictor_terms, g2$predictor_markers)),
   m_opposite  = hit(g2$opposite_terms),
   m_mechanism = hit(g2$mechanism_terms),
+  by_relation = grepl("tags|meaning|tag_pair", found_by),          # found by OpenAlex for the relationship itself
   prescore    = 3 * m_outcome + m_adjacent + 2 * m_predictor + m_opposite + m_mechanism +
-                2 * !is.na(snippets) + log1p(coalesce(citations, 0)) / 5) %>%
-  filter(from_step1 | !is.na(snippets) |
+                2 * !is.na(snippets) + 2 * by_relation + log1p(coalesce(citations, 0)) / 5) %>%
+  filter(from_step1 | !is.na(snippets) | by_relation |
          (m_outcome | m_adjacent) & (m_predictor | m_opposite | m_mechanism)) %>%
   arrange(desc(from_step1), desc(prescore))
 save_csv(pool, file.path(OUT, "candidates.csv"))
@@ -618,9 +641,14 @@ report <- c(
   sprintf("_Generated %s. %d candidate papers; the top %d were compared with your conceptualization (%d using step 3's coding, %d using step 6's, %d coded here) by a language model (%s); %d are relevant._",
           Sys.Date(), nrow(pool), n_coded, sum(from_link$coded_in == "step 3"), sum(from_link$coded_in == "step 6"), nrow(from_code), models_txt7, nrow(studies)), "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
-          c(fast = "at most 150 candidates, abstracts and full-text passages",
-            middle = "at most 500 candidates; relevant ones also read in shortened full texts available in the databases",
+          c(fast = "at most 180 candidates, abstracts and full-text passages",
+            middle = "at most 600 candidates; relevant ones also read in shortened full texts available in the databases",
             slow = "all candidates; relevant ones also read in full text, including open-access PDFs")[[TIER]]), "",
+  if (!is.null(tg_rel)) c(
+    "**OpenAlex tags for the relationship** _(tags.json: a language model wrote titles of studies that could test this relationship; OpenAlex gave them its keywords and topics)_:", "",
+    tag_lines(tg_rel, "Predictor → outcome"),
+    sprintf("- %d candidates were found this way (by the relationship's keywords, by closeness in meaning to the titles, or by carrying a keyword of each side); %d of them were compared, %d are relevant.",
+            sum(pool$by_relation), sum(cands$by_relation), sum(studies$paperId %in% pool$paperId[pool$by_relation])), ""),
   if (TIER != "fast") c(sprintf("_%d of the relevant studies were read in full text (marked † in the tables); the others only as abstract and passages. For studies coded in steps 3 and 6 the finding shown is theirs._",
                                 sum(studies$read_from == "full text")), ""),
   if (length(tier_note)) c(paste0("**Note:** ", tier_note), ""),

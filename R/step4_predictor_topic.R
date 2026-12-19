@@ -27,6 +27,7 @@ source("R/studies.R")
 source("R/cache.R")
 source("R/clustering.R")
 source("R/openalex.R")
+source("R/tags.R")
 source("R/fulltext.R")
 source("R/codebook.R")
 source("R/coding.R")
@@ -160,12 +161,33 @@ set_flag <- function(path, name, value) {
   saved <- read_json(path, simplifyVector = TRUE); saved[[name]] <- value
   write_json(saved, path, pretty = TRUE, auto_unbox = TRUE)
 }
+# ---- OpenAlex tags (R/tags.R): made-up titles on the predictor, seen broadly and as a property of individual
+#      persons, are tagged with OpenAlex's keywords and topics. The keywords and their alternative names are
+#      candidate phrases for the check below; the tags and the titles find more papers further down. A
+#      predictor the literature has no fixed name for is found this way when exact phrases find little.
+message("\nOpenAlex tags for the predictor")
+tag_subject <- paste0("Subject: ", gen$predictor, "\nDefinition: ", gen$predictor_definition, "\nThe researcher's reasoning, for orientation only: ", mechanism,
+                      "\nThe titles are about this subject and what it affects in general, not about this outcome, which is reviewed separately: ", outcome)
+tg_broad  <- tag_frame(OUT, "broad", tag_subject, TAG_FRAMES$broad)
+tg_narrow <- tag_frame(OUT, "narrow", tag_subject, TAG_FRAMES$narrow)
+# Candidate phrases from the keywords: not the outcome's names, and not phrases so common (over TAG_PHRASE_MAX
+# papers) that they name a field, not a subject. try_terms() then judges each by the titles it finds.
+TAG_PHRASE_MAX <- 5000
+tag_phrases <- function() {
+  x <- unique(c(tag_names(tg_narrow), tag_names(tg_broad)))
+  x <- x[!has_name(x, step1$names_all) & lengths(strsplit(x, "[[:space:]]+")) >= 2]
+  n <- map_int(x, ~ tryCatch(search_count(paste(phrase_query(.x), "+", any_of(gen$domain_words))), error = function(e) 0L))
+  x[n > 0 & n <= TAG_PHRASE_MAX]
+}
+
 gen_unchecked <- gen_kept && isTRUE(read_json(gen_path, simplifyVector = TRUE)$terms_unchecked)
 if (!gen_kept) set_flag(gen_path, "terms_unchecked", TRUE)
 gen0 <- gen
 if (!gen_kept || gen_unchecked) gen <- tryCatch({
   subject <- paste0("Subject: ", gen$predictor, "\nDefinition: ", gen$predictor_definition)
-  gen$predictor_terms <- try_terms(gen$predictor_terms, subject)
+  from_tags <- setdiff(tag_phrases(), tolower(gen$predictor_terms))
+  if (length(from_tags)) message("  candidate phrases from OpenAlex's keywords: ", paste(from_tags, collapse = "; "))
+  gen$predictor_terms <- try_terms(c(gen$predictor_terms, from_tags), subject)
   # The opposite is only screened, not topped up: asked for "more usual" phrases for an opposite that few study, the model
   # gave names of variants ("policy framing" as the opposite of a policy comparison), and step 6 then coded those as opposite.
   gen$opposite_terms <- try_terms(tries = 1, gen$opposite_terms, paste0("Subject: the opposite or absence of '", gen$predictor, "'\nDefinition of '", gen$predictor, "': ", gen$predictor_definition))
@@ -183,10 +205,11 @@ to_rx <- function(w) paste0("\\b(", paste(gsub("\\*", "\\\\w*", w), collapse = "
 outcome_words <- unlist(strsplit(tolower(step1$names_all), "[[:space:]]+"))
 
 # ---- 1. Searches (saved one by one in search_cache/, so an interrupted run continues)
-SEARCH_VERSION <- 1        # bump when a search query in this step changes
+SEARCH_VERSION <- 2        # bump when a search query in this step changes
 cache_dir <- file.path(OUT, "search_cache")
 cached <- search_cache(cache_dir, list(version = SEARCH_VERSION, mechanism = mechanism, outcome_words = outcome_words,
-  terms = gen[c("predictor_definition", "predictor_terms", "mechanism_terms", "mechanism_context", "opposite_terms", "domain_words")]))
+  terms = gen[c("predictor_definition", "predictor_terms", "mechanism_terms", "mechanism_context", "opposite_terms", "domain_words")],
+  tags = list(broad = tag_keywords(tg_broad)$id, narrow = tag_keywords(tg_narrow)$id)))
 message("\n[1/5] Predictor: ", phrase_query(gen$predictor_terms))
 direct <- cached("predictor", search_bulk(paste(phrase_query(gen$predictor_terms), "+", any_of(gen$domain_words)),
                       max_results = 1000) %>% mutate(src = "predictor"))
@@ -202,14 +225,28 @@ message("\n  Relevance searches on the predictor definition and the mechanism")
 rel_def  <- cached("definition", search_keywords(keywords(predictor_definition, drop = outcome_words), "definition", min_hits = 40))
 rel_mech <- cached("mechanism_text", search_keywords(keywords(mechanism, drop = outcome_words), "mechanism_text"))
 
-pool <- merge_found(direct, mech, oppo, rel_def, rel_mech) %>%
+# OpenAlex: works carrying the kept keywords within the kept topics, and the works closest in meaning to each
+# made-up title. They join the pool whatever words they use.
+message("\n  OpenAlex: works by tags and by meaning")
+tags_narrow <- cached("tags_narrow", tag_papers(tg_narrow), complete = oa_available)
+tags_broad  <- cached("tags_broad", tag_papers(tg_broad), complete = oa_available)
+as_src <- function(d) if (!nrow(d)) tibble() else { d$src <- d$found_by; d[setdiff(names(d), c("found_by", "oa_id", "oa_type", "language"))] }   # (any_of() is this script's own helper)
+narrow_ids <- tags_narrow$paperId
+
+pool <- merge_found(direct, mech, oppo, rel_def, rel_mech, as_src(tags_narrow), as_src(tags_broad)) %>%
   mutate(abstract = gsub("\\s+", " ", trimws(abstract)))
 # Free-text searches have no domain filter in the API: require a domain word and field here.
 txt <- paste(pool$title, ifelse(is.na(pool$abstract), "", pool$abstract))
 srcs <- strsplit(pool$found_by, "+", fixed = TRUE)
 free_only <- map_lgl(srcs, ~ all(.x %in% c("definition", "mechanism_text")))
-pool <- pool[!free_only | (grepl(to_rx(gen$domain_words), txt, ignore.case = TRUE, perl = TRUE) &
-                            grepl(paste(gen$free_text_fields, collapse = "|"), pool$fields)), ]
+# Works found only by tags or meaning are already inside the kept topics; they need a domain word, no field.
+tags_only <- map_lgl(srcs, ~ all(.x %in% c("tags", "meaning")))
+in_domain <- grepl(to_rx(gen$domain_words), txt, ignore.case = TRUE, perl = TRUE)
+pool <- pool[(!free_only & !tags_only) | (tags_only & in_domain) |
+             (free_only & in_domain & grepl(paste(gen$free_text_fields, collapse = "|"), pool$fields)), ]
+pool$by_tags    <- grepl("tags|meaning", pool$found_by)
+pool$tag_narrow <- pool$paperId %in% narrow_ids
+message(sprintf("  %d papers in the pool were found by tags or meaning, %d of them by nothing else", sum(pool$by_tags), sum(pool$found_by %in% c("tags", "meaning", "meaning+tags"))))
 
 # Studies that name the steps 1-3 concept belong to steps 1-3 (collected and coded there).
 in_step1 <- has_name(paste(pool$title, coalesce(pool$abstract, "")), step1$names_all)
@@ -260,7 +297,7 @@ pool$sim_predictor <- round(text_similarity(predictor_definition, txt), 3)
 pool$sim_mechanism <- round(text_similarity(mechanism, txt), 3)
 srcs <- strsplit(pool$found_by, "+", fixed = TRUE)
 pool$group <- map_chr(srcs, function(s)
-  if (any(s %in% c("predictor", "definition", "mechanism_text"))) "predictor"
+  if (any(s %in% c("predictor", "definition", "mechanism_text", "tags", "meaning"))) "predictor"
   else if ("opposite" %in% s) "opposite" else "mechanism")
 pool$review <- pool$design %in% c("review", "meta-analysis")
 # Relevance to the predictor: word overlap with the definition and mechanism,
@@ -390,6 +427,11 @@ report <- c(
   "**Searched as the predictor:** ", paste(gen$predictor_terms, collapse = "; "), "",
   "**Searched as the mechanism:** ", paste(gen$mechanism_terms, collapse = "; "), "",
   "**Searched as the opposite:** ", paste(gen$opposite_terms, collapse = "; "), "",
+  if (!is.null(tg_broad) || !is.null(tg_narrow)) c(
+    "**OpenAlex tags** _(tags.json: a language model wrote titles of papers that could exist, OpenAlex gave them its keywords and topics; papers carrying these, and papers closest in meaning to the titles, were added to the phrase searches)_:", "",
+    tag_lines(tg_broad, "The predictor broadly"), tag_lines(tg_narrow, "The predictor in individual persons"),
+    sprintf("- Papers found this way: %d, of which %d were not found by any phrase search (`tags` or `meaning` under found_by in all_papers.csv).",
+            sum(pool$by_tags), sum(pool$found_by %in% c("tags", "meaning", "meaning+tags"))), ""),
   "# Step 4 PREDICTOR TOPIC — The literature on the predictor, broadly", "",
   sprintf("_Every approach and level: theoretical, qualitative and quantitative work. Step 5 then narrows to the individual person. This review covers effects on any outcome except %s: %d studies naming it were left out here, because steps 1-3 cover them and step 7 links the two._", outcome, n_in_step1), "",
   topic_report(topic$read, topic$sample, topic$map, TIER, first = 1)$lines,

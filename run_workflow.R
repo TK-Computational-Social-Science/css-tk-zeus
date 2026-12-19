@@ -21,11 +21,13 @@
 # stopped; run_status.json in the output folder lists the steps, their starts and minutes, and the last error.
 #
 # Tiers (how much is read; the searches are the same in every tier):
-#   fast    steps 1 and 4 read at most 100 papers each; steps 3 and 6 code at most 500 studies each, step 7 at
-#             most 150; abstracts only (default)
-#   middle  steps 1 and 4: at most 300; steps 3 and 6: at most 2,000 each, step 7: at most 500; + full texts the
+#   fast    steps 1 and 4 read at most 120 papers each; steps 3 and 6 code at most 600 studies each, step 7 at
+#             most 180; abstracts only (default)
+#   middle  steps 1 and 4: at most 360; steps 3 and 6: at most 2,400 each, step 7: at most 600; + full texts the
 #             databases return directly (CORE, Europe PMC) and Semantic Scholar full-text passages
-#   slow    steps 1 and 4: at most 600; all studies; + open-access PDFs; studies are coded again from their full text
+#   slow    steps 1 and 4: at most 720; all studies; + open-access PDFs; studies are coded again from their full text
+# When a limit is reached, the most important studies are coded: found by a name and by OpenAlex's tags, close in
+# meaning to the definition, much cited for their age (importance() in R/studies.R). LIT_TAGS=0 turns the tags off.
 # Use the same tier for all steps: step 7 relies on the codings of steps 3 and 6.
 # The tiers share their caches: a slower tier run later reuses what a faster one did.
 #
@@ -108,7 +110,7 @@ if (nzchar(share) && dir.exists(share)) for (d in FOLDERS) {
   from <- file.path(share, c(d, OLD_FOLDERS[[d]])); from <- from[dir.exists(from)][1]; to <- file.path(out_root, d)
   if (is.na(from) || file.exists(file.path(to, "generated.json"))) next
   dir.create(to, recursive = TRUE, showWarnings = FALSE)
-  for (f in c("generated.json", "direction_check.json", "concept_focus.json", "search_meta.json", "searches.csv"))
+  for (f in c("generated.json", "direction_check.json", "concept_focus.json", "search_meta.json", "searches.csv", "tags.json"))
     if (file.exists(file.path(from, f))) file.copy(file.path(from, f), file.path(to, f))
   if (dir.exists(file.path(from, "search_cache"))) file.copy(file.path(from, "search_cache"), to, recursive = TRUE)
   message("Search names, terms, saved searches and scope of ", d, " taken from ", from)

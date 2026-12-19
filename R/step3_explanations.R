@@ -39,13 +39,24 @@ expl_q <- paste(phrase_q, "+ (determinant* | predictor* | predict* | cause* | dr
 expl_found <- cached("explanations", search_bulk(expl_q, max_results = 5000) %>% mutate(found_by = "explanations"))
 coded_path <- file.path(OUT, "explanations_coded.json")
 old_ids <- if (file.exists(coded_path)) names(read_json(coded_path, simplifyVector = FALSE)$coded) else character()
-expl_cands <- bind_rows(pool, if (nrow(expl_found)) filter(expl_found, !paperId %in% pool$paperId)) %>%
-  distinct(paperId, .keep_all = TRUE) %>%
-  filter(has_name(paste(title, coalesce(abstract, "")), names_all))
-sel <- select_studies(expl_cands, TIER, old_ids)
+expl_all <- bind_rows(pool, if (nrow(expl_found)) filter(expl_found, !paperId %in% pool$paperId)) %>%
+  distinct(paperId, .keep_all = TRUE)
+expl_named <- has_name(paste(expl_all$title, coalesce(expl_all$abstract, "")), names_all)
+# Studies OpenAlex's tags or meaning search found for the concept in individual persons, which use none of
+# the names: the most important of them are coded too, as far as the tier's added room allows (R/coding.R).
+expl_extra <- expl_all[!expl_named & coalesce(expl_all$tag_narrow, FALSE), ]
+# Importance, for when a tier cannot code everything: found by names and by tags, closeness to the definition
+# (of individual persons, when step 2 has stated it), citations per year.
+expl_rank <- expl_all[expl_named | expl_all$paperId %in% expl_extra$paperId, ]
+expl_score <- setNames(importance(both = coalesce(expl_rank$by_tags, FALSE),
+                                  closeness = sim_to(paste(definition, focus$individual_definition %||% ""), paste(expl_rank$title, coalesce(expl_rank$abstract, ""))),
+                                  citations = expl_rank$citations, year = expl_rank$year), expl_rank$paperId)
+sel <- select_studies(expl_all[expl_named, ], TIER, old_ids, extra = expl_extra, score = expl_score)
 expl_cands <- sel$studies; n_mention <- sel$n_mention; n_no_abstract <- sel$n_no_abstract; shares_txt <- sel$shares_txt
+n_extra <- sel$n_extra; n_extra_found <- sel$n_extra_found; extra_ids <- intersect(sel$studies$paperId, expl_extra$paperId)
 message(sprintf("  %d studies name the concept and have an abstract (%d repeated records merged; %d without an abstract left out)",
                 n_mention, sel$n_merged, n_no_abstract))
+if (n_extra_found) message(sprintf("  %d more were found by OpenAlex's tags or meaning search without any name; the %d most important are coded too", n_extra_found, n_extra))
 message(sprintf("  coding %d of them: %s", nrow(expl_cands), shares_txt))
 
 # ---- E2. Coding: the concept's role and every predictor tested (cached per paper)
@@ -143,7 +154,7 @@ save_csv(clusters, file.path(OUT, "explanation_clusters.csv"))
 
 # Keys for the explanatory studies: E1, E2, ... by citations.
 expl_papers <- expl_papers %>% arrange(desc(citations)) %>% mutate(key = paste0("E", row_number()))
-findings <- findings %>% left_join(select(expl_papers, paperId, key, title, year, authors, venue, citations, doi), by = "paperId")
+findings <- findings %>% left_join(select(expl_papers, paperId, key, title, year, authors, venue, citations, doi, any_of("found_by")), by = "paperId")
 save_csv(findings, file.path(OUT, "explanation_findings.csv"))
 
 # ---- E5. Future directions suggested by the authors; what is read depends on the tier (R/coding.R)
@@ -200,13 +211,17 @@ report_expl <- c(
   sprintf(paste0("_%d of the %d studies that name the concept were coded by a language model from their abstracts%s; ",
                  "%d explain it (%d with the concept as a mediator), with %d findings on %d distinct predictors, sorted into %d explanations. ",
                  "Only studies where the concept is the outcome or a link in a causal chain are included, not what it predicts._"),
-          nrow(expl_cands), n_mention, if (n_ft_coded) sprintf(" (%d of them from the full text)", n_ft_coded) else "",
+          sum(!expl_cands$paperId %in% extra_ids), n_mention, if (n_ft_coded) sprintf(" (%d of them from the full text)", n_ft_coded) else "",
           nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings),
           n_distinct(findings$predictor), sum(clusters$cluster != NO_FIT)), "",
+  if (n_extra_found) c(sprintf(paste0("_Found without a name: OpenAlex's tags and meaning search found %d more studies with an abstract that use none of the names. The %d most important ",
+                 "were coded as well (%d coded, %d of them explain the concept); they are marked ‡ in the tables and `tags` or `meaning` under found_by in the files._"),
+          n_extra_found, n_extra, sum(expl_cands$paperId %in% extra_ids), sum(expl_papers$paperId %in% extra_ids)), ""),
   sprintf(paste0("_Selection: %s%s. %s%d repeated records (preprints, corrections) were merged; %d studies without an abstract ",
                  "could not be coded._"), shares_txt,
           if (nrow(expl_cands) < n_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", n_selected, nrow(expl_cands)) else "",
-          if (n_selected < n_mention) "Within each type the most cited come first. The shares are fixed, so the mix of designs below says nothing about the field. " else "",
+          if (n_selected - n_extra < n_mention) paste("Within each type the most important come first: found by a name and also by OpenAlex's tags, close to the definition, cited often per year.",
+                                                      "The shares are fixed, so the mix of designs below says nothing about the field. ") else "",
           sel$n_merged, n_no_abstract), "",
   sprintf("_Coded by: %s. %d codings failed the consistency checks and were redone or corrected._", models_coding,
           sum(map_lgl(coded[expl_cands$paperId], ~ length(.x$problems) > 0))), "",

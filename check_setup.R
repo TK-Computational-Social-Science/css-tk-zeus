@@ -99,6 +99,20 @@ if (!nzchar(k) || startsWith(k, "EXAMPLE-")) {
       if (status_code(r) != 200) sprintf("request failed (HTTP %d): check the key in .openalex_key", status_code(r))
       else if (!is.null(m$notice)) "OpenAlex did not recognise the key (it answered as for anonymous use)"
       else "key accepted")
+  # Tagging made-up titles (R/tags.R) costs $0.01 a call; a new topic needs about 30. One call is tried here.
+  if (status_code(r) == 200) {
+    t <- tryCatch(GET("https://api.openalex.org/text", add_headers(Authorization = paste("Bearer", k)),
+                      query = list(title = "Why citizens come to dislike supporters of other parties: a survey experiment"), timeout(60)),
+                  error = function(e) NULL)
+    ok <- !is.null(t) && status_code(t) == 200 && length(fromJSON(content(t, "text", encoding = "UTF-8"))$keywords)
+    say(ok, if (ok) "text tagging works (tags for the searches, since 0.4.0)"
+            else "text tagging did not answer: runs go on with the name searches alone")
+    b <- tryCatch(fromJSON(content(GET("https://api.openalex.org/rate-limit", add_headers(Authorization = paste("Bearer", k)), timeout(60)),
+                                   "text", encoding = "UTF-8"))$rate_limit, error = function(e) NULL)
+    if (!is.null(b$daily_remaining_usd))
+      note(sprintf("today's budget: $%.2f of $%.2f left, enough for about %d tagging calls (a new topic needs about 30; repeats are free). It resets in %.0f hours.",
+                   b$daily_remaining_usd, b$daily_budget_usd, floor(b$daily_remaining_usd / 0.01), b$resets_in_seconds / 3600))
+  }
 }
 
 cat("4. CORE (.core_key, optional)\n")

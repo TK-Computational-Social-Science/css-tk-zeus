@@ -66,6 +66,27 @@ local({
   check(.ep_state(LLM_ENDPOINTS[[1]])$until == 0, "a drop to a third of its speed that is still fast in plain terms does not set it aside")
   check(smaller_batch(5, 2, 10) == 2 && smaller_batch(5, 9, 10) == 5 && smaller_batch(1, 0, 4) == 1,
         "requests are halved when a round returns under 70% of the studies asked for, and not otherwise")
+  local({
+    suppressMessages({ source("R/openalex.R"); source("R/tags.R"); source("R/studies.R"); source("R/coding.R") })
+    t1 <- list(tibble(id = c("a", "b"), name = c("A", "B"), score = c(0.5, 0.3)), tibble(id = c("a", "c"), name = c("A", "C"), score = c(0.4, 0.9)), tibble())
+    k <- add_up_tags(t1)
+    check(identical(k$id, c("a", "c")) && k$n_titles[1] == 2 && k$score[1] == 0.5, "tags are kept when two titles got them or one with a high score, the most supported first")
+    check(identical(tag_names(list(keywords = tibble(id = "a", name = "Out-Party Hostility", alternatives = "partisan animosity; x"))), c("out-party hostility", "partisan animosity")),
+          "candidate names come from the keywords and their alternatives, lowercase, too short ones left out")
+    check(identical(tag_names(list(keywords = tibble(id = c("a", "b", "c"), name = c("first name", "chance tag", "sure tag"), n_titles = c(3, 1, 1),
+                                                     score = c(0.5, 0.7, 0.95), alternatives = c("first alias", "", "")))), c("first name", "first alias", "sure tag")),
+          "a keyword one title got is a candidate name only with a high score; alternatives follow their keyword")
+    im <- importance(both = c(TRUE, FALSE, FALSE), closeness = c(0.2, 0.9, 0.1), citations = c(10, 10, 5000), year = c(2020, 2024, 1990), this_year = 2026)
+    check(im[1] > im[3] && im[2] > im[3], "importance puts a study found two ways and a close recent one ahead of a distant classic")
+    d <- tibble(paperId = paste0("N", 1:700), title = paste("named study", 1:700), year = 2020L, venue = "J", citations = 700:1, authors = "A", doi = NA_character_,
+                abstract = map_chr(1:700, ~ paste("abstract", .x, paste(rep(paste0("w", .x, letters), 12), collapse = " "))), pdf = NA_character_, found_by = "core")
+    ex <- mutate(d[1:300, ], paperId = paste0("X", 1:300), title = paste("other study", 1:300), abstract = paste(abstract, "extra"), found_by = "definition")
+    sel <- select_studies(d, "fast", extra = ex, score = setNames(c(700:1, 300:1), c(d$paperId, ex$paperId)))
+    check(nrow(sel$studies) == 600 && sel$n_extra == 100 && all(sel$studies$found_by[startsWith(sel$studies$paperId, "X")] == "tags"),
+          "fast codes 600 studies, at most a sixth of them found without a name, and marks those")
+    check(nrow(select_studies(d, "fast")$studies) == 600 && nrow(select_studies(d[1:50, ], "slow", extra = ex)$studies) == 60,
+          "without extra studies the names fill the limit; slow adds at most a fifth")
+  })
   suppressMessages(for (i in 1:6) .ep_ok(LLM_ENDPOINTS[[1]], 60, 1000))
   check(.ep_state(LLM_ENDPOINTS[[1]])$until > 0 && ask() == "toy-second", "an endpoint that slows to a fraction of its own speed is set aside")
   back(1); suppressMessages(.ep_ok(LLM_ENDPOINTS[[1]], 5, 1000))
@@ -200,6 +221,7 @@ cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
   env <- new.env(parent = globalenv()); L <- readLines("R/step1_outcome_topic.R")
   env$concept <- gsub("\\s+", " ", trimws(inp1$concept)); env$definition <- gsub("\\s+", " ", trimws(inp1$definition)); env$question <- gsub("\\s+", " ", trimws(inp1$survey_item$question))
   env$gen <- jsonlite::read_json(file.path(out, "generated.json"), simplifyVector = TRUE)$generated; env$OUT <- out
+  suppressMessages(source("R/openalex.R")); source("R/tags.R"); env$tg_broad <- NULL; env$tg_narrow <- NULL     # no tags without a network
   block <- function(from, to) eval(parse(text = L[grep(from, L)[1]:(grep(to, L)[1] - 1)]), env)
   block("^max_core <- ", "^TIER <- "); block("^names_all <- ", "^phrase_q "); block("^SEARCH_VERSION <- ", "^cached <- search_cache")
   jsonlite::write_json(list(created = "toy", based_on = env$search_basis), file.path(sc, "meta.json"), auto_unbox = TRUE, pretty = TRUE)

@@ -235,8 +235,8 @@ r1$explanations$tier <- "slow"; r1$explanations$files$coded_fulltext <- "explana
 write_json(r1, file.path(b1, "result.json"), auto_unbox = TRUE)
 size <- function(tier) { run("R/step7_link.R", tier, big); x <- read.csv(file.path(big, "link", "coded_studies.csv"))
   c(all = nrow(x), step1 = sum(grepl("^step1", x$found_by)), uncoded = sum(x$paperId %in% many$paperId[601:800])) }
-f <- size("fast"); check(f[["step1"]] == 100 && f[["all"]] <= 150, sprintf("fast: 100 studies from step 3 (%d in all)", f[["all"]]))
-m <- size("middle"); check(m[["step1"]] == 350 && m[["all"]] <= 500 && m[["uncoded"]] <= 100, sprintf("middle: 350 from step 3 (%d in all, %d not coded there)", m[["all"]], m[["uncoded"]]))
+f <- size("fast"); check(f[["step1"]] == 120 && f[["all"]] <= 180, sprintf("fast: 120 studies from step 3 (%d in all)", f[["all"]]))
+m <- size("middle"); check(m[["step1"]] == 420 && m[["all"]] <= 600 && m[["uncoded"]] <= 100, sprintf("middle: 420 from step 3 (%d in all, %d not coded there)", m[["all"]], m[["uncoded"]]))
 dis <- prompts[grepl("Write the discussion in Markdown", prompts)]
 check(length(dis) == 1 && lengths(regmatches(dis, gregexpr("\n\\[S[0-9]+\\]", dis))) == 200 && any(grepl("more are only in the tables", readLines(file.path(big, "link", "report.md")))), "the discussion gets 200 studies and says so")
 s <- size("slow"); check(s[["step1"]] >= 700 && s[["uncoded"]] == 100, sprintf("slow: all %d from step 3, but only 100 that step 3 has not coded", s[["step1"]]))

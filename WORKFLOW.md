@@ -77,9 +77,9 @@ Three tiers set how much is read:
 
 | Tier | Step 1: papers read for the map | Step 3: studies coded | What is read |
 |---|---|---|---|
-| Fast | up to 100 | up to 500 | Abstracts |
-| Middle | up to 300 | up to 2,000 | Abstracts, plus full texts available in the databases for future directions |
-| Slow | up to 600 | All | Also downloaded open-access PDFs; explanatory studies are coded again from the full text where there is one |
+| Fast | up to 120 | up to 600 | Abstracts |
+| Middle | up to 360 | up to 2,400 | Abstracts, plus full texts available in the databases for future directions |
+| Slow | up to 720 | All | Also downloaded open-access PDFs; explanatory studies are coded again from the full text where there is one |
 
 When step 3 has more studies than the limit, fixed shares are coded: 1/7 reviews, 3/7 experiments and
 3/7 other studies, the most cited of each first. The mix of designs in the report therefore describes
@@ -119,7 +119,7 @@ the selection, not the field. The same holds for step 1's sample.
   counts as civility raising trust. The tables show which results were turned round.
 - The model writes a discussion and groups the future directions.
 
-The tiers are the same as in steps 1-3. Many predictors have fewer than 500 studies: then every tier codes
+The tiers are the same as in steps 1-3. Many predictors have fewer than 600 studies: then every tier codes
 the same ones, and only the text read differs.
 
 ## Step 7: predictor → concept
@@ -139,8 +139,8 @@ The same three tiers set how much is read:
 
 | Tier | Studies compared | What is read |
 |---|---|---|
-| Fast | up to 150 (100 from steps 1-3) | Abstracts and short passages |
-| Middle | up to 500 (350 from steps 1-3) | Relevant studies also in shortened full texts available in the databases |
+| Fast | up to 180 (120 from steps 1-3) | Abstracts and short passages |
+| Middle | up to 600 (420 from steps 1-3) | Relevant studies also in shortened full texts available in the databases |
 | Slow | All | Relevant studies also in full text, including downloaded open-access PDFs |
 
 For studies steps 1-6 have coded, the full text only improves the comparison; the findings stay theirs. Run
@@ -153,6 +153,19 @@ them in the same tier first: otherwise the report notes that steps 1-3 have code
 | Finding papers | Semantic Scholar and OpenAlex; CORE, Europe PMC and open-access PDFs for full texts |
 | Search terms, coding, comparing, writing the codebooks, sorting predictors and outcomes, discussions | A language model |
 | Choosing studies, merging duplicates, checks, verdicts | Fixed rules and text similarity |
+
+## Finding papers that use other words (since version 0.4.0)
+
+A search by name only finds papers that contain the name. Two things are added to every step:
+
+- **Tags.** The model writes titles of papers that could exist: on the outcome and on the predictor, each
+  broadly and for individual persons, and on the relationship between them. OpenAlex gives each title its
+  keywords and topics. Keywords that several titles share are kept. Papers carrying them are added, and the
+  keywords are offered as search names, which the usual checks accept or drop.
+- **Meaning.** For each made-up title OpenAlex returns the 50 papers closest in meaning.
+
+Papers found this way that use none of the names are marked in the tables (‡). When a tier cannot code all
+studies, the most important come first: found both ways, close to your definition, and cited often per year.
 
 ## Known limits
 

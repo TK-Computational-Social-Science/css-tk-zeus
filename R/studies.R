@@ -83,13 +83,26 @@ study_type <- function(title, abstract) {
 
 # At most max_n rows: the shares (named by type, summing to 1) of each type, the most cited
 # first. Places a type cannot fill go to the most cited studies left over.
-pick_by_shares <- function(d, type, max_n, shares) {
+pick_by_shares <- function(d, type, max_n, shares, score = d$citations) {
   if (nrow(d) <= max_n) return(d)
-  by_cites <- order(-coalesce(as.numeric(d$citations), 0))
+  by_cites <- order(-coalesce(as.numeric(score), 0), -coalesce(as.numeric(d$citations), 0))
   sel <- unlist(lapply(names(shares), function(t) head(by_cites[type[by_cites] == t], round(max_n * shares[[t]]))))
   sel <- head(sel, max_n)
   sel <- c(sel, head(setdiff(by_cites, sel), max_n - length(sel)))
   d[sort(sel), ]
+}
+
+# How important a study is when a tier cannot code all of them (higher = more important). Three things,
+# each turned into a rank between 0 and 1 and weighted 2 : 2 : 1:
+#   both       found by a name search and also by OpenAlex's tags or meaning search (two independent signs)
+#   closeness  of its title and abstract to the definition (0 when unknown)
+#   citations per year since publication, so that recent work is not buried under old classics
+importance <- function(both, closeness, citations, year, this_year = as.integer(format(Sys.Date(), "%Y"))) {
+  n <- length(citations)
+  if (!n) return(numeric())
+  pct <- function(x) { x <- coalesce(as.numeric(x), 0); if (n == 1 || length(unique(x)) == 1) rep(0.5, n) else (rank(x, ties.method = "average") - 1) / (n - 1) }
+  per_year <- coalesce(as.numeric(citations), 0) / pmax(1, this_year - coalesce(as.numeric(year), this_year) + 1)
+  round((2 * as.numeric(coalesce(as.logical(both), FALSE)) + 2 * pct(closeness) + pct(per_year)) / 5, 4)
 }
 
 # A label that names no explanation (the model sometimes writes the evidence type here).
