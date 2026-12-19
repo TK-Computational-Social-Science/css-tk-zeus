@@ -106,8 +106,8 @@ recheck <- function(spec, p, item) {
 
 # Codes the studies in parallel requests. Each request writes its result to parts_dir as soon
 # as it returns, so a slow request never holds up the others and an interrupted run
-# loses nothing; the parts are merged into spec$path. Studies the model leaves out get one more
-# try. The fast tier stops starting new requests after FAST_BUDGET_MIN minutes and reports on what
+# loses nothing; the parts are merged into spec$path. Studies the model leaves out are asked again,
+# up to CODE_PASSES rounds, in smaller requests when a round returned few of them (smaller_batch() in R/llm.R). The fast tier stops starting new requests after FAST_BUDGET_MIN minutes and reports on what
 # was coded by then. Returns coded (all codings, by paperId), studies (those coded) and n_selected.
 FAST_BUDGET_MIN <- as.numeric(Sys.getenv("FAST_BUDGET_MIN", "30"))
 code_abstracts <- function(spec, studies, tier) {
@@ -129,14 +129,15 @@ code_abstracts <- function(spec, studies, tier) {
   t_code <- Sys.time()
   deadline <- if (tier == "fast") t_code + FAST_BUDGET_MIN * 60 else Inf
   mins <- function() as.numeric(Sys.time() - t_code, units = "mins")
-  for (pass in 1:2) {
+  per <- spec$batch
+  for (pass in 1:CODE_PASSES) {
     todo <- filter(studies, !paperId %in% names(coded))
     if (!nrow(todo) || Sys.time() > deadline) break
     # Mixed order, so that a run cut short by the time budget still covers every type.
     todo <- todo %>% group_by(type) %>% mutate(pos = row_number() / n()) %>% ungroup() %>% arrange(pos)
     message(sprintf("  %s: %d already coded, %d to code", if (pass == 1) "Coding" else "Retrying skipped studies",
                     sum(studies$paperId %in% names(coded)), nrow(todo)))
-    llm_map(split(todo, ceiling(seq_len(nrow(todo)) / spec$batch)), function(ch) {
+    llm_map(split(todo, ceiling(seq_len(nrow(todo)) / per)), function(ch) {
       if (Sys.time() > deadline) return(NULL)
       res <- ask_coding(spec, study_item(ch), ch$paperId)
       save_part(res, ch$paperId[1])
@@ -145,6 +146,9 @@ code_abstracts <- function(spec, studies, tier) {
     })
     merge_parts()
     message(sprintf("  coded %d / %d (%.1f min so far)", sum(studies$paperId %in% names(coded)), nrow(studies), mins()))
+    got <- nrow(todo) - sum(!studies$paperId %in% names(coded))
+    if (got == 0 && per == 1) break
+    per <- smaller_batch(per, got, nrow(todo))
   }
   # Check every selected coding, including those from earlier runs, and ask again for the ones that fail.
   flagged <- keep(intersect(studies$paperId, names(coded)), ~ is.null(coded[[.x]]$problems) && length(coding_problems(coded[[.x]], allowed, spec$fields)) > 0)

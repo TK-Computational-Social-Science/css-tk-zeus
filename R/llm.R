@@ -261,7 +261,9 @@ if (!exists(".rate_gate")) {
 #   - Its plan or balance is used up -> set aside for 10 minutes, doubling up to 60.
 #   - It does not know the model or refuses the key -> set aside for a day.
 #   - It slows down: over its last answers it writes under LLM_MIN_SPEED characters a second (default 15),
-#     or under a fifth (LLM_SLOW_FACTOR) of its own best in this run -> set aside like a failure.
+#     or under a fifth (LLM_SLOW_FACTOR) of its own best in this run while also under four times that
+#     minimum (2026-12-19: MiniMax at 111 a second was set aside after a stretch of faster, shorter
+#     requests) -> set aside like a failure.
 #   - A request too long for it (small context) moves on to the next endpoint without counting against it.
 # While an endpoint is set aside, requests go to the next one on the list. When its pause is over, the next
 # request tries it again: if that one answer is good and fast enough it is back in its place, otherwise it
@@ -296,7 +298,9 @@ SPEED_MIN_CHARS <- 400       # shorter answers say little about speed
     st$speed <- if (is.null(st$speed) || is.na(st$speed)) sp else 0.6 * st$speed + 0.4 * sp
     st$n <- st$n + 1
     slow <- if (isTRUE(st$probation)) sp < LLM_MIN_SPEED
-            else st$n >= 3 && (st$speed < LLM_MIN_SPEED || (!is.null(st$best) && !is.na(st$best) && st$speed < st$best / LLM_SLOW_FACTOR))
+            else st$n >= 3 && (st$speed < LLM_MIN_SPEED ||
+                               # against its own best only when it is also slow in plain terms: kinds of requests differ in speed
+                               (st$speed < 4 * LLM_MIN_SPEED && !is.null(st$best) && !is.na(st$best) && st$speed < st$best / LLM_SLOW_FACTOR))
     if (slow) {
       if (!is.null(st$best) && !is.na(st$best)) st$best <- st$best / 2          # it may simply be slower now
       st <- .ep_aside(ep, st, sprintf("too slow, %.0f characters a second", if (isTRUE(st$probation)) sp else st$speed))
@@ -554,3 +558,9 @@ llm_map <- function(items, f) {
   }
   fromJSON(toJSON(fill(schema), auto_unbox = TRUE), simplifyVector = TRUE)
 }
+
+# Studies a model leaves out of its answer are asked again. Some models answer for only part of a
+# long request, so when a round returned under 70% of what it asked for, the next one sends half
+# as many per request, down to one. The loops stop when single requests return nothing.
+CODE_PASSES <- 6
+smaller_batch <- function(per, got, asked) if (asked > 0 && got < 0.7 * asked) max(1L, as.integer(per %/% 2)) else per

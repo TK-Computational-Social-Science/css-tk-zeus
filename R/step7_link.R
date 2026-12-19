@@ -276,16 +276,20 @@ compare_batch <- function(chunk) {
     schema = link_schema, effort = "medium")
   keep(rows(res$papers), ~ .x$paperId %in% chunk$paperId && as.integer(.x$finding_no) %in% 0:length(findings1(.x$paperId)))
 }
-for (pass in 1:2) {
+per <- batch_n
+for (pass in 1:CODE_PASSES) {
   todo <- filter(cands, paperId %in% use1, !paperId %in% names(links))
   if (!nrow(todo)) break
   message(sprintf("  comparing %d studies", nrow(todo)))
-  chunks <- by_step(todo, batch_n)
+  chunks <- by_step(todo, per)
   for (r in split(chunks, ceiling(seq_along(chunks) / (2 * LLM_PARALLEL)))) {
     for (p in unlist(unname(llm_map(r, compare_batch)), recursive = FALSE)) links[[p$paperId]] <- c(p, list(findings = as.list(findings1(p$paperId))))
     write_json(list(note = "Comparison of studies coded in steps 3 and 6 with 'based_on'. Reused while that and their coding are unchanged.",
                     based_on = yardstick, papers = links), link_path, pretty = TRUE, auto_unbox = TRUE)
   }
+  got <- sum(todo$paperId %in% names(links))
+  if (got == 0 && per == 1) break
+  per <- smaller_batch(per, got, nrow(todo))
 }
 no_links <- tibble(paperId = character(), relevance = character(), predictor_match = character(), outcome_match = character(), coded_in = character())
 link_rows <- function(links) if (!length(links)) no_links else map_dfr(links, function(l) {
@@ -402,19 +406,20 @@ if (recheck_old && nrow(coded)) {
   coded <- filter(coded, !paperId %in% bad)
 }
 
-# Code in batches; studies the model leaves out of its answer get one more try.
+# Code in batches; studies the model leaves out of its answer are asked again, in smaller requests when few came back.
 # The fast tier stops starting new requests after FAST_BUDGET_MIN minutes (default 30, as in steps 3 and 6) and
 # reports on the studies coded by then; they come in order of closeness, so the closest are coded first. A later
 # run continues with the rest.
 to_code <- filter(cands, !paperId %in% use1)
 deadline <- if (TIER == "fast") Sys.time() + 60 * as.numeric(Sys.getenv("FAST_BUDGET_MIN", "30")) else Inf
 out_of_time <- FALSE
-for (pass in 1:2) {
+per <- batch_n
+for (pass in 1:CODE_PASSES) {
   todo <- to_code %>% filter(!paperId %in% coded$paperId)
   if (!nrow(todo) || out_of_time) break
   message(sprintf("  %s: %d already coded, %d to code", if (pass == 1) "Coding" else "Retrying skipped studies",
                   sum(to_code$paperId %in% coded$paperId), nrow(todo)))
-  chunks <- split(todo, ceiling(seq_len(nrow(todo)) / batch_n))
+  chunks <- split(todo, ceiling(seq_len(nrow(todo)) / per))
   for (r in split(chunks, ceiling(seq_along(chunks) / (2 * LLM_PARALLEL)))) {
     if (Sys.time() > deadline) {
       out_of_time <- TRUE
@@ -425,6 +430,9 @@ for (pass in 1:2) {
     save_coded()
     message(sprintf("  coded %d / %d", sum(to_code$paperId %in% coded$paperId), nrow(to_code)))
   }
+  got <- nrow(todo) - sum(!to_code$paperId %in% coded$paperId)
+  if (got == 0 && per == 1) break
+  per <- smaller_batch(per, got, nrow(todo))
 }
 save_coded()     # records the current coding version even when nothing needed coding
 

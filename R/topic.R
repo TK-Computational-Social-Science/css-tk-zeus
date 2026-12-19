@@ -85,11 +85,12 @@ read_topic <- function(sample, subject, out, tier) {
     "between persons or within groups, in organizations or institutions, in whole societies or systems); and in a few words how it understands ",
     "the subject, the tradition it works in and its main claim. Be brief and write only what the text supports.")
   deadline <- if (tier == "fast") Sys.time() + FAST_BUDGET_MIN * 60 else Inf
-  for (pass in 1:2) {
+  per <- TOPIC_BATCH
+  for (pass in 1:CODE_PASSES) {
     todo <- filter(sample, !paperId %in% names(coded))
     if (!nrow(todo) || Sys.time() > deadline) break
     message(sprintf("  %s: %d already read, %d to read", if (pass == 1) "Reading" else "Retrying skipped papers", sum(sample$paperId %in% names(coded)), nrow(todo)))
-    llm_map(split(todo, ceiling(seq_len(nrow(todo)) / TOPIC_BATCH)), function(ch) {
+    llm_map(split(todo, ceiling(seq_len(nrow(todo)) / per)), function(ch) {
       if (Sys.time() > deadline) return(NULL)
       res <- llm_json(system = "You are a careful scholar mapping a research field. Describe only what the text supports; do not guess.",
         prompt = paste0(instructions, "\n\nReturn one entry per paper, with its paperId exactly as given.\n\n", paste(study_item(ch), collapse = "\n\n---\n\n")),
@@ -99,6 +100,9 @@ read_topic <- function(sample, subject, out, tier) {
       TRUE
     })
     merge_parts()
+    got <- nrow(todo) - sum(!sample$paperId %in% names(coded))
+    if (got == 0 && per == 1) break
+    per <- smaller_batch(per, got, nrow(todo))
   }
   one <- function(x, allowed = NULL) { x <- paste(as.character(unlist(x)), collapse = " "); x <- gsub("\\s+", " ", trimws(x)); if (!is.null(allowed) && !x %in% allowed) x <- allowed[length(allowed)]; x }
   ids <- as.character(intersect(sample$paperId, names(coded)))       # as.character: intersect() with no names gives NULL

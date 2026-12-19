@@ -62,6 +62,10 @@ local({
   plan <- list(); for (e in LLM_ENDPOINTS) unlink(.ep_file(e))
   suppressMessages(for (i in 1:3) .ep_ok(LLM_ENDPOINTS[[1]], 5, 1000))
   check(.ep_state(LLM_ENDPOINTS[[1]])$until == 0, "an endpoint writing 200 characters a second stays")
+  suppressMessages(for (i in 1:6) .ep_ok(LLM_ENDPOINTS[[1]], 14, 1000))
+  check(.ep_state(LLM_ENDPOINTS[[1]])$until == 0, "a drop to a third of its speed that is still fast in plain terms does not set it aside")
+  check(smaller_batch(5, 2, 10) == 2 && smaller_batch(5, 9, 10) == 5 && smaller_batch(1, 0, 4) == 1,
+        "requests are halved when a round returns under 70% of the studies asked for, and not otherwise")
   suppressMessages(for (i in 1:6) .ep_ok(LLM_ENDPOINTS[[1]], 60, 1000))
   check(.ep_state(LLM_ENDPOINTS[[1]])$until > 0 && ask() == "toy-second", "an endpoint that slows to a fraction of its own speed is set aside")
   back(1); suppressMessages(.ep_ok(LLM_ENDPOINTS[[1]], 5, 1000))

@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.3.6 (tag `v0.3.6`) | Model endpoints are used in the configured order and change by themselves: an endpoint that stops, runs out of plan or slows down is set aside for a growing pause, the next one takes over, and it is taken back after one good answer (`run_status.json` lists what each did). Studies a model leaves out of its answer are asked again in smaller requests, up to six rounds | `examples/example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip` |
 | 0.3.5 (tag `v0.3.5`) | Step 7's report names the models over all starts of the step, not only the last one | `examples/example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip` |
 | 0.3.4 (tag `v0.3.4`) | Step 4 reads the predictor's literature in any field for its map (one more search for theoretical, qualitative and review work, as in step 1); step 7's discussion is asked again with fewer studies when no model takes the full prompt, and no longer stops the run; an endpoint whose plan is used up is set aside for 10 minutes | none yet |
 | 0.3.3 (tag `v0.3.3`) | Seven steps: the first step of each side is split into a broad topic step (a map of the field from a reading of theoretical, qualitative and quantitative papers) and a concept step (the concept at the level of the individual person, with what counts, what does not and the variants; added to the coding instructions). Fast codes up to 500 studies, middle up to 2,000. Scripts and tests renamed; input files are `inputs/outcome.json` and `inputs/mechanism.json`; output folders `outcome/`, `predictor/`, `link/` (old ones are renamed on the next run) | none yet |
@@ -160,7 +161,8 @@ by many users. Its defaults:
   - One whose plan or balance is used up is set aside for 10 minutes, doubling up to an hour. One that refuses the
     key or does not offer the model is set aside for a day.
   - One that slows down is set aside too: under 15 characters of answer a second over its last answers
-    (`LLM_MIN_SPEED`), or under a fifth of its own best speed in this run (`LLM_SLOW_FACTOR`).
+    (`LLM_MIN_SPEED`), or under a fifth of its own best speed in this run (`LLM_SLOW_FACTOR`) while also under
+    60 characters a second.
   - While an endpoint is set aside, requests go to the next one. When the pause is over the next request tries it
     again; a good, fast answer puts it back in its place, otherwise it is set aside for longer.
   - A request too long for an endpoint with a small context goes on down the list without counting against it.

@@ -106,6 +106,8 @@ Rscript check_setup.R                     # checks every API key without printin
   (two failures, used-up plan, gone, too slow: `LLM_MIN_SPEED`, `LLM_SLOW_FACTOR`) with doubling pauses and take them back
   after one good answer. `.openai_json_ep()` reports failures with `.llm_fail(kind, msg)`; a new kind needs a rule in `.ep_failed()`.
   The fallback may have a small context (40,000 tokens): step 7's discussion halves its studies until a model takes it.
+  Models may answer for only part of a batch: the coding, reading and comparing loops ask again up to `CODE_PASSES` rounds
+  and halve the batch when a round returned under 70% (`smaller_batch()`).
   Combine `llm_map()` results with `bind_rows(unname(...))`: a named list with gaps broke this before.
 - **Model answers are untrusted shapes.** Arrays of objects can arrive as data frames (use `df_rows`),
   fields can be missing, misspelled (`fix_field_names()` in `R/llm.R` repairs names) or malformed. Validate, re-ask once, then fall back; never let one bad answer
