@@ -381,3 +381,26 @@ def test_a_module_test_needs_the_earlier_stages(tmp_path):
 
 def manifest_of(path):
     return json.loads((path / "manifest.json").read_text())
+
+
+def test_prior_free_and_literature_based_ideas(tmp_path):
+    """The idea diagram: ideas from the literature and prior-free ideas (no literature in the prompt), side by side;
+    every idea then gets its own literature review."""
+    run = run_unified(root=tmp_path, n_ideas=1, iteration_rounds=0, top_k=1, pair_bootstrap=0, through="review",
+                      idea_sources=["literature", "prior_free"])
+    ideas = run.read("ideas")
+    ids = list(ideas["idea_id"])
+    assert any("_r0_" in i for i in ids) and any("_pf_" in i for i in ids)
+    assert manifest(run)["stages"]["ideas"] == "complete"
+    assert len(run.read("evidence")) == 1 + len(ids)                     # the concept, and one review per idea
+    calls = [json.loads(line) for line in run.path("calls.jsonl").read_text().splitlines()]
+    texts = [json.dumps(c.get("messages") or c.get("input") or c, ensure_ascii=False) for c in calls if str(c.get("stage", "")).startswith("ideas")]
+    assert any("prior-free" in t for t in texts) and any("prior-free" not in t for t in texts)
+    again = run_unified(root=tmp_path, run_id=run.dir.name, n_ideas=1, iteration_rounds=0, top_k=1, pair_bootstrap=0, through="review",
+                        idea_sources=["literature", "prior_free"])
+    assert list(again.read("ideas")["idea_id"]) == ids                    # a resumed run keeps both sets
+
+
+def test_unknown_idea_source_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="idea_sources"):
+        run_unified(root=tmp_path, n_ideas=1, iteration_rounds=0, top_k=1, pair_bootstrap=0, through="ideas", idea_sources=["dreams"])

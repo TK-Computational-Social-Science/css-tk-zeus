@@ -64,6 +64,9 @@ map; the maps themselves are data and are fetched (see [Memory maps](#memory-map
 Every module that runs offline has a fixture checked against its contract in CI. `zeus-run` now goes on from the registered reports to
 the silicon experiment and its analysis when given a population. Levente's literature workflow v2 is pinned at
 a commit and run by `zeus-run`'s `r` backend, with its tiers (see [The unified runner](#the-unified-runner-zeus-run-python)).
+Its seven-step version is ported to Python (`zeus.litreview`, `python` backend) with Gena's and Levi's
+MemoryWiki review on top: HyDE search, supporting and opposing queries, the wiki and its dreams, and
+prior-free ideas beside the literature-based ones (see [The literature workflow in Python](#the-literature-workflow-in-python-zeuslitreview)).
 Gena's two trained scorers are in as clients (from `Gena_branch`): the idea grader (bad / ok / great),
 which `run_zeus(..., idea_grader="tk-idea-grader")` can let count in the order of the ideas, and the
 citation predictor for a finished paper, with the service that serves both (see
@@ -264,6 +267,34 @@ dependent variable of the example study. In Python,
 `literature_review_dependent_variable.md`; it always copies this one file, whatever the study.
 Report writing (step 7) puts it into its prompt. R reads a `literature_review*.md` file from the
 run folder, or a `literature_review:` field in the study file, but no shared prompt uses it yet.
+
+
+## The literature workflow in Python (`zeus.litreview`)
+
+Gena's and Levi's diagrams (19 December) put the literature in two places: a review of the dependent
+variable (broad concept, crystallized concept, known predictors) before the ideas, and for each idea a
+review of its mechanism (broad and crystallized predictor, its known consequences, direct evidence for
+the link), both writing to a MemoryWiki. Levente's seven steps are exactly these two boxes, so
+`zeus.litreview` is a Python port of his workflow (v0.3.5, commit `99bbf9a` of `levente/lit-review-v2`):
+the same prompts, schemas, caches, tiers and output files, plus a log of every model call.
+
+```bash
+python -m zeus.litreview --work . 1 2 3 --tier fast        # DV review: inputs/outcome.json -> output/outcome/
+python -m zeus.litreview --work . 4 5 6 7                   # mechanism review: inputs/mechanism.json -> output/predictor/, output/link/
+python -m zeus.litreview.memory --subject "..." --keywords a b --out out/ --map memory_maps/mine
+```
+
+`zeus.litreview.memory` is the first diagram: HyDE search (hypothetical abstracts as search probes), the
+initial set ranked by closeness to them, supporting and opposing queries written from what the set
+claims, expansion, then the papers go into a memory map (created or expanded; papers found by opposing
+queries are marked `contradict`) and to Gena's `tools/map_build/wiki.py` (take in, or dream and build
+for a new map) and `dream.py`. Those two run unchanged in a work folder next to the map and need
+Gena's model keys (`SCICLOUD_API_KEY` or `BIFROST_VIRTUAL_KEY`); without them the commands are written to
+`wiki_todo.json` and the stages say `skipped`. In `zeus-run`: `literature_backend: python`, optional
+`literature_memory_map: <folder>` (the MemoryWiki review then follows the DV review and every idea's
+review), and `idea_sources: [literature, prior_free]` for prior-free ideas beside the literature-based
+ones (prior-free ids carry `_pf_`). Levente is still building his own version; this port is to be
+corrected against his code when it lands.
 
 ## Memory maps and the literature review from a map (Python)
 
@@ -592,9 +623,11 @@ zeus-run examples/zeus_mock.yaml                   # continues the same run to t
 python tools/render_zeus_run.py runs/unified-mock-michelle   # writes results.html into the run
 ```
 
-The literature comes from one of four backends: `fixture` (synthetic, the default of mock runs),
+The literature comes from one of five backends: `fixture` (synthetic, the default of mock runs),
 `provided` (a finished review file and no searches;
-[`examples/zeus_live.yaml`](examples/zeus_live.yaml) uses the affective polarization review), and
+[`examples/zeus_live.yaml`](examples/zeus_live.yaml) uses the affective polarization review),
+`python` or `python-mock`, which run the Python port of Levente's seven-step workflow in the process
+(see [The literature workflow in Python](#the-literature-workflow-in-python-zeuslitreview)), and
 `r` or `r-mock`, which run Levente's R workflow v2 with `Rscript` (`r-mock` mocks its model answers,
 not its searches). The workflow keeps its own history on `levente/lit-review-v2`; Zeus pins one
 commit of it (`tools/literature_workflow.json`, step 1.8 of the roadmap) and restores it:

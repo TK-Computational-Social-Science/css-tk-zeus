@@ -47,7 +47,7 @@ flowchart TB
   end
 
   subgraph MODS["Evidence and scoring modules"]
-    LIT["zeus.literature<br/>fixture, provided, R workflow"]
+    LIT["zeus.literature<br/>fixture, provided, Python port, R workflow"]
     SCORE["zeus.idea_scoring<br/>evidence-based, ethics, novelty,<br/>pairwise Bradley-Terry"]
     MAPS["zeus.memory_map, map_review,<br/>map_search, tools/map_build:<br/>Gena's maps, on demand"]
   end
@@ -412,6 +412,7 @@ The graph shortens two names: `dienes-predictions` is `balint/dienes-predictions
 | 1.9 | (this branch) | sample, room check, responses and analysis as `zeus-run` stages | new code |
 | 1.10 | (this branch) | module fixtures from mock runs, contracts checked in CI (`contracts`, `mock-e2e`) | new code |
 | 1.11 | (this branch) | the README on the integrated pipeline and the language rule (D6) | docs |
+| 1.12 | `levente/lit-review-v2`, `Gena_memory_maps` | Levente's seven-step workflow in Python (`zeus.litreview`), HyDE and supporting/opposing search, MemoryWiki hand-over to Gena's wiki and dreams, prior-free ideas | port + new code |
 | 2.3 | (this branch) | Zeus Lab trace store and importer (`platform/`): old run folders become runs, stages, calls and files in Postgres or SQLite | new code |
 | 2.5 | (this branch) | Zeus Lab API, read side: runs, timeline, calls with their prompts and citing rows, artifacts | new code |
 | 2.6 | (this branch) | Zeus Lab pages: runs, run with timeline and contract checks, calls, one call, files | new code |

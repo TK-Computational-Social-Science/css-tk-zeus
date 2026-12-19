@@ -50,12 +50,17 @@ def topic_type(title, abstract):
     return out
 
 
+SAMPLE_COLS = ["paperId", "title", "year", "venue", "citations", "authors", "doi", "abstract", "pdf"]
+
+
 def topic_sample(papers: pd.DataFrame, tier: str) -> pd.DataFrame:
+    if "abstract" not in papers:
+        return pd.DataFrame(columns=SAMPLE_COLS + ["type"], dtype=object)
     d = papers[papers["abstract"].map(lambda a: not na(a) and len(str(a)) > 200)]
     if not len(d):
-        return d.assign(type=pd.Series(dtype="object"))
+        return pd.DataFrame(columns=SAMPLE_COLS + ["type"], dtype=object)
     d = dedupe_studies(d)
-    d = d[[c for c in ["paperId", "title", "year", "venue", "citations", "authors", "doi", "abstract", "pdf"] if c in d]]
+    d = d[[c for c in SAMPLE_COLS if c in d]]
     d = d.assign(type=topic_type(d["title"], d["abstract"]))
     d = pick_by_shares(d, d["type"], TOPIC_MAX[tier], TOPIC_SHARES)
     lim = expl_limit()
@@ -144,7 +149,12 @@ def read_topic(sample: pd.DataFrame, subject: dict, out, tier: str) -> pd.DataFr
                              claim=[_one(coded[i].get("claim")) for i in ids]), columns=READ_COLS)
 
 
+NO_MAP = "_No paper on the subject could be read, so there is no map._"
+
+
 def write_topic_map(read: pd.DataFrame, sample: pd.DataFrame, subject: dict, out) -> dict:
+    if not len(read) or not len(sample):
+        return dict(markdown=NO_MAP, understandings=[], traditions=[], ok=True, n=0, keys=None)
     d = read.merge(sample[["paperId", "title", "year", "authors", "citations"]], on="paperId")
     d = d[d["about"] != "something else"]
     if not len(d):
@@ -221,6 +231,9 @@ def topic_report(read, sample, map_, tier, first=1) -> dict:
 
 
 def save_topic_papers(read, sample, map_, out) -> None:
+    if not len(read) or not len(sample):
+        s2.save_csv(pd.DataFrame(columns=["key", "title", "year", "approach", "level", "about", "paperId"]), Path(out) / "topic_papers.csv")
+        return
     d = read.merge(sample[["paperId", "type", "title", "year", "authors", "venue", "citations", "doi"]], on="paperId")
     keys = dict(zip(map_["keys"]["paperId"], map_["keys"]["key"])) if map_.get("keys") is not None else {}
     d["key"] = d["paperId"].map(keys)
@@ -231,7 +244,7 @@ def save_topic_papers(read, sample, map_, out) -> None:
 def explore_topic(papers, subject, out, tier) -> dict:
     sample = topic_sample(papers, tier)
     message(f"  reading {len(sample)} papers: " + ", ".join(f"{int((sample['type'] == t).sum())} {t}" for t in TOPIC_SHARES))
-    read = read_topic(sample, subject, out, tier) if len(sample) else pd.DataFrame(columns=READ_COLS)
+    read = read_topic(sample, subject, out, tier) if len(sample) else pd.DataFrame(columns=READ_COLS, dtype=object)
     map_ = write_topic_map(read, sample, subject, out)
     save_topic_papers(read, sample, map_, out)
     on = read[read["about"] != "something else"]

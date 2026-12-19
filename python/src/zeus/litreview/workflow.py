@@ -67,9 +67,9 @@ def jobs_for(steps) -> list[list[str]]:
     return sorted(by.values(), key=lambda j: j[0])
 
 
-def setup(work: Path, out_root: Path) -> None:
+def setup(work: Path, out_root: Path, calls: Path | None = None) -> None:
     s2.FOLDER = str(work)
-    llm.setup(work, log_file=out_root / "calls.jsonl")
+    llm.setup(work, log_file=calls or out_root / "calls.jsonl")
     fulltext.set_output(out_root)
     openalex.reset()
 
@@ -154,6 +154,7 @@ def main(argv=None) -> int:
     ap.add_argument("--tier", default=env("LIT_TIER") or "fast", choices=TIERS)
     ap.add_argument("--work", default=".", help="folder with inputs/ and the credentials (default: current folder)")
     ap.add_argument("--output", default=None, help="output folder (default: LIT_OUTPUT or <work>/output)")
+    ap.add_argument("--calls", default=None, help="log of model calls (default: <output>/calls.jsonl)")
     a = ap.parse_args(argv)
     work = Path(a.work).resolve()
     out_root = Path(a.output or env("LIT_OUTPUT") or work / "output").resolve()
@@ -165,7 +166,7 @@ def main(argv=None) -> int:
     except ValueError:
         tries = 3
     pause = float(env("STEP_PAUSE") or 120)
-    setup(work, out_root)
+    setup(work, out_root, Path(a.calls).resolve() if a.calls else None)
     rename_old(out_root)
     if env("LIT_SHARE") and Path(env("LIT_SHARE")).is_dir():
         share_from(Path(env("LIT_SHARE")), out_root)

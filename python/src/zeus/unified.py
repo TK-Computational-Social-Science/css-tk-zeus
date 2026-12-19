@@ -27,7 +27,7 @@ from .population import load_population, sample_personas
 from .run import start_run
 from .stats import analyze
 from .steps import (
-    _base, _idea_row, _messages, _novel_mechanisms, generate_ideas, generate_treatments, idea_text,
+    IDEA_ORIGINS, _base, _idea_row, _messages, _novel_mechanisms, generate_ideas, generate_treatments, idea_text,
     check_room, review_treatments, run_literature_review_dependent_variable, select_design, simulate_responses,
 )
 
@@ -60,7 +60,7 @@ DEFAULTS = {
     "idea_novelty_attempts": 0, "structured_outputs": False,
 }
 PATHS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model", "literature_source",
-         "population")
+         "population", "literature_memory_map")
 MODEL_LISTS = ("generators", "reviewers", "pairwise_judges")
 
 
@@ -75,7 +75,7 @@ def read_settings(path):
 def _settings(data, base):
     allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend",
                "literature_source_url", "literature_source_revision", "treatment_backend",
-               "literature_tier", "respondents", *EXPERIMENT_DEFAULTS}
+               "literature_tier", "literature_memory_map", "idea_sources", "respondents", *EXPERIMENT_DEFAULTS}
     unknown = data.keys() - allowed
     if unknown:
         raise ValueError(f"unknown run settings: {', '.join(map(str, unknown))}")
@@ -87,7 +87,7 @@ def _settings(data, base):
     config.setdefault("root", "runs")
     config.setdefault("env_file", Path.cwd() / ".env")
     config.setdefault("literature_backend", "fixture" if mode == "mock" else "r")
-    if config["literature_backend"] not in ({"fixture", "r-mock", "provided"} if mode == "mock" else {"r", "provided"}):
+    if config["literature_backend"] not in ({"fixture", "r-mock", "python-mock", "provided"} if mode == "mock" else {"r", "python", "provided"}):
         raise ValueError("invalid literature backend for run mode")
     if config["literature_backend"] == "provided" and not config.get("literature_source"):
         raise ValueError("provided literature requires literature_source")
@@ -252,6 +252,9 @@ def _source_fingerprint(config, study, models):
     if config["literature_backend"] in {"r", "r-mock"}:
         code.update({f"literature/{name}": hashlib.sha256(path.read_bytes()).hexdigest()
                      for name, path in workflow_files().items()})
+    if config["literature_backend"] in {"python", "python-mock"}:
+        code.update({f"litreview/{path.name}": hashlib.sha256(path.read_bytes()).hexdigest()
+                     for path in sorted((PACKAGE_DIR / "litreview").glob("*.py"))})
     providers = {
         provider.get("base_url_env"): os.getenv(provider["base_url_env"], "")
         for provider in models["providers"].values() if provider.get("base_url_env")
@@ -484,7 +487,8 @@ def _locked_run(config, study, models, directory, through):
                                 fingerprint=manifest.get("literature_fingerprint", fingerprint), source=source,
                                 source_url=config.get("literature_source_url"),
                                 source_revision=config.get("literature_source_revision"),
-                                tier=config.get("literature_tier", "fast"))
+                                tier=config.get("literature_tier", "fast"),
+                                memory_map=config.get("literature_memory_map"))
         concept = literature.review()
         write_text(run.path(LITERATURE_FILE), concept.summary(1))
         run.add("evidence", pd.DataFrame([concept.record]), ["evidence_id"])
@@ -493,14 +497,20 @@ def _locked_run(config, study, models, directory, through):
         active = clock.begin("ideas")
         log("[ideas] Starting idea generation")
         initial = run.read("ideas")
-        if initial.empty:
-            generated = generate_ideas(run, config["generators"], n=config["n_ideas"],
-                                       batches=config["batches"], idea_prompts=config["idea_prompts"],
-                                       idea_novelty_attempts=config["idea_novelty_attempts"])
-            if generated.empty:
-                raise ValueError("the generator returned no usable ideas")
+        origins = list(config.get("idea_sources") or ["literature"])
+        if not origins or set(origins) - set(IDEA_ORIGINS):
+            raise ValueError(f"idea_sources must name some of {', '.join(IDEA_ORIGINS)}")
+        for origin in origins:            # literature-based ideas, and prior-free ones (no literature in the prompt)
+            tag = "r0" if origin == "literature" else "pf"
+            if initial.empty or not (initial["idea_id"].astype(str).str.contains(f"_{tag}_", regex=False)).any():
+                generated = generate_ideas(run, config["generators"], n=config["n_ideas"],
+                                           batches=config["batches"], idea_prompts=config["idea_prompts"],
+                                           idea_novelty_attempts=config["idea_novelty_attempts"], origin=origin)
+                if generated.empty:
+                    raise ValueError(f"the generator returned no usable {origin.replace('_', '-')} ideas")
+                initial = run.read("ideas")
         initial = run.read("ideas")
-        intended = config["n_ideas"] * config["batches"] * len(config["generators"])
+        intended = config["n_ideas"] * config["batches"] * len(config["generators"]) * len(origins)
         validate_handoffs(run, active)
         if checkpoint(active, "complete" if (initial["round"] == 0).sum() == intended else "partial"):
             return run

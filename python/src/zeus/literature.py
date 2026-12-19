@@ -1,7 +1,8 @@
-"""Adapter for the three-stage R literature workflow and its offline fixture.
+"""Adapter for the literature workflow and its offline fixture.
 
 Backends: `fixture` (synthetic evidence, no R), `provided` (a finished review file, no searches),
-and `r` / `r-mock`, which run Levente's workflow with Rscript. The workflow keeps its own history on
+`python` / `python-mock`, which run the Python port of Levente's seven-step workflow (zeus.litreview)
+in this process, and `r` / `r-mock`, which run Levente's workflow with Rscript. The workflow keeps its own history on
 `levente/lit-review-v2` (decision D5); Zeus pins one commit of it in tools/literature_workflow.json
 (step 1.8 of docs/integration/08_ROADMAP.md). `python tools/fetch_literature_workflow.py` restores that
 commit into modules/literature_workflow/, which is used unless ZEUS_LITERATURE_WORKFLOW names another
@@ -80,6 +81,10 @@ def workflow_revision(root: Path) -> str | None:
 
 
 STAGES = {1: "step1_concept", 2: "step2_predictor", 3: "step3_link"}
+# The Python port (zeus.litreview) writes the seven-step folders; Zeus publishes them under STAGES. Zeus's
+# stage 1 is workflow steps 1-3, stage 2 steps 4-6, stage 3 step 7.
+PYTHON_BACKENDS = ("python", "python-mock")
+PY_STAGES = {1: "outcome", 2: "predictor", 3: "link"}
 BIB_ENTRY = re.compile(r"(@\w+\s*\{\s*)([^,\s]+)(\s*,)")
 NUMBER_COLUMNS = {"sim_definition", "sim_item", "sim_predictor", "sim_mechanism", "relevance_score", "prescore"}
 INTEGER_COLUMNS = {"year", "citations", "n_markers", "n_sources", "cited_by_n_core", "match_score"}
@@ -298,7 +303,7 @@ def _recorded_fixture(workspace, steps, study, idea, max_code):
 
 class Literature:
     def __init__(self, run, *, backend, max_search_requests, max_code, fingerprint,
-                 source=None, source_url=None, source_revision=None, tier="fast"):
+                 source=None, source_url=None, source_revision=None, tier="fast", memory_map=None):
         if tier not in TIERS:
             raise ValueError(f"literature_tier must be one of {', '.join(TIERS)}")
         self.run = run
@@ -310,6 +315,7 @@ class Literature:
         self.source = Path(source) if source else None
         self.source_url = source_url
         self.source_revision = source_revision
+        self.memory_map = Path(memory_map) if memory_map else None     # python backends: the MemoryWiki to update
         self.llm_log = run.dir / "literature_llm_requests.jsonl"
         self.search_log = run.dir / "literature_search_requests.jsonl"
 
@@ -335,27 +341,31 @@ class Literature:
         inputs = workspace / "inputs"
         inputs.mkdir(parents=True, exist_ok=True)
         revision = None
-        if self.backend != "fixture":
+        if self.backend not in ("fixture", *PYTHON_BACKENDS):
             revision = workflow_revision(workflow_dir())
             for name, path in workflow_files().items():
                 (workspace / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, workspace / name)
+        python = self.backend in PYTHON_BACKENDS
+        folders = PY_STAGES if python else STAGES
         if idea is None:
-            write_json(inputs / "step1_concept.json", concept_input(self.run.study))
+            write_json(inputs / ("outcome.json" if python else "step1_concept.json"), concept_input(self.run.study))
         else:
-            _restore_concept(concept, workspace / "output" / STAGES[1])
-            write_json(inputs / "step2_mechanism.json", {"mechanism": idea["mechanism"]})
+            _restore_concept(concept, workspace / "output" / folders[1])
+            write_json(inputs / ("mechanism.json" if python else "step2_mechanism.json"), {"mechanism": idea["mechanism"]})
         if self.backend == "fixture":
             _recorded_fixture(workspace, steps, self.run.study, idea, self.max_code)
         else:
             remaining = [step for step in steps
-                         if not (workspace / "output" / STAGES[step] / "result.json").exists()]
-            if remaining:
+                         if not (workspace / "output" / folders[step] / "result.json").exists()]
+            if remaining and python:
+                self._run_python(workspace, remaining, idea)
+            elif remaining:
                 self._run_r(workspace, remaining, evidence_id)
 
         for step in steps:
             log(f"[literature] Publishing {scope}: {STAGES[step]}")
-            result = _publish_step(workspace / "output" / STAGES[step], target / STAGES[step], step)
+            result = _publish_step(workspace / "output" / folders[step], target / STAGES[step], step)
             for path in sorted((target / STAGES[step]).rglob('*')):
                 if path.is_file():
                     log(f"[file] {path}")
@@ -370,7 +380,13 @@ class Literature:
                       papers=papers, coded=coded, directory=str(target.relative_to(self.run.dir)),
                       idea_id=None if idea is None else idea["idea_id"],
                       revision=None if idea is None else idea["revision"])
-        if self.backend != "fixture":
+        if python:
+            from .litreview import SOURCE_COMMIT, VERSION
+            record.update(workflow_revision=f"zeus.litreview {VERSION} (port of {SOURCE_COMMIT})", tier=self.tier)
+            memory = workspace / "output" / folders[steps[-1]] / "memory" / "result.json"
+            if memory.exists():
+                record["memory"] = json.loads(memory.read_text(encoding="utf-8"))["stages"]
+        elif self.backend != "fixture":
             record.update(workflow_revision=revision, tier=self.tier)
         write_json(marker, record)
         log(f"[file] {marker}")
@@ -422,6 +438,70 @@ class Literature:
         log(f"[file] {target / 'manifest.json'}")
         log("[literature] Provided shared background; no literature API calls")
         return Evidence(target, record)
+
+    def _run_python(self, workspace, steps, idea):
+        """The Python port of the workflow, in this process: Zeus stage 1 = steps 1-3, stage 2 = steps 4-6, stage 3 = step 7.
+        Every model call is logged to literature_llm_requests.jsonl and counted. With memory_map set, the MemoryWiki
+        review (HyDE, supporting/opposing queries, expansion, wiki) follows on the same subject (zeus.litreview.memory)."""
+        from . import trace
+        from .litreview import workflow as lr
+        wanted = {1: ["1", "2", "3"], 2: ["4", "5", "6"], 3: ["7"]}
+        flow_steps = [x for st in steps for x in wanted[st]]
+        out = workspace / "output"
+        saved = {k: os.environ.get(k) for k in ("LLM_MOCK", "LIT_OUTPUT")}
+        before = _line_count(self.llm_log)
+        try:
+            os.environ["LLM_MOCK"] = "1" if self.backend == "python-mock" else os.environ.get("LLM_MOCK", "0")
+            if self.run.max_calls is not None:
+                log("[literature] the python workflow logs its model calls (literature_llm_requests.jsonl) but has no budget: "
+                    "they count towards max_calls only after the run")
+            with trace.tool(self.run, "literature_workflow", backend=self.backend, steps=",".join(flow_steps), tier=self.tier,
+                            reads=["study"] if idea is None else [f"idea:{idea['idea_id']}"]):
+                code = lr.main([*flow_steps, "--tier", self.tier, "--work", str(workspace), "--output", str(out),
+                                "--calls", str(self.llm_log)])
+            if code:
+                status = json.loads((out / "run_status.json").read_text()) if (out / "run_status.json").exists() else {}
+                errors = [s_["error"] for s_ in (status.get("steps") or {}).values() if s_.get("error")]
+                raise RuntimeError("python literature workflow failed: " + "; ".join(errors[-1:]))
+            if self.memory_map is not None:
+                with trace.tool(self.run, "memory_wiki", backend=self.backend, map=str(self.memory_map)):
+                    self._memory(out, idea)
+        finally:
+            self.run.new_calls += _line_count(self.llm_log) - before
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def _memory(self, out, idea):
+        """HyDE -> initial set -> supporting/opposing -> expand -> MemoryWiki, on the concept (with steps 1-3's codings) or on
+        the idea's mechanism (with steps 4-7's), written into the last folder of the stage so it is published with it."""
+        from .litreview import memory
+        r1 = json.loads((out / "outcome" / "result.json").read_text(encoding="utf-8"))
+        inputs = r1.get("inputs") or concept_input(self.run.study)
+        if idea is None:
+            d = out / "outcome"
+            subject = f"{inputs['concept']}: {inputs['definition']}"
+            keywords = r1.get("names_all") or [inputs["concept"]]
+            seeds = pd.read_csv(d / r1["files"]["papers"], dtype=str).head(30)
+            coded_f = d / ((r1.get("explanations") or {}).get("files") or {}).get("coded", "explanations_coded.json")
+            mem_dir = d / "memory"
+        else:
+            r2 = json.loads((out / "predictor" / "result.json").read_text(encoding="utf-8"))
+            g = r2.get("generated") or {}
+            subject = f"{g.get('predictor', '')} and {inputs['concept']}: {idea['mechanism']}"
+            keywords = [*(g.get("predictor_terms") or [])[:4], inputs["concept"]]
+            studies = out / "link" / "coded_studies.csv"
+            seeds = pd.read_csv(studies, dtype=str) if studies.exists() else None
+            coded_f = out / "predictor" / ((r2.get("effects") or {}).get("files") or {}).get("coded", "effects_coded.json")
+            mem_dir = out / "link" / "memory"
+        coded = json.loads(coded_f.read_text(encoding="utf-8")).get("coded", {}) if coded_f.exists() else {}
+        if seeds is not None:
+            for c in ("year", "citations"):
+                if c in seeds:
+                    seeds[c] = pd.to_numeric(seeds[c], errors="coerce")
+        memory.lit_review(subject, keywords, mem_dir, inputs, map_dir=self.memory_map, tier=self.tier, seeds=seeds, coded=coded)
 
     def _run_r(self, workspace, steps, evidence_id):
         if workflow_interface(workflow_dir()) == "v2":

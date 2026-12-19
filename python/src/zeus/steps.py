@@ -254,7 +254,7 @@ def _valid_idea_description(text):
             and all(part.strip() for part in parts[2::2]))
 
 
-def _generated_idea_rows(replies, n, batches, counts=None):
+def _generated_idea_rows(replies, n, batches, counts=None, tag="r0"):
     for job, rec, obj, proposals in replies:
         model, b, call_id = job["model"], job["replicate"] % batches, rec["call_id"]
         target = job["hint"]["n"]
@@ -284,19 +284,24 @@ def _generated_idea_rows(replies, n, batches, counts=None):
             if counts is not None:
                 counts[model, b] += 1
                 k = counts[model, b]
-            yield _idea_row(it, f"{model}_r0_{b * n + k}", 0, model, call_id)
+            yield _idea_row(it, f"{model}_{tag}_{b * n + k}", 0, model, call_id)
         expected = len(by_id) if counts is not None else target
         if len(kept) != expected or len(kept) != len(ideas):
             warnings.warn(f"kept {len(kept)}/{expected} ideas from {model} (batch {b}); see calls.jsonl {call_id}")
 
 
-def _restore_initial_ideas(run, saved):
+def _same_origin(ids, tag):
+    """Initial ideas of one origin: literature-based ids carry _r0_, prior-free ids _pf_."""
+    return ids.astype(str).str.contains(f"_{tag}_", regex=False)
+
+
+def _restore_initial_ideas(run, saved, tag="r0"):
     """Finish writing a committed selection, without replacing previously saved rows."""
     old = run.read("ideas.csv")
     missing = saved
     if not old.empty:
         columns = ["idea_id", "call_id"]
-        initial = old.loc[(old["round"] == 0) | old["idea_id"].isin(saved["idea_id"])]
+        initial = old.loc[((old["round"] == 0) & _same_origin(old["idea_id"], tag)) | old["idea_id"].isin(saved["idea_id"])]
         if not set(initial[columns].itertuples(index=False, name=None)).issubset(
                 saved[columns].itertuples(index=False, name=None)):
             raise ValueError("ideas.csv conflicts with the saved initial selection; refusing to replace existing ideas")
@@ -307,11 +312,21 @@ def _restore_initial_ideas(run, saved):
     return old.set_index("idea_id", drop=False).loc[saved["idea_id"]].reset_index(drop=True)
 
 
+PRIOR_FREE = ("No literature summary is given, on purpose: these ideas are generated prior-free. Reason from first principles about "
+              "why people hold the attitude and what could move it, without relying on what you remember of published studies.")
+IDEA_ORIGINS = ("literature", "prior_free")
+
+
 def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
                    temperature: float | None = None, *,
                    idea_prompts: Sequence[str] | None = None,
-                   idea_novelty_attempts: int = 0) -> pd.DataFrame:
-    """Ask for n ideas per model and batch. Optional novelty screening runs before design."""
+                   idea_novelty_attempts: int = 0, origin: str = "literature") -> pd.DataFrame:
+    """Ask for n ideas per model and batch. Optional novelty screening runs before design.
+    origin "literature" puts the run's literature summary in the prompt; "prior_free" withholds it (the left branch of
+    the idea diagram) and gives the ideas ids <model>_pf_<k>, so both kinds can be generated in one run."""
+    if origin not in IDEA_ORIGINS:
+        raise ValueError(f"origin must be one of {', '.join(IDEA_ORIGINS)}")
+    tag = "r0" if origin == "literature" else "pf"
     models = [models] if isinstance(models, str) else list(models)
     staged = idea_prompts is not None
     if type(idea_novelty_attempts) is not int or idea_novelty_attempts < 0:
@@ -333,8 +348,8 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
             raise ValueError("idea novelty requires distinct generator names")
         _messages(run, "idea_novelty", **_base(run), kept="{}", proposals="{}")
 
-    values = dict(_base(run), n=n, literature_review=literature_review(run))
-    checkpoint = run.path("initial_ideas.json")
+    values = dict(_base(run), n=n, literature_review=literature_review(run) if origin == "literature" else PRIOR_FREE)
+    checkpoint = run.path("initial_ideas.json" if origin == "literature" else "initial_ideas_prior_free.json")
     key = None
     if idea_novelty_attempts:
         templates = [(name, read_prompt(name, run.prompts_dir)) for name in (*names, "idea_novelty")]
@@ -345,7 +360,7 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
         saved = json.loads(checkpoint.read_text(encoding="utf-8"))
         if key is None or saved["key"] != key:
             raise ValueError("idea generation settings differ from the saved initial selection; start a new run")
-        ideas = _restore_initial_ideas(run, pd.DataFrame(saved["ideas"]))
+        ideas = _restore_initial_ideas(run, pd.DataFrame(saved["ideas"]), tag)
         _step_log(run, f"ideas: {len(ideas)}/{len(models) * batches * n} ideas kept; reused saved selection -> {run.path('ideas.csv').name}")
         return ideas
 
@@ -370,7 +385,7 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
             legacy = [dict(job, stage="ideas", messages=_messages(run, "idea_generation", **values)) for job in jobs]
             replies = ((job, rec, extract_json(rec["output"]) if rec["status"] == "ok" else None, None)
                        for job, rec in zip(jobs, chat_many(run, legacy)))
-        rows.extend(_generated_idea_rows(replies, n, batches, counts))
+        rows.extend(_generated_idea_rows(replies, n, batches, counts, tag=tag))
     if groups and not rows:
         if idea_novelty_attempts:
             raise RuntimeError(f"no complete ideas after {used} novelty attempt(s); see calls.jsonl")
@@ -382,7 +397,7 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
             if idea_novelty_attempts:
                 # Rebuild from cached calls rather than seeding retries with already-saved results.
                 columns = ["idea_id", "call_id", "mechanism"]
-                initial = old.loc[old["round"] == 0, columns].itertuples(index=False, name=None)
+                initial = old.loc[(old["round"] == 0) & _same_origin(old["idea_id"], tag), columns].itertuples(index=False, name=None)
                 if not set(initial).issubset(new[columns].itertuples(index=False, name=None)):
                     raise ValueError("novelty screening would change existing ideas; start a new run "
                                      "or resume with the original settings")
@@ -398,7 +413,7 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
             tmp = checkpoint.with_suffix(".tmp")
             tmp.write_text(json.dumps({"key": key, "ideas": rows}, ensure_ascii=False), encoding="utf-8")
             tmp.replace(checkpoint)
-            new = _restore_initial_ideas(run, new)
+            new = _restore_initial_ideas(run, new, tag)
         else:
             run.add("ideas.csv", new, ["idea_id"])
     if idea_novelty_attempts:

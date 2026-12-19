@@ -23,6 +23,12 @@ def toy(tmp_path, monkeypatch):
     (work / "inputs").mkdir(parents=True)
     for f in ("outcome.json", "mechanism.json"):
         shutil.copy(INPUTS / f, work / "inputs" / f)
+    stub_literature(monkeypatch)
+    return work, tmp_path / "out"
+
+
+def stub_literature(monkeypatch):
+    """Semantic Scholar, full texts and the generating prompts as stand-ins (the toy literature)."""
     concept = "affective political polarization"
     rows = []
     for i in range(1, 41):
@@ -79,7 +85,6 @@ def toy(tmp_path, monkeypatch):
             f = FT.ft_file(pid, ".txt"); f.write_text("# source: toy\n" + "\n".join(["Body of " + pid + " " + "x" * 80] * 600)); paths.append(str(f))
         return pd.DataFrame(dict(paperId=list(d["paperId"]), ft_source="toy", ft_path=paths))
     monkeypatch.setattr(FT, 'get', ftget)
-    return work, tmp_path / "out"
 
 
 def run(work, out, *args):
@@ -123,3 +128,31 @@ def test_unknown_step_is_refused():
     with pytest.raises(SystemExit):
         workflow.parse_steps(["8"])
     assert workflow.parse_steps(["link", "Outcome-Topic"]) == ["1", "7"]
+
+
+def test_zeus_run_with_the_python_literature_backend(tmp_path, monkeypatch):
+    """zeus-run's literature handoff on the Python port: the concept review (steps 1-3), then per idea the
+    mechanism review (steps 4-7), published under Zeus's stage names; the MemoryWiki review follows each."""
+    from zeus.unified import run_unified
+    for k, v in dict(OFFLINE="1", LLM_PARALLEL="1", EXPL_LIMIT="15", STEP_TRIES="1").items():
+        monkeypatch.setenv(k, v)
+    from zeus.litreview import memory as M
+    for k in M.GENA_KEYS:
+        monkeypatch.delenv(k, raising=False)
+    stub_literature(monkeypatch)
+    run = run_unified(root=tmp_path, literature_backend="python-mock", n_ideas=1, iteration_rounds=0, top_k=1, pair_bootstrap=0,
+                      through="review", literature_memory_map=str(tmp_path / "maps" / "toy"))
+    m = json.loads(run.path("manifest.json").read_text())
+    assert m["stages"]["concept"] == "complete" and m["stages"]["review"] == "complete"
+    evidence = run.read("evidence")
+    assert len(evidence) == 2 and set(evidence["scope"]) == {"study", "idea"}
+    concept_dir = run.dir / evidence.loc[evidence["scope"] == "study", "directory"].iloc[0]
+    idea_dir = run.dir / evidence.loc[evidence["scope"] == "idea", "directory"].iloc[0]
+    assert "Explanations" in (concept_dir / "step1_concept" / "report.md").read_text() or (concept_dir / "step1_concept" / "report.md").exists()
+    assert (idea_dir / "step3_link" / "coded_studies.parquet").exists() and (idea_dir / "step2_predictor" / "result.json").exists()
+    rec = json.loads((idea_dir / "manifest.json").read_text())
+    assert rec["workflow_revision"].startswith("zeus.litreview") and rec["memory"]["map"]["path"].endswith("toy")
+    assert run.path("literature_llm_requests.jsonl").exists()               # every model call of the workflow is logged
+    from zeus import memory_map as MM
+    assert len(MM.load_memory_map(tmp_path / "maps" / "toy")["evidence"]) > 0
+    assert not list(run.dir.rglob("*.csv"))                                  # typed Parquet only

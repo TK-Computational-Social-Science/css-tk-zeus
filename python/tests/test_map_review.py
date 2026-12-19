@@ -201,14 +201,23 @@ def test_command_line(capsys):
 
 def test_no_step_of_the_pipeline_uses_the_component():
     """The literature review and the memory map are separate modules: nothing in the pipeline
-    imports, calls or mentions them, and no step prompt is fed from a map."""
+    imports, calls or mentions them, and no step prompt is fed from a map. One opt-in exception (19 Dec, the
+    lit-review diagram of Gena and Levi): zeus-run's python literature backend writes the papers it reviewed into a
+    memory map when `literature_memory_map` is set; it never reads a map into a prompt, and the default sets none."""
     separate = ("map_review", "memory_map", "map_search", "idea_evidence",     # idea_evidence is called only by run_zeus(memory_map=), on Gena_branch
                 "idea_grader")      # reads a map only when grade_ideas(memory_map=) is given; run_zeus passes none
+    opt_in = {"literature": "memory_map", "unified": "literature_memory_map"}   # the only words these two may use
     word = re.compile("map_review|memory_map|memory.map|map_search|find_evidence|which_map", re.I)
     for f in sorted((ROOT / "python" / "src" / "zeus").glob("*.py")) + sorted((ROOT / "r" / "R").glob("*.R")):
         if f.stem in separate:
             continue
-        assert not word.search(f.read_text(encoding="utf-8")), f"{f.relative_to(ROOT)} mentions a separate module"
+        text = f.read_text(encoding="utf-8")
+        if f.stem in opt_in:
+            text = re.sub(rf"\b{opt_in[f.stem]}\b|\bself\.memory_map\b|memory_map=", "", text)
+            text = re.sub(r"MemoryWiki|memory map when|into a memory map", "", text)
+        assert not word.search(text), f"{f.relative_to(ROOT)} mentions a separate module: {word.search(text)}"
+    from zeus.unified import DEFAULTS
+    assert "literature_memory_map" not in DEFAULTS
     for f in sorted((ROOT / "prompts").glob("*.txt")):                         # no step prompt is fed from a map
         if not f.name.startswith("literature_"):
             text = f.read_text(encoding="utf-8")
