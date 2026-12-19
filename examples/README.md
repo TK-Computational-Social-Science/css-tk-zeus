@@ -8,8 +8,9 @@ whatever its quality.
 now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7. The sets of versions
 0.1 and 0.2 have three: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7.
 
-**Look at the seven-step set first** (`example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip`): it is the only
-set made with the current steps. The 0.3.1 set is the same question with the same searches before the split, so the two
+**Look at the two seven-step sets first** (`example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip` on the question
+in `inputs/`, and `example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip`): they are the only
+sets made with the current steps. The 0.3.1 set is the same question with the same searches before the split, so the two
 can be compared directly.
 
 There are two sets on the question in `inputs/` (visible warmth between opposing leaders and affective
@@ -57,6 +58,49 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## Seven steps, version 0.3.6: `example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip`
+
+Does visible warmth between opposing political leaders lower affective polarization? Inputs are the defaults in `inputs/`.
+Made on 2026-12-19 in the order slow, middle, fast. The slow run started from nothing (own search names, terms and
+searches); middle and fast took those and the scope of steps 2 and 5 from it (`LIT_SHARE`). All readings and codings are
+their own. This set was also the test of the model endpoints that change by themselves (version 0.3.6).
+
+| | `..._seven_steps_fast` | `..._seven_steps_middle` | `..._seven_steps_slow` |
+|---|---|---|---|
+| Time | 49 min, then 21 min | 2 hours 20 minutes, then 31 min | 1 hour 41 minutes |
+| Minutes per step in the first start, 1 / 2 / 3 / 4 / 5 / 6 / 7 | 1.5 / 0 / 39 / 1.2 / 0 / 2.7 / 4 | 4 / 0 / 95 / 4 / 0 / 5 / 31 | 8 / 0.2 / 48 / 10 / 0.1 / 3 / 31 |
+| Step 1: papers read for the map (theoretical / qualitative, as the model classed them) | 100 (6 / 11) | 300 (21 / 37) | 600 (56 / 68) |
+| Step 3: studies coded | 500 | 1,023 | 1,023 |
+| Step 3: studies that explain the concept (findings) | 219 (458) | 372 (832) | 312 (1,091) |
+| Step 3: full texts read | 0 | 51 | 122 |
+| Step 4: papers read for the map (theoretical / qualitative) | 100 (4 / 15) | 285 (5 / 17) | 285 (14 / 22) |
+| Step 6: studies coded | 72 | 72 | 72 |
+| Step 6: studies that test effects (findings) | 11 (12) | 8 (9) | 4 (5) |
+| Step 6: findings on a variant / on the opposite | 12 / 0 | 9 / 0 | 5 / 0 |
+| Step 7: studies compared | 150 | 473 | 870 |
+| Step 7: relevant studies (causal) | 109 (45) | 92 (38) | 431 (147) |
+| Step 7: direct tests of the predictor on the outcome | 13 | 20 | 18 |
+| Step 7: relevant studies read in full text | 0 | 2 | 157 |
+
+What to know when reading it:
+
+- **The slow run is the clean one:** one start, every step on its first try, almost all requests answered by the main
+  model (MiniMax).
+- **Middle and fast were started twice.** A few minutes into the middle run the main model's plan was used up. The run
+  went on by itself with the next models on the list (DeepSeek and Qwen4 on GenAI4Science), and no step stopped. But those
+  models often answered for one study of a five-study request, and the code then asked again only once: middle coded 727
+  of 1,023 studies in step 3 and 27 of 72 in step 6, fast 348 of 500. Version 0.3.6 asks again in smaller requests. The
+  second start, with that fix and the main model back, coded the rest and redid what depends on it. `run_status.json` has
+  the second start's minutes, `run_status_first_start.json` the first's; the logs hold both.
+- **Middle's step 7 mixes two models' judgements.** In the first start DeepSeek judged 48 of 454 studies relevant (16% of
+  those step 3 had coded as explanatory); the main model in the slow run judged 90% of such studies relevant, most as
+  tests of a neighbouring predictor. The comparisons of the first start were kept, so middle's count of relevant studies
+  (92) is far below slow's and fast's. Nobody has checked which model is closer to right. `link/models_used.json` counts
+  the requests per model.
+- **The predictor has almost no literature of its own.** Every finding in step 6 is on a variant of the predictor, in all
+  three tiers; `run_status.json` notes it.
+- **Model names in codings:** each coding carries the model that wrote it (`model`).
 
 ## Seven steps, version 0.3.5: `example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip`
 
