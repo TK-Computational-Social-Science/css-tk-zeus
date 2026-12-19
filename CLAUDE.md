@@ -46,7 +46,7 @@ Rscript check_setup.R                     # checks every API key without printin
   or codings) into a new output folder.
 - **Topic and concept steps share `R/topic.R`.** Steps 1 and 4 call `explore_topic()`: a sample in fixed shares
   (`TOPIC_SHARES`: a quarter each of reviews, theoretical, qualitative, other; `TOPIC_MAX` 100 / 300 / 600 by tier), read by
-  the model per paper (approach, level, understanding; cached in `topic_coded.json`, parts in `topic_parts/`), then a map
+  the model per paper (approach, level, understanding; both steps add one search for theoretical, qualitative and review work, `TOPIC_WORDS`, and step 4's is not limited to the outcome's field; cached in `topic_coded.json`, parts in `topic_parts/`), then a map
   (`topic_map.json`). Steps 2 and 5 call `narrow_subject()`: the subject as a property of individual persons, with includes,
   excludes and variants (`concept_focus.json`). Its `based_on` holds the inputs but not the map, so a richer map from a slower
   tier does not change the scope and with it every coding. The user's definition stays in charge: `focus_lines()` only adds
@@ -101,7 +101,8 @@ Rscript check_setup.R                     # checks every API key without printin
 - **`R/llm.R` is the only model client.** `llm_json(prompt, schema)` returns parsed JSON; `llm_map()`
   runs requests in forked processes (`mclapply`), so cross-process state (rate gate, cool-down,
   models-used log) lives in files in `tempdir()`. Streaming requests via `curl::multi_*`; endpoint
-  fallback from `.env` + `llm_endpoints.json`; `llm_health_check()` orders endpoints.
+  fallback from `.env` + `llm_endpoints.json`; `llm_health_check()` orders endpoints. An endpoint whose plan is used up is set aside for `QUOTA_PAUSE_MIN` minutes
+  (`.llm_quota()`). The fallback may have a small context (40,000 tokens): step 7's discussion halves its studies until a model takes it.
   Combine `llm_map()` results with `bind_rows(unname(...))`: a named list with gaps broke this before.
 - **Model answers are untrusted shapes.** Arrays of objects can arrive as data frames (use `df_rows`),
   fields can be missing, misspelled (`fix_field_names()` in `R/llm.R` repairs names) or malformed. Validate, re-ask once, then fall back; never let one bad answer

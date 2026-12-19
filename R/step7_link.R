@@ -521,17 +521,18 @@ save_csv(studies, file.path(OUT, "coded_studies.csv"))
 message("\n[4/6] Writing the discussion with the language model")
 cite_short <- function(d) sprintf("%s (%s)", sub(";.*", " et al.", d$authors), ifelse(is.na(d$year), "n.d.", d$year))
 # At most 200 studies go into the discussion: closest relationship first, causal designs first.
-max_discussed <- 200
-all_studies <- studies; studies <- head(studies, max_discussed)
-study_lines <- if (nrow(studies)) paste(sprintf(
-  "[%s] %s. \"%s\". Relevance: %s. Predictor as studied: %s (match: %s). Outcome as studied: %s (match: %s). Design: %s; identification: %s. Direction: %s. Finding: %s. Context: %s. Note: %s%s",
-  studies$key, cite_short(studies), studies$title, studies$relevance, studies$predictor_as_studied,
-  studies$predictor_match, studies$outcome_as_studied, studies$outcome_match, studies$design,
-  studies$causal_identification, studies$direction, studies$key_finding, studies$context, studies$note,
-  ifelse(studies$flags == "", "", paste0(". CODING CHECK: ", studies$flags))),
-  collapse = "\n") else "(no relevant studies were found)"
-studies <- all_studies
-syn <- generate_cached(
+# A request that fails (a fallback model may not take a prompt this long) is tried again with
+# half as many studies; if none gets through, the report says so and a rerun tries again.
+discuss <- function(n) {
+  d <- head(studies, n)
+  study_lines <- if (nrow(d)) paste(sprintf(
+    "[%s] %s. \"%s\". Relevance: %s. Predictor as studied: %s (match: %s). Outcome as studied: %s (match: %s). Design: %s; identification: %s. Direction: %s. Finding: %s. Context: %s. Note: %s%s",
+    d$key, cite_short(d), d$title, d$relevance, d$predictor_as_studied,
+    d$predictor_match, d$outcome_as_studied, d$outcome_match, d$design,
+    d$causal_identification, d$direction, d$key_finding, d$context, d$note,
+    ifelse(d$flags == "", "", paste0(". CODING CHECK: ", d$flags))),
+    collapse = "\n") else "(no relevant studies were found)"
+  generate_cached(
   file.path(OUT, "synthesis.json"), based_on = list(yardstick = yardstick, studies = study_lines),
   system = "You are a senior methodologist writing the literature section of a research proposal. Be precise, critical and concise.",
   effort = "high",
@@ -557,6 +558,17 @@ syn <- generate_cached(
     "direction and consistency of findings.\n",
     "6. Gaps: what has not been tested, and what a study of the researcher's exact question would add."),
   schema = obj_schema(list(discussion_markdown = list(type = "string"))))
+}
+max_discussed <- 200
+syn <- NULL
+repeat {
+  syn <- tryCatch(discuss(max_discussed), error = function(e) { message("  the discussion could not be written: ", substr(conditionMessage(e), 1, 200)); NULL })
+  if (!is.null(syn) || max_discussed <= 50 || nrow(studies) <= max_discussed / 2) break
+  max_discussed <- max_discussed / 2
+  message(sprintf("  trying again with the %d closest studies", max_discussed))
+}
+discussion_ok <- !is.null(syn)
+if (!discussion_ok) syn <- list(discussion_markdown = "_The discussion could not be written (the language model did not answer). Run this step again to retry; everything else is reused._")
 
 # ---- 5. Report
 message("\n[5/6] Writing report")
@@ -628,7 +640,7 @@ message("\n[6/6] Saving result")
 write_json(list(step = "7", created = format(Sys.time(), "%Y-%m-%d %H:%M"), tier = TIER, tier_step1 = tier1,
                 n_full_text = sum(studies$read_from == "full text"),
                 step1 = STEP1, step2 = STEP2, generated = gen,
-                n_candidates = nrow(pool), n_coded = n_coded, n_coded_in_step3 = sum(from_link$coded_in == "step 3"), n_coded_in_step6 = sum(from_link$coded_in == "step 6"), n_relevant = nrow(studies),
+                n_candidates = nrow(pool), n_coded = n_coded, n_coded_in_step3 = sum(from_link$coded_in == "step 3"), n_coded_in_step6 = sum(from_link$coded_in == "step 6"), n_relevant = nrow(studies), n_discussed = if (discussion_ok) min(nrow(studies), max_discussed) else 0L,
                 n_flagged = sum(studies$flags != ""),
                 n_by_relevance = as.list(table(studies$relevance_used)), n_causal = nrow(causal_d),
                 files = list(report = "report.md", studies = "coded_studies.csv",

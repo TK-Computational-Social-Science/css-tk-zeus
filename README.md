@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.3.4 (tag `v0.3.4`) | Step 4 reads the predictor's literature in any field for its map (one more search for theoretical, qualitative and review work, as in step 1); step 7's discussion is asked again with fewer studies when no model takes the full prompt, and no longer stops the run; an endpoint whose plan is used up is set aside for 10 minutes | none yet |
 | 0.3.3 (tag `v0.3.3`) | Seven steps: the first step of each side is split into a broad topic step (a map of the field from a reading of theoretical, qualitative and quantitative papers) and a concept step (the concept at the level of the individual person, with what counts, what does not and the variants; added to the coding instructions). Fast codes up to 500 studies, middle up to 2,000. Scripts and tests renamed; input files are `inputs/outcome.json` and `inputs/mechanism.json`; output folders `outcome/`, `predictor/`, `link/` (old ones are renamed on the next run) | none yet |
 | 0.3.2 (tag `v0.3.2`) | `result.json` names the steps with the new numbers (`"1-2"`, `"3-4"`, `"5"`); in steps 3-4, `n_full_texts` counts the full texts read (as in steps 1-2) and `n_coded_fulltext` the studies coded again from full text | none (same results as 0.3.1) |
 | 0.3.1 (tag `v0.3.1`) | Scripts, input files and output folders renamed to the five steps (old output folders are renamed on the next run); `LIT_SHARE` to give runs in separate folders the same search terms; the opposite of the predictor is no longer padded with variants; a second attempt at the codebook and a time budget for step 5 in the fast tier | `examples/example_runs_2026-12-18_racial_prejudice_v0.3.1.zip` |
@@ -135,6 +136,8 @@ by many users. Its defaults:
 - **Back off together**: when the server is overloaded (HTTP 429/5xx) or a request stalls, all
   requests of the run pause for the server's Retry-After, or 10 s, then 20 s; at most 2 retries.
   An invalid answer is asked again once, at once.
+- **A used-up plan**: when an endpoint says its plan or balance is used up and a fallback endpoint is
+  configured, the run stops asking that endpoint for 10 minutes and uses the next one, then tries again.
 - **At most 2 calls per second to any service** (language model, OpenAlex, CORE, Europe PMC, PDF
   downloads), counted across all parallel requests of a run; Semantic Scholar about 1 per second,
   the limit for its keys. Open-access PDFs: at most 4 downloads in progress. All retry after the
@@ -152,7 +155,8 @@ by many users. Its defaults:
   and list other OpenAI-compatible endpoints, each with the file holding its key. At the start of steps 1-3's
   Part 2 every endpoint gets one tiny test request; those that answer are used first. A request that fails twice
   on one endpoint moves to the next, so a run finishes on whichever works. The report names the models that
-  answered. To use another order than the `.env` model first, list the model names under `"order"`.
+  answered. Step 7's discussion covers up to 200 studies; if no endpoint takes a prompt that long, it is asked
+  again with the 100 and then the 50 closest studies, and the report says how many it covers. To use another order than the `.env` model first, list the model names under `"order"`.
   The same file can name an embedding endpoint for grouping predictors.
 - **Grouping predictors** uses a codebook the model writes for your concept (`R/codebook.R`): families of
   explanation, and within them specific explanations with definitions. Rules reject vague names and names that

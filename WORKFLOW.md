@@ -97,7 +97,9 @@ the selection, not the field. The same holds for step 1's sample.
    theory behind the mechanism.
 3. Studies that name the concept from steps 1-3 are left out. Linking the two is step 7.
 4. The report lists study designs, the most-cited studies, the theory behind the mechanism and foundational works.
-5. The model reads a sample and writes a map of the field, as in step 1.
+5. The model reads a sample and writes a map of the field, as in step 1. The searches above stay inside the
+   outcome's field; for the map one more search looks for theoretical, qualitative and review work on the
+   predictor in any field. These papers are read for the map only; step 6 does not code them.
 
 **Step 5, the concept**
 

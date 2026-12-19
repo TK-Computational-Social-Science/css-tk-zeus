@@ -195,6 +195,13 @@ if (!exists(".rate_gate")) {
                   error = function(e) list(status = NA, error_text = conditionMessage(e)))
     if (is.na(r$status) && grepl("Operation timed out after", r$error_text, fixed = TRUE))
       stop("too slow: no complete answer within the time limit", call. = FALSE)
+    # A used-up plan or balance is not a busy server: waiting seconds does not help. The endpoint is
+    # set aside for QUOTA_PAUSE_MIN minutes (see .llm_quota()) and the request goes to the next one.
+    if (length(LLM_ENDPOINTS) > 1 && !is.na(r$status) && r$status %in% c(402, 403, 429) &&
+        grepl("usage limit|quota|credit|balance|billing|insufficient", r$error_text %||% "", ignore.case = TRUE)) {
+      .llm_quota(ep, set = TRUE)
+      stop("usage limit of the plan reached", call. = FALSE)
+    }
     overloaded <- is.na(r$status) || r$status %in% c(429, 500, 502, 503, 504)
     if (overloaded) {
       if (attempt == tries) break
@@ -231,6 +238,7 @@ if (!exists(".rate_gate")) {
 .openai_json <- function(prompt, schema, system = NULL, effort = NULL) {
   eps <- .llm_order()
   for (i in seq_along(eps)) {
+    if (i < length(eps) && .llm_quota(eps[[i]])) next          # plan used up a moment ago: straight to the next endpoint
     out <- tryCatch(.openai_json_ep(eps[[i]], prompt, schema, system, tries = if (length(eps) > 1) 2 else 3, effort = effort),
                     error = function(e) {
                       if (i < length(eps)) message(sprintf("  (%s failed: %s; trying %s)", eps[[i]]$model,
@@ -241,6 +249,21 @@ if (!exists(".rate_gate")) {
     last_error <- attr(out, "error")
   }
   stop("No model endpoint gave a usable answer: ", last_error, call. = FALSE)
+}
+
+# An endpoint that says its plan or balance is used up is set aside for QUOTA_PAUSE_MIN minutes, then
+# tried again (plans refill). Shared by parallel requests through a file, like the cool-down.
+QUOTA_PAUSE_MIN <- 10
+.llm_quota <- function(ep, set = FALSE) {
+  f <- file.path(tempdir(), paste0("llm_quota_", gsub("[^A-Za-z0-9]", "", paste(ep$link, ep$model))))
+  if (set) {
+    if (!file.exists(f) || as.numeric(readLines(f, warn = FALSE)[1]) < as.numeric(Sys.time()))
+      message(sprintf("  (%s: the usage limit of its plan is reached; not asking it for %d minutes)", ep$model, QUOTA_PAUSE_MIN))
+    writeLines(as.character(as.numeric(Sys.time()) + QUOTA_PAUSE_MIN * 60), f)
+    return(invisible(TRUE))
+  }
+  until <- suppressWarnings(as.numeric(tryCatch(readLines(f, warn = FALSE)[1], error = function(e) NA)))
+  !is.na(until) && until > as.numeric(Sys.time())
 }
 
 # Health check: one tiny request to each endpoint (at most about 30 s each). Endpoints

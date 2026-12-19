@@ -18,6 +18,9 @@ TOPIC_MAX   <- c(fast = 100, middle = 300, slow = 600)       # papers read per e
 TOPIC_SHARES <- c(review = 1/4, theory = 1/4, qualitative = 1/4, other = 1/4)
 TOPIC_BATCH <- 8           # papers per request
 TOPIC_MAP_LINES <- 300     # most papers shown to the model when it writes the map
+# Words that find theoretical, qualitative and review work: steps 1 and 4 add them to the subject's phrases in one more search.
+TOPIC_WORDS <- paste("(theor* | concept* | framework* | qualitative | interview* | ethnograph* | discourse* | narrative* |",
+                     "critique | critical | meaning* | histor* | review)")
 APPROACHES <- c("theoretical", "qualitative", "quantitative", "mixed methods", "review", "other")
 LEVELS <- c("individual", "interpersonal or group", "organization or institution", "society or system", "several levels", "unclear")
 

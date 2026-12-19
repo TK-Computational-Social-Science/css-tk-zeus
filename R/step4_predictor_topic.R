@@ -323,7 +323,15 @@ outcome_table <- if (length(outc)) c("| outcome | papers |", "|---|---|",
 # ---- Step 4, continued: a map of the field from a reading of the papers found on the predictor, its opposite and the
 #      mechanism, a quarter each of reviews, theoretical, qualitative and other papers (R/topic.R). Reused per paper.
 message("\n[T/5] Reading the field broadly (", TIER, " tier: at most ", TOPIC_MAX[[TIER]], " papers)")
-topic <- explore_topic(pool, list(name = predictor, definition = paste(predictor_definition, "The researcher's mechanism:", mechanism), kind = "predictor"), OUT, TIER)
+# The searches above stay inside the outcome's field (domain words). The map is about the predictor wherever it is
+# studied, so one more search looks for theoretical, qualitative and review work on its phrases in any field.
+# These papers are only read for the map: step 6 does not code them. Studies naming the concept stay with steps 1-3.
+topic_found <- cached("topic", search_bulk(paste(phrase_query(gen$predictor_terms), "+", TOPIC_WORDS), max_results = 2000) %>% mutate(found_by = "topic"))
+topic_cands <- bind_rows(pool, if (nrow(topic_found)) {
+  txt <- paste(topic_found$title, coalesce(topic_found$abstract, ""))
+  topic_found[!topic_found$paperId %in% pool$paperId & has_name(txt, gen$predictor_terms) & !has_name(txt, step1$names_all), ] }) %>%
+  distinct(paperId, .keep_all = TRUE)
+topic <- explore_topic(topic_cands, list(name = predictor, definition = paste(predictor_definition, "The researcher's mechanism:", mechanism), kind = "predictor"), OUT, TIER)
 
 t_step[["4"]] <- Sys.time()
 # ---- Step 5: the predictor at the level of the individual person (R/step5_predictor_concept.R).
