@@ -4,11 +4,13 @@
 nobody has checked them against the papers. They are here so that colleagues can see what each tier produces,
 whatever its quality.
 
-**Step numbers:** all sets but the third topic were made with versions 0.1 and 0.2, which had three steps. In version 0.3 their step 1 is
-steps 1-2 (concept, explanations), their step 2 is steps 3-4 (predictor, effects) and their step 3 is step 5 (link).
+**Step numbers:** the newest set has the seven steps of version 0.3.3 and later. The 0.3.1 set has five: its steps 1-2 are
+now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7. The sets of versions
+0.1 and 0.2 have three: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7.
 
-**Look at the third topic first** (`example_runs_2026-12-18_racial_prejudice_v0.3.1.zip`): it is the only set made with
-the five-step version, and its three tiers share their search terms.
+**Look at the seven-step set first** (`example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip`): it is the only
+set made with the current steps. The 0.3.1 set is the same question with the same searches before the split, so the two
+can be compared directly.
 
 There are two sets on the question in `inputs/` (visible warmth between opposing leaders and affective
 polarization) and one on a second topic (school phone bans). Of these, the fresh set is the newer. The first set shows the earlier
@@ -55,6 +57,53 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## Seven steps, version 0.3.5: `example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip`
+
+Does taking the perspective of a member of another racial group lower racial prejudice? Inputs are in
+`inputs/racial_prejudice/`. Made on 2026-12-19 in the order slow, middle, fast. The slow run took the search names, terms
+and saved searches of the 0.3.1 slow run below (`LIT_SHARE`); middle and fast took them, and the scope of steps 2 and 5,
+from this slow run. All readings and codings are their own. Folders: `outcome` (steps 1-3), `predictor` (steps 4-6),
+`link` (step 7), and `run_status.json` with the minutes per step.
+
+| | `..._seven_steps_fast` | `..._seven_steps_middle` | `..._seven_steps_slow` |
+|---|---|---|---|
+| Time | 40 min | 1 hour 57 minutes | see below |
+| Minutes per step, 1 / 2 / 3 / 4 / 5 / 6 / 7 | 1.5 / 0 / 20 / 1.6 / 0 / 12 / 5 | 3 / 0 / 70 / 3 / 0 / 18 / 23 | 57 / 0.2 / 43 / 4 / 0.2 / 25 / 117 |
+| Step 1: papers read for the map (theoretical / qualitative, as the model classed them) | 100 (6 / 17) | 300 (29 / 53) | 599 (50 / 138) |
+| Step 3: studies coded | 500 | 1,296 | 1,296 |
+| Step 3: studies that explain the concept (findings) | 140 (286) | 284 (582) | 262 (787) |
+| Step 3: full texts read | 0 | 35 | 73 |
+| Step 4: papers read for the map (theoretical / qualitative) | 100 (6 / 4) | 300 (21 / 26) | 600 (46 / 64) |
+| Step 6: studies coded | 325 | 325 | 325 |
+| Step 6: studies that test effects (findings) | 144 (249) | 137 (231) | 131 (348) |
+| Step 6: findings on a variant / on the opposite | 221 / 1 | 196 / 1 | 297 / 16 |
+| Step 6: full texts read | 0 | 43 | 64 |
+| Step 7: studies compared | 150 | 498 | 1,032 |
+| Step 7: relevant studies (causal) | 102 (31) | 269 (82) | 343 (104) |
+| Step 7: direct tests of predictor on outcome (randomized or quasi-experimental) | 22 (12) | 44 (20) | 64 (34) |
+| Step 7: relevant studies read in full text | 0 | 40 | 103 |
+
+What to know:
+
+- **Middle and fast ran once per step, without restarts, and MiniMax-M3.1-Flash answered everything.** Their steps 2
+  and 5 show 0 minutes because the scope came from the slow run.
+- **The slow run's times are not typical.** The main model's token plan was used up twice during it: at the start
+  (step 1: 57 minutes, of which the reading itself takes about 5) and from the middle of step 7 (117 minutes, against 21
+  in the 0.3.1 run). The slower fallback model, gemma-4-26b-a4b-it, then made most of step 7's codings; step 7's report
+  names only the main model, because its count of requests covers the last start. Steps 1-6 took 2 hours 9 minutes.
+- **The slow run was finished in three parts.** Steps 1-6 ran with the commit before 0.3.4. Step 7 stopped at its
+  discussion, which the fallback model could not take (version 0.3.4 lets it shrink). Step 4's map was then redone with
+  the wider search of 0.3.4 (600 papers instead of 461, 143 instead of 41 picked as qualitative), and step 7's
+  discussion with the main model. The scope of step 5 and the codings of step 6 are from before the wider search.
+- **The scope of step 2 changes what step 3 counts.** Against the 0.3.1 slow run with the same searches, the studies
+  coded "not about the concept" rose from 302 to 601 of 1,296, and the explanatory ones fell from 348 to 262. In a
+  sample of 30 that moved, most were about structural racism, colour-blind attitudes, history, or groups other than
+  racial ones; a few were studies of whole populations (for example search-engine data), which the scope leaves out.
+- **Most of step 6's findings are still marked "variant".** Step 5 states the predictor as perspective taking toward
+  a member of another social group, and lists perspective taking in general as a variant; most coded studies are of the
+  general kind. They are kept and marked.
+- **In step 6 all tiers coded the same 325 studies,** fewer than the fast tier's limit of 500.
 
 ## Third topic, version 0.3.1: `example_runs_2026-12-18_racial_prejudice_v0.3.1.zip`
 

@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.3.5 (tag `v0.3.5`) | Step 7's report names the models over all starts of the step, not only the last one | `examples/example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip` |
 | 0.3.4 (tag `v0.3.4`) | Step 4 reads the predictor's literature in any field for its map (one more search for theoretical, qualitative and review work, as in step 1); step 7's discussion is asked again with fewer studies when no model takes the full prompt, and no longer stops the run; an endpoint whose plan is used up is set aside for 10 minutes | none yet |
 | 0.3.3 (tag `v0.3.3`) | Seven steps: the first step of each side is split into a broad topic step (a map of the field from a reading of theoretical, qualitative and quantitative papers) and a concept step (the concept at the level of the individual person, with what counts, what does not and the variants; added to the coding instructions). Fast codes up to 500 studies, middle up to 2,000. Scripts and tests renamed; input files are `inputs/outcome.json` and `inputs/mechanism.json`; output folders `outcome/`, `predictor/`, `link/` (old ones are renamed on the next run) | none yet |
 | 0.3.2 (tag `v0.3.2`) | `result.json` names the steps with the new numbers (`"1-2"`, `"3-4"`, `"5"`); in steps 3-4, `n_full_texts` counts the full texts read (as in steps 1-2) and `n_coded_fulltext` the studies coded again from full text | none (same results as 0.3.1) |
@@ -27,7 +28,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 | 0.2 (tag `v0.2`) | Three steps; the predictor step also codes studies with the language model; search names and terms checked against what they find | `examples/example_runs_2026-12-18_fresh.zip`, `examples/example_runs_2026-12-18_phoneless_schools.zip` |
 | 0.1 (tag `v0.1`) | Three steps in three tiers; the predictor step tags studies by keyword rules only | `examples/example_runs_2026-12-17.zip` |
 
-The examples use older numberings. Those of 0.1 and 0.2 have three steps: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7. That of 0.3.1 has five: its steps 1-2 are now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7.
+The examples of versions before 0.3.3 use older numberings. Those of 0.1 and 0.2 have three steps: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7. That of 0.3.1 has five: its steps 1-2 are now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7.
 
 ## Setup
 
