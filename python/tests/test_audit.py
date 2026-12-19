@@ -66,7 +66,9 @@ def run_dir(tmp_path):
 
 
 def spans(folder):
-    return [json.loads(line) for line in (folder / trace.SPANS_FILE).read_text().splitlines()]
+    """The spans of a run; `link` records (trace.link: no span_id, no name) are left out."""
+    records = [json.loads(line) for line in (folder / trace.SPANS_FILE).read_text().splitlines()]
+    return [r for r in records if r.get("kind") != "link"]
 
 
 def test_plan_covers_texts_arms_and_comparisons():
