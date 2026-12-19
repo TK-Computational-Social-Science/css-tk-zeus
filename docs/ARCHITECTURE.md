@@ -298,6 +298,15 @@ Ids and attribute names follow OpenTelemetry (W3C trace ids, GenAI semantic conv
 spans can be exported to Langfuse or any OTLP collector. `ZEUS_TRACE=0` turns tracing off; a span
 that cannot be written never stops a run.
 
+A step gives each job of `chat_many` an `agent` dict (role, reads, produces, round, group_key): every
+call then gets its own agent span with the llm span under it. Roles in zeus-run: ideator (one per idea
+prompt), novelty_checker, evidence_reviewer, reviewer, judge, iterator, treatment_writer,
+placebo_writer, ethics_reviewer, reporter, respondent; `sample_personas` is a step that produces the
+personas. A persona is an entity the respondent reads, not an agent of its own. Ids that exist only
+after the answer is parsed (ideas, treatments) are tied to their call with `trace.link`. The platform
+imports agents, entities and inputs into the tables `agent`, `entity`, `span_input`
+(`GET /api/runs/{run}/dataflow`).
+
 ## 7. The unified runner (`zeus-run`)
 
 Ricsi's runner keeps a manifest with the status of each stage and a fingerprint of the settings,

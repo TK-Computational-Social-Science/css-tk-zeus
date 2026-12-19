@@ -49,9 +49,13 @@ def evidence_reviews(run, ideas, concept, evidence, models, replicates, rnd, min
         user_prompt = study_block(run.study) + "\n\n" + user_prompt
         for model, rep in product(models, range(1, replicates + 1)):
             metadata.append((idea, model, rep))
+            iid = idea["idea_id"]
             jobs.append(dict(model=model, replicate=rep, stage="evidence_review", messages=[
                 {"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt},
-            ]))
+            ], agent=dict(role="evidence_reviewer", round=rnd, group_key=f"idea:{iid}", reads=[
+                {"entity": f"idea:{iid}", "role": "subject"},
+                {"entity": f"evidence:{source.record['evidence_id']}", "role": "context"}],
+                produces=[f"review:{iid}:{model}:{rep}:round{rnd}"])))
     reviews, scores, decisions = [], [], []
     valid_by_id = {idea["idea_id"]: [] for idea in ideas}
     for (idea, model, rep), result in zip(metadata, chat_many(run, jobs, raise_if_all_failed=False)):
@@ -124,7 +128,11 @@ def _bt_job(run, first, second, model, attempt):
     )
     replicate = int(digest([first["idea_id"], first["revision"], second["idea_id"], second["revision"]])[:12], 16)
     return dict(model=model, stage="pairwise_idea_review", replicate=replicate * 3 + attempt,
-                temperature=0, messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}])
+                temperature=0, messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+                agent=dict(role="judge", name="judge:ideas", reads=[
+                    {"entity": f"idea:{first['idea_id']}", "role": "opponent", "position": 0},
+                    {"entity": f"idea:{second['idea_id']}", "role": "opponent", "position": 1}],
+                    produces=[f"judgment:{first['idea_id']}:{second['idea_id']}:{model}:{attempt}"]))
 
 
 def _connected(n, pairs):

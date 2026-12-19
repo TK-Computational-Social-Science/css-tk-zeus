@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import trace
 from .config import LITERATURE_FILE, NO_LITERATURE, fill, goal_sign, read_prompt, study_block
 from .llm import AllCallsFailed, chat_many, model_config
 from .parsing import as_bool, extract_json, num, parse_answer
@@ -137,7 +138,9 @@ def _novel_mechanisms(run, model, mechanisms, known, attempt, temperature):
                          proposals=json.dumps(pending, ensure_ascii=False))
     try:
         rec = chat_many(run, [dict(model=model, stage="idea_novelty", replicate=attempt,
-                                   temperature=temperature, messages=messages)], raise_if_all_failed=False)[0]
+                                   temperature=temperature, messages=messages,
+                                   agent=dict(role="novelty_checker", round=attempt))],
+                        raise_if_all_failed=False)[0]
     except (AllCallsFailed, ConnectionError) as exc:
         warnings.warn(f"idea novelty model check unavailable: {exc}")
         return finish(check_skipped=True)
@@ -191,7 +194,11 @@ def _named_idea_replies(run, names, jobs, values, *, known=None, notes=None, att
             if proposals:
                 hint = dict(hint, candidate_typicalities={c["candidate_id"]: c["typicality_prob"]
                                                           for c in proposals["candidates"]})
-            requests.append(dict(job, stage=f"ideas:{name}", hint=hint,
+            draft = f"idea_draft:{job['model']}:{job['replicate']}"
+            agent = dict(role="ideator", name=f"ideator:{name}", group_key=draft,
+                         reads=[{"entity": f"{draft}:{key}", "role": "context"} for key in results],
+                         produces=[] if final else [f"{draft}:{name}"])
+            requests.append(dict(job, stage=f"ideas:{name}", hint=hint, agent=agent,
                                  messages=[{"role": "system", "content": fill(system, **context)},
                                            {"role": "user", "content": prompt}]))
         next_active = []
@@ -382,10 +389,13 @@ def generate_ideas(run, models: list[str], n: int = 10, batches: int = 1,
             known = [row["mechanism"] for row in rows] if counts is not None else None
             replies = _named_idea_replies(run, names, jobs, values, known=known, notes=notes, attempt=attempt)
         else:
-            legacy = [dict(job, stage="ideas", messages=_messages(run, "idea_generation", **values)) for job in jobs]
+            legacy = [dict(job, stage="ideas", messages=_messages(run, "idea_generation", **values),
+                           agent=dict(role="ideator", group_key=f"idea_draft:{job['model']}:{job['replicate']}"))
+                      for job in jobs]
             replies = ((job, rec, extract_json(rec["output"]) if rec["status"] == "ok" else None, None)
                        for job, rec in zip(jobs, chat_many(run, legacy)))
         rows.extend(_generated_idea_rows(replies, n, batches, counts, tag=tag))
+    trace.link_rows(run, rows, "idea", "idea_id")
     if groups and not rows:
         if idea_novelty_attempts:
             raise RuntimeError(f"no complete ideas after {used} novelty attempt(s); see calls.jsonl")
@@ -485,7 +495,10 @@ def review_ideas(run, reviewers: list[str], replicates: int = 5, ideas: list[str
             if skip_self and rv == row["model"]:
                 continue
             jobs.append(dict(model=rv, stage="idea_review", replicate=rep, temperature=temperature,
-                             messages=_messages(run, "idea_review", proposal=idea_text(row), **base)))
+                             messages=_messages(run, "idea_review", proposal=idea_text(row), **base),
+                             agent=dict(role="reviewer", group_key=f"idea:{row['idea_id']}",
+                                        reads=[{"entity": f"idea:{row['idea_id']}", "role": "subject"}],
+                                        produces=[f"review:{row['idea_id']}:{rv}:{rep}"])))
             meta.append((row["idea_id"], rv, rep))
     rows = [_review_row(rec, "idea_id", i, rv, rep, IDEA_SCORES)
             for (i, rv, rep), rec in zip(meta, chat_many(run, jobs))]
@@ -534,9 +547,12 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
         messages = _messages(run, "idea_iteration", accepted_ideas=accepted, rejected_ideas=rejected, **base)
         if novelty_feedback:
             messages[-1]["content"] += "\n\nAvoid these earlier rejected proposals:\n" + "\n".join(novelty_feedback)
+        feedback = [{"entity": f"review:{r.idea_id}:{r.reviewer}:{r.replicate}", "role": "feedback"}
+                    for r in run.read("idea_reviews.csv").itertuples()] if run.path("idea_reviews.csv").exists() else []
         rec = chat_many(run, [dict(model=model, stage="idea_iteration", replicate=attempt - 1,
                                    temperature=temperature, hint={"words": run.study["treatment_words"]},
-                                   messages=messages)],
+                                   messages=messages,
+                                   agent=dict(role="iterator", round=rnd, reads=feedback))],
                         raise_if_all_failed=False)[0]
         obj = extract_json(rec["output"]) if rec["status"] == "ok" else None
         if not isinstance(obj, dict):
@@ -554,6 +570,7 @@ def iterate_ideas(run, model: str, reviewers: list[str], replicates: int = 5,
                 continue
         row = _idea_row(obj, f"{model}_r{rnd}_1", rnd, model, rec["call_id"])
         run.add("ideas.csv", pd.DataFrame([row]), ["idea_id"])
+        trace.link(run, rec["call_id"], f"idea:{row['idea_id']}")
         new_ids.append(row["idea_id"])
         ranking = review_ideas(run, reviewers, replicates, ideas=[row["idea_id"]],
                                temperature=temperature, accept_share=accept_share)
@@ -589,11 +606,14 @@ def generate_treatments(run, model: str, top_k: int = 3, n_per_idea: int = 3,
     jobs = [dict(model=model, stage="treatments", replicate=0, temperature=temperature,
                  hint={"n": n_per_idea, "words": run.study["treatment_words"]},
                  messages=_messages(run, "treatment_generation", idea=idea_text(all_ideas.loc[i]),
-                                    n=n_per_idea, **base)) for i in ideas]
+                                    n=n_per_idea, **base),
+                 agent=dict(role="treatment_writer", group_key=f"idea:{i}",
+                            reads=[{"entity": f"idea:{i}", "role": "subject"}])) for i in ideas]
     if placebo:
         jobs.append(dict(model=model, stage="placebo", replicate=0, temperature=temperature,
                          hint={"words": run.study["treatment_words"]},
-                         messages=_messages(run, "placebo_generation", **base)))
+                         messages=_messages(run, "placebo_generation", **base),
+                         agent=dict(role="placebo_writer")))
     recs = chat_many(run, jobs)
     rows = []
     for i, rec in zip(ideas, recs):
@@ -622,6 +642,7 @@ def generate_treatments(run, model: str, top_k: int = 3, n_per_idea: int = 3,
                  "n_words": 0, "model": None, "call_id": None})
     new = pd.DataFrame(rows)
     run.add("treatments.csv", new, ["arm_id"])
+    trace.link_rows(run, new, "treatment", "arm_id")
     lo, hi = run.study["treatment_words"]
     off = new[(new["arm_type"] != "control") & ((new["n_words"] < lo) | (new["n_words"] > hi))]
     if len(off):
@@ -685,7 +706,10 @@ def review_treatments(run, reviewers: list[str], replicates: int = 2, arms: list
             eth_jobs.append(dict(model=rv, stage="treatment_ethics", replicate=1, temperature=temperature,
                                  messages=[{"role": "system", "content": ETHICS_SYSTEM},
                                            {"role": "user", "content": f"Text:\n{row['text']}\n\n"
-                                            'Reply with only JSON: {"ethics_concern": false}'}]))
+                                            'Reply with only JSON: {"ethics_concern": false}'}],
+                                 agent=dict(role="ethics_reviewer", group_key=f"treatment:{row['arm_id']}",
+                                            reads=[{"entity": f"treatment:{row['arm_id']}", "role": "subject"}],
+                                            produces=[f"ethics:{row['arm_id']}:{rv}"])))
             eth_arms.append(row["arm_id"])
     bad_arms = []
     for arm, rec in zip(eth_arms, chat_many(run, eth_jobs)):
@@ -706,7 +730,12 @@ def review_treatments(run, reviewers: list[str], replicates: int = 2, arms: list
             for rv, rep in product(reviewers, range(1, replicates + 1)):
                 jobs.append(dict(model=rv, stage="treatment_review", replicate=rep, temperature=temperature,
                                  messages=_messages(run, "treatment_review", idea=idea_str,
-                                                    treatment_a=texts[a], treatment_b=texts[b], **base)))
+                                                    treatment_a=texts[a], treatment_b=texts[b], **base),
+                                 agent=dict(role="judge", group_key=f"idea:{idea_id}", reads=[
+                                     {"entity": f"idea:{idea_id}", "role": "context"},
+                                     {"entity": f"treatment:{arm_ids[a]}", "role": "opponent", "position": 0},
+                                     {"entity": f"treatment:{arm_ids[b]}", "role": "opponent", "position": 1}],
+                                     produces=[f"judgment:{arm_ids[a]}:{arm_ids[b]}:{rv}:{rep}"])))
                 meta.append((idea_id, arm_ids[a], arm_ids[b], rv, rep))
 
     rows = []
@@ -828,9 +857,14 @@ def simulate_responses(run, models: list[str], design: str = "within", seed: int
         for p, a in pairs:
             # replicate = persona row (1-based, as in R): identical persona texts must not share
             # one cached answer, or the t-tests count copies as independent respondents.
+            pid, arm = personas.iloc[p]["persona_id"], arms.iloc[a]["arm_id"]
             jobs.append(dict(model=model, stage="respondent", replicate=p + 1, temperature=temperature,
                              hint={"n_options": len(run.study["response_options"])},
-                             messages=respondent_messages(run, texts[p], arms.iloc[a]["text"])))
+                             messages=respondent_messages(run, texts[p], arms.iloc[a]["text"]),
+                             agent=dict(role="respondent", persona_template="render_persona", group_key=f"persona:{pid}",
+                                        reads=[{"entity": f"persona:{pid}", "role": "context"},
+                                               {"entity": f"treatment:{arm}", "role": "subject"}],
+                                        produces=[f"response:{pid}:{arm}:{model}"])))
             meta.append((model, p, a))
     _step_log(run, f"simulate: {len(jobs)} respondent calls ({len(personas)} personas x "
           f"{len(arms) if design == 'within' else 1} arm(s) x {len(models)} model(s))")
@@ -874,7 +908,10 @@ def check_room(run, models: list[str], n: int = 50, design: str = "within",
     texts = [render_persona(personas.iloc[p], run.study) for p in range(n)]
     k = len(run.study["response_options"])
     jobs = [dict(model=m, stage="respondent", replicate=p + 1, temperature=temperature,
-                 hint={"n_options": k}, messages=respondent_messages(run, texts[p], ""))
+                 hint={"n_options": k}, messages=respondent_messages(run, texts[p], ""),
+                 agent=dict(role="respondent", name="respondent:room", persona_template="render_persona",
+                            group_key=f"persona:{personas.iloc[p]['persona_id']}",
+                            reads=[{"entity": f"persona:{personas.iloc[p]['persona_id']}", "role": "context"}]))
             for m in models for p in range(n)]
     recs = chat_many(run, jobs)
     sign = goal_sign(run.study)

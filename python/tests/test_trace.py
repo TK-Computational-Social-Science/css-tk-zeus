@@ -110,11 +110,19 @@ def test_zeus_run_writes_one_stage_span_per_stage_under_its_invocation(tmp_path)
     assert all(s["parent_span_id"] == root["span_id"] for s in stage_spans)
     assert {s["name"]: s["attributes"]["zeus.stage_status"] for s in stage_spans} == stages
     stage_ids = {s["span_id"]: s["name"] for s in stage_spans}
+    by_id = {s["span_id"]: s for s in all_spans if "span_id" in s}
+
+    def stage_of(span):
+        while span is not None and span["kind"] != "stage":
+            span = by_id.get(span["parent_span_id"])
+        return span and span["name"]
+
     llm_spans = [s for s in all_spans if s["kind"] == "llm"]
-    assert llm_spans and all(s["parent_span_id"] in stage_ids for s in llm_spans)
+    assert llm_spans and all(by_id[s["parent_span_id"]]["kind"] in ("agent", "stage") for s in llm_spans)
     report_calls = [s for s in llm_spans if s["attributes"]["zeus.call_stage"] == "report_writing"]
-    assert report_calls and {stage_ids[s["parent_span_id"]] for s in report_calls} == {"reports"}
-    ids = {s["span_id"] for s in all_spans}
+    assert report_calls and {stage_of(s) for s in report_calls} == {"reports"}
+    assert {by_id[s["parent_span_id"]]["name"] for s in report_calls} == {"reporter"}
+    ids = set(by_id)
     assert all(rec["span_id"] in ids for rec in calls(run))
 
 
@@ -129,3 +137,47 @@ def test_a_resumed_zeus_run_keeps_its_trace(tmp_path):
     assert len(roots) == 2                                   # one invocation span per process
     replayed = [s for s in all_spans if s["kind"] == "llm" and s["attributes"]["zeus.cache_hit"]]
     assert not replayed or all(s["parent_span_id"] for s in replayed)
+
+
+def test_each_job_of_a_batch_gets_its_own_agent_span(tmp_path, study_path, models_path):
+    run = zeus.start_run(study_path, root=tmp_path, run_id="t", models=models_path)
+    jobs = [dict(model="mock-b", stage="treatment_ethics", messages=[{"role": "user", "content": f"Arm {i}"}],
+                 agent=dict(role="ethics_reviewer", group_key=f"treatment:t{i}",
+                            reads=[{"entity": f"treatment:t{i}", "role": "subject"}],
+                            produces=[f"ethics:t{i}"])) for i in range(3)]
+    with trace.stage(run, "treatments") as st:
+        llm.chat_many(run, jobs, workers=3)
+    all_spans = spans(run)
+    agents = [s for s in all_spans if s["kind"] == "agent"]
+    assert len(agents) == 3 and all(a["parent_span_id"] == st.span_id for a in agents)
+    assert sorted(a["produces"][0] for a in agents) == ["ethics:t0", "ethics:t1", "ethics:t2"]
+    assert all(a["attributes"]["zeus.agent.role"] == "ethics_reviewer" for a in agents)
+    assert all(a["attributes"]["gen_ai.request.model"] == "mock-b" for a in agents)
+    llm_parents = {s["parent_span_id"] for s in all_spans if s["kind"] == "llm"}
+    assert llm_parents == {a["span_id"] for a in agents}
+    assert {a["attributes"]["zeus.call_id"] for a in agents} == {r["call_id"] for r in calls(run)}
+
+
+def test_link_names_the_entities_of_a_call(tmp_path):
+    run = Folder(tmp_path)
+    trace.link_rows(run, [{"idea_id": "a_r0_1", "call_id": "c1"}, {"idea_id": "a_r0_2", "call_id": "c1"},
+                          {"idea_id": "x", "call_id": None}], "idea", "idea_id")
+    link, = [json.loads(line) for line in (tmp_path / trace.SPANS_FILE).read_text().splitlines()]
+    assert link["kind"] == "link" and link["call_id"] == "c1"
+    assert link["produces"] == ["idea:a_r0_1", "idea:a_r0_2"]
+
+
+def test_a_full_mock_experiment_traces_who_read_what(tmp_path, population_path):
+    run = run_unified(root=tmp_path, run_id="flow", n_ideas=2, iteration_rounds=0, top_k=1, n_per_idea=2,
+                      pair_bootstrap=0, population=population_path, n_personas=4, room_pilot=2)
+    all_spans = spans(run)
+    roles = {s["attributes"].get("zeus.agent.role") for s in all_spans if s["kind"] == "agent"}
+    assert {"ideator", "evidence_reviewer", "treatment_writer", "judge", "reporter", "respondent"} <= roles
+    produced = {e for s in all_spans for e in s.get("produces", [])}
+    produced |= {e for s in all_spans if s.get("kind") == "link" for e in s["produces"]}
+    read = {r["entity"] if isinstance(r, dict) else r for s in all_spans for r in s.get("reads", [])}
+    personas = {e for e in produced if e.startswith("persona:")}
+    assert len(personas) == 4 and personas <= read
+    assert any(e.startswith("idea:") for e in produced & read)
+    assert any(e.startswith("treatment:") for e in produced & read)
+    assert sum(e.startswith("response:") for e in produced) >= 4

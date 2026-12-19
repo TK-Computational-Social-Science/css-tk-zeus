@@ -220,5 +220,46 @@ custom_model = Table(
     Column("created_at", UTCDateTime(), nullable=False),
 )
 
+# Agent tracing (docs: the agent tracing proposal, 19 December 2026). A run that writes spans.jsonl
+# (zeus.trace) also has agent, tool and step spans, kept in the span table (kind agent | tool | step |
+# invocation; the agent's id, the round and the tracer's own span id in attrs_json). Three more tables
+# hold what the dataflow graph needs:
+# - agent: one row per role with one configuration (model, prompt template hash, persona template);
+# - entity: a thing a span produced and other spans read (idea:7, review:7:r2), with the span that made it;
+# - span_input: which entities a span read, in which role (subject, context, feedback, vote, opponent)
+#   and at which position of its prompt (the A or B side of a pairwise comparison).
+# An edge of the dataflow graph is entity.produced_by_span -> span_input.span_id.
+agent = Table(
+    "agent", metadata,
+    Column("id", String(96), primary_key=True),
+    Column("run_id", String(64), ForeignKey("run.id"), nullable=False, index=True),
+    Column("role", Text, nullable=False),               # ideator | reviewer | judge | iterator | respondent ...
+    Column("name", Text, nullable=False),
+    Column("model", Text),
+    Column("prompt_sha", String(32)),
+    Column("persona_template", Text),
+    Column("config_json", JSON),
+)
+
+entity = Table(
+    "entity", metadata,
+    Column("id", String(255), primary_key=True),
+    Column("run_id", String(64), ForeignKey("run.id"), nullable=False, index=True),
+    Column("kind", String(32), nullable=False),          # the key's prefix: idea | review | treatment | persona ...
+    Column("key", Text, nullable=False),                 # idea:7
+    Column("produced_by_span", String(160), ForeignKey("span.id")),   # none: made outside the trace
+    Column("locator", Text),                             # where it lives: "ideas.parquet#idea_id=7"
+    UniqueConstraint("run_id", "key", name="uq_entity_run_key"),
+)
+
+span_input = Table(
+    "span_input", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("span_id", String(160), ForeignKey("span.id"), nullable=False, index=True),
+    Column("entity_id", String(255), ForeignKey("entity.id"), nullable=False, index=True),
+    Column("role", String(16)),                          # subject | context | feedback | vote | opponent
+    Column("position", Integer),
+)
+
 # Children before parents: the order in which a run's rows are deleted before a re-import.
-RUN_CHILDREN = (contract_check, artifact, llm_call, span, stage_run)
+RUN_CHILDREN = (contract_check, artifact, span_input, entity, agent, llm_call, span, stage_run)

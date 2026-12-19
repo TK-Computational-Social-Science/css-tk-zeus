@@ -295,8 +295,10 @@ def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
     known = [row["mechanism"] for row in ideas.values()]
     for attempt in range(max(novelty_attempts, 1)):
         replicate = rnd if not novelty_attempts else (rnd - 1) * novelty_attempts + attempt
-        result = chat(run, generator, [system, user], "unified_iteration", replicate=replicate,
-                      hint={"goal": run.study["goal"], "words": run.study["treatment_words"]})
+        with trace.agent(run, "iterator", model=generator, round=rnd,
+                         reads=[{"entity": f"idea:{row['idea_id']}", "role": "feedback"} for row in parents]):
+            result = chat(run, generator, [system, user], "unified_iteration", replicate=replicate,
+                          hint={"goal": run.study["goal"], "words": run.study["treatment_words"]})
         response = extract_json(result["output"])
         if not isinstance(response, dict) or not all(
             isinstance(response.get(field), str) and response[field].strip()
@@ -315,6 +317,7 @@ def _new_idea(run, rnd, feedback, evidence, generator, novelty_attempts):
     row = _idea_row(response, f"{generator}_r{rnd}_1", rnd, generator, result["call_id"])
     row.update(parent_idea_id=parent["idea_id"], parent_revision=parent["revision"], revision=1)
     run.add("ideas", pd.DataFrame([row]), ["idea_id", "revision"])
+    trace.link(run, result["call_id"], f"idea:{row['idea_id']}")
     return True
 
 
@@ -348,11 +351,18 @@ def _reports(run, config, selected, evidence, concept, manifest, save, show_file
                           concept_evidence_id=concept.record["evidence_id"])
         if iid in designed:
             log(f"[reports] Preparing report for {iid}")
-            generate_report(
-                run, iid, config["report_model"], concept_literature=concept.summary(1),
-                output_id="idea-" + digest([iid, selected_idea["revision"]])[:20],
-                provenance=provenance,
-            )
+            arms = run.read("design")
+            arms = arms.loc[arms["idea_id"] == iid, "arm_id"].tolist() if len(arms) else []
+            with trace.agent(run, "reporter", model=config["report_model"], group_key=f"idea:{iid}",
+                             reads=[{"entity": f"idea:{iid}", "role": "subject"},
+                                    {"entity": f"evidence:{source.record['evidence_id']}", "role": "context"},
+                                    *({"entity": f"treatment:{a}", "role": "context"} for a in arms)]) as reporter:
+                generate_report(
+                    run, iid, config["report_model"], concept_literature=concept.summary(1),
+                    output_id="idea-" + digest([iid, selected_idea["revision"]])[:20],
+                    provenance=provenance,
+                )
+                reporter.produces(f"report:{iid}")
             provenance["status"] = "complete"
         else:
             provenance.update(status="missing_design", reason="No usable reviewed treatment arm")
@@ -593,7 +603,10 @@ def _locked_run(config, study, models, directory, through):
         active = clock.begin("sample")
         if run.read("personas").empty:
             log("[sample] Drawing the silicon sample")
-            sample_personas(run, load_population(config["population"]), n=config["n_personas"], seed=config["seed"])
+            with trace.step(run, "sample_personas") as sampling:
+                drawn = sample_personas(run, load_population(config["population"]), n=config["n_personas"],
+                                        seed=config["seed"])
+                sampling.produces(*(f"persona:{p}" for p in drawn["persona_id"]))
         validate_handoffs(run, active)
         if checkpoint(active):
             return run

@@ -279,6 +279,11 @@ def create_app(engine: Engine | None = None, roots: list[Path] | None = None, ui
         from . import graph
         return graph.build(engine, ref)
 
+    @app.get("/api/runs/{ref}/dataflow")
+    def api_dataflow(ref: str, collapse: str | None = None):
+        from . import dataflow
+        return dataflow.build(engine, ref, collapse)
+
     @app.get("/api/runs/{ref}/calls")
     def api_run_calls(ref: str, stage: str | None = None, model: str | None = None, status: str | None = None):
         return run_calls(engine, ref, stage, model, status)

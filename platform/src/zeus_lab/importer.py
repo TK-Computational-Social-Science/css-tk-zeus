@@ -9,6 +9,7 @@ What is read, and from where:
 | run_settings.json (zeus-run) | the config and the mode |
 | study.yaml (run_zeus folders) | the study |
 | calls.jsonl (zeus.llm, every runner) | one llm span and llm_call per line; time = end, latency_s = duration |
+| spans.jsonl (zeus.trace, Python runs since T1) | invocation, agent, tool and step spans; agents; the entities spans read and produced; an llm span hangs under its agent |
 | literature_llm_requests.jsonl + literature_llm_answers.jsonl (R workflow v1) | one llm span per request |
 | reviews_raw.jsonl, at any depth (Attila's evidence-based reviewer) | calls not already in calls.jsonl |
 | every other file | an artifact row: path, sha256, bytes, rows, the stage it belongs to |
@@ -210,6 +211,7 @@ def _calls_jsonl(folder: Path) -> Iterator[dict]:
                    completion_tokens=_int(rec.get("completion_tokens")),
                    reasoning_tokens=_int(rec.get("reasoning_tokens")),
                    call_id=rec.get("call_id"), cache_key=rec.get("cache_key"),
+                   trace_span_id=rec.get("span_id"),
                    request_path=f"calls.jsonl:{n}", response_path=f"calls.jsonl:{n}",
                    attrs={"replicate": rec.get("replicate"), "temperature": rec.get("temperature"),
                           "max_tokens": rec.get("max_tokens")})
@@ -378,8 +380,138 @@ def _release(conn: Connection, manifest: dict | None, when: dt.datetime | None) 
     return rid
 
 
+# ----------------------------------------------------------------------------------------- the trace
+
+TRACE_KINDS = {"invocation", "step", "agent", "tool"}       # stage and llm spans come from the manifest and calls
+
+
+def read_trace(folder: Path) -> tuple[list[dict], list[dict]]:
+    """The spans and the links of spans.jsonl (zeus.trace), each a dict as written; none when the run has
+    no trace."""
+    path = folder / "spans.jsonl"
+    if not path.is_file():
+        return [], []
+    spans, links = [], []
+    for _, rec in _jsonl(path):
+        if rec.get("kind") == "link":
+            links.append(rec)
+        elif isinstance(rec.get("span_id"), str):
+            spans.append(rec)
+    return spans, links
+
+
+def _entity_ref(item) -> dict | None:
+    """A reads or produces item: "idea:7", or {"entity": "idea:7", "role": ..., "position": ..., "locator": ...}."""
+    if isinstance(item, str) and item:
+        return {"entity": item}
+    if isinstance(item, dict) and isinstance(item.get("entity"), str) and item["entity"]:
+        return item
+    return None
+
+
+def _hashed(key: str, *parts) -> str:
+    return f"{key}:" + hashlib.sha256("\x1f".join(str(p) for p in parts).encode("utf-8")).hexdigest()[:24]
+
+
+def agent_of(key: str, attrs: dict) -> dict:
+    """The agent row of an agent span: its role and configuration, the same id for the same configuration."""
+    role = attrs.get("zeus.agent.role") or attrs.get("gen_ai.agent.name") or "agent"
+    name = attrs.get("gen_ai.agent.name") or role
+    model = attrs.get("gen_ai.request.model")
+    sha = attrs.get("zeus.agent.prompt_sha")
+    persona = attrs.get("zeus.agent.persona_template")
+    return dict(id=_hashed(key, "agent", role, name, model, sha, persona), run_id=key, role=role, name=name,
+                model=model, prompt_sha=sha, persona_template=persona, config_json=None)
+
+
+def _trace_rows(key: str, trace: list[dict], stage_spans: dict[str, str], stage_ids: dict[str, str],
+                links: list[dict] = ()):
+    """Span, agent, entity and span_input rows from a trace, and the map tracer span id -> span row id.
+    Stage spans map onto the run's stage spans (one per stage, also across resumes); invocation, agent,
+    tool and step spans become rows; llm spans are left to the calls (cached calls are counted on their
+    parent as cached_calls)."""
+    by_id = {t["span_id"]: t for t in trace}
+    row_of: dict[str, str] = {}
+    for t in trace:
+        if t.get("kind") == "stage" and t.get("name") in stage_spans:
+            row_of[t["span_id"]] = stage_spans[t["name"]]
+        elif t.get("kind") in TRACE_KINDS:
+            row_of[t["span_id"]] = f"{key}:t:{t['span_id']}"
+
+    def depth(t, seen=0):
+        p = by_id.get(t.get("parent_span_id"))
+        return 0 if p is None or seen > 64 else 1 + depth(p, seen + 1)
+
+    def stage_of(t, seen=0):
+        while t is not None and seen < 64:
+            if t.get("kind") == "stage":
+                return t.get("name")
+            t, seen = by_id.get(t.get("parent_span_id")), seen + 1
+        return None
+
+    cached = Counter(t.get("parent_span_id") for t in trace
+                     if t.get("kind") == "llm" and (t.get("attributes") or {}).get("zeus.cache_hit"))
+    spans, agents, made, reads = [], {}, {}, []
+    for t in sorted((t for t in trace if t.get("kind") in TRACE_KINDS), key=depth):
+        attrs = dict(t.get("attributes") or {})
+        row = dict(id=row_of[t["span_id"]], parent_id=row_of.get(t.get("parent_span_id")), run_id=key,
+                   stage_run_id=stage_ids.get(stage_of(t)), kind=t["kind"], name=t.get("name"),
+                   started_at=_time(t.get("start")), ended_at=_time(t.get("end")), status=t.get("status"),
+                   attrs_json=None)
+        extra = {"otel_span_id": t["span_id"], "otel_trace_id": t.get("trace_id")}
+        if t["kind"] == "agent":
+            a = agent_of(key, attrs)
+            agents[a["id"]] = a
+            extra["agent"] = a["id"]
+        if cached.get(t["span_id"]):
+            extra["cached_calls"] = cached[t["span_id"]]
+        if t.get("error"):
+            extra["error"] = str(t["error"])[:500]
+        row["attrs_json"] = {**{k: v for k, v in attrs.items() if v is not None}, **extra}
+        spans.append(row)
+    # Links (trace.link): entities produced by the agent behind a call, known only after its answer was parsed.
+    # The producer is the parent of the call's llm span, preferring the call that was actually made.
+    producer_of_call: dict[str, str] = {}
+    for t in sorted((t for t in trace if t.get("kind") == "llm"),
+                    key=lambda t: bool((t.get("attributes") or {}).get("zeus.cache_hit"))):
+        cid = (t.get("attributes") or {}).get("zeus.call_id")
+        row = row_of.get(t.get("parent_span_id"))
+        if cid and row and cid not in producer_of_call:
+            producer_of_call[cid] = row
+    for link in links:
+        row = producer_of_call.get(str(link.get("call_id")))
+        for item in (link.get("produces") or []) if row else []:
+            ref = _entity_ref(item)
+            if ref and ref["entity"] not in made:
+                made[ref["entity"]] = (row, ref.get("locator"))
+    for t in trace:
+        row = row_of.get(t["span_id"])
+        if row is None:
+            continue
+        for item in t.get("produces") or []:
+            ref = _entity_ref(item)
+            if ref:
+                made[ref["entity"]] = (row, ref.get("locator"))
+        for item in t.get("reads") or []:
+            ref = _entity_ref(item)
+            if ref:
+                reads.append((row, ref))
+    entities = {}
+    for ekey in [*made, *(ref["entity"] for _, ref in reads)]:
+        if ekey not in entities:
+            producer, locator = made.get(ekey, (None, None))
+            entities[ekey] = dict(id=_hashed(key, "entity", ekey), run_id=key, kind=ekey.split(":", 1)[0][:32],
+                                  key=ekey, produced_by_span=producer, locator=locator)
+    inputs = [dict(span_id=row, entity_id=entities[ref["entity"]]["id"], role=ref.get("role"),
+                   position=_int(ref.get("position"))) for row, ref in reads]
+    return row_of, by_id, spans, list(agents.values()), list(entities.values()), inputs
+
+
 def _delete_run(conn: Connection, key: str) -> None:
     spans = select(s.span.c.id).where(s.span.c.run_id == key)
+    conn.execute(delete(s.span_input).where(s.span_input.c.span_id.in_(spans)))
+    conn.execute(delete(s.entity).where(s.entity.c.run_id == key))
+    conn.execute(delete(s.agent).where(s.agent.c.run_id == key))
     conn.execute(delete(s.contract_check).where(s.contract_check.c.run_id == key))
     conn.execute(delete(s.artifact).where(s.artifact.c.run_id == key))
     conn.execute(delete(s.llm_call).where(s.llm_call.c.span_id.in_(spans)))
@@ -409,6 +541,7 @@ def import_run(engine: Engine, folder, *, contracts: bool = True, contracts_dir:
         except yaml.YAMLError:
             pass
     calls = collect_calls(folder)
+    trace, links = read_trace(folder)
     files = [p.relative_to(folder).as_posix() for p in sorted(folder.rglob("*")) if p.is_file()]
     files = [rel for rel in files if not any(part.startswith(".") for part in rel.split("/"))]
     stages = _stages(manifest, calls, files)
@@ -453,14 +586,25 @@ def import_run(engine: Engine, folder, *, contracts: bool = True, contracts_dir:
                 started_at=first, ended_at=last, status=stage_status, attrs_json={"calls": len(own)}))
             stage_ids[stage], stage_spans[stage] = sid, span_id
 
+        row_of, traced, trace_spans, agent_rows, entity_rows, input_rows = _trace_rows(
+            key, trace, stage_spans, stage_ids, links)
+        if trace_spans:
+            conn.execute(insert(s.span), trace_spans)
+        if agent_rows:
+            conn.execute(insert(s.agent), agent_rows)
+
         span_rows, call_rows = [], []
         for c in calls:
             stage = call_stage(c["name"])
             span_id = f"{key}:{c['source']}:{c['line']}"
+            own = traced.get(c.get("trace_span_id") or "")
+            parent = row_of.get(own.get("parent_span_id")) if own else None
             attrs = {k: v for k, v in (c.get("attrs") or {}).items() if v is not None}
             if c.get("error"):
                 attrs["error"] = str(c["error"])[:500]
-            span_rows.append(dict(id=span_id, parent_id=stage_spans.get(stage), run_id=key,
+            if own:
+                attrs["otel_span_id"] = own["span_id"]
+            span_rows.append(dict(id=span_id, parent_id=parent or stage_spans.get(stage), run_id=key,
                                   stage_run_id=stage_ids.get(stage), kind="llm", name=c["name"],
                                   started_at=c["started_at"], ended_at=c["ended_at"], status=c["status"],
                                   attrs_json=attrs or None))
@@ -474,6 +618,10 @@ def import_run(engine: Engine, folder, *, contracts: bool = True, contracts_dir:
         if span_rows:
             conn.execute(insert(s.span), span_rows)
             conn.execute(insert(s.llm_call), call_rows)
+        if entity_rows:
+            conn.execute(insert(s.entity), entity_rows)
+        if input_rows:
+            conn.execute(insert(s.span_input), input_rows)
 
         contract_of: dict[str, list[str]] = {}
         problems_of: dict[str, list[str]] = {}
@@ -502,6 +650,7 @@ def import_run(engine: Engine, folder, *, contracts: bool = True, contracts_dir:
     return dict(key=key, run_id=(manifest or {}).get("run_id") or folder.name, layout=layout, status=status,
                 calls=len(calls), artifacts=len(artifact_rows), stages=len(stages),
                 calls_by_source=dict(Counter(c["source"] for c in calls)),
+                agents=len(agent_rows), entities=len(entity_rows),
                 contracts={c["contract"]: (not c["problems"]) for c in checks})
 
 

@@ -234,17 +234,52 @@ def step(run, name: str, reads: Iterable[str] = (), **attributes):
     return _block(run, name, "step", attributes, reads)
 
 
-def agent(run, role: str, name: str | None = None, model: str | None = None, prompt=None,
-          persona_template: str | None = None, reads: Iterable[str] = (), **attributes):
-    """One agent doing one job. The agent is its role plus its configuration (model, prompt
+def agent_attributes(role: str, name: str | None = None, model: str | None = None, prompt=None,
+                     persona_template: str | None = None, round: int | None = None, group_key: str | None = None,
+                     produces=None, **extra) -> dict:
+    """The attributes of an agent span. The agent is its role plus its configuration (model, prompt
     template, persona template); a concrete persona is an entity it reads, not part of the agent."""
     attrs = {
         "gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": name or role, "zeus.agent.role": role,
         "gen_ai.request.model": model, "zeus.agent.prompt_sha": prompt_sha(prompt) if prompt is not None else None,
-        "zeus.agent.persona_template": persona_template,
+        "zeus.agent.persona_template": persona_template, "zeus.round": round, "zeus.group_key": group_key,
     }
-    attrs.update(attributes)
+    attrs.update(extra)
+    return {k: v for k, v in attrs.items() if v is not None}
+
+
+def agent(run, role: str, name: str | None = None, model: str | None = None, prompt=None,
+          persona_template: str | None = None, reads: Iterable = (), **attributes):
+    """One agent doing one job, around a block. For a batch of calls, give each job of zeus.llm.chat_many
+    an `agent` dict instead (role, name, reads, produces, round, group_key): each call then gets its own
+    agent span."""
+    attrs = agent_attributes(role, name, model, prompt, persona_template, **attributes)
     return _block(run, name or role, "agent", attrs, reads)
+
+
+def link(run, call_id: str | None, *entities: str) -> None:
+    """Record that the agent behind a logged call produced these entities, once their ids are known
+    (an idea gets its id after the answer is parsed). The importer adds them to the agent span whose
+    call has this call_id."""
+    t = tracer(run)
+    if t is None or not call_id or not entities:
+        return
+    t.write({"kind": "link", "trace_id": t.trace_id, "call_id": str(call_id), "produces": list(entities)})
+
+
+def link_rows(run, rows, kind: str, *id_columns: str) -> None:
+    """link() for a table of produced rows that carry call_id: entity key = kind:id1[:id2...]."""
+    if tracer(run) is None or rows is None or len(rows) == 0:
+        return
+    records = rows.to_dict("records") if hasattr(rows, "to_dict") else list(rows)
+    by_call: dict[str, list[str]] = {}
+    for r in records:
+        cid = r.get("call_id")
+        if cid is None or cid != cid or not all(r.get(c) is not None for c in id_columns):
+            continue
+        by_call.setdefault(str(cid), []).append(":".join([kind, *(str(r[c]) for c in id_columns)]))
+    for cid, keys in by_call.items():
+        link(run, cid, *dict.fromkeys(keys))
 
 
 def tool(run, name: str, reads: Iterable[str] = (), **attributes):

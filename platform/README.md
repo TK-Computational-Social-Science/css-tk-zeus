@@ -74,6 +74,7 @@ Postgres: `postgresql+psycopg://zeus@<host>/zeus_lab`, with the password in `PGP
 | `GET /api/runs/{run}/timeline` | stages and calls with start and end, for the Gantt view |
 | `GET /api/runs/{run}/calls?stage=&model=&status=` | call metadata in time order |
 | `GET /api/runs/{run}/graph` | the run as a computation graph: stages as nodes (kind model, code or gate), the tables they hand on as edges with their row counts; not paged |
+| `GET /api/runs/{run}/dataflow` | the dataflow between agents, from the run's `spans.jsonl`: one node per agent, tool or step invocation (same fields as the graph's nodes), an edge from the span that produced an entity (`idea:7`) to each span that read it; `?collapse=agent` merges a role's calls, edge `count` = entities across; empty for a run without a trace |
 | `GET /api/calls/{span_id}` | one call: metadata, the prompt and answer, and the table rows that cite its `call_id` |
 | `GET /api/calls?call_id=` | where a `call_id` cited in a table was traced |
 | `GET /api/runs/{run}/artifacts`, `/artifacts/{path}?format=rows` | the files; one file, or a table as JSON rows |

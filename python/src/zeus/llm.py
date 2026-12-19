@@ -217,7 +217,7 @@ def _semaphore(run, p: dict):
         return sems[key]
 
 
-def _prepare(run, model, messages, stage, replicate=0, temperature=None, max_tokens=None, hint=None):
+def _prepare(run, model, messages, stage, replicate=0, temperature=None, max_tokens=None, hint=None, agent=None):
     m, p = model_config(run, model)
     t = temperature if temperature is not None else m.get("temperature")
     mt = max_tokens if max_tokens is not None else m.get("max_tokens")
@@ -229,7 +229,7 @@ def _prepare(run, model, messages, stage, replicate=0, temperature=None, max_tok
         key = hashlib.sha256((key + json.dumps(response_format, sort_keys=True)).encode("utf-8")).hexdigest()
     return dict(model=model, provider=m["provider"], model_id=str(m["model"]), mcfg=m, pcfg=p,
                 messages=messages, stage=stage, replicate=int(replicate), temperature=t,
-                max_tokens=mt, hint=hint or {}, cache_key=key, response_format=response_format)
+                max_tokens=mt, hint=hint or {}, cache_key=key, response_format=response_format, agent=agent)
 
 
 def _trace_call(run, p: dict, rec: dict | None = None, cache_hit: bool = False):
@@ -239,7 +239,13 @@ def _trace_call(run, p: dict, rec: dict | None = None, cache_hit: bool = False):
     if t is None:
         return None
     parent = p.get("_parent")
-    s = t.start(f"chat {p['model']}", "llm", parent=parent if parent is not None and parent.tracer is t else None,
+    parent = parent if parent is not None and parent.tracer is t else None
+    if p.get("agent"):                 # the job names its agent: one agent span per call, the llm span under it
+        a = dict(p["agent"])
+        parent = t.start(a.get("name") or a["role"], "agent", parent=parent, reads=a.pop("reads", ()) or (),
+                         attributes=trace.agent_attributes(model=p["model"], **a))
+        parent.produces(*(p["agent"].get("produces") or ()))
+    s = t.start(f"chat {p['model']}", "llm", parent=parent,
                 attributes={
                     "gen_ai.operation.name": "chat", "gen_ai.provider.name": p["provider"],
                     "gen_ai.request.model": p["model_id"], "gen_ai.request.temperature": p["temperature"],
@@ -247,6 +253,7 @@ def _trace_call(run, p: dict, rec: dict | None = None, cache_hit: bool = False):
                     "zeus.call_stage": p["stage"], "zeus.replicate": p["replicate"],
                     "zeus.call_id": p["cache_key"][:16], "zeus.cache_hit": cache_hit,
                 })
+    s.agent_span = parent if p.get("agent") else None
     if rec is not None:
         _end_call_span(s, rec)
     return s
@@ -260,6 +267,9 @@ def _end_call_span(s, rec: dict) -> None:
     if rec.get("json_valid") is False:
         s.set(**{"zeus.json_valid": False})
     s.end("ok" if rec.get("status") == "ok" else "error", rec.get("error"))
+    if getattr(s, "agent_span", None) is not None:
+        s.agent_span.set(**{"zeus.call_id": rec.get("call_id")})
+        s.agent_span.end("ok" if rec.get("status") == "ok" else "error", rec.get("error"))
 
 
 def _execute(run, p: dict) -> None:
