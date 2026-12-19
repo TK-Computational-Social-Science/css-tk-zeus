@@ -31,7 +31,7 @@ from . import schema as s
 
 # Settings of zeus-run that are paths, relative to the config file (zeus.unified.PATHS).
 PATH_SETTINGS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model",
-                 "literature_source", "population")
+                 "literature_source", "population", "literature_memory_map")
 REPO = Path(__file__).resolve().parents[3]
 DEFAULT_BASE = REPO / "examples"
 
