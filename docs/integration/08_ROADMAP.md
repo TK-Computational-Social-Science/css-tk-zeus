@@ -135,6 +135,7 @@ their budget.
 | 4.5 | **Silicon validation**: a real population file for S10; replication of published survey experiments with known effects as a benchmark; agreement of silicon and human effect directions and sizes | 5-10 days (research) | Levente, Bálint, Yujin |
 | 4.6 | Documentation: `css-tk-mkdocs` pipeline pages ([09](09_MKDOCS_UPDATE.md)), module pages generated from `module.yaml` | 1-2 days | a developer |
 | 4.7 | Release `zeus-v1.0`, PR from `balint-integration` to `main`, owners' review | 1 day | integration maintainers, owners |
+| 4.8 | **Audit layer, deterministic part**: forensic checks of every run, findings in the trace, for the noosphere audit layer. **Done on `balint-integration` (19 Dec, Bálint's go-ahead)**: `zeus.audit` (`python -m zeus.audit`, `audit: true` in `zeus-run`) with the Forensic Metascience AI Toolkit in its own container (`deploy/forensic/`): statcheck on reports and literature reviews, GRIM/GRIMMER on arm summaries, p and CI checks on the analysis; `audit/forensic.jsonl`, a `tool` span per check, a Forensic audit section on Zeus Lab's run page; 500-paper licence ledger; 13 tests. See [../audit/FORENSIC.md](../audit/FORENSIC.md) | 1 day | done |
 
 **v1 is done when** a release on the platform takes a study definition through S0-S14 with live models, on
 the TK machines, with every call traced; produces ideas, reviews, a chosen design, a silicon experiment, its analysis,

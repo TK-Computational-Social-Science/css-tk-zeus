@@ -62,6 +62,9 @@ DEFAULTS = {
 PATHS = ("models", "prompts_dir", "env_file", "root", "novelty_index", "novelty_model", "literature_source",
          "population", "literature_memory_map")
 MODEL_LISTS = ("generators", "reviewers", "pairwise_judges")
+# The forensic audit after the last stage (zeus.audit.forensic). It reads the run and changes nothing in
+# it, so it is left out of the fingerprint: switching it on does not make a finished run a different run.
+AUDIT_SETTINGS = ("audit", "forensic_command")
 
 
 def read_settings(path):
@@ -75,7 +78,8 @@ def read_settings(path):
 def _settings(data, base):
     allowed = {*DEFAULTS, *PATHS, *MODEL_LISTS, "study", "run_id", "report_model", "literature_backend",
                "literature_source_url", "literature_source_revision", "treatment_backend",
-               "literature_tier", "literature_memory_map", "idea_sources", "respondents", *EXPERIMENT_DEFAULTS}
+               "literature_tier", "literature_memory_map", "idea_sources", "respondents", *EXPERIMENT_DEFAULTS,
+               *AUDIT_SETTINGS}
     unknown = data.keys() - allowed
     if unknown:
         raise ValueError(f"unknown run settings: {', '.join(map(str, unknown))}")
@@ -118,6 +122,11 @@ def _settings(data, base):
         raise ValueError("placebo must be true or false")
     if not isinstance(config["structured_outputs"], bool):
         raise ValueError("structured_outputs must be true or false")
+    if not isinstance(config.get("audit", False), bool):
+        raise ValueError("audit must be true or false")
+    if config.get("forensic_command") is not None and not (isinstance(config["forensic_command"], str)
+                                                         and config["forensic_command"].strip()):
+        raise ValueError("forensic_command must be a command line")
     if config["min_valid_reviews"] > len(config["reviewers"]) * config["review_replicates"]:
         raise ValueError("min_valid_reviews exceeds the number of scheduled reviews")
     prompts = config["idea_prompts"]
@@ -242,7 +251,8 @@ def _source_fingerprint(config, study, models):
     prompts = Path(config.get("prompts_dir", PACKAGE_DIR / "prompts"))
     prompt_source = {p.name: p.read_text() for p in sorted(prompts.glob("*.txt"))}
     settings = {name: value for name, value in config.items()
-                if name not in {"root", "run_id", "max_calls", "max_search_requests", "workers", "env_file"}}
+                if name not in {"root", "run_id", "max_calls", "max_search_requests", "workers", "env_file",
+                                *AUDIT_SETTINGS}}
     implementation = [
         *PACKAGE_DIR.glob("*.py"), *PACKAGE_DIR.glob("idea_scoring/**/*.py"),
         *PACKAGE_DIR.glob("idea_scoring/**/prompts/*.txt"), *PACKAGE_DIR.glob("templates/*.template"),
@@ -370,6 +380,23 @@ def _reports(run, config, selected, evidence, concept, manifest, save, show_file
         manifest["reports"][iid] = provenance
         save()
         show_files()
+
+
+def _audit(run, config, manifest):
+    """The forensic audit (settings `audit: true`), after the last stage. It never fails the run: when the
+    toolkit cannot run, manifest["audit"] says why."""
+    if not config.get("audit"):
+        return
+    from .audit import forensic
+    log("[audit] Forensic checks (Forensic Metascience AI Toolkit)")
+    try:
+        manifest["audit"] = forensic.audit(run.dir, command=config.get("forensic_command"),
+                                           update_manifest=False, tracer=trace.tracer(run))
+        summary = manifest["audit"]
+        log(f"[audit] {summary['checks']} checks, {summary['flagged']} flagged -> {forensic.FINDINGS_FILE}")
+    except (forensic.ForensicUnavailable, forensic.LicenceLimit) as err:
+        manifest["audit"] = {"status": "failed", "error": str(err)}
+        log(f"[audit] not run: {err}")
 
 
 def run_unified(study=None, *, through=None, **settings):
@@ -593,6 +620,7 @@ def _locked_run(config, study, models, directory, through):
         _reports(run, config, selected, evidence, concept, manifest, save, show_files)
         if checkpoint(active, "complete" if designs == set(manifest["selected_ideas"]) else "partial"):
             manifest.pop("last_error", None)
+            _audit(run, config, manifest)
             save()
             return run
         if not designs:
@@ -635,6 +663,7 @@ def _locked_run(config, study, models, directory, through):
         validate_handoffs(run, active)
         checkpoint(active)
         manifest.pop("last_error", None)
+        _audit(run, config, manifest)
         save()
         return run
     except BudgetExceeded as err:

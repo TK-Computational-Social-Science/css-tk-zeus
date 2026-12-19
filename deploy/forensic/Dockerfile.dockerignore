@@ -1,0 +1,4 @@
+# Build context of deploy/forensic/Dockerfile (the repository root): only the two files it copies.
+*
+!deploy/forensic/requirements.txt
+!python/src/zeus/audit/forensic_batch.py

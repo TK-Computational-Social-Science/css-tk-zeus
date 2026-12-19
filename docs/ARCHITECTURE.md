@@ -307,6 +307,17 @@ after the answer is parsed (ideas, treatments) are tied to their call with `trac
 imports agents, entities and inputs into the tables `agent`, `entity`, `span_input`
 (`GET /api/runs/{run}/dataflow`).
 
+### Forensic audit (`zeus.audit`, Python)
+
+After a run (`python -m zeus.audit <run>`, or `audit: true` in `zeus-run`'s settings), the deterministic
+checks of the Forensic Metascience AI Toolkit run on what the run wrote and computed: statcheck over the
+registered reports and literature reviews, GRIM and GRIMMER on every arm's mean and SD, the p from t and
+df and the difference against its CI for every comparison. No model is called. Each check is a finding in
+`audit/forensic.jsonl` and a `tool` span under one `forensic-audit` step span; the summary goes into
+`manifest.json` and onto Zeus Lab's run page. The toolkit (PolyForm Noncommercial, at most 500 papers
+without permission, credit required) runs in its own container (`deploy/forensic/`) and is not a
+dependency. See [audit/FORENSIC.md](audit/FORENSIC.md).
+
 ## 7. The unified runner (`zeus-run`)
 
 Ricsi's runner keeps a manifest with the status of each stage and a fingerprint of the settings,
@@ -455,10 +466,11 @@ flowchart TB
     A8["resume, replay and budget<br/>through the call cache"]
     A9["literature reviews from a memory map"]
     A10["R package: reads and continues runs"]
+    A11["forensic audit of a run:<br/>statcheck, GRIM, p and CI checks"]
     A1 ~~~ A5 ~~~ A9
     A2 ~~~ A6 ~~~ A10
     A3 ~~~ A7
-    A4 ~~~ A8
+    A4 ~~~ A8 ~~~ A11
   end
 
   subgraph NEXT["Next on the roadmap"]

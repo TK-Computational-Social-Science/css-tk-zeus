@@ -1,6 +1,7 @@
 """Step 2.6: the pages, on the module fixtures imported into a fresh store."""
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -66,3 +67,28 @@ def test_a_broken_module_shows_a_failed_contract_check_on_the_run_page(site, tmp
     assert "failed" in run and "ideas.parquet: required column &#39;title&#39; is missing" in run
     files = client.get("/runs/zeus_run/files").text
     assert "unified_pipeline 1.0 failed" in files
+
+
+def test_run_page_shows_the_forensic_audit(tmp_path, engine):
+    root = tmp_path / "runs"
+    for name in ("zeus_run", "run_zeus"):
+        shutil.copytree(FIXTURES / name, root / name)
+    manifest_path = root / "zeus_run" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["audit"] = {
+        "status": "complete", "checks": 16, "flagged": 1, "toolkit_version": "1.102.0",
+        "generated_at": "2026-12-19T14:39:06+00:00", "findings_file": "audit/forensic.jsonl",
+        "verdicts": {"impossible": 1, "suspicious": 0, "indeterminate": 2, "consistent": 13},
+        "credit": "The Metascience Observatory (2026). Forensic Metascience AI Toolkit (version 1.102.0)",
+        "top": [{"id": "grim:mock-a/control", "label": "mean of arm mock-a/control", "verdict": "impossible",
+                 "explanation": "2.91 is not k/8"}]}
+    manifest_path.write_text(json.dumps(manifest))
+    (root / "zeus_run" / "audit").mkdir()
+    (root / "zeus_run" / "audit" / "forensic.jsonl").write_text('{"id": "grim:mock-a/control"}\n')
+    importer.import_tree(engine, root)
+    client = TestClient(create_app(engine, roots=[root]))
+    page = client.get("/runs/zeus_run").text
+    assert "Forensic audit" in page and "mean of arm mock-a/control" in page and "badge fail" in page
+    assert "/files/audit/forensic.jsonl" in page and "Forensic Metascience AI Toolkit (version 1.102.0)" in page
+    assert client.get("/runs/zeus_run/files/audit/forensic.jsonl").status_code == 200
+    assert "Not audited" in client.get("/runs/run_zeus").text

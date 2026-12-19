@@ -75,7 +75,9 @@ has started in [`platform/`](platform/README.md): its trace store imports run fo
 call and file so far can be listed and a `call_id` in a table followed to its prompt and answer, from the
 command line, through its API or on its pages (`zeus-lab serve`: runs, a timeline per run, every call with
 its prompt and answer, every file with its contract result), and a mock run can be launched from its
-Launch page and run by a worker (`zeus-lab worker`). So today:
+Launch page and run by a worker (`zeus-lab worker`). A finished run can be audited without a model: the
+Forensic Metascience AI Toolkit's statcheck, GRIM and p/CI checks run on its reports and results, as
+findings in the trace and on the run page (`python -m zeus.audit`, see [Forensic audit](docs/audit/FORENSIC.md)). So today:
 
 - **Both languages review treatments Michelle's way** (step 4): an ethics check, then pairwise
   comparisons of the texts of one idea. The Python version is a port of R's: on the same run folder

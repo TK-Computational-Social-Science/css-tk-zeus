@@ -32,6 +32,9 @@ STATUS = {
     "no answer": ("▲", "warn"),
     "failed": ("✕", "fail"), "error": ("✕", "fail"),
     "found": ("◇", "muted"), "pending": ("○", "muted"), "unknown": ("○", "muted"),
+    # Verdicts of the forensic audit (zeus.audit.forensic), the toolkit's epistemic scale.
+    "impossible": ("✕", "fail"), "highly_suspicious": ("▲", "fail"), "suspicious": ("▲", "warn"),
+    "indeterminate": ("○", "muted"), "consistent": ("●", "ok"), "nothing_to_check": ("○", "muted"),
 }
 
 

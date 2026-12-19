@@ -65,6 +65,27 @@
 </table>
 {% else %}<div class="card muted">No contract applies to this kind of folder ({{ run.layout }}).</div>{% endif %}
 
+<h2>Forensic audit</h2>
+{% set audit = (run.manifest_json or {}).get('audit') %}
+{% if not audit %}<div class="card muted">Not audited. Run <span class="mono">python -m zeus.audit {{ run.folder }}</span>, or set <span class="mono">audit: true</span> in the run settings.</div>
+{% elif audit.status == 'failed' %}<div class="card error"><strong>The audit could not run</strong><pre>{{ audit.error }}</pre></div>
+{% else %}
+<div class="metrics">
+  <div class="metric"><div class="v">{{ audit.checks | number }}</div><div class="k">checks</div></div>
+  <div class="metric"><div class="v">{{ audit.flagged | number }}</div><div class="k">flagged</div></div>
+  {% for v, n in (audit.verdicts or {}).items() if n %}<div class="metric"><div class="v">{{ n | number }}</div><div class="k">{{ v | replace('_', ' ') }}</div></div>{% endfor %}
+</div>
+{% if audit.top %}
+<table class="data">
+  <thead><tr><th>Verdict</th><th>Check</th><th>Why</th></tr></thead>
+  <tbody>
+  {% for f in audit.top %}<tr><td>{{ badge(f.verdict) }}</td><td>{{ f.label }}</td><td class="mono">{{ f.explanation }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="card muted">Nothing flagged{% if audit.checks %}: every check came back consistent or could not judge{% endif %}.</div>{% endif %}
+<p class="muted">Deterministic checks of the Forensic Metascience AI Toolkit {{ audit.toolkit_version or '' }}, {{ audit.generated_at }}. All findings: <a href="/runs/{{ run.id }}/files/{{ audit.findings_file }}">{{ audit.findings_file }}</a>. Any public output that uses them must cite: {{ audit.credit }}</p>
+{% endif %}
+
 <h2>Run</h2>
 <div class="card"><dl class="meta">
   <dt>Key</dt><dd class="mono">{{ run.id }}</dd>

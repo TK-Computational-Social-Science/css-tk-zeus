@@ -1,0 +1,11 @@
+# What the toolkit's deterministic tools need, and no more (measured 19 Dec 2026 against toolkit 1.102.0:
+# the tool registry imports without docling/torch, mcp, claude-agent-sdk, pymupdf or weasyprint, which
+# the toolkit's own pyproject makes base dependencies for its PDF reading and agent pipeline).
+numpy>=2,<2.3
+scipy>=1.11
+# statcheck 0.0.7 fails on pandas 3 ("ufunc 'greater' did not contain a loop ..."), and then reports
+# every text as having no checkable statistics. Keep pandas below 3.
+pandas>=2.2,<3
+pydantic>=2
+pyyaml>=6
+statcheck==0.0.7
