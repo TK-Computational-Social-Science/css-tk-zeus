@@ -596,10 +596,18 @@ refs <- studies %>% mutate(ref = cite_md(studies)) %>% pull(ref)
 refs <- paste0("[", studies$key, "] ", sub("^[0-9]+\\. ", "", refs),
                ifelse(is.na(studies$step1_key), "", paste0(" (step 3: ", studies$step1_key, ")")))
 
+# The models that answered, over every start of this step in this folder (models_used.json): a rerun that
+# only repeats the discussion would otherwise name one request as if it had coded everything.
+models_path <- file.path(OUT, "models_used.json")
+models_n <- if (file.exists(models_path)) unlist(read_json(models_path)$requests) else integer()
+if (file.exists(.LLM_USED_FILE)) for (m in readLines(.LLM_USED_FILE, warn = FALSE)) models_n[[m]] <- (if (m %in% names(models_n)) models_n[[m]] else 0L) + 1L
+if (length(models_n)) write_json(list(note = "Requests answered per model, over all starts of step 7 in this folder.", requests = as.list(models_n)), models_path, pretty = TRUE, auto_unbox = TRUE)
+models_txt7 <- if (length(models_n)) paste(sprintf("%s (%d requests)", names(models_n), as.integer(models_n))[order(-models_n)], collapse = ", ") else llm_models_used()
+
 report <- c(
   paste("# Step 7 LINK — Predictor → outcome:", g2$predictor, "→", outcome), "",
   sprintf("_Generated %s. %d candidate papers; the top %d were compared with your conceptualization (%d using step 3's coding, %d using step 6's, %d coded here) by a language model (%s); %d are relevant._",
-          Sys.Date(), nrow(pool), n_coded, sum(from_link$coded_in == "step 3"), sum(from_link$coded_in == "step 6"), nrow(from_code), llm_models_used(), nrow(studies)), "",
+          Sys.Date(), nrow(pool), n_coded, sum(from_link$coded_in == "step 3"), sum(from_link$coded_in == "step 6"), nrow(from_code), models_txt7, nrow(studies)), "",
   sprintf("_Tier: **%s** (%s). Run with --tier fast, middle or slow; see run_workflow.R._", TIER,
           c(fast = "at most 150 candidates, abstracts and full-text passages",
             middle = "at most 500 candidates; relevant ones also read in shortened full texts available in the databases",
