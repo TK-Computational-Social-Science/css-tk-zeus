@@ -125,18 +125,36 @@ Return a JSON list, one object per study, with its paperId exactly as given:
     return out
 
 
+TWO_WAYS = re.compile(r"\b(attitudes?|evaluations?|perceptions?|opinions?|views?|responses?|reactions?|outcomes?|conduct|relations|judge?ments?|beliefs?|preferences?|behaviou?rs?)$", re.I)      # "more attitudes" has no meaning
+
+
+def one_way(K):
+    """Every outcome gets a name that can go up or down in one sense only: "prejudice", not "intergroup attitudes", under which warmth and dislike were counted together."""
+    for _ in range(2):
+        bad = [k for k in K if TWO_WAYS.search(one(k["name"])) and not re.search(r"\b(positive|negative|favou?rable|hostile|prosocial|antisocial|undemocratic|helping|violent|aggressive|risky|healthy)\b", k["name"], re.I)]
+        if not bad:
+            break
+        new = W.ask_list(X.BOOKER, "More of each outcome below can mean two opposite things. Rename it after ONE side of it, so that 'more of it' has one meaning: 'intergroup attitudes' becomes 'prejudice'; 'candidate evaluation' becomes 'favorable view of the candidate'; "
+                         "'policy preferences' becomes 'support for the policy'. The other side of it then counts as less. Keep what belongs to it.\nReturn a JSON list, one object per outcome: "
+                         '{"old": "<as given>", "name": "<plain lowercase words, at most 6>", "definition": "<one sentence: what belongs here and what does not>", "more_means": "<what is the case when there is more of it>"}\n\n'
+                         + "\n".join(f"- {k['name']}: {k.get('definition')}" for k in bad), "around_one_way", 6000)
+        by = {one(o.get("old")).lower(): o for o in new if isinstance(o, dict) and one(o.get("name"))}
+        K = [{**k, **{x: one(by[one(k["name"]).lower()].get(x)) for x in ("name", "definition", "more_means")}} if k in bad and one(k["name"]).lower() in by else k for k in K]
+    return list({one(k["name"]).lower(): k for k in K}.values())
+
+
 def outcomes(t, where, labels):
     """The outcomes, as the studies name them, sorted under kinds that the model derives from these labels; what fits none stays apart."""
     f = where / "outcomes.json"; old = X.read_json(f, {})
-    if old.get("based_on") == sorted(labels):
+    if old.get("based_on") == sorted(labels) and old.get("version") == 2:
         return old["place"], old["kinds"]
     seen = "\n".join(f"- {x} ({n})" for x, n in labels.most_common(260))
     K = [k for k in W.ask_list(X.BOOKER, f"""Studies have tested what {t['topic']} does to many outcomes. Below are the outcomes as the studies name them, with the number of effects.
-Write the list of outcomes for sorting them: 10 to 25, each ONE thing that can be higher or lower, so that 'increases' has one meaning. Keep opposites under one name. Keep apart what differs in kind: votes for the side that does it, votes for its target, turnout, trust, feelings. No catch-alls. If labels name {t['topic']} itself or how much of it there is, put them under one entry named exactly "the topic itself".
-Return a JSON list: {{"name": "<plain lowercase words, at most 6>", "definition": "<one sentence: what belongs here and what does not>"}}
+Write the list of outcomes for sorting them: 10 to 25, each ONE thing that can be higher or lower, so that 'increases' has one meaning: name the side of it that can grow, such as 'prejudice' or 'trust in government', never only 'attitudes', 'evaluation', 'behavior' or 'response'. Keep opposites under one name. Keep apart what differs in kind: votes for the side that does it, votes for its target, turnout, trust, feelings. No catch-alls. If labels name {t['topic']} itself or how much of it there is, put them under one entry named exactly "the topic itself".
+Return a JSON list: {{"name": "<plain lowercase words, at most 6>", "definition": "<one sentence: what belongs here and what does not>", "more_means": "<what is the case when there is more of it>"}}
 
 {seen}""", "around_outcomes", 12000) if isinstance(k, dict) and one(k.get("name")) and not X.CATCH_ALL.search(one(k["name"])) and not re.match(r"(other|various|miscellaneous|general)\b", one(k["name"]), re.I)]
-    book, place = {f"C{n}": k for n, k in enumerate(K, 1)}, {}
+    K = one_way(K); book, place = {f"C{n}": k for n, k in enumerate(K, 1)}, {}
 
     def put(part):
         return part, W.ask_list(X.SORTER, "Outcomes (code = name: definition):\n" + "\n".join(f"{c} = {k['name']}: {k.get('definition')}" for c, k in book.items()) + '\n\nSort each label below into the one outcome whose DEFINITION it meets, or "none". A wrong fit is worse than none. Opposites belong together. Answer for every number.\n'
@@ -146,7 +164,7 @@ Return a JSON list: {{"name": "<plain lowercase words, at most 6>", "definition"
             for o in got:
                 if isinstance(o, dict) and type(o.get("no")) is int and 0 < o["no"] <= len(part) and (o.get("code") in book or str(o.get("code")).lower() == "none"):
                     place[part[o["no"] - 1]] = [book[o["code"]]["name"] if o["code"] in book else ""]
-    X.write_json(f, {"based_on": sorted(labels), "kinds": K, "place": place})
+    X.write_json(f, {"version": 2, "based_on": sorted(labels), "kinds": K, "place": place})
     return place, K
 
 
@@ -161,7 +179,7 @@ def directions(F, kinds):
 Mind the wording: warmer attitudes towards a group are LESS prejudice; fewer voters are LESS turnout; a worse image is a LOWER evaluation. Judge only what the finding says happened when the cause was there. Answer for every number.
 Return a JSON list: {"no": 1, "outcome": "more" | "less" | "unclear"}
 
-""" + "\n".join(f"{n}. {e['kind'].upper()} ({of[e['kind']].get('definition')}) Cause: {e['cause_as_studied']}. Measured: {e['outcome_as_measured']}. Finding: {e['finding']}" for n, e in enumerate(rows, 1)), "around_direction", 6000)
+""" + "\n".join(f"{n}. {e['kind'].upper()} ({of[e['kind']].get('definition')} More of it means: {of[e['kind']].get('more_means') or 'more of what the name says'}) Cause: {e['cause_as_studied']}. Measured: {e['outcome_as_measured']}. Finding: {e['finding']}" for n, e in enumerate(rows, 1)), "around_direction", 6000)
         return {order[o["no"] - 1]: o.get("outcome") for o in got if isinstance(o, dict) and type(o.get("no")) is int and 0 < o["no"] <= len(rows)}
 
     def both(part):

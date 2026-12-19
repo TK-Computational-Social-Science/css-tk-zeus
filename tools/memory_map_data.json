@@ -3,7 +3,7 @@
  "source": {
   "repository": "TK-Computational-Social-Science/css-tk-zeus",
   "branch": "Gena_memory_maps",
-  "commit": "e6c9fb200153e2be77d825905321bc44292dfd99"
+  "commit": "ac8f4e6c1591f1f93a048fc2e107b8e92a602b67"
  },
  "files": [
   {
@@ -51,14 +51,350 @@
   {
    "path": "memory_maps/polarization_affect/MAP.md",
    "group": "tables",
-   "bytes": 50944,
-   "sha256": "c46c997121e00463dcd3fa1b679c8585c42df4bedec7ecd4351cb2a3b9f17cc4"
+   "bytes": 52850,
+   "sha256": "14183935dfd6b5f8012e42d753bdd0fa2e2e3fb5e2cd90e9c115a9638be105c9"
   },
   {
    "path": "memory_maps/polarization_affect/added.jsonl",
    "group": "evidence",
    "bytes": 45746,
    "sha256": "7edf186595e5171da4a93a2a719001c0d4efd0908a38079b392d533b338c831c"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/README.md",
+   "group": "around",
+   "bytes": 7862,
+   "sha256": "3daaf0fbfdf2401f45c53d67dbe58a1a749e3a3c2d73f9d976fd0c9b4d71eaac"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/elite-cues/coded.json",
+   "group": "around",
+   "bytes": 279198,
+   "sha256": "f407cffda7d44732f971c1c65a9e63b37c3723fa0af4dd059ad5fbbab9268ec3"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/elite-cues/effects.csv",
+   "group": "around",
+   "bytes": 230153,
+   "sha256": "97d04ba7568471ded5cf6f8045b69fc3b622d83944f844217d9d6fec91856cf5"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/elite-cues/outcomes.csv",
+   "group": "around",
+   "bytes": 1343,
+   "sha256": "ef67fcd15d0afee5b3ae8b9fbc75af0f98112354ba1007e95d7810fddc622f11"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/elite-cues/outcomes.json",
+   "group": "around",
+   "bytes": 28676,
+   "sha256": "1f715877c1e396c989e3880eec64611706dc3d2486c14697c39d285a199b86d2"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/elite-cues/report.md",
+   "group": "around",
+   "bytes": 16533,
+   "sha256": "a99be1cd87165b90975684f2a15844bff3ec819185e9af07d29a0403c165c049"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/elite-cues/topic.json",
+   "group": "around",
+   "bytes": 825,
+   "sha256": "0bea99643a6cd134b0ed489fde2f0ad2968cb4a4c3f335794e10c6be1fc8624a"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/incivility/coded.json",
+   "group": "around",
+   "bytes": 368695,
+   "sha256": "029a3b09fd80feba2843b0e3508d1c9dcba484441afcf4d9242e6e4d36c6474f"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/incivility/effects.csv",
+   "group": "around",
+   "bytes": 181499,
+   "sha256": "f255686c908863a407e634efa0bac4b3da0553e2d8c33ee16701f30c23f495f7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/incivility/outcomes.csv",
+   "group": "around",
+   "bytes": 1176,
+   "sha256": "91323bd135e2a391cefaf933da9804b4dec656a4c071f885449d893975769abf"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/incivility/outcomes.json",
+   "group": "around",
+   "bytes": 23938,
+   "sha256": "ac8382046dcb6d719cffe95442e487451bdf6f69aa5840198b44388b1c9538d7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/incivility/report.md",
+   "group": "around",
+   "bytes": 16068,
+   "sha256": "d04017ec792fd3cc22f99bd773643c768024f4680f5542a1e847de53331b9d2f"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/incivility/topic.json",
+   "group": "around",
+   "bytes": 954,
+   "sha256": "6b2df5b3da9be8f322a373bb9d30934c04bf3ede30289299eb38fa3f3de48b03"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/intergroup-contact/coded.json",
+   "group": "around",
+   "bytes": 448538,
+   "sha256": "51065c1347800102a17322843f7b9f12b5b584a94bdfa9281895cb45c86eb269"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/intergroup-contact/effects.csv",
+   "group": "around",
+   "bytes": 426761,
+   "sha256": "f1843a41db55b9f74383d329dd40a96b4d473fec8bf34b7b2cb7425967374252"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/intergroup-contact/outcomes.csv",
+   "group": "around",
+   "bytes": 825,
+   "sha256": "d943d7b83c96077b864475003638b3a2e2d3d19186f34a733cffe6480f812cec"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/intergroup-contact/outcomes.json",
+   "group": "around",
+   "bytes": 38150,
+   "sha256": "397c8f1765b15c6f04128e38f5c4d5c46fcd6198374a4d91206f17bcf771aeb4"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/intergroup-contact/report.md",
+   "group": "around",
+   "bytes": 12366,
+   "sha256": "84187aad47b144ee20c5e078edad294616844422184e37d2bcceac3bbc9bba52"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/intergroup-contact/topic.json",
+   "group": "around",
+   "bytes": 982,
+   "sha256": "651fb43c0fbc4155192d480d7935b367e5238b48cb874d47fc5a484fcdd99f79"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/misperceptions/coded.json",
+   "group": "around",
+   "bytes": 157405,
+   "sha256": "1454bcb53038c7a0f07f5c2e43dce884a7e9a7929fcdb24ceb14985858f9840a"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/misperceptions/effects.csv",
+   "group": "around",
+   "bytes": 88771,
+   "sha256": "a4309b10567a66ed1adf5deabe9c2fbf86898caae2a1cecb84c1c5902bfe4fbb"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/misperceptions/outcomes.csv",
+   "group": "around",
+   "bytes": 1206,
+   "sha256": "5b5d18f86592cb1282a606cf40f3a6b7438b1bd2aed650bc3312dc56825b2d28"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/misperceptions/outcomes.json",
+   "group": "around",
+   "bytes": 14363,
+   "sha256": "9b48f87328fb4987d8ca4c09559fb1b9a3212fbd3bef3eb82880d1de91c02e12"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/misperceptions/report.md",
+   "group": "around",
+   "bytes": 16629,
+   "sha256": "26f44975fc8b0daf1becae6b3d3030f79257a702b53942083bd2a41fba714e46"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/misperceptions/topic.json",
+   "group": "around",
+   "bytes": 970,
+   "sha256": "25050246b882cfc903fbe573a327d8d860cf3e67e5514c72f1a294735271635e"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/negative-campaigning/coded.json",
+   "group": "around",
+   "bytes": 357656,
+   "sha256": "93364b4950da5c1f3a2acf769fdf00d504d4ee90a69637b4947d8e85191ddaeb"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/negative-campaigning/effects.csv",
+   "group": "around",
+   "bytes": 221433,
+   "sha256": "10e4caf565c8d1ba884d8da08d65d5d2bceb60945cb8780ad78a3589b90c50b8"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/negative-campaigning/outcomes.csv",
+   "group": "around",
+   "bytes": 951,
+   "sha256": "eb27e622c99ca02855a52641dbf54550c619166abe8754f45f150a7ae480cb96"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/negative-campaigning/outcomes.json",
+   "group": "around",
+   "bytes": 23725,
+   "sha256": "8da5e025f2b2b6ceac7543d1fd1a001bee8a5257571dd8a4ec1c45c67720f521"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/negative-campaigning/report.md",
+   "group": "around",
+   "bytes": 11971,
+   "sha256": "3fd0f5674af23040a07a36c26f52b1cf979b1793f1f9b293dad4b3db4d452558"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/negative-campaigning/topic.json",
+   "group": "around",
+   "bytes": 957,
+   "sha256": "723d4603358a0699c9edc2cc8d788c69b9643f8d3e7e94faac442efb93c40819"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/own_concept_read.csv",
+   "group": "around",
+   "bytes": 13747,
+   "sha256": "edde6345db12e554a72c283461c812ca02d041f6d02272a20831b04367723b92"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/perspective-taking/coded.json",
+   "group": "around",
+   "bytes": 119982,
+   "sha256": "96b96f136050406622ec94bf29865aa8137490f3bc9b2695531c8af5b994dc80"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/perspective-taking/effects.csv",
+   "group": "around",
+   "bytes": 103527,
+   "sha256": "606165a43e7bd61a9246810048ab376d49b177fd1e169636a90d728d35b32c39"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/perspective-taking/outcomes.csv",
+   "group": "around",
+   "bytes": 1332,
+   "sha256": "07922cf11a0994769091b711c78967b2edc5952c4d71cf7c7350b603f6e8a259"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/perspective-taking/outcomes.json",
+   "group": "around",
+   "bytes": 14827,
+   "sha256": "cab899d33d2e93e6dd630bc92784f2ca47a7e9dea8ce573184599babca52b01c"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/perspective-taking/report.md",
+   "group": "around",
+   "bytes": 9392,
+   "sha256": "bbd96298041a2dc485e83c4184ba5dbf6043b9bbd57e9180d348e63fd4cfad85"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/perspective-taking/topic.json",
+   "group": "around",
+   "bytes": 969,
+   "sha256": "b2a7a3fe00c90bafcd8ad1650af3cb19249e0fc8eb86cf84a5b47e1843781291"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-tolerance/coded.json",
+   "group": "around",
+   "bytes": 275409,
+   "sha256": "f21f32905b016992ced9442ffe88b84bf1bd6bb4df6794b47d061337c8c800e3"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-tolerance/effects.csv",
+   "group": "around",
+   "bytes": 43200,
+   "sha256": "69ae39f05f50f0653707390ccfa2a7461625d53977d79b65d5dbb56d328f42b7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-tolerance/outcomes.csv",
+   "group": "around",
+   "bytes": 2116,
+   "sha256": "35917e34e01737aad173a3871d9a04040100d73b6020fe7e20c45e703feb7726"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-tolerance/outcomes.json",
+   "group": "around",
+   "bytes": 11329,
+   "sha256": "8b89b7469020275fa35ee700743ac9d0446d0195c0fd296e96bfbc0bd6fe141b"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-tolerance/report.md",
+   "group": "around",
+   "bytes": 9341,
+   "sha256": "64e92671f7e95ba19667b42c5594a178a42204887633a9c71a22ee38830efba7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-tolerance/topic.json",
+   "group": "around",
+   "bytes": 878,
+   "sha256": "88dc5c26c7c06d73bed47ab31cf3aadfb3c84ea9e2e7d6af795548afa886730a"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-violence/coded.json",
+   "group": "around",
+   "bytes": 418480,
+   "sha256": "2d353c111f3b4af15c3c6886301af6eb65464e4d7e55755757f0b1e31cc4f5e7"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-violence/effects.csv",
+   "group": "around",
+   "bytes": 214080,
+   "sha256": "8ef1a2884f7e0e3e7cd96b94e810c4b35c36a729e2a297c94640c5c0cb8ac6ea"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-violence/outcomes.csv",
+   "group": "around",
+   "bytes": 1743,
+   "sha256": "051fcd6168560d687dbf7a19f11dfdda1913d5599ebd1a3329494031a00c6a26"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-violence/outcomes.json",
+   "group": "around",
+   "bytes": 29087,
+   "sha256": "a9b2ffd7c252ccd5fda696124cfc90b2c9183eb26215fd2cb7bd0732e80fcff1"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-violence/report.md",
+   "group": "around",
+   "bytes": 10207,
+   "sha256": "71a289fc8f369f5fbb3174501cbd934a8de2a9d1b81c0801be4d19758a8615dc"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/political-violence/topic.json",
+   "group": "around",
+   "bytes": 981,
+   "sha256": "6e06dde7b59f0404be04b538a1ff93f4823c9dd228f1f0211085642e5f74218b"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/prejudice-reduction/coded.json",
+   "group": "around",
+   "bytes": 678622,
+   "sha256": "fcd6e9206f5ac2919ec5e141bab0958d1ba851c4445cf356c97f704cda55db74"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/prejudice-reduction/effects.csv",
+   "group": "around",
+   "bytes": 535137,
+   "sha256": "d7ca7e07688a4a6daf3234c2b51fd26cc32992209baf47b564b2ca6eb409b3bc"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/prejudice-reduction/outcomes.csv",
+   "group": "around",
+   "bytes": 1070,
+   "sha256": "a56993125a6a7029f8e546cee0df0190fc3c5b4fbb37e700d79f28601fb58917"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/prejudice-reduction/outcomes.json",
+   "group": "around",
+   "bytes": 41867,
+   "sha256": "efea3cc1e49621efc6be95463ce6b0f925e77ceeed26f403fde10562ec023c17"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/prejudice-reduction/report.md",
+   "group": "around",
+   "bytes": 9752,
+   "sha256": "f9d3eb6bd757b25f3a6267280437ac4222330c8afc0c212aafd66ae9060337d4"
+  },
+  {
+   "path": "memory_maps/polarization_affect/around/prejudice-reduction/topic.json",
+   "group": "around",
+   "bytes": 907,
+   "sha256": "c0c2f091338412bb5e736eaf935d468f634b8c0747d835f15b811abfb110ba88"
   },
   {
    "path": "memory_maps/polarization_affect/benchmarks.csv",
@@ -79,42 +415,6 @@
    "sha256": "a0e4b897289c093d9d059f3f2c281b633a43f7ccad68a369efc726ec07073821"
   },
   {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2050-glm-5.3/DREAM.md",
-   "group": "dreams",
-   "bytes": 85569,
-   "sha256": "e324b79f9b83d47dfe8dfab1c4dca444c0e7365fdbe81cffd9399d26bfb230da"
-  },
-  {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2050-glm-5.3/dream.json",
-   "group": "dreams",
-   "bytes": 256742,
-   "sha256": "ea05d141febf3b8d112035a634ae774e0be5732928f513995e2994a2af614cd0"
-  },
-  {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2142-glm-5.3/DREAM.md",
-   "group": "dreams",
-   "bytes": 90324,
-   "sha256": "66fc8042cbe48086ff078da623b4732d9ad60e671372b16ad406aceb653af267"
-  },
-  {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-2142-glm-5.3/dream.json",
-   "group": "dreams",
-   "bytes": 228855,
-   "sha256": "165db93f6aab55af24a15b93946a0f1cac74c33743d57cf50cfd5a6eb598265e"
-  },
-  {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-codex/DREAM.md",
-   "group": "dreams",
-   "bytes": 30709,
-   "sha256": "446460871c7e67a0e21bf2bc25e5df2dd3d784b0c6fb6843a9a1dbe1427dd0ea"
-  },
-  {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-codex/dream.json",
-   "group": "dreams",
-   "bytes": 51739,
-   "sha256": "743b6aab9bf34fd973a7d3b6a8b3a34262eae94967f94914cdac9a7e75cbd0ad"
-  },
-  {
    "path": "memory_maps/polarization_affect/dreams/2026-12-16-gemma-4-26b-a4b-nvfp4/DREAM.md",
    "group": "dreams",
    "bytes": 25879,
@@ -127,22 +427,10 @@
    "sha256": "2c6f762ffebffa654d742f50a347d06ed467f10b0e1e266504b7f3952b8e7ba4"
   },
   {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-glm-5.3/DREAM.md",
-   "group": "dreams",
-   "bytes": 56765,
-   "sha256": "e8d1f43292a7033f76292865fb08c3cd415e57d722a64da00124786d232a505e"
-  },
-  {
-   "path": "memory_maps/polarization_affect/dreams/2026-12-16-glm-5.3/dream.json",
-   "group": "dreams",
-   "bytes": 72067,
-   "sha256": "b7e56bf8b2bc1583283b9aadebda1a2a2762c44dd668ff99e41251057219edb8"
-  },
-  {
    "path": "memory_maps/polarization_affect/dreams/2026-12-17-1839-gemma-4-26b-a4b-nvfp4/DREAM.md",
    "group": "dreams",
-   "bytes": 73462,
-   "sha256": "0fac134e87d1837587d6d714acc5266f341dc28c8a8e95cef08b321a6ec96460"
+   "bytes": 73450,
+   "sha256": "94676cfe29a4439c4c3351aa0d248d256dae94e40d572baa43ff0595cc8a301a"
   },
   {
    "path": "memory_maps/polarization_affect/dreams/2026-12-17-1839-gemma-4-26b-a4b-nvfp4/dream.json",
@@ -163,6 +451,42 @@
    "sha256": "c2bb0d6db180fa47fb85a85c1bb2ebb09b3ae62515a45d84a68373a08c46c8e1"
   },
   {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-18-1156-gemma-4-26b-a4b-nvfp4/DREAM.md",
+   "group": "dreams",
+   "bytes": 73600,
+   "sha256": "b6c22c920f396b60d3d69f59d651af813511a9400c9c8e4d187c099a4a315538"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-18-1156-gemma-4-26b-a4b-nvfp4/dream.json",
+   "group": "dreams",
+   "bytes": 306196,
+   "sha256": "a48dd2e486657cee6d29d781570d698dd5aab2f7afbe20eed88cfda1c36979d4"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-18-1226-gemma-4-26b-a4b-nvfp4/DREAM.md",
+   "group": "dreams",
+   "bytes": 71727,
+   "sha256": "c14689778c9550bc03ac9faabf2ce468c92c5585459635d1feb09954cbb5b85f"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-18-1226-gemma-4-26b-a4b-nvfp4/dream.json",
+   "group": "dreams",
+   "bytes": 258624,
+   "sha256": "b95ce919ccfae2aca453eee7403011fbada2a705ad0098030f8060a3930c800a"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-18-1255-gemma-4-26b-a4b-nvfp4/DREAM.md",
+   "group": "dreams",
+   "bytes": 67573,
+   "sha256": "4b3f4975fcfc0586deb58de2ecea79c2062fe68cece11d4160df2950376173de"
+  },
+  {
+   "path": "memory_maps/polarization_affect/dreams/2026-12-18-1255-gemma-4-26b-a4b-nvfp4/dream.json",
+   "group": "dreams",
+   "bytes": 216475,
+   "sha256": "551b37ec95d300ed552d1213288f2433017af9d497e48c32faf40d37f5db1296"
+  },
+  {
    "path": "memory_maps/polarization_affect/evidence.json",
    "group": "evidence",
    "bytes": 1168449,
@@ -181,130 +505,16 @@
    "sha256": "cbf78bdbdca2111d2b989f4feca34c46b54630ba78e67db8ad7b7cac53bdb98e"
   },
   {
-   "path": "memory_maps/polarization_affect/idea_notes/I01.md",
-   "group": "notes",
-   "bytes": 6245,
-   "sha256": "541c035f56abe3a86ae156c9fc6452c17da5d09f751bb00fa0ce09dacdfc49ab"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I02.md",
-   "group": "notes",
-   "bytes": 6151,
-   "sha256": "9cef883043b0b92bfca0da46b431ed9bcbcaba7aad6856334c433cdc9f58f5a6"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I03.md",
-   "group": "notes",
-   "bytes": 6194,
-   "sha256": "4ce272c0501dbc52752c33678216b7ee4125eec68d996eac93f57d0966d190ce"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I04.md",
-   "group": "notes",
-   "bytes": 5075,
-   "sha256": "5240b5b7bb8d353c8461f54e45cab989084a530e068cd1788f06901a9fc0cc51"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I05.md",
-   "group": "notes",
-   "bytes": 6104,
-   "sha256": "4eb4bd8ac76ce36b35e4419851f36c4ebced72dc7173e0285a5344a22d49abd0"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I06.md",
-   "group": "notes",
-   "bytes": 6599,
-   "sha256": "60777c57c4ef8c4f4c83b1057ad957c8cabf2ff271ac60396b727b97af2cdd1f"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I07.md",
-   "group": "notes",
-   "bytes": 5381,
-   "sha256": "b4298823b34b3861858b6d020b5f3c6b40983e44b538e1a7c163f7f2392ac1e0"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I08.md",
-   "group": "notes",
-   "bytes": 6486,
-   "sha256": "999de97369a4caadffdd7d18f5bf2b59b91eb88bd5c772a6b93531eeb511e3b7"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I09.md",
-   "group": "notes",
-   "bytes": 7451,
-   "sha256": "564876123d19409026a0a7aaf3430729bae4011eeecd3d7ebff25054c5e7e8e7"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I10.md",
-   "group": "notes",
-   "bytes": 5936,
-   "sha256": "ed1de6841f287fa27a335739bc7c06c8a4e7408d0c815eef50b6bfa4dca13050"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I11.md",
-   "group": "notes",
-   "bytes": 5995,
-   "sha256": "f7439c323c6890421c0ef488633971174a8557301fa56007107468166e6d7564"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I12.md",
-   "group": "notes",
-   "bytes": 6969,
-   "sha256": "c2d989c017c46df73842af6ace565d1662947ece6d3ab5e301df2b93fe20e277"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I13.md",
-   "group": "notes",
-   "bytes": 7487,
-   "sha256": "1719fcaa1471977b35e91be82b5113b5b744c963e957c82ec726a341999765fd"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I14.md",
-   "group": "notes",
-   "bytes": 5626,
-   "sha256": "46b36dda237008fdf13d3001e4e379d9319b1bfff19f396ea12d6174f555a4b0"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I15.md",
-   "group": "notes",
-   "bytes": 6545,
-   "sha256": "61eef3f8f8372aa604aff259c6451c4267bd073334eb017d79858c1484d29dbc"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I16.md",
-   "group": "notes",
-   "bytes": 5895,
-   "sha256": "c6a2c5be073330dcfa899354122cec48455843b6111f3e1e695a828705b4dee0"
-  },
-  {
-   "path": "memory_maps/polarization_affect/idea_notes/I17.md",
-   "group": "notes",
-   "bytes": 5675,
-   "sha256": "1cc38e7c58e856c3bfa9fe69ac063609486ed97a6eceff00e25ef117b88d260f"
-  },
-  {
-   "path": "memory_maps/polarization_affect/ideas/2026-12-16-gemma-4-26b-a4b-nvfp4/IDEAS.md",
-   "group": "notes",
-   "bytes": 5414,
-   "sha256": "9eaea98c03acc6b06c526c3f5a18c0caf4e7024246a426c2641fa948e3f05988"
-  },
-  {
-   "path": "memory_maps/polarization_affect/ideas/2026-12-16-gemma-4-26b-a4b-nvfp4/TWINS_old.md",
-   "group": "notes",
-   "bytes": 31434,
-   "sha256": "bc1b444e41761d71838e98974fbe4c7f4c04f36038b2cdcef04b48e98b3b83bb"
-  },
-  {
    "path": "memory_maps/polarization_affect/index/entries.json",
    "group": "index",
-   "bytes": 1015954,
-   "sha256": "d66223ff59b5d530e84e5b35234842589c18acee2f8c26015abfef394e8fd7b3"
+   "bytes": 2312472,
+   "sha256": "09dafac9fa0eb9d8031d485752a4bd5f8bb38909be9d1de1082222d884b7ff29"
   },
   {
    "path": "memory_maps/polarization_affect/index/vectors.npy",
    "group": "index",
-   "bytes": 3720320,
-   "sha256": "0c571129861dec07d79ac58f8736dd04be2a5e892a0b6f945078c119cc1dce1b"
+   "bytes": 6876800,
+   "sha256": "ffcbe5e6e1ebf00c38a51205129e5a7e8077c17f1e6a213e7b0bd0aa20131531"
   },
   {
    "path": "memory_maps/polarization_affect/measures.jsonl",
@@ -317,12 +527,6 @@
    "group": "tables",
    "bytes": 93433,
    "sha256": "9c5af2a2d8729c20d60c2d37d8e34ae3859793ed93e2d344fa4608e8178b7fb7"
-  },
-  {
-   "path": "memory_maps/polarization_affect/reviews/individual_depolarization/glm_first_draft.md",
-   "group": "notes",
-   "bytes": 41146,
-   "sha256": "c1b5cf79065855518a50b331367b48a4affd4d9d91476b44c7b2d605100ce1cd"
   },
   {
    "path": "memory_maps/polarization_affect/reviews/individual_depolarization/literature_review.md",
@@ -353,6 +557,12 @@
    "group": "tables",
    "bytes": 997,
    "sha256": "ed5e3e4016943c10b13d4e4fcc67b167b8f8f7a2fd1fcf8bf71666e17c95cec5"
+  },
+  {
+   "path": "memory_maps/polarization_affect/texts.csv",
+   "group": "tables",
+   "bytes": 317555,
+   "sha256": "a747db1e99680bae5735a7a89d50b078ab1c299501cc1f9921690b31443c7dff"
   },
   {
    "path": "memory_maps/polarization_affect/treatments.jsonl",
@@ -525,8 +735,8 @@
   {
    "path": "memory_maps/polarization_affect/wiki/log.md",
    "group": "wiki",
-   "bytes": 51716,
-   "sha256": "3187a2ea8cee45d4228b8f8faa205477806bee79b36566d7245054cf2f50471c"
+   "bytes": 51640,
+   "sha256": "9ef5d42517f5485238b9324dec41dbfb6e9636cced5e6112ed8617e5f6288495"
   },
   {
    "path": "memory_maps/polarization_affect/wiki/make-people-talk-to-the-other-side.md",

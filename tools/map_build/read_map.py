@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+import around_index
+
 D = Path(sys.argv[1])
 rows = lambda f: list(csv.DictReader(open(D / f, encoding="utf-8")))      # noqa: E731
 F, R, B = rows("findings.csv"), rows("reviews.csv"), rows("benchmarks.csv")
@@ -28,12 +30,15 @@ def ways():
     out = ["[the wiki](wiki/index.md) (pages to read)"] if (D / "wiki" / "index.md").exists() else []
     dreams = []
     for p in sorted((D / "dreams").glob("*/dream.json"), key=lambda p: (p.parent.name[:10], p.parent.name[11:15] if p.parent.name[11:15].isdigit() else "", p.parent.name), reverse=True):
-        m = json.loads(p.read_text(encoding="utf-8")).get("model", "").split("/")[-1]; m = "Codex" if "codex" in p.parent.name else names.get(m, "Gemma" if "gemma" in m.lower() else m)
+        d = json.loads(p.read_text(encoding="utf-8")); nice = lambda x: names.get(x, "Gemma" if "gemma" in x.lower() else x)   # noqa: E731
+        m = "Codex" if "codex" in p.parent.name else nice(d.get("model", "").split("/")[-1])
+        m += f" + {nice(d['reading_model'].split('/')[-1])} reading" if d.get("reading_model") and d["reading_model"] != d.get("model") else ""
         dreams.append(f"[{m}, {p.parent.name[:10]}{' ' + p.parent.name[11:13] + ':' + p.parent.name[13:15] if p.parent.name[11:15].isdigit() else ''}](dreams/{p.parent.name}/DREAM.md)")
     if dreams:
         out.append(f"dreams (guesses, not evidence): {', '.join(dreams)}")
     out += ["[ideas made later from a dream, and which of them somebody has done](ideas/)"] if (D / "ideas").is_dir() else []
     out += ["[one page per idea](idea_notes/)"] if (D / "idea_notes").is_dir() else []
+    out += [f"[{len(around_index.topics(D))} neighbouring topics](around/README.md) (what the causes named here do to other outcomes)"] if around_index.topics(D) else []
     return out
 
 
@@ -59,7 +64,7 @@ for side, head in (("treatments", "What has been tried to change it"), ("causes"
         print(f"## {head}\n\n| Category | Meaning | Papers | Randomized | Hostility in the randomized studies |\n|---|---|---|---|---|")
         for c in cs:
             h = Counter(e.get("hostility", "unsure") for e in E if e["role"] == "threat" and c["id"] in e["claims"])
-            print(f"| **{cell(c['display_name'])}**{'' if c['named_by_reviews'] else ' (no review names it)'} | {cell(c['definition'])} | {c['n_papers']} | {c['n_randomized']} | "
+            print(f"| **{cell(c['display_name'])}**{'' if c['named_by_reviews'] or c.get('source') else ' (no review names it)'} | {cell(c['definition'])} | {c['n_papers']} | {c['n_randomized']} | "
                   f"{', '.join(f'{SAYS[k]} {h[k]}' for k in SAYS if h[k])} |")
         print()
     for c in cs if side == "treatments" else []:
@@ -90,3 +95,7 @@ if G["named_by_syntheses"]:
             print(f"- {cell(g['gap'], 300)} ({cite.get(g['review'], g['review'])})")
 if G["counted"]:
     print("\n## Gaps counted from the records\n\n" + "\n".join(f"- {g['label']}: {g['kind']} ({g['papers']} papers{', ' + g['country'] if g.get('country') else ''})" for g in G["counted"]))
+if around_index.topics(D):
+    print("\n## Neighbouring topics\n\nCauses that this literature keeps naming, each searched on its own and coded from abstracts for every outcome it was tested on "
+          "(`tools/map_build/around.py`). ↑ = more of the topic goes with more affective polarization; the counts are studies. "
+          "[What a reading by hand found](around/README.md#notes).\n\n" + "\n".join(around_index.table(D)))

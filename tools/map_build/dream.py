@@ -44,7 +44,8 @@ from wiki import DV, Wiki, apply, body, by_number, each, refs, slug, title
 SYS = ("You think over the stored records of a literature map. Use ONLY the records given, never your memory of the literature. "
        "Name records by their ref, like E12. Output only valid JSON." + LS.THINK_BRIEF)
 ROOM = 1 if "gemma" in LS.TEXT_MODEL.lower() else 3          # models that think share the limit between thought and answer
-NAME = "codex" if LS.TEXT_MODEL.startswith("codex/") else re.sub(r"[^a-z0-9.]+", "-", LS.TEXT_MODEL.split("/")[-1].lower())
+model_short = lambda m: "codex" if m.startswith("codex/") else re.sub(r"[^a-z0-9.]+", "-", m.split("/")[-1].lower())          # noqa: E731
+NAME = model_short(LS.TEXT_MODEL) if LS.UPPER_MODEL == LS.TEXT_MODEL else f"{model_short(LS.UPPER_MODEL)}-{model_short(LS.TEXT_MODEL)}"   # thinking model, then reading model
 AIMS = ("lower", "raise", "neither")
 PAPERS, UNCITED, LONG, IDEAS, NEAR = 5, 40, 1200, 8, 4       # new papers, uncited studies, words of a page that is cut in two, ideas of one dream, studies beside an idea
 TWIN, PAIRS, FORGET, PATTERNS = .9, 100, 3, "what-holds-across-the-questions"    # closeness of records that may be one study, pairs of sentences read, dreams after which a pattern is forgotten, its page
@@ -60,7 +61,7 @@ def used(w):
     """How often each study has been drawn on: {ref: the questions, reviews, notes and comparisons that name it}. Dreams do not count: a dream that cites itself would
     confirm itself."""
     out = defaultdict(set)
-    for f in [*w.map.glob("wiki/answers/*.md"), *w.map.glob("idea_notes/*.md"), *w.map.glob("reviews/**/*.md"), *w.map.glob("workflow/step3_link/*/coded_studies.csv")]:
+    for f in [*w.map.glob("wiki/answers/*.md"), *w.map.glob("idea_notes/*.md"), *w.map.glob("reviews/**/*.md"), *w.map.glob("workflow/link/*/coded_studies.csv")]:
         if f.suffix == ".csv":
             rs = {r["step1_key"] for r in csv.DictReader(open(f, encoding="utf-8"))}
         else:
@@ -636,9 +637,9 @@ def report(w, D, last, when):
     count = lambda rows: Counter(r.get("hostility") or "unsure" for r in rows)                                        # noqa: E731
     row = lambda c: f"{c['less']} | {c['more']} | {c['none']} | {sum(c.values()) - c['less'] - c['more'] - c['none']}"   # noqa: E731
     aims = Counter(a["aim"] for r, a in A.items() if r in {x["ref"] for x in rnd})
-    read = f", and read {many(len(D['taken in']), 'new paper')}" if D["taken in"] else ""   # one level of f-string: Python 3.10 and 3.11 do not nest the same quotes
-    L = [f"# A dream of the map by {NAME}, {when.day} {when:%B %Y}, {when:%H:%M}\n",
-         f"*The model went over the stored records and the wiki{read}. This is thinking, **not evidence**: check the linked studies before using any of it.*"
+    dreamer = LS.UPPER_MODEL.split("/")[-1] if LS.UPPER_MODEL == LS.TEXT_MODEL else f"{LS.UPPER_MODEL.split('/')[-1]} (thinking) and {LS.TEXT_MODEL.split('/')[-1]} (reading)"
+    L = [f"# A dream of the map by {dreamer}, {when.day} {when:%B %Y}, {when:%H:%M}\n",
+         f"*The model went over the stored records and the wiki{f', and read {many(len(D['taken in']), 'new paper')}' if D['taken in'] else ''}. This is thinking, **not evidence**: check the linked studies before using any of it.*"
          + (f" *It started from the dream [{D['after']}](../{D['after']}/DREAM.md).*" if D["after"] else "") + "\n",
          f"## What the treatments were meant to do\n\nOf {len(rnd)} randomized studies, {aims['lower']} tried to lower hostility, {aims['raise']} tried to provoke it, {aims['neither']} did neither"
          f"{f', {len(rnd) - sum(aims.values())} were not sorted' if len(rnd) > sum(aims.values()) else ''}.\n\n| Meant to | Lowered it | Raised it | No effect | Mixed, unclear or another outcome |\n|---|---|---|---|---|"]
@@ -702,7 +703,7 @@ def dream(where, after=None):
     last = json.loads((start / "dream.json").read_text(encoding="utf-8")) if start else {}
     W.map_search.build_index(w.map)                                    # new pages look for their studies in it
     name, f = f"{when:%Y-%m-%d-%H%M}-{NAME}", w.map / "dreams" / "patterns.json"; P = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
-    D = {"model": LS.TEXT_MODEL, "when": f"{when:%Y-%m-%d %H:%M}", "after": start.name if start else None, "name": name}
+    D = {"model": LS.UPPER_MODEL, "reading_model": LS.TEXT_MODEL, "when": f"{when:%Y-%m-%d %H:%M}", "after": start.name if start else None, "name": name}
     U = used(w); D["used"] = {r: len(v) for r, v in U.items()}                                                        # light
     D["twice"], D["looked at twice"] = stored_twice(w, last); print("light:", len(U), "studies used,", len(D["twice"]), "stored twice", flush=True)
     D["rnd"], D["aims"], D["kinds"], D["kind_of"], D["by"], D["disagreements"] = sort_treatments(w, last)              # REM

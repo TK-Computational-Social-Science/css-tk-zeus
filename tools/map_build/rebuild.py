@@ -10,11 +10,12 @@ import argparse, csv, json, re
 from pathlib import Path
 
 import derive_structure as DS
+import workflow_dirs as WD
 import wiki as W
 
 
 def waiting(w, full):
-    names = json.loads((w.map / "workflow" / "step1_concept" / "generated.json").read_text(encoding="utf-8")); names = [names["based_on"]["concept"], *names["generated"]["synonyms"]]
+    names = json.loads((WD.folder(w.map) / "generated.json").read_text(encoding="utf-8")); names = [names["based_on"]["concept"], *names["generated"]["synonyms"]]
     rx = re.compile("|".join(re.sub(r"i[sz](ation|e|ed|ing)\b", r"i[sz]\1", re.sub(r"[ -]+", r"[\\W_]+", n.lower())) for n in names)); seen, out = set(), []
     for r in csv.DictReader(open(w.map / "pool.csv", encoding="utf-8")):
         p = full.get(r["paperId"]) or {}; text = " ".join(str(p.get("abstract") or "").split()); t = re.sub(r"\W", "", r["title"].lower())

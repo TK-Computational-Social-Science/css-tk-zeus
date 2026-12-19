@@ -102,6 +102,13 @@ with the name of the model that wrote it, and every row of `evidence.json` names
 screened it and the model that wrote its fields. The three maps here were written by MiniMax M3.1
 Flash throughout: GLM was not available on the day.
 
+Since 18 December 2026 (gena: "glm and fancy models for everything upper-level, gemma for reading so far") a call goes by its
+tag: the upper-level ones (`UPPER_TAGS` in `lit_search.py`: categories, codebook, themes, discussion, planning and writing the
+wiki, and the dream's kinds, clashes, patterns, ideas, settling and rules) to `MAP_UPPER_MODEL` (GLM 5.3 by default, at most
+`MAP_UPPER_SLOTS`=6 in flight, `MAP_UPPER_PER_MIN`=20, three times the token room of a Gemma call), the reading ones to
+`MAP_TEXT_MODEL` (Gemma 4 26B on Monster). No other model stands in for an upper-level call that fails. All prompts:
+[PROMPTS.md](PROMPTS.md).
+
 ## What the three builds did (15 December 2026)
 
 | map | records gathered | after the word filter | screened | rows in the map | read in full |
@@ -123,7 +130,7 @@ of the repository:
 | variable | for |
 |---|---|
 | `BIFROST_BASE_URL`, `BIFROST_VIRTUAL_KEY` | the embedding model (TK network or VPN) |
-| `GENAI4SCI_BASE_URL`, `GENAI4SCI_API_KEY` | GLM 5.3 on HUN-REN GenAI4Science, the same names as in Zeus's `.env.example` (the key may also be in `SCICLOUD_API_KEY` or `~/.config/science_cloud/genai.key`) |
+| `SCICLOUD_API_KEY` | GLM 5.3 (or the key in `~/.config/science_cloud/genai.key`) |
 | `MINIMAX_API_KEY` | MiniMax M3.1 Flash, if it is among `MAP_ENGINES` |
 | `S2_API_KEY` | optional: Semantic Scholar answers faster with a key |
 
@@ -141,10 +148,6 @@ cp -r map_builds/school_funding/memory_map memory_maps/school_funding
 python tools/map_readme.py memory_maps/school_funding      # the README with the map's counts
 cd python && pytest                                        # a test reads every map
 ```
-
-On `balint-integration` the map folders are not committed (`memory_maps/*/` is in `.gitignore`):
-a finished map goes to the data store, and `tools/memory_map_data.json` lists the files and
-checksums that `tools/fetch_memory_map_data.py` restores.
 
 Settings (environment): `MAP_ENGINES` (`glm`, `minimax` or both in order), `BI_TOPN` (papers kept
 after ranking, 420), `MAP_FT_MAX` (papers read in full, 30), `MAP_SCREEN_BATCH` (abstracts per
@@ -246,14 +249,14 @@ python3 explain.py <map> link "Seeing leaders of both sides treat each other war
 | file in `<map>/workflow/` | for whom | what the map adds |
 |---|---|---|
 | `literature_review.md` | the idea step, which reads a file of this name from the run folder | over-studied links, what was tested only by surveys or only a few times, what authors ask for and nobody did, how large effects are. Made by the script from the counts |
-| `step1_concept/result.json`, `all_papers.csv`, `explanations_coded.json`, `explanation_findings.csv`, `explanation_clusters.csv`, `predictor_clusters.json`, `future_directions.json`, `directions_themes.json`, `explanations_synthesis.json`, `key_papers.bib`, `report.md` | step 3 of the workflow, and whoever reads step 1 | keys that stay (E12, R07); the quote; a flag when the map had read a study the other way round, and such a study is not counted |
-| `step1_concept/explanation_effects.csv`, and the columns `lowered_by_*` of the clusters | treatment making, power calculations | effect sizes under the explanation that the treatment changes |
-| `step3_link/<name>/` (`result.json`, `coded_studies.csv`, `candidates.csv`, `key_papers.bib`, `report.md`) | the review of one idea | effect sizes beside each study |
+| `outcome/result.json`, `all_papers.csv`, `explanations_coded.json`, `explanation_findings.csv`, `explanation_clusters.csv`, `predictor_clusters.json`, `future_directions.json`, `directions_themes.json`, `explanations_synthesis.json`, `key_papers.bib`, `report.md` | step 3 of the workflow, and whoever reads step 1 | keys that stay (E12, R07); the quote; a flag when the map had read a study the other way round, and such a study is not counted |
+| `outcome/explanation_effects.csv`, and the columns `lowered_by_*` of the clusters | treatment making, power calculations | effect sizes under the explanation that the treatment changes |
+| `link/<name>/` (`result.json`, `coded_studies.csv`, `candidates.csv`, `key_papers.bib`, `report.md`) | the review of one idea | effect sizes beside each study |
 
 `gaps.json` gets for each gap its number, year, theme, and `worked_on`: later studies of the map that did what it asks for. Abstracts are not written to the files; with
 `--abstracts` they are, for use on your own machine.
 
-Other scripts: `idea_twins.py` looks in the map and on Semantic Scholar for studies that already did an idea and writes to `<map>/ideas/<dream>/`. `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
+Other scripts: `idea_twins.py` looks in the map and on Semantic Scholar for studies that already did an idea and writes to `<map>/ideas/<dream>/` when run by hand (the map keeps no such folder: a dream's ideas and their check stay in the dream). `label_hostility.py` says for every study what happened to hostility itself (the label `direction` says only whether
 the measure rose, and warmth is a measure too). `check_findings.py` lets a second model compare every stored finding with its abstract: the model that read the
 abstracts had turned one result round, and stood by it when asked again. `map_search.py` and `memory_map.py` must be importable (`python/src/zeus/`, or copied next to these scripts).
 
@@ -265,10 +268,10 @@ script); all three steps then retrieve from the map. What the map lacks is fetch
 | Step of the workflow | What it gets from the map |
 |---|---|
 | 1.2 search, 1.3 the concept | every paper that names the concept (`pool.csv`), reference lists, recommendations |
-| 1.4 what explains it | `workflow/step1_concept/explanations_coded.json`, under Semantic Scholar's ids and the workflow's own instructions, so that it is taken as already coded |
+| 1.4 what explains it | `workflow/outcome/explanations_coded.json`, under Semantic Scholar's ids and the workflow's own instructions, so that it is taken as already coded |
 | 1.4 future directions | `gaps.json`: number, year, theme, later studies that worked on it |
 | 2.2 search for the predictor | the same service |
-| 3.3 comparison | the same codings; with effect sizes in `workflow/step3_link/` |
+| 3.3 comparison | the same codings; with effect sizes in `workflow/link/` |
 
 `rebuild.py <map>` turns the papers of the pool that the map has no record of into studies of the map.
 
@@ -279,3 +282,28 @@ Every prompt, word for word and by component: [PROMPTS.md](PROMPTS.md).
 `concept.json` in the work folder says what the map is about: the workflow's `inputs/step1_concept.json`, unchanged (ours is in `concepts/`). Run `concept_names.py` first: a language model gives the
 concept's other names, with the workflow's own question, and every search and every prompt uses them. Because the file, the names and the coding instructions are the same on both sides, the workflow
 takes the map's names and codings instead of asking for them again. Without `concept.json` the concept comes from `study.yaml`.
+
+## Neighbouring topics and the texts of the papers (`around.py`, `around_index.py`, `texts.py`)
+
+```
+python3 around.py <map> "<topic>"           # search a cause on its own, code every effect its studies test, sort the outcomes -> <map>/around/<topic>/
+python3 around_index.py <map>               # <map>/around/README.md: one line per topic; no model
+python3 read_map.py <map> > <map>/MAP.md    # the front page, with the table of topics
+```
+
+The table counts what a topic does to the map's own concept over the rows the coder marked "the
+concept itself". That mark is loose, so `<map>/around/own_concept_read.csv` decides where it exists:
+one line per row with a reading; a reading that starts with "holds" keeps the row, "turned round" in
+it reverses the direction, anything else takes the row out, and a row without a reading is counted as
+coded and reported as not read. Whatever stands under `## Notes` in `around/README.md` is kept when the
+page is written again.
+
+```
+python3 texts.py register <map> <work folder>     # <map>/texts.csv: every text and PDF the work folder holds, under its paper
+python3 texts.py status <map>                     # what is listed, how far it covers the map, what is on this machine
+python3 texts.py pull <map> <store> [--pdf]       # copy from a store into <map>/private/texts/, checksum by checksum
+```
+
+Texts and PDFs never go into git; `texts.csv` does. A store is a folder or `host:/folder`
+(`MAP_TEXTS_RSH` sets the ssh command of rsync). `test_map_texts.py` fails when git tracks a paper's
+PDF or text.

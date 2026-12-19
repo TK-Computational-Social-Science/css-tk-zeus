@@ -40,7 +40,7 @@ def model(system, prompt, tag, room=0, **k):
     elif tag.startswith("explain_sort"):
         book = dict(re.findall(r"(?m)^(C\\\\d+) = ([a-z ]+)", prompt)); code = lambda w: next(c for c, n in book.items() if w in n)
         a = [{"no": int(n), "code": code("contact") if "contact" in t else code("accurate"), "reversed": "lack of" in t} for n, t in re.findall(r"(?m)^(\\\\d+)\\\\. (.+)$", prompt.split("Predictors:")[1])]
-    elif tag == "explain_themes": a = [{"theme": "Duration", "summary": "Do effects last?", "lines": ["G1", "G2", "G99"]}]
+    elif tag == "explain_theme_name": a = {"theme": "Duration", "summary": "Do effects last?"}
     elif tag == "explain_later": a = [{"gap": "G1", "by": ["E7", "E99"], "how": "part", "why": "lasted a week"}, {"gap": "G2", "by": [], "how": "none", "why": ""}]
     elif tag == "explain_discussion": return "### Overview\\\\nCorrect beliefs lower hostility [E1, E98]. Nothing else [E97].", "m", False
     elif tag == "explain_predictor": a = {"predictor": "correct beliefs", "predictor_definition": "knowing the facts", "predictor_terms": ["facts"], "opposite_terms": ["misperception"], "mechanism_terms": ["threat"]}
@@ -54,14 +54,14 @@ r = X.Review("map"); r.code(); r.read_full(); r.write(); r.link("Facts lower thr
 r2 = X.Review("map"); before = dict(CALLS); r2.code()
 rows = lambda f: list(csv.DictReader(open("map/workflow/" + f)))
 text = lambda f: open("map/workflow/" + f).read()
-print("RESULT", json.dumps({"coded": json.loads(text("step1_concept/explanations_coded.json"))["coded"], "F": rows("step1_concept/explanation_findings.csv"), "C": rows("step1_concept/explanation_clusters.csv"), "E": rows("step1_concept/explanation_effects.csv"), "P": rows("step1_concept/all_papers.csv"),
-    "result": json.loads(text("step1_concept/result.json")), "themes": json.loads(text("step1_concept/directions_themes.json")), "full": json.loads(text("step1_concept/explanations_coded_fulltext.json")), "gaps": json.load(open("map/gaps.json")), "review": text("literature_review.md"), "bib": text("step1_concept/key_papers.bib"), "talk": json.loads(text("step1_concept/explanations_synthesis.json")),
-    "link": rows("step3_link/facts/coded_studies.csv"), "three": json.loads(text("step3_link/facts/result.json")), "again": CALLS["explain_code"] - before["explain_code"], "all": "".join(p.read_text() for p in __import__("pathlib").Path("map/workflow").rglob("*") if p.is_file())}))
+print("RESULT", json.dumps({"coded": json.loads(text("outcome/explanations_coded.json"))["coded"], "F": rows("outcome/explanation_findings.csv"), "C": rows("outcome/explanation_clusters.csv"), "E": rows("outcome/explanation_effects.csv"), "P": rows("outcome/all_papers.csv"),
+    "result": json.loads(text("outcome/result.json")), "themes": json.loads(text("outcome/directions_themes.json")), "full": json.loads(text("outcome/explanations_coded_fulltext.json")), "gaps": json.load(open("map/gaps.json")), "review": text("literature_review.md"), "bib": text("outcome/key_papers.bib"), "talk": json.loads(text("outcome/explanations_synthesis.json")),
+    "link": rows("link/facts/coded_studies.csv"), "three": json.loads(text("link/facts/result.json")), "again": CALLS["explain_code"] - before["explain_code"], "all": "".join(p.read_text() for p in __import__("pathlib").Path("map/workflow").rglob("*") if p.is_file())}))
 '''.replace("\\\\\\\\", "\\\\")
 
 
 def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
-    [shutil.copy(ROOT / "tools" / "map_build" / f, folder) for f in ("explain.py", "concept_names.py")]
+    [shutil.copy(ROOT / "tools" / "map_build" / f, folder) for f in ("explain.py", "concept_names.py", "workflow_dirs.py")]
     (folder / "study.yaml").write_text("dv_name: partisan animosity\nconcept_definition: dislike of the other party\nsurvey_question: How warm?\nresponse_options: [Cold, Warm]\n")
     d = run(folder, DRIVER.replace("\\\\", "\\"))
     # a study read the other way round than the map, and a label that names nothing, are asked again
@@ -82,3 +82,26 @@ def test_the_map_is_written_in_the_files_of_the_workflow(folder):  # noqa: F811
     assert "@article{E1," in d["bib"] and "author = {Ann One and Bo Two}" in d["bib"]
     used = {x["step1_key"]: x for x in d["link"]}; assert "E7" not in used and used["E1"]["effect_sizes"].startswith("Facts: -4.2 pp") and used["E5"]["relevance_used"] == "adjacent_predictor" and used["E5"]["flags"]
     assert d["three"]["n_relevant"] == len(used) == 6 and d["link"][0]["key"] == "S1"
+
+
+def test_a_key_the_model_made_up_is_dropped_from_the_discussion(folder):  # noqa: F811
+    for f in ("explain.py", "concept_names.py", "workflow_dirs.py"):
+        shutil.copy(ROOT / "tools" / "map_build" / f, folder)
+    got = run(folder, '''
+import explain
+print("RESULT", json.dumps(explain.known_keys("Contact helps [P3, E2339] and talk too [E1; E99]. E2339 says so.", {"E1": 1, "P3": 1})))
+''')
+    assert "E2339" not in got and "E99" not in got and "[P3]" in got and "[E1]" in got
+
+
+def test_a_predictor_that_is_the_concept_itself_is_flagged(folder):  # noqa: F811
+    for f in ("explain.py", "concept_names.py", "workflow_dirs.py"):
+        shutil.copy(ROOT / "tools" / "map_build" / f, folder)
+    got = run(folder, '''
+import explain
+r = explain.Review.__new__(explain.Review); r.names = ["affective political polarization", "partisan animosity", "affective polarization"]
+said = ["election-specific affective polarization", "level of affective polarisation (thermometer gap)", "partisan animosity.", "traditional media fostering affective polarization",
+        "interventions aimed at reducing partisan animosity", "exposure to content showing partisan animosity", "affective polarization among elites", "ideological distance"]
+print("RESULT", json.dumps([r.is_concept(t) for t in said]))
+''')
+    assert got == [True, True, True, False, False, False, False, False]

@@ -5,9 +5,9 @@
     python3 explain.py <map> write                                            # codebook, verdicts, effect sizes, future directions, discussion, all files
     python3 explain.py <map> link "<a mechanism in plain words>" [--name x]   # step 3: who has tested this, how close, with which effect
 
-`code` and `write` fill <map>/workflow/step1_concept/ with the names and columns that step 1 of the workflow writes, so that its step 3 and everything else that
+`code` and `write` fill <map>/workflow/outcome/ with the names and columns that step 1 of the workflow writes, so that its step 3 and everything else that
 reads it can start from the map instead of a new search, and <map>/workflow/literature_review.md, the free text for the idea prompt: what has been tested a lot,
-with what result and how large, and what nobody has tested. `link` fills <map>/workflow/step3_link/<name>/.
+with what result and how large, and what nobody has tested. `link` fills <map>/workflow/link/<name>/.
 
 The questions put to the model, the rules of the codebook and the rules of the verdicts are those of the workflow (R/step1_explanations.R, R/codebook.R,
 R/studies.R, R/step3_link.R). The map adds what the workflow does not have: keys that stay the same (E12 is the study's ref in the map, R07 a review), effect
@@ -25,6 +25,7 @@ import requests
 
 import concept_names
 import derive_structure as DS
+import workflow_dirs as WD
 import lit_search as LS
 import wiki as W
 
@@ -67,7 +68,7 @@ def read_json(path, default=None):
 class Review:
     def __init__(self, where):
         self.w = W.Wiki(where); self.map = self.w.map
-        self.dir = self.map / "workflow" / "step1_concept"; self.dir.mkdir(parents=True, exist_ok=True)
+        self.dir = WD.folder(self.map); self.dir.mkdir(parents=True, exist_ok=True)
         self.inputs = DS.INPUTS
         self.studies = {r: e for r, e in self.w.studies.items() if r not in self.w.twin}
         self.names = self.name_it(); self.add_pool(); self.meta = self.papers()
@@ -120,6 +121,14 @@ class Review:
     def named(self, text):
         rx = "|".join(re.sub(r"[ -]+", r"[\\s-]*", re.sub(r"i[sz](ation|e|ed|ing)\b", r"i[sz]\1", re.escape(n).replace("\\ ", " ").replace("\\-", "-"))) for n in self.names)
         return bool(re.search(rf"\b(?:{rx})\b", text, re.I))
+
+    def is_concept(self, predictor):
+        """The predictor IS the concept ("election-specific affective polarization"): a study of what the concept does, read as a cause of it. Only when a name of
+        the concept ends it and nothing before it names something that acts on it: "traditional media fostering affective polarization" and "interventions aimed at
+        reducing partisan animosity" are causes."""
+        rx = "|".join(re.sub(r"[ -]+", r"[\\s-]*", re.sub(r"i[sz](ation|e|ed|ing)\b", r"i[sz]\1", re.escape(n).replace("\\ ", " ").replace("\\-", "-"))) for n in self.names)
+        m = re.search(rf"\b(?:{rx})\W*$", re.sub(r"\([^)]*\)", "", predictor or "").strip(), re.I)
+        return bool(m) and not re.search(r"\b(to|for|by|foster\w*|reduc\w*|increas\w*|lower\w*|rais\w*|interven\w*|manipulat\w*|alter\w*|factors?|caus\w*|driv\w*|exposure|content)\b", m.string[:m.start()], re.I)
 
     # -------------------------------------------------------------- the coding of the studies
     def question(self, full=False):
@@ -421,6 +430,29 @@ Return a JSON list, one object per study, with its paperId exactly as given:
         return sorted(rows, key=lambda r: (r["cluster"] == NO_FIT, -size[r["family"]], r["family"], -r["studies"]))
 
     # -------------------------------------------------------------- what the authors ask for
+    def themes(self, lines, n=12):
+        """The gaps in themes. The lines are grouped by meaning (Ward, as the workflow groups predictors), and the model names each group from 40 of its lines:
+        asked to sort 2,700 lines itself, Gemma listed line numbers in a row until its answer was cut off (18 December 2026), and one theme came out."""
+        from scipy.cluster.hierarchy import fcluster, linkage
+        ids = list(lines); n = min(n, len(ids) // 20)
+        if not ids:
+            return []
+        if n < 2:
+            g = np.ones(len(ids), dtype=int)
+        else:
+            X = np.asarray(self.w.vectors([lines[i]["text"] for i in ids])); X = X / np.linalg.norm(X, axis=1, keepdims=True)
+            g = fcluster(linkage(X, "ward"), n, "maxclust")
+        rng = np.random.default_rng(0)
+
+        def name(k):
+            mine = [i for i, x in zip(ids, g) if x == k]; seen = [mine[j] for j in sorted(rng.choice(len(mine), min(40, len(mine)), replace=False))]
+            o, _ = DS.ask_obj("You are a senior social scientist summarizing a research agenda. Output only valid JSON." + LS.THINK_ONE, f"""These directions for future research and gaps were named by authors of reviews and studies on {self.inputs['concept']}. They were grouped by meaning; below are {len(seen)} of the {len(mine)} in this group.
+Name what they ask for together. Return one JSON object: {{"theme": "<short name>", "summary": "<two or three sentences: what research is asked for>"}}
+
+""" + "\n".join(f"- {lines[i]['text'][:220]}" for i in seen), "explain_theme_name", ROOM * 3000)
+            return {"theme": one((o or {}).get("theme")) or f"group {k}", "summary": one((o or {}).get("summary")), "lines": mine}
+        return W.each(name, range(1, int(g.max()) + 1))
+
     def directions(self, coded):
         """future_directions.json and directions_themes.json. The gaps of the map are what reviews name; what an abstract asks for is added. Each gap keeps its number of
         gaps.json (G12), gets a theme, and the later studies of the map that have worked on it."""
@@ -428,10 +460,7 @@ Return a JSON list, one object per study, with its paperId exactly as given:
         lines = {f"G{n}": {"text": g["gap"], "key": g["review"], "quote": g.get("quote")} for n, g in enumerate(G["named_by_syntheses"], 1)}
         lines.update({f"A{n}": {"text": t, "key": r} for n, (r, t) in enumerate(((r, t) for r, p in coded.items() for t in p["future_directions"] if p["role"] in ("outcome", "mediator")), 1)})
         listed = "\n".join(f"[{k}] {v['text'][:220]}" for k, v in lines.items())
-        themes = W.ask_list("You are a senior social scientist summarizing a research agenda. Output only valid JSON." + LS.THINK_ONE, f"""Below are the directions for future research and the gaps named by the authors of reviews and studies on {self.inputs['concept']}. Group them into 8-15 themes. For each theme: a short name, two or three sentences summarizing what the authors call for, and the number of every line that fits. Use only what is listed. Leave out lines that are not about {self.inputs['concept']}, what explains it or how it is measured or reduced.
-Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", "lines": ["G1", "A4"]}}
-
-{listed}""", "explain_themes", ROOM * 14000)
+        themes = self.themes(lines)
         short = lambda r: f"[{r}] {self.studies[r]['short']}: {one(self.studies[r]['finding'])[:260]}"                                     # noqa: E731
         refs = list(self.studies); X = self.w.vectors([f"{self.studies[r]['title']}. {self.studies[r]['finding']}" for r in refs])
         year = lambda k: int((reviews.get(k) or self.studies.get(k) or {}).get("year") or 0)                                             # noqa: E731
@@ -444,6 +473,8 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
                 near[i] = [refs[j] for j in np.argsort(-(X @ v)) if int(self.studies[refs[j]].get("year") or 0) > year(lines[i]["key"])][:6]
             got = [o for b in batches([i for i in ids if near[i]], 12) for o in W.ask_list(CODER, "For each gap: which of the studies listed under it did what it asks for? A study counts when its own data answer the gap or a clear part of it, not when it only shares the topic. Most gaps have none.\n"
                    'Return a JSON list with every gap: {"gap": "G1", "by": ["E5"], "how": "full"|"part"|"none", "why": "<what the studies show about it, at most 20 words; empty when none>"}\n\n' + "\n\n".join(f"GAP {i} ({year(lines[i]['key'])}): {lines[i]['text']}\n" + "\n".join(map(short, near[i])) for i in b), "explain_later", ROOM * 5000)]
+            for o in got:
+                o["gap"] = (re.findall(r"[GA]\d+", str(o.get("gap"))) or [""])[0]           # "GAP A48 (2021): ..." as well as "A48"
             done = {o["gap"]: {"by": [r for r in o.get("by") or [] if r in near[o["gap"]]], "how": o.get("how"), "why": one(o.get("why"))} for o in got if o.get("gap") in near}
             return {"theme": one(t.get("theme")), "summary": one(t.get("summary")), "keys": list(dict.fromkeys(lines[i]["key"] for i in ids)), "lines": ids, "worked_on": {i: d for i, d in done.items() if d["by"] and d["how"] in ("full", "part")}}
         themes = sorted((t for t in W.each(later, themes) if len(t["lines"]) > 1), key=lambda t: -len(t["keys"]))
@@ -465,7 +496,7 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
         for f in F:
             a, m = home[f["predictor"]], self.meta[f["key"]]; rev = a["polarity"] == "reversed"
             f.update({"cluster": a["cluster"], "polarity": a["polarity"], "cluster_result": flip.get(f["result"], f["result"]) if rev else f["result"], "causal": f["evidence"].startswith("causal"), **{k: m[k] for k in ("title", "year", "authors", "venue", "citations", "doi")},
-                      "quote": self.studies[f["key"]].get("quote"), "flag": "the map read this study the other way round" if self.against(f["key"], coded[f["key"]]) else ""})
+                      "quote": self.studies[f["key"]].get("quote"), "flag": "the map read this study the other way round" if self.against(f["key"], coded[f["key"]]) else "the predictor is the concept itself" if self.is_concept(f["predictor_as_studied"]) else ""})
         E = self.effects(book); C = self.tally([f for f in F if not f["flag"]], book, E); themes, lines = self.directions(coded)
         write_csv(self.dir / "explanation_findings.csv", F); write_csv(self.dir / "explanation_effects.csv", E)
         write_csv(self.dir / "explanation_clusters.csv", C, ("cluster", "family", "studies"))
@@ -473,7 +504,7 @@ Return a JSON list: {{"theme": "<name>", "summary": "<two or three sentences>", 
                    "names_concept": self.named(f"{m['title']} {m['text']}"), "key": r} for r, m in self.meta.items()]
         write_csv(self.dir / "all_papers.csv", papers)
         n_full = sum("read" in p for p in coded.values()); explained = {f["key"] for f in F}; talk = self.discussion(F, C)
-        write_json(self.dir / "explanations_synthesis.json", {"model": LS.TEXT_MODEL, "generated": {"discussion_markdown": talk}})
+        write_json(self.dir / "explanations_synthesis.json", {"model": LS.model_for("explain_discussion"), "generated": {"discussion_markdown": talk}})
         used = {r for r in re.findall(r"\b[EP]\d+\b", talk)} | {f["key"] for f in F if f["causal"]}
         (self.dir / "key_papers.bib").write_text("\n".join(bib(self.meta[r]) for r in sorted(used & set(self.meta), key=lambda r: (r[0], int(r[1:])))), encoding="utf-8")
         write_json(self.dir / "result.json", {"step": 1, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "inputs": self.inputs, "desired_direction": self.inputs["desired_direction"], "generated": read_json(self.dir / "generated.json")["generated"], "names_all": self.names, "n_papers": len(papers),
@@ -502,9 +533,9 @@ Write a discussion in Markdown, citing studies only by their keys, e.g. [E12]. U
 4. Mixed findings: what the disagreement seems to depend on (designs, contexts, measures), where the findings suggest it.
 5. Mostly null findings.
 6. Gaps: explanations that are rarely tested, tested only correlationally, or only in few contexts.""", "explain_discussion", ROOM * 12000)[0] or "_The discussion could not be written. Run `write` again: everything else is kept._"
-        text = re.sub(r" ?\[(?:E\d+[,; ]*)+\]", lambda m: " [" + ", ".join(r for r in re.findall(r"E\d+", m[0]) if r in self.studies) + "]", text).replace(" []", "")
+        text = known_keys(text, self.studies)
         w, n = self.w, "workflow-discussion"; w.pages[n] = text                                                                # each sentence is compared with the records once more
-        known = "\n".join(map(w.record, W.by_number(W.refs(text)))); W.second_look(w, n, [{"find": "", "replace": s, "why": ""} for _, s in w.statements([n]) if W.refs(s)], known, known)
+        known = "\n".join(map(w.record, W.by_number([r for r in W.refs(text) if r in w.studies]))); W.second_look(w, n, [{"find": "", "replace": s, "why": ""} for _, s in w.statements([n]) if W.refs(s)], known, known)
         return w.pages.pop(n)
 
     def report(self, F, C, E, themes, lines, talk, cl, coded):
@@ -566,7 +597,7 @@ The theory's outcome is '{concept}' (also called: {', '.join(self.names[1:])}).
 Return {{"predictor": "<3-7 words>", "predictor_definition": "<one or two sentences saying what the predictor is, as this mechanism conceptualizes it, with concrete examples of what counts>", "predictor_terms": ["<6-10 phrases of 2-4 words that studies use for it>"], "opposite_terms": ["<3-6 phrases for its opposite or absence>"], "mechanism_terms": ["<4-8 phrases naming the theoretical pathway>"]}}""", "explain_predictor", ROOM * 4000)
         if not g:
             raise SystemExit("the model gave no predictor")
-        out = self.map / "workflow" / "step3_link" / (name or W.slug(g["predictor"])); out.mkdir(parents=True, exist_ok=True)
+        out = WD.folder(self.map, WD.STEP5) / (name or W.slug(g["predictor"])); out.mkdir(parents=True, exist_ok=True)
         coded, F = self.findings(); by = defaultdict(list)
         for f in F:
             by[f["key"]].append(f)
@@ -611,7 +642,7 @@ Return a JSON list, one object per study, with its paperId exactly as given: {{"
             x["key"] = f"S{k}"
         write_csv(out / "coded_studies.csv", rows, ("key", "paperId")); write_csv(out / "candidates.csv", [{"paperId": self.meta[r]["paperId"], "title": self.meta[r]["title"], "year": self.meta[r]["year"], "doi": self.meta[r]["doi"], "step1_key": r, "closeness": round(near[r], 4), "relevance": got.get(r, {}).get("relevance", "no answer")} for r in cands])
         (out / "key_papers.bib").write_text("\n".join(bib(self.meta[x["step1_key"]]) for x in rows), encoding="utf-8")
-        write_json(out / "result.json", {"step": 3, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "step1": "../../step1_concept/result.json", "inputs": {"mechanism": mechanism}, "generated": g, "n_candidates": len(cands), "n_coded": len(got), "n_coded_in_step1": len(got), "n_relevant": len(rows), "n_flagged": sum(bool(x["flags"]) for x in rows),
+        write_json(out / "result.json", {"step": 3, "created": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "memory map", "step1": f"../../{WD.STEPS12}/result.json", "inputs": {"mechanism": mechanism}, "generated": g, "n_candidates": len(cands), "n_coded": len(got), "n_coded_in_step1": len(got), "n_relevant": len(rows), "n_flagged": sum(bool(x["flags"]) for x in rows),
                    "n_by_relevance": dict(Counter(x["relevance_used"] for x in rows)), "n_causal": sum(x["causal"] for x in rows), "files": {"report": "report.md", "studies": "coded_studies.csv", "candidates": "candidates.csv", "bibtex": "key_papers.bib"}})
         heads = {"direct": "Direct tests (predictor → outcome)", "direct_opposite": "Opposite of the predictor → outcome", "adjacent_outcome": "Predictor → adjacent outcome", "adjacent_predictor": "Adjacent predictor → outcome", "mechanism_only": "Mechanism → outcome (not via this predictor)"}
         cell = lambda x: one(x).replace("|", "/") or "–"                                                                                                                        # noqa: E731
@@ -621,6 +652,12 @@ Return a JSON list, one object per study, with its paperId exactly as given: {{"
             L += [f"## {title}\n"] + (["| Key | Study | Predictor as studied (match) | Design | Finding | Effect sizes | Difference |", "|---|---|---|---|---|---|---|"] + [f"| {x['key']} ({x['step1_key']}) | [{self.studies[x['step1_key']]['short']}](https://doi.org/{x['doi']}) | {cell(x['predictor_as_studied'])} ({x['predictor_match']}) | {x['design']} | {x['direction']}: {cell(x['key_finding'])} | {cell(x['effect_sizes'].replace(' | ', '; '))} | {cell(x['note'])} |" for x in mine] if mine else ["_None in the map._"]) + [""]
         (out / "report.md").write_text("\n".join(L), encoding="utf-8")
         print("LINK", g["predictor"], "|", len(cands), "candidates,", len(got), "compared |", dict(Counter(x["relevance_used"] for x in rows)), "|", sum(bool(x["effect_sizes"]) for x in rows), "with effect sizes |", out)
+
+
+def known_keys(text, studies):
+    """The text without keys that name no study: a model writing about many studies sometimes makes one up (E2339 on 18 December 2026, beside a real key)."""
+    text = re.sub(r" ?\[(?:[EP]\d+[,; ]*)+\]", lambda m: " [" + ", ".join(r for r in re.findall(r"[EP]\d+", m[0]) if r in studies) + "]", text).replace(" []", "")
+    return re.sub(r"\b[EP]\d+\b", lambda m: m[0] if m[0] in studies else "", text)
 
 
 def shortened(text, n=FULL):
