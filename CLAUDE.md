@@ -42,7 +42,7 @@ Rscript check_setup.R                     # checks every API key without printin
   asked: the saved scope is used if there is one) and `LIT_CODED` (0 = skip the model-coded step 3/6 and reuse its last saved
   report part and result, `*_stage.rds`). Some variable names keep older numbers (`STEP1`, `s1`, `coded2`, `use2`, `max_step1`,
   `step1_key`, `STEP1_FIELDS`, `STEP2_FIELDS`): 1 there means the outcome side, 2 the predictor side. Old output folders are
-  renamed by `run_workflow.R`; `LIT_SHARE=<folder>` copies search names, terms, saved searches and the scope (never readings
+  renamed by `run_workflow.R`; `LIT_SHARE=<folder of the same tier>` copies search names, terms, saved searches and the scope (never readings
   or codings) into a new output folder.
 - **Topic and concept steps share `R/topic.R`.** Steps 1 and 4 call `explore_topic()`: a sample in fixed shares
   (`TOPIC_SHARES`: a quarter each of reviews, theoretical, qualitative, other; `TOPIC_MAX` 120 / 360 / 720 by tier), read by
@@ -73,13 +73,17 @@ Rscript check_setup.R                     # checks every API key without printin
 - **Effects are counted for MORE of the predictor.** Step 6 stores results as reported and flips them when exactly one
   holds: the opposite was tested or the outcome is reversed. `tested` is predictor, opposite or variant (a neighbouring
   form, marked in the tables, never flipped for that reason); step 5's list of variants is given to the coder.
+- **Tiers are independent runs (since 0.4.2).** A tier is the user's choice of tokens and waiting time; a normal user runs one.
+  Never design anything that passes information from one tier's run to another (caches, scope, memory, selection): the result of a
+  tier must not depend on another tier having run. `run_workflow.R` refuses an output folder or a `LIT_SHARE` folder of another
+  tier (`folder_tier()`); the toy tests source step scripts directly and still exercise the older mixed-tier code paths.
 - **Tiers** apply to all steps: the searches are the same, steps 1 and 4 read 120 / 360 / 720 papers, and steps 3 and 6 code with the same limits. Studies are picked in fixed shares (`CODE_SHARES`: 1/7 reviews, 3/7
   experiments, 3/7 other), so never read the design mix as a fact about the field. Fast codes at most 600
   from abstracts; middle at most 2,400 and reads database full texts (CORE, Europe PMC,
   S2 snippets) several per request; slow codes all, adds PDFs, and recodes explanatory studies
-  from full text (`explanations_coded_fulltext.json`, replaces the abstract coding). Caches are shared across tiers.
+  from full text (`explanations_coded_fulltext.json`, replaces the abstract coding). Caches belong to one tier's run (see the tier rule above).
   Step 7: 180 / 600 / all candidates (`max_code`, `max_step1`); middle and slow read the relevant ones again in full
-  text, saved apart in `*_fulltext.json` with the characters read, so no tier discards another's work. It reads steps 1-3's
+  text, saved apart in `*_fulltext.json` with the characters read, (older code for mixed tiers in one folder; `run_workflow.R` no longer allows that). It reads steps 1-3's
   tier and full-text codings from `result.json` (`explanations$tier`, `files$coded_fulltext`).
 - **Division of work:** steps 1-3 own every study naming the concept (search and coding). Steps 4-6 drop those
   studies; step 7 reads them from steps 1-3 (`all_papers.csv`, `search_cache/explanations.csv`,

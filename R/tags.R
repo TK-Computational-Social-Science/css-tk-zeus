@@ -13,7 +13,7 @@
 # key, with a spent budget or with the endpoint gone, the steps run on the name searches alone and say so.
 #
 # Cost (2026-12-19): $0.01 per tagged title, $0.001 per meaning search, $0.0001 per page of works; a free
-# key has $1 a day. tags.json is copied by LIT_SHARE, so three tiers pay for the tagging once.
+# key has $1 a day. tags.json is copied by LIT_SHARE (same tier only), so a trial and its full run pay for the tagging once.
 #
 # Usage: source R/llm.R and R/openalex.R first.
 #   tg <- tag_frame(out, "outcome_broad", subject = "...", frame = TAG_FRAMES$broad)

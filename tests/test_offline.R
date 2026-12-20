@@ -244,6 +244,17 @@ cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
   check(file.exists(file.path(tmp, "outcome", "explanation_clusters.csv")), "cluster table written")
   if (status != 0) cat(tail(readLines(log), 15), sep = "\n")
 
+  # Tiers are independent runs: another tier is refused in this folder, and may not take its searches or scope.
+  other <- function(env) { l <- tempfile("tier_"); st <- suppressWarnings(system2("Rscript", c("run_workflow.R", "1", "--tier", "middle"), stdout = l, stderr = l,
+                                                                                    env = c(env, "LLM_MOCK=1", "OFFLINE=1", "STEP_TRIES=1")))
+                           st != 0 && any(grepl("Runs in different tiers", readLines(l))) }
+  before <- file.info(list.files(tmp, recursive = TRUE, full.names = TRUE))$mtime
+  check(other(paste0("LIT_OUTPUT=", tmp)) && identical(before, file.info(list.files(tmp, recursive = TRUE, full.names = TRUE))$mtime),
+        "a run in another tier is refused in a folder that holds a fast run, and changes nothing there")
+  tmp2 <- tempfile("othertier_")
+  check(other(c(paste0("LIT_OUTPUT=", tmp2), paste0("LIT_SHARE=", tmp))) && !length(list.files(tmp2, recursive = TRUE)),
+        "LIT_SHARE from another tier's run is refused, and nothing is copied")
+
   # A changed concept: the old results are moved aside, and none of the old searches is reused
   # (the run then stops, as there is no network).
   inp2 <- jsonlite::read_json("inputs/outcome.json"); inp2$concept <- "social trust"

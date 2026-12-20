@@ -143,8 +143,9 @@ The same three tiers set how much is read:
 | Middle | up to 600 (420 from steps 1-3) | Relevant studies also in shortened full texts available in the databases |
 | Slow | All | Relevant studies also in full text, including downloaded open-access PDFs |
 
-For studies steps 1-6 have coded, the full text only improves the comparison; the findings stay theirs. Run
-them in the same tier first: otherwise the report notes that steps 1-3 have coded fewer studies.
+For studies steps 1-6 have coded, the full text only improves the comparison; the findings stay theirs. All
+seven steps of a run use one tier. A tier is a choice of cost and waiting time: runs in different tiers are
+independent, each in its own output folder, and take nothing from each other.
 
 ## Who does what
 

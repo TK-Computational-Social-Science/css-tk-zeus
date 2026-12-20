@@ -28,8 +28,9 @@
 #   slow    steps 1 and 4: at most 720; all studies; + open-access PDFs; studies are coded again from their full text
 # When a limit is reached, the most important studies are coded: found by a name and by OpenAlex's tags, close in
 # meaning to the definition, much cited for their age (importance() in R/studies.R). LIT_TAGS=0 turns the tags off.
-# Use the same tier for all steps: step 7 relies on the codings of steps 3 and 6.
-# The tiers share their caches: a slower tier run later reuses what a faster one did.
+# A tier is a choice of how much to spend and how long to wait: choose one. Runs in different tiers are
+# independent of each other: each has its own output folder (LIT_OUTPUT) and takes nothing from another tier's
+# run. A folder that holds a run in another tier is refused, and so is LIT_SHARE from another tier.
 #
 # You write only the files in inputs/. Everything else is generated:
 #   (templates and the rule that everything must run the same way: inputs/templates/README.md)
@@ -102,10 +103,27 @@ for (new in names(OLD_FOLDERS)) for (old in OLD_FOLDERS[[new]]) if (dir.exists(f
   file.rename(file.path(out_root, old), file.path(out_root, new))
   message("Renamed ", file.path(out_root, old), " to ", new)
 }
-# LIT_SHARE=<another output folder>: start from that run's search names, search terms, saved searches and the scope
-# steps 2 and 5 set, so that two runs (say, two tiers kept in separate folders) differ only in what they read and
-# code. Only what this folder does not have yet is copied; readings and codings are never copied.
+# One folder, one tier. The tier a folder was run in: from run_status.json, else from the steps' results.
+folder_tier <- function(dir) {
+  get <- function(f, ...) tryCatch({ x <- jsonlite::read_json(file.path(dir, f)); for (k in c(...)) x <- x[[k]]; if (is.character(x) && length(x) == 1) x },
+                                   error = function(e) NULL)
+  get("run_status.json", "tier") %||% get(file.path("outcome", "result.json"), "explanations", "tier") %||%
+    get(file.path("predictor", "result.json"), "effects", "tier") %||% get(file.path("link", "result.json"), "tier")
+}
+had <- folder_tier(out_root)
+if (!is.null(had) && had %in% c("fast", "middle", "slow") && had != tier)
+  stop("The folder '", out_root, "' holds a run in the ", had, " tier. Runs in different tiers are independent: give this ", tier,
+       " run its own folder (LIT_OUTPUT=<new folder>), or move or delete '", out_root, "' first.", call. = FALSE)
+# LIT_SHARE=<another output folder of the same tier>: start from that run's search names, search terms, saved
+# searches and the scope steps 2 and 5 set (say, a small trial before the full run). Only what this folder does
+# not have yet is copied; readings and codings are never copied. Nothing is taken from a run in another tier.
 share <- Sys.getenv("LIT_SHARE")
+if (nzchar(share) && dir.exists(share)) {
+  theirs <- folder_tier(share)
+  if (!is.null(theirs) && theirs %in% c("fast", "middle", "slow") && theirs != tier)
+    stop("LIT_SHARE: '", share, "' holds a run in the ", theirs, " tier; this run is in the ", tier,
+         " tier. Runs in different tiers take nothing from each other: leave LIT_SHARE out.", call. = FALSE)
+}
 if (nzchar(share) && dir.exists(share)) for (d in FOLDERS) {
   from <- file.path(share, c(d, OLD_FOLDERS[[d]])); from <- from[dir.exists(from)][1]; to <- file.path(out_root, d)
   if (is.na(from) || file.exists(file.path(to, "generated.json"))) next

@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.4.2 (tag `v0.4.2`) | Tiers are independent runs: a tier is a choice of cost and waiting time, not a stage. An output folder belongs to one tier; a run in another tier is refused there, and so is `LIT_SHARE` from another tier's run (before, a later tier in the same folder kept the earlier tier's choice of studies, its scope and its readings). Tested with the offline and toy tests only | none; see 0.4.0 (its middle and fast runs took names, searches and scope from the slow run) |
 | 0.4.1 (tag `v0.4.1`) | Tags only rank and mark: a work found by OpenAlex's tags alone is no longer added (in 0.4.0 four in five were off the subject), while works found by meaning still are. Datasets, replication files, registrations and pre-analysis plans are not coded. OpenAlex's keywords are offered as predictor phrases only when the model's phrases find too few papers, and then only added. Checked with the offline and toy tests only, no new example runs | (none; see 0.4.0) |
 | 0.4.0 (tag `v0.4.0`) | OpenAlex tags and meaning search in every step: a language model writes titles of papers that could exist (on the outcome and the predictor, each broadly and for individual persons, and on the relationship), OpenAlex tags them with its keywords and topics, and the tags and titles find papers that use none of the search names. The keywords are also offered as search names, which the existing checks accept or drop. All limits are a fifth higher, and when a tier cannot code everything the most important studies come first (found two ways, close to the definition, cited often per year) | `example_runs_2026-12-20_polarization_tags_v0.4.0.zip` |
 | 0.3.6 (tag `v0.3.6`) | Model endpoints are used in the configured order and change by themselves: an endpoint that stops, runs out of plan or slows down is set aside for a growing pause, the next one takes over, and it is taken back after one good answer (`run_status.json` lists what each did). Studies a model leaves out of its answer are asked again in smaller requests, up to six rounds | `examples/example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip` |
@@ -256,9 +257,11 @@ Steps 1-3 write to `output/outcome/`, steps 4-6 to `output/predictor/`, step 7 t
 Outputs of earlier versions (`step1_concept` or `steps12_concept`, and so on) are renamed on the next run; their codings are
 made again, because the coding instructions now carry the scope of steps 2 and 5.
 
-One output folder serves all tiers: search names, search terms and saved searches are made once and shared. If you
-keep tiers or trials in separate folders, start the later ones with `LIT_SHARE=<the first run's output folder>`: they
-then take over its names, terms, saved searches and the scope of steps 2 and 5 (never its readings or codings) and differ only in what they read and code.
+A tier is a choice of how much to spend and how long to wait, so choose one. Runs in different tiers are independent:
+each needs its own output folder (`LIT_OUTPUT`) and takes nothing from another tier's run. Since 0.4.2 the workflow refuses a
+folder that holds a run in another tier. Within one tier, a small trial can hand its work to the full run: start the full
+run with `LIT_SHARE=<the trial's output folder>` and it takes over the names, terms, saved searches and the scope of
+steps 2 and 5 (never readings or codings). `LIT_SHARE` from a run in another tier is refused too.
 
 A run needs nobody watching. A step that fails (a search service or the model server down for a while) is started
 again, up to three times (`STEP_TRIES`), and continues where it stopped. `run_status.json` in the output folder lists
@@ -326,7 +329,7 @@ more for a broad concept), so a first run takes hours; it saves after every roun
 where it stopped. Model requests run in parallel: 3 at a time by default (see "Using the APIs
 considerately").
 
-**Tiers** (`--tier`): the searches are the same in every tier, and the tiers share their caches. The table holds for both sides.
+**Tiers** (`--tier`): the searches are made the same way in every tier, and each tier's run is independent of the others (its own folder, nothing reused). The table holds for both sides.
 Step 6 often finds fewer than 600 studies to code; its tiers then differ only in the text read. Step 7's are below.
 
 | Tier | Steps 1 and 4: papers read for the map | Steps 3 and 6: studies coded | Text used |
@@ -386,8 +389,7 @@ means a missing literature. You can add names or terms in `generated.json`.
 | `slow` | all | also open-access PDFs, up to 40,000 characters, one study per request |
 
 In every tier at most 100 candidates are studies steps 1-3 found but has not coded, so run steps 1-3 in the same tier
-first. The full-text round is saved apart (`compared_papers_fulltext.json`, `coded_papers_fulltext.json`), so
-you can switch tiers without losing codings. Studies read in full text are marked † in the report. The
+first. The full-text round is saved apart (`compared_papers_fulltext.json`, `coded_papers_fulltext.json`). Studies read in full text are marked † in the report. The
 discussion covers at most the 200 closest studies.
 
 Step 7 caches its searches, comparisons and codings: a re-run with
