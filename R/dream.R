@@ -108,6 +108,16 @@ split_check <- function(dirs, answers, min_n = 3, share = 0.75) {
   ok <- y$n >= min_n && n$n >= min_n && y$share >= share && n$share >= share && !identical(y$way, n$way)
   list(accepted = ok, yes = y, no = n, unclear = sum(!answers %in% c("yes", "no")))
 }
+# A moderator question must name ONE general property of a study. A long question, a list of cases or examples, or a contrast
+# ("rather than") lets the proposer, who saw the results, describe the studies one by one, and the blind split then proves nothing.
+question_problem <- function(q) {
+  if (is.na(q) || nchar(q) < 8) return("no usable question")
+  w <- length(strsplit(trimws(q), "\\s+")[[1]])
+  if (w > 20) return(sprintf("%d words (at most 20)", w))
+  if (grepl("\\(|e\\.g\\.|i\\.e\\.|\\beither\\b|rather than|/|;", q, ignore.case = TRUE)) return("a list, examples or a contrast")
+  if (lengths(regmatches(q, gregexpr("\\bor\\b|,", q, ignore.case = TRUE))) > 1) return("more than one alternative")
+  NA_character_
+}
 dream_moderators <- function(root, groups, point, cap, outcome_word) {
   # groups: list of list(id, name, about, rows = tibble(key, text, result, dir)) with opposite findings
   groups <- head(groups, cap); if (!length(groups)) return(list())
@@ -121,10 +131,12 @@ dream_moderators <- function(root, groups, point, cap, outcome_word) {
       paste(sprintf("[%s] %s => %s", r$key, r$text, r$result), collapse = "\n"),
       "\n\nPropose ONE yes/no question about the studies that would separate those finding an increase from those finding a decrease. ",
       "It must be answerable for each study from what was studied, its design and its context alone (for example the population, the country, ",
-      "the kind of measure or treatment), never from its result. Give in 'why' one sentence on why the answer could matter."), q_schema)
-    question <- .ch(q$question)
-    if (is.na(question) || nchar(question) < 8) return(list(type = "moderator", concept = g$name, concept_id = g$id, rests_on = r$key, fate = "untested",
-                                                            proposal = list(question = question), check = list(reason = "no usable question")))
+      "the kind of measure or treatment), never from its result. It must name ONE general property that any study could have: at most 20 words, ",
+      "no list of alternatives, no examples, no brackets, no 'rather than', no names of particular studies. ",
+      "Give in 'why' one sentence on why the answer could matter."), q_schema)
+    question <- .ch(q$question); prob <- question_problem(question)
+    if (!is.na(prob)) return(list(type = "moderator", concept = g$name, concept_id = g$id, rests_on = r$key, fate = if (is.na(question)) "untested" else "rejected",
+                                  proposal = list(question = question, why = .ch(q$why)), check = list(method = "form", reason = prob)))
     d <- r[r$dir %in% c("increases", "decreases"), ]
     d <- d[order(vapply(d$key, function(k) .md5(c(k, question)), "")), ]          # an order unrelated to the results
     a <- dream_ask(root, paste0("Answer this yes/no question for each study, from the description alone.\nQuestion: ", question, "\n\nStudies:\n",

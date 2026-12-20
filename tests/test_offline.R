@@ -246,6 +246,9 @@ check(!split_check(inc, rep(c("yes", "no"), 4))$accepted && !split_check(inc, c(
       "blind split: one that does not, or that leaves fewer than three studies on a side, is rejected")
 check(resolve_name("“political trust” measures confidence in institutions", c("trust", "political trust")) == "political trust" &&
       is.na(resolve_name("nothing listed", c("trust"))), "a name is found in an answer that wraps it in a sentence")
+check(is.na(question_problem("Was it an experiment?")) && !is.na(question_problem("Does the study use (e.g.) a panel?")) &&
+      !is.na(question_problem("Was it a survey, a panel or an experiment in the United States, Korea or Spain?")) &&
+      !is.na(question_problem(paste(rep("word", 25), collapse = " "))), "a moderator question must name one general property in at most 20 words")
 droot <- file.path(tempdir(), "dream_unit"); unlink(droot, recursive = TRUE)
 real_json <- llm_json
 llm_json <- function(prompt, schema, system = NULL, effort = "high") {
