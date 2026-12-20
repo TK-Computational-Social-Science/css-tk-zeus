@@ -76,6 +76,13 @@ local({
     check(identical(tag_names(list(keywords = tibble(id = c("a", "b", "c"), name = c("first name", "chance tag", "sure tag"), n_titles = c(3, 1, 1),
                                                      score = c(0.5, 0.7, 0.95), alternatives = c("first alias", "", "")))), c("first name", "first alias", "sure tag")),
           "a keyword one title got is a candidate name only with a high score; alternatives follow their keyword")
+    check(identical(not_a_study(c("Replication Data for: Elite Interactions", "The Effects of the Election on Polarization: Pre-Analysis Plan",
+                                  "Stage 1 Registered Report: Do Surveys Overestimate It?", "Data and the replication crisis", "A study", "Another study"),
+                                c(NA, NA, NA, "article", "dataset", "article")),
+                    c(TRUE, TRUE, TRUE, FALSE, TRUE, FALSE)), "not_a_study drops replication data, plans, registrations and datasets, not studies")
+    tf <- tibble(paperId = c("a", "b", "c"), found_by = c("tags", "meaning", "meaning"), tagged = c(TRUE, TRUE, FALSE))
+    check(identical(tag_only(tf), c(TRUE, FALSE, FALSE)) && identical(tagged_ids(tf), c("a", "b")) &&
+          identical(tagged_ids(select(tf, -tagged)), "a"), "works found by tags alone are told apart; older saved results without `tagged` still work")
     im <- importance(both = c(TRUE, FALSE, FALSE), closeness = c(0.2, 0.9, 0.1), citations = c(10, 10, 5000), year = c(2020, 2024, 1990), this_year = 2026)
     check(im[1] > im[3] && im[2] > im[3], "importance puts a study found two ways and a close recent one ahead of a distant classic")
     d <- tibble(paperId = paste0("N", 1:700), title = paste("named study", 1:700), year = 2020L, venue = "J", citations = 700:1, authors = "A", doi = NA_character_,

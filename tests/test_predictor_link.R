@@ -60,13 +60,13 @@ write_json(list(step = 1, created = "toy", inputs = list(concept = "affective po
 before <- tools::md5sum(list.files(d1, recursive = TRUE, full.names = TRUE))
 
 # ---- Stand-ins that record requests
-searches <- character(); prompts <- character(); ft_calls <- list(); counts <- character(); n_usual <- 500L; n_civil <- 300L; no_effects <- FALSE
+searches <- character(); prompts <- character(); ft_calls <- list(); counts <- character(); n_usual <- 500L; n_civil <- 300L; no_effects <- FALSE; tags_on <- FALSE; tag_calls <- 0L; n_comity <- 200L
 install_stubs <- function() {
   g <- globalenv()
   g$search_bulk <- function(query, ...) {
     searches <<- c(searches, query)
     filter(lit, paperId %in% if (grepl("social distance", query)) c("A1", "V5", "V6") else if (grepl("extended contact", query)) "M1" else if (no_effects) c("C1", "P1", "A1") else c("C1", "P1", "A1", paste0("V", 1:7))) }
-  n_of <- function(query) if (grepl("elite comity|elite incivility", query)) 200L else if (grepl("cross-party friendship", query)) n_usual else if (grepl("elite collab", query)) 900L else if (grepl("elite civility", query)) n_civil else 0L
+  n_of <- function(query) if (grepl("leader embrace", query)) 50L else if (grepl("elite comity|elite incivility", query)) n_comity else if (grepl("cross-party friendship", query)) n_usual else if (grepl("elite collab", query)) 900L else if (grepl("elite civility", query)) n_civil else 0L
   g$search_count <- function(query) { counts <<- c(counts, query); n_of(query) }
   g$search_titles <- function(query, ...) { counts <<- c(counts, query); list(total = n_of(query), titles = if (grepl("elite collab", query)) "Sand cat optimization" else "Leaders and voters") }
   g$search_relevant <- function(query, ...) { searches <<- c(searches, query); filter(lit, paperId == "P1") }
@@ -84,6 +84,17 @@ install_stubs <- function() {
     tibble(paperId = d$paperId, ft_source = ifelse(have, "toy", NA), ft_path = ifelse(have, ft_file(d$paperId, ".txt"), NA_character_))
   }
   g$Sys.sleep <- function(...) NULL
+  if (tags_on) {         # OpenAlex tags (R/tags.R): T1 found by tags alone, T2 by meaning, D1 a replication dataset
+    g$tags_possible <- function() TRUE
+    g$tag_frame <- function(out, key, subject, frame, n = 6) list(tagged = TRUE, titles = tibble(title = "A made-up title"),
+      keywords = tibble(id = "leader-embrace", name = "leader embrace", n_titles = 3L, score = 0.9, alternatives = ""), topics = tibble())
+    g$tag_papers <- function(tg, ...) { tag_calls <<- tag_calls + 1L
+      mutate(bind_rows(paper("T1", "Leaders hugging across parties", long("Leaders hugging across parties raises voters' confidence in experiments", "ta")),
+                       paper("T2", "Leaders who greet rivals", long("An experiment: leaders greeting rivals warms voters toward other parties", "tb")),
+                       paper("D1", "Replication Data for: Leaders who greet rivals", long("Replication files of leaders greeting rivals and voters", "tc"))),
+             found_by = c("tags", "meaning", "meaning"), tagged = c(TRUE, TRUE, FALSE), oa_id = paperId) }
+    g$search_titles <- function(query, ...) { counts <<- c(counts, query); list(total = n_of(query), titles = if (grepl("elite collab", query)) "Sand cat optimization" else "Leaders and voters") }
+  }
   real <- g$.real_llm_json
   g$llm_json <- function(prompt, schema, ...) {
     prompts <<- c(prompts, prompt)
@@ -242,6 +253,25 @@ check(length(dis) == 1 && lengths(regmatches(dis, gregexpr("\n\\[S[0-9]+\\]", di
 s <- size("slow"); check(s[["step1"]] >= 700 && s[["uncoded"]] == 100, sprintf("slow: all %d from step 3, but only 100 that step 3 has not coded", s[["step1"]]))
 check(any(grepl("FROM THE FULL TEXT", readLines(file.path(big, "link", "coded_studies.csv")))), "step 3's full-text coding is used when it has one")
 check(!any(grepl("Run steps 1 and 3 with", readLines(file.path(big, "link", "report.md")))), "no note about step 3's tier when it ran in the same one")
+
+cat("OpenAlex tags (stubbed)\n")
+tags_on <- TRUE; tg <- file.path(tempfile("toytags_")); dir.create(tg); file.copy(d1, tg, recursive = TRUE)
+run("R/step4_predictor_topic.R", out = tg)
+pp <- read.csv(file.path(tg, "predictor", "all_papers.csv"))
+check(tag_calls > 0 && "T2" %in% pp$paperId && !"T1" %in% pp$paperId, "a work found by meaning joins the predictor's pool, one found by tags alone does not")
+check(!any(grepl("leader embrace", read_json(file.path(tg, "predictor", "generated.json"), simplifyVector = TRUE)$generated$predictor_terms)) &&
+      !any(grepl("PHRASE: leader embrace", prompts, fixed = TRUE)), "OpenAlex's keywords are not offered as phrases while the model's find enough papers")
+check(cod(prompts, "T2") && !cod(prompts, "D1"), "step 6 codes the work found by meaning, not the replication dataset")
+run("R/step7_link.R", out = tg)
+cand <- read.csv(file.path(tg, "link", "candidates.csv"))
+check("T2" %in% cand$paperId && !any(c("T1", "D1") %in% cand$paperId), "step 7: found by tags alone or a dataset, a work is no candidate; found by meaning, it is")
+n_usual <- 5L; n_civil <- 0L; n_comity <- 5L; tg2 <- file.path(tempfile("toytags2_")); dir.create(tg2); file.copy(d1, tg2, recursive = TRUE)
+run("R/step4_predictor_topic.R", out = tg2)
+t2terms <- read_json(file.path(tg2, "predictor", "generated.json"), simplifyVector = TRUE)$generated$predictor_terms
+check(any(grepl("PHRASE: leader embrace", prompts, fixed = TRUE)) && identical(t2terms, c("cross-party friendship", "leader embrace")),
+      # (the model phrases still find only 5 papers here)
+      "when the model's phrases find too few papers, OpenAlex's keywords are checked and added after them, never in their place")
+n_usual <- 500L; n_civil <- 300L; n_comity <- 200L; tags_on <- FALSE
 
 check(identical(before, tools::md5sum(list.files(d1, recursive = TRUE, full.names = TRUE))), "step 3's output is untouched")
 cat(if (fails == 0) "\nAll toy checks passed.\n" else sprintf("\n%d check(s) failed.\n", fails))

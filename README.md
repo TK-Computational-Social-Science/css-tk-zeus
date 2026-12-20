@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.4.1 (tag `v0.4.1`) | Tags only rank and mark: a work found by OpenAlex's tags alone is no longer added (in 0.4.0 four in five were off the subject), while works found by meaning still are. Datasets, replication files, registrations and pre-analysis plans are not coded. OpenAlex's keywords are offered as predictor phrases only when the model's phrases find too few papers, and then only added. Checked with the offline and toy tests only, no new example runs | (none; see 0.4.0) |
 | 0.4.0 (tag `v0.4.0`) | OpenAlex tags and meaning search in every step: a language model writes titles of papers that could exist (on the outcome and the predictor, each broadly and for individual persons, and on the relationship), OpenAlex tags them with its keywords and topics, and the tags and titles find papers that use none of the search names. The keywords are also offered as search names, which the existing checks accept or drop. All limits are a fifth higher, and when a tier cannot code everything the most important studies come first (found two ways, close to the definition, cited often per year) | `example_runs_2026-12-20_polarization_tags_v0.4.0.zip` |
 | 0.3.6 (tag `v0.3.6`) | Model endpoints are used in the configured order and change by themselves: an endpoint that stops, runs out of plan or slows down is set aside for a growing pause, the next one takes over, and it is taken back after one good answer (`run_status.json` lists what each did). Studies a model leaves out of its answer are asked again in smaller requests, up to six rounds | `examples/example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip` |
 | 0.3.5 (tag `v0.3.5`) | Step 7's report names the models over all starts of the step, not only the last one | `examples/example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip` |
@@ -345,11 +346,15 @@ relationship between them). OpenAlex tags each title with its keywords and topic
 share are kept (`tags.json` in each folder, editable). They are used three ways:
 
 - **Names:** the keywords and their alternative names are put to the same checks as the model's own names
-  (against the titles and counts they find). Only when names are newly generated.
-- **Tags:** works that carry a kept keyword inside a kept topic, the most cited first.
-- **Meaning:** the 50 works closest in meaning to each made-up title (OpenAlex's semantic search).
+  (against the titles and counts they find). Only when names are newly generated; for the predictor only when
+  the model's phrases find too few papers, and then added after them (since 0.4.1).
+- **Tags:** works that carry a kept keyword inside a kept topic, the most cited first. Since 0.4.1 these only
+  mark the papers other searches found, which then rank higher; a work found by tags alone is not added (in the
+  0.4.0 polarization runs four in five of them were not about the subject).
+- **Meaning:** the 50 works closest in meaning to each made-up title (OpenAlex's semantic search). These are added.
 
-These papers join the maps (steps 1 and 4) and step 7's candidates. In steps 3 and 6 the most important of those
+The papers found by meaning join the maps (steps 1 and 4) and step 7's candidates. Datasets, replication files,
+registrations and pre-analysis plans are never coded (since 0.4.1). In steps 3 and 6 the most important of those
 that use no name are coded too: up to a sixth of the tier's limit (in step 3's slow tier a fifth of the named
 studies; in step 6 up to 72 / 150 / 300 with those the definition search found). They are marked ‡ in the tables and
 `tags` or `meaning` under `found_by` in the files. When a tier cannot code everything, the most important come

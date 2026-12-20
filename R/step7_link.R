@@ -149,7 +149,7 @@ if (file.exists(meta_path) && file.exists(own_path) &&
       summarise(snippets = paste(head(unique(snippet), 2), collapse = " … "), .groups = "drop")
   }
   message("  OpenAlex: works by the relationship's tags and meaning, and by a keyword of each side")
-  as_src <- function(d) if (!nrow(d)) tibble() else d %>% mutate(src = found_by) %>% select(-any_of(c("found_by", "oa_id", "oa_type", "language")))
+  as_src <- function(d) if (!nrow(d)) tibble() else d %>% mutate(src = found_by) %>% select(-any_of(c("found_by", "oa_id", "oa_type", "language", "tagged")))
   rel <- as_src(tag_papers(tg_rel, max_tags = 300))
   pair <- if (length(kw_out) && length(kw_pred)) as_src(tag_papers(list(keywords = tibble(id = kw_pred, name = kw_pred, n_titles = 1L)), max_tags = 400,
                                                                    and_keywords = kw_out, meaning = FALSE)) else tibble()
@@ -234,10 +234,14 @@ pool <- pool %>% mutate(
   m_opposite  = hit(g2$opposite_terms),
   m_mechanism = hit(g2$mechanism_terms),
   by_relation = grepl("tags|meaning|tag_pair", found_by),          # found by OpenAlex for the relationship itself
+  by_meaning  = grepl("meaning", found_by, fixed = TRUE),
   prescore    = 3 * m_outcome + m_adjacent + 2 * m_predictor + m_opposite + m_mechanism +
                 2 * !is.na(snippets) + 2 * by_relation + log1p(coalesce(citations, 0)) / 5) %>%
-  filter(from_step1 | !is.na(snippets) | by_relation |
+  # Found by the relationship's tags alone, a work is a candidate only if its text names the subjects like any other
+  # (since 0.4.1: in 0.4.0 one in five such works was relevant, and none a direct test). Tags still raise the rank.
+  filter(from_step1 | !is.na(snippets) | by_meaning |
          (m_outcome | m_adjacent) & (m_predictor | m_opposite | m_mechanism)) %>%
+  filter(!not_a_study(title)) %>%                                  # datasets, registrations (by title)
   arrange(desc(from_step1), desc(prescore))
 save_csv(pool, file.path(OUT, "candidates.csv"))
 cands <- head(pool, max_code)

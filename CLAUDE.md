@@ -96,8 +96,12 @@ Rscript check_setup.R                     # checks every API key without printin
 - **OpenAlex tags and meaning search (`R/tags.R`, since 0.4.0).** `tag_frame()` has the model write `TAG_TITLES` made-up titles per frame
   (`TAG_FRAMES`: broad, narrow, relation), tags them (`/text`, $0.01 each), keeps tags by `add_up_tags()` and saves them in `tags.json`
   (copied by `LIT_SHARE`). `tag_names()` gives candidate names for the existing name checks (steps 1 and 4, only for newly
-  generated names; step 4 drops phrases over `TAG_PHRASE_MAX` papers; the opposite's phrases get none); `tag_papers()` returns works
-  by tag and by meaning (`search.semantic`) as papers with `found_by` "tags" / "meaning". Steps 1 and 4 make both frames
+  generated names; step 4 offers them only when the model's checked phrases find under `MIN_PAPERS`, adds them after those, and drops
+  phrases over `TAG_PHRASE_MAX` papers; the opposite's phrases get none); `tag_papers()` returns works
+  by tag and by meaning (`search.semantic`) as papers with `found_by` "meaning" (also when tagged) or "tags" (tags alone) and `tagged`.
+  Since 0.4.1 works found by tags alone (`tag_only()`) never join a pool or step 7's candidates; they only mark papers found
+  otherwise (`by_tags`, `tagged_ids()`), which ranks them higher. `not_a_study()` in `R/studies.R` drops datasets, replication
+  files, registrations and plans before coding (by OpenAlex type and title). Steps 1 and 4 make both frames
   before their searches (the tag ids are in the search basis) and mark the pool (`by_tags`, `tag_narrow`); step 7 makes the
   relation frame and also asks for works with a keyword of each side. Studies found without a name enter steps 3 and 6 through
   `select_studies(extra = )` (`EXTRA_SHARE`) and `BY_MEANING`; `importance()` in `R/studies.R` orders studies when a cap is hit.

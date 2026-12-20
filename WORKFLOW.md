@@ -160,9 +160,13 @@ A search by name only finds papers that contain the name. Two things are added t
 
 - **Tags.** The model writes titles of papers that could exist: on the outcome and on the predictor, each
   broadly and for individual persons, and on the relationship between them. OpenAlex gives each title its
-  keywords and topics. Keywords that several titles share are kept. Papers carrying them are added, and the
-  keywords are offered as search names, which the usual checks accept or drop.
-- **Meaning.** For each made-up title OpenAlex returns the 50 papers closest in meaning.
+  keywords and topics. Keywords that several titles share are kept. Papers carrying them rank higher when
+  another search found them too; papers found by tags alone are not added, since most were off the subject. The
+  keywords are offered as search names, which the usual checks accept or drop (for the predictor only when its
+  phrases find too few papers, and only in addition to them).
+- **Meaning.** For each made-up title OpenAlex returns the 50 papers closest in meaning. These are added.
+
+Datasets, replication files, registrations and pre-analysis plans are not coded: they report no results.
 
 Papers found this way that use none of the names are marked in the tables (‡). When a tier cannot code all
 studies, the most important come first: found both ways, close to your definition, and cited often per year.

@@ -112,7 +112,8 @@ any_of <- function(w) paste0("(", paste(w, collapse = " | "), ")")
 # the rest match few papers it gives more usual ones, at most twice. Edited terms are kept as they are.
 MIN_PAPERS <- 100
 TERM_TRIES <- 5     # rounds of asking for other phrases while they match fewer
-try_terms <- function(terms, subject, tries = TERM_TRIES) {
+# none_ok: return no phrases when none survives (default: the phrases given, so a review always has some).
+try_terms <- function(terms, subject, tries = TERM_TRIES, none_ok = FALSE) {
   query  <- function(x) paste(phrase_query(x), "+", any_of(gen$domain_words))
   librarian <- "You are an expert research librarian in the social and behavioral sciences."
   terms <- unique(tolower(trimws(terms))); first <- terms
@@ -152,7 +153,7 @@ try_terms <- function(terms, subject, tries = TERM_TRIES) {
   }
   if (length(off)) message("  left out, they find other topics: ", paste(off, collapse = "; "))
   terms <- best$terms
-  if (!length(terms)) return(first)
+  if (!length(terms)) return(if (none_ok) character() else first)
   message("  terms: ", paste(terms, collapse = "; "))
   terms
 }
@@ -185,9 +186,17 @@ if (!gen_kept) set_flag(gen_path, "terms_unchecked", TRUE)
 gen0 <- gen
 if (!gen_kept || gen_unchecked) gen <- tryCatch({
   subject <- paste0("Subject: ", gen$predictor, "\nDefinition: ", gen$predictor_definition)
-  from_tags <- setdiff(tag_phrases(), tolower(gen$predictor_terms))
-  if (length(from_tags)) message("  candidate phrases from OpenAlex's keywords: ", paste(from_tags, collapse = "; "))
-  gen$predictor_terms <- try_terms(c(gen$predictor_terms, from_tags), subject)
+  # The model's phrases are checked first. OpenAlex's keywords are only added, after their own check, when those
+  # still find under MIN_PAPERS papers: in 0.4.0 they displaced the model's phrases ("party leaders" for "political civility").
+  gen$predictor_terms <- try_terms(gen$predictor_terms, subject)
+  n_found <- tryCatch(search_count(paste(phrase_query(gen$predictor_terms), "+", any_of(gen$domain_words))), error = function(e) NA_integer_)
+  if (!is.na(n_found) && n_found < MIN_PAPERS) {
+    from_tags <- setdiff(tag_phrases(), tolower(gen$predictor_terms))
+    if (length(from_tags)) {
+      message("  candidate phrases from OpenAlex's keywords: ", paste(from_tags, collapse = "; "))
+      gen$predictor_terms <- unique(c(gen$predictor_terms, try_terms(from_tags, subject, tries = 1, none_ok = TRUE)))
+    }
+  }
   # The opposite is only screened, not topped up: asked for "more usual" phrases for an opposite that few study, the model
   # gave names of variants ("policy framing" as the opposite of a policy comparison), and step 6 then coded those as opposite.
   gen$opposite_terms <- try_terms(tries = 1, gen$opposite_terms, paste0("Subject: the opposite or absence of '", gen$predictor, "'\nDefinition of '", gen$predictor, "': ", gen$predictor_definition))
@@ -228,10 +237,12 @@ rel_mech <- cached("mechanism_text", search_keywords(keywords(mechanism, drop = 
 # OpenAlex: works carrying the kept keywords within the kept topics, and the works closest in meaning to each
 # made-up title. They join the pool whatever words they use.
 message("\n  OpenAlex: works by tags and by meaning")
-tags_narrow <- cached("tags_narrow", tag_papers(tg_narrow), complete = oa_available)
-tags_broad  <- cached("tags_broad", tag_papers(tg_broad), complete = oa_available)
-as_src <- function(d) if (!nrow(d)) tibble() else { d$src <- d$found_by; d[setdiff(names(d), c("found_by", "oa_id", "oa_type", "language"))] }   # (any_of() is this script's own helper)
+# Works found by tags alone do not join the pool (since 0.4.1); they only mark the papers found otherwise.
+tags_narrow <- cached("tags_narrow_v2", tag_papers(tg_narrow), complete = oa_available)
+tags_broad  <- cached("tags_broad_v2", tag_papers(tg_broad), complete = oa_available)
+as_src <- function(d) if (!nrow(d)) tibble() else { d <- d[!tag_only(d), ]; d$src <- d$found_by; d[setdiff(names(d), c("found_by", "oa_id", "oa_type", "language", "tagged"))] }   # (any_of() is this script's own helper)
 narrow_ids <- tags_narrow$paperId
+tag_marked <- c(tagged_ids(tags_narrow), tagged_ids(tags_broad))
 
 pool <- merge_found(direct, mech, oppo, rel_def, rel_mech, as_src(tags_narrow), as_src(tags_broad)) %>%
   mutate(abstract = gsub("\\s+", " ", trimws(abstract)))
@@ -244,7 +255,7 @@ tags_only <- map_lgl(srcs, ~ all(.x %in% c("tags", "meaning")))
 in_domain <- grepl(to_rx(gen$domain_words), txt, ignore.case = TRUE, perl = TRUE)
 pool <- pool[(!free_only & !tags_only) | (tags_only & in_domain) |
              (free_only & in_domain & grepl(paste(gen$free_text_fields, collapse = "|"), pool$fields)), ]
-pool$by_tags    <- grepl("tags|meaning", pool$found_by)
+pool$by_tags    <- grepl("tags|meaning", pool$found_by) | pool$paperId %in% tag_marked
 pool$tag_narrow <- pool$paperId %in% narrow_ids
 message(sprintf("  %d papers in the pool were found by tags or meaning, %d of them by nothing else", sum(pool$by_tags), sum(pool$found_by %in% c("tags", "meaning", "meaning+tags"))))
 

@@ -331,17 +331,22 @@ pool <- bind_rows(pool,
 #      works closest in meaning to each made-up title. They join the pool whatever words they use; a paper
 #      the name searches also found is marked (by_tags), which counts when a tier cannot code everything.
 message("\n[5c/6] OpenAlex: works by tags and by meaning")
-tags_found <- bind_rows(cached("tags_narrow", tag_papers(tg_narrow), complete = oa_available) %>% mutate(tag_frame = "narrow"),
-                        cached("tags_broad", tag_papers(tg_broad), complete = oa_available) %>% mutate(tag_frame = "broad"))
+# (Saved as tags_*_v2 since 0.4.1, when works found both ways became "meaning" and got the `tagged` column.)
+tags_found <- bind_rows(cached("tags_narrow_v2", tag_papers(tg_narrow), complete = oa_available) %>% mutate(tag_frame = "narrow"),
+                        cached("tags_broad_v2", tag_papers(tg_broad), complete = oa_available) %>% mutate(tag_frame = "broad"))
 if (!nrow(tags_found)) tags_found <- tibble(paperId = character(), title = character(), doi = character(), tag_frame = character())
 same_as_pool <- function(d) d$paperId %in% pool$paperId | (!is.na(d$doi) & tolower(d$doi) %in% tolower(na.omit(pool$doi))) | norm_title(d$title) %in% norm_title(pool$title)
 in_pool <- same_as_pool(tags_found)
 pool_key <- function(d) ifelse(is.na(d$doi), norm_title(d$title), tolower(d$doi))
 pool$by_tags    <- pool$paperId %in% tags_found$paperId | pool_key(pool) %in% pool_key(tags_found)
 pool$tag_narrow <- pool$paperId %in% tags_found$paperId[tags_found$tag_frame == "narrow"] | pool_key(pool) %in% pool_key(filter(tags_found, tag_frame == "narrow"))
-tags_new <- tags_found[!in_pool, ] %>% distinct(paperId, .keep_all = TRUE) %>% mutate(by_tags = TRUE, tag_narrow = tag_frame == "narrow") %>%
-  select(-any_of(c("tag_frame", "oa_id")))
-message(sprintf("  %d works found; %d already in the pool, %d added", n_distinct(tags_found$paperId), sum(pool$by_tags), nrow(tags_new)))
+# Only works found by meaning join the pool. Works found by tags alone only mark the papers above (by_tags,
+# for the ranking): in 0.4.0 four in five of them were not about the concept.
+n_tag_only <- sum(!in_pool & tag_only(tags_found))
+tags_new <- tags_found[!in_pool & !tag_only(tags_found), ] %>% distinct(paperId, .keep_all = TRUE) %>% mutate(by_tags = TRUE, tag_narrow = tag_frame == "narrow") %>%
+  select(-any_of(c("tag_frame", "oa_id", "tagged")))
+message(sprintf("  %d works found; %d already in the pool, %d added (found by meaning); %d found by tags alone left out",
+                n_distinct(tags_found$paperId), sum(pool$by_tags), nrow(tags_new), n_tag_only))
 pool <- bind_rows(pool, tags_new) %>% distinct(paperId, .keep_all = TRUE)
 
 # ---- Scoring and tags

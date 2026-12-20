@@ -150,8 +150,10 @@ oa_as_papers <- function(w) {
 
 # Works found by a frame's tags and by the meaning of its titles. `and_keywords`: keyword ids of the other
 # side; when given, a work must carry a keyword of both sides (the relationship). Returns papers with
-# found_by "tags" or "meaning" (a work found both ways counts as "tags") and oa_id; none when the frame
-# has no tags and no titles.
+# found_by "meaning" (found by meaning, perhaps also by tags) or "tags" (by tags only), `tagged` (carries the
+# tags) and oa_id; none when the frame has no tags and no titles. Records that are not studies (datasets,
+# registrations) are left out. Since 0.4.1 the steps add only works found by meaning; works found by tags
+# alone only mark the papers the other searches found (tag_only()), because most were off the subject.
 tag_papers <- function(tg, max_tags = TAG_MAX_WORKS, and_keywords = NULL, meaning = TRUE) {
   none <- tibble(paperId = character(), title = character(), found_by = character())
   if (is.null(tg) || !tags_possible()) return(none)
@@ -174,10 +176,16 @@ tag_papers <- function(tg, max_tags = TAG_MAX_WORKS, and_keywords = NULL, meanin
   if (!length(by_tag) && !length(by_meaning)) return(none)
   p <- oa_as_papers(c(by_tag, by_meaning))
   if (!nrow(p)) return(none)
-  tag_ids <- map_chr(by_tag, ~ oa_short_id(.x$id))
-  message(sprintf("  OpenAlex: %d works by tags, %d by meaning, %d different papers", length(unique(tag_ids)), length(unique(map_chr(by_meaning, ~ oa_short_id(.x$id)))), nrow(p)))
-  mutate(p, found_by = ifelse(oa_id %in% tag_ids, "tags", "meaning"))
+  tag_ids <- map_chr(by_tag, ~ oa_short_id(.x$id)); meaning_ids <- map_chr(by_meaning, ~ oa_short_id(.x$id))
+  message(sprintf("  OpenAlex: %d works by tags, %d by meaning, %d different papers", length(unique(tag_ids)), length(unique(meaning_ids)), nrow(p)))
+  p <- mutate(p, found_by = ifelse(oa_id %in% meaning_ids, "meaning", "tags"), tagged = oa_id %in% tag_ids)
+  p[!not_a_study(p$title, p$oa_type), ]
 }
+# Works found by tags and by nothing else (in tag_papers() results; older saved results have no `tagged`
+# column and marked works found both ways "tags", so they count as tags only).
+tag_only <- function(d) if (!nrow(d)) logical() else coalesce(d$found_by, "") == "tags"
+# The ids of the works carrying the tags, for marking papers the other searches found.
+tagged_ids <- function(d) if (!nrow(d)) character() else d$paperId[if ("tagged" %in% names(d)) coalesce(as.logical(d$tagged), FALSE) else d$found_by == "tags"]
 
 # For reports: the tags of a frame in one line each.
 tag_lines <- function(tg, what) {

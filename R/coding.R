@@ -54,6 +54,7 @@ CODE_SHARES <- c(review = 1/7, experiment = 3/7, other = 3/7)
 select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$citations, d$paperId), extra = NULL, score = NULL) {
   n_no_abstract <- sum(is.na(d$abstract) | nchar(d$abstract) <= 200)
   d <- filter(d, !is.na(abstract), nchar(abstract) > 200)
+  d <- d[!not_a_study(d$title, d[["oa_type"]]), ]          # datasets, registrations: no results to code
   n_records <- nrow(d)
   # One record per study: preprints, corrections and repeated records would count twice.
   d <- dedupe_studies(d, keep_ids = keep_ids) %>%
@@ -67,6 +68,7 @@ select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$ci
   n_extra_found <- 0L; ex <- d[0, ]
   if (!is.null(extra) && nrow(extra)) {
     ex <- extra %>% filter(!is.na(abstract), nchar(abstract) > 200, !paperId %in% d$paperId)
+    ex <- ex[!not_a_study(ex$title, ex[["oa_type"]]), ]
     if (nrow(ex)) ex <- dedupe_studies(ex, keep_ids = keep_ids) %>% select(paperId, title, year, venue, citations, authors, doi, abstract, pdf, found_by, n_versions)
     n_extra_found <- nrow(ex)
     room <- if (is.finite(cap)) round(cap * EXTRA_SHARE) else ceiling(n_mention / 5)

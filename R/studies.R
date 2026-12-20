@@ -70,6 +70,18 @@ dedupe_studies <- function(d, min_overlap = 0.6, keep_ids = character()) {
 
 # Type of study, by words in the title and abstract. Only used to choose which studies to
 # code; the model then codes each study's actual design.
+# Records that are not studies and report no results: datasets and replication files, registrations and
+# pre-analysis plans, errata, editorials, book reviews. oa_type: OpenAlex's work type, NA when unknown.
+NOT_STUDY_TYPES <- c("dataset", "study-registration", "supplementary-materials", "erratum", "editorial", "book-review",
+                     "retraction", "peer-review", "paratext")
+NOT_STUDY_TITLE <- paste0("^\\s*(replication (data|materials?|files?|code|package)|data for|supplementa(l|ry) (material|information|data|file)s?|",
+                          "pre-?registration|pre-?analysis plan|stage 1 registered report)\\b|pre-?analysis plan\\s*$")
+not_a_study <- function(title, oa_type = NULL) {
+  bad <- grepl(NOT_STUDY_TITLE, coalesce(as.character(title), ""), ignore.case = TRUE, perl = TRUE)
+  if (!is.null(oa_type) && length(oa_type) == length(bad)) bad <- bad | coalesce(as.character(oa_type), "") %in% NOT_STUDY_TYPES
+  bad
+}
+
 study_type <- function(title, abstract) {
   txt <- paste(title, abstract)
   review <- grepl("\\breview\\b|meta-?analy|\\boverview\\b|\\bhandbook\\b|state of the (art|field)", title, ignore.case = TRUE) |
