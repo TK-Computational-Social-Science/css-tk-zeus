@@ -8,8 +8,10 @@ whatever its quality.
 now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7. The sets of versions
 0.1 and 0.2 have three: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7.
 
-**Look at the newest set first** (`example_runs_2026-12-20_polarization_tags_v0.4.0.zip`): it is the only one made with
-OpenAlex tags and meaning search (version 0.4.0). The 0.3.6 set (`example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip`)
+**Look at the newest set first** (`example_runs_2026-12-20_polarization_memory_dreams_v0.6.0.zip`): the only one with the
+run's memory (a wiki of linked pages) and dreams (version 0.6.0), and the only one whose three tiers are fully independent
+runs. The 0.4.0 set (`example_runs_2026-12-20_polarization_tags_v0.4.0.zip`) is the same question one version earlier and was
+the first with OpenAlex tags and meaning search. The 0.3.6 set (`example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip`)
 is the same question one version earlier, so the two can be compared directly;
 `example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip` is a second topic with the seven steps. The 0.3.1 set is
 that second topic before the split into seven steps.
@@ -59,6 +61,67 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## Memory and dreams, version 0.6.0: `example_runs_2026-12-20_polarization_memory_dreams_v0.6.0.zip`
+
+Does visible warmth between opposing political leaders lower affective polarization? Inputs are the defaults in `inputs/`,
+as in the sets below. Made on 2026-12-20 in the order fast, middle, slow. **Each is an independent run of its tier:** middle
+and slow started from nothing; fast took the search names, terms and searches of a 10-study fast trial made just before
+(same tier). No run took anything from another tier. After the three runs, one fix (moderator questions must name one
+general property) was made and each run was started again, which re-asked only the moderator dreams and the discussions
+that use them.
+
+New in this set: `memory/` in each folder. Open `memory/wiki/index.md` (or open `memory/` as an Obsidian vault): a page for
+every concept and every paper read on the subject, `contradictions.md`, `questions.md`, `reading_list.md`, `dreams.md` and
+tradition pages. `memory/dreams/` holds every proposal with the check's numbers and its fate, accepted or not.
+
+| | `..._memory_dreams_fast` | `..._memory_dreams_middle` | `..._memory_dreams_slow` |
+|---|---|---|---|
+| Time (first run; the second took 5 to 9 minutes) | 46 minutes | 1 hour 38 minutes | 4 hours 44 minutes |
+| Step 3: studies coded | 600 | 1,112 | 1,111 |
+| Step 3: studies that explain the concept (findings) | 269 (569) | 413 (880) | 376 (1,269) |
+| Step 6: studies that test effects of the predictor or its opposite (findings) | 30 (51) | 13 (22) | 45 (105) |
+| Step 6: of these, added by the dream reading list | 6 of 30 added | 2 of 80 added | 11 of 60 added |
+| Step 7: studies compared | 180 | 600 | 1,122 |
+| Step 7: relevant studies (causal) | 140 (74) | 368 (156) | 513 (184) |
+| Step 7: direct tests of predictor on outcome (opposite included) | 25 | 22 | 43 |
+| Memory: wiki pages; rule-based flags; checked summaries | 505; 52; 10 | 768; 65; 30 | 971; 157; 56 |
+
+Dreams, proposed / accepted:
+
+| Dream | Check | fast | middle | slow |
+|---|---|---|---|---|
+| Step 1: groups of research traditions | second blind sorting | 15 / 15 | 15 / 13 | 15 / 14 |
+| Step 3: moderators of opposite findings | blind split | 3 / 0 | 6 / 0 | 15 / 2 |
+| Step 4: explanations of step 3 that are the predictor, a variant or its opposite | same answer twice, blind | 3 / 3 | 5 / 4 | 4 / 3 |
+| Step 6: moderators of mixed effects | blind split | 1 / 0 | 0 | 0 |
+| Step 6: effects that are explanations of the outcome | same answer twice, blind | 1 / 0 | 3 / 2 | 3 / 1 |
+| Step 7: indirect paths | both halves have a direction | 0 | 2 / 0 | 1 / 0 |
+
+What to know:
+
+- **Direct tests rose** from 14 / 8 / 27 in the 0.4.0 set to 25 / 22 / 43, and step 6's studies testing effects from 14 / 8 /
+  15 to 30 / 13 / 45. Part of this is the dreams (the reading list added 6, 2 and 11 such studies to step 6; step 4's
+  matches put step 3's studies of the predictor first in step 7), part is that each tier now searches and
+  codes on its own; the two cannot be told apart from these runs.
+- **What step 4's dream found:** step 3 had already coded the predictor under other names, as a variant ("cross-partisan
+  positive messaging", 12 studies in fast; "cross-party relationship building", "coalition cooperation" in middle) or its
+  opposite ("partisan incivility", "elite incivility").
+- **The two accepted moderators (slow) point to mixed measures, not to conditions.** In "cross-cutting ties and community
+  involvement", studies of partisan homogeneity find that it raises affective polarization (7 of 9) and the others that
+  cross-cutting ties lower it (8 of 10); in "openness and intellectual humility", studies of overconfidence find the
+  opposite of studies of humility (3 of 3, 6 of 6). Both explanations hold a variable and its opposite; the code counts them
+  as one direction. This is a lead for the coding, worth checking by hand.
+- **Before the fix, moderators passed too easily** (middle 5 of 6, slow 8 of 15): their questions ran to 40 words and listed
+  the studies' particulars. The saved proposals in `memory/dreams/` are those of the second start.
+- **No indirect path was accepted.** Middle and slow each matched effects of step 6 to explanations of step 3 ("bipartisan
+  elite cooperation", "cross-partisan social contact"), but one half of each path had no direction by the steps' rules.
+- **The traditions check is weak:** at 120 to 720 readings nearly every proposed group was confirmed. It only labels
+  the map and changes nothing else.
+- **The middle run's reading list did little** (2 of 80 studies tested effects), the fast and slow runs' did more (6 of 30,
+  11 of 60).
+- **Models:** MiniMax-M3.1-Flash answered almost every request. In the middle run z.ai's GLM plan ran out and DeepSeek
+  took a few requests. Steps 1-3 of the middle run took two starts: Semantic Scholar was busy; the second went through.
 
 ## Tags and meaning search, version 0.4.0: `example_runs_2026-12-20_polarization_tags_v0.4.0.zip`
 
