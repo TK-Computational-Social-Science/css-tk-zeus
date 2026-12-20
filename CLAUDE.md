@@ -117,6 +117,12 @@ Rscript check_setup.R                     # checks every API key without printin
   the end of steps 1-3 and 4-6 and before step 7's report, and by `Rscript run_workflow.R memory`. The only model requests are concept
   summaries (`summaries.json`, cached by a hash of their findings; cited keys checked, rule text as fallback). Memory never enters a
   coding prompt; `memory/notes/` is never touched; `LIT_MEMORY=0` turns it off; a failure only warns. One run, one memory: never across tiers.
+- **Dreams (`R/dream.R`, since 0.6.0).** Model passes over the memory after steps 1, 3, 4, 6 and 7 that only PROPOSE; code accepts
+  by blind agreement (same answer twice, other order), blind split (`split_check()`: a yes/no question answered per study without
+  results must separate the directions, 3+ studies a side) or the usual checks (`try_terms()`, the coder's role). Saved in
+  `memory/dreams/<point>.json` with fate; answers cached in `memory/dream_parts/`. Accepted ones feed discussion prompts (added to
+  `based_on` only when present, so nothing else is re-asked), step 4's phrases (after the model's, only under `MIN_PAPERS`), step 6's
+  reading list (`TOPUP_N`), step 7's ranking and indirect paths. Never in a coding prompt; `LIT_DREAM=0` off, `note` = no effect.
 - **Everything is cached and resumable.** Searches of steps 1-6: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 7: `search_meta.json`, `coded_papers.json`.

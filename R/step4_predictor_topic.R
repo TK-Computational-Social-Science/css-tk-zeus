@@ -33,6 +33,7 @@ source("R/codebook.R")
 source("R/coding.R")
 source("R/topic.R")
 source("R/memory.R")
+source("R/dream.R")
 
 t_step <- c(start = Sys.time())      # when each step of this script ended, for run_status.json
 IN    <- Sys.getenv("LIT_INPUT2", if (!file.exists("inputs/mechanism.json") && file.exists("inputs/step3_mechanism.json")) "inputs/step3_mechanism.json" else "inputs/mechanism.json")   # LIT_INPUT2: another mechanism file; the older file name still works
@@ -182,6 +183,11 @@ tag_phrases <- function() {
   x[n > 0 & n <= TAG_PHRASE_MAX]
 }
 
+# A dream over steps 1-3's memory (R/dream.R): which of step 3's explanations are this predictor, a variant or its opposite
+# (asked twice, blind). Their studies are step 3's and stay there; their wordings may become search phrases below, and step 7
+# compares those studies first.
+if (dream_on()) { message("\n  Dream: is the predictor among step 3's explanations?"); dream_safely(dream_step4(ROOT, dirname(STEP1), gen$predictor, gen$predictor_definition, step1$names_all), "the predictor in step 3") }
+
 gen_unchecked <- gen_kept && isTRUE(read_json(gen_path, simplifyVector = TRUE)$terms_unchecked)
 if (!gen_kept) set_flag(gen_path, "terms_unchecked", TRUE)
 gen0 <- gen
@@ -191,6 +197,13 @@ if (!gen_kept || gen_unchecked) gen <- tryCatch({
   # still find under MIN_PAPERS papers: in 0.4.0 they displaced the model's phrases ("party leaders" for "political civility").
   gen$predictor_terms <- try_terms(gen$predictor_terms, subject)
   n_found <- tryCatch(search_count(paste(phrase_query(gen$predictor_terms), "+", any_of(gen$domain_words))), error = function(e) NA_integer_)
+  # Still too few: first the wordings of step 3's studies of the predictor itself (the dream above), checked like any phrase.
+  from_dream <- setdiff(dream_phrases(ROOT), tolower(gen$predictor_terms))
+  if (!is.na(n_found) && n_found < MIN_PAPERS && length(from_dream)) {
+    message("  candidate phrases from step 3's studies of the predictor: ", paste(from_dream, collapse = "; "))
+    gen$predictor_terms <- unique(c(gen$predictor_terms, try_terms(from_dream, subject, tries = 1, none_ok = TRUE)))
+    n_found <- tryCatch(search_count(paste(phrase_query(gen$predictor_terms), "+", any_of(gen$domain_words))), error = function(e) n_found)
+  }
   if (!is.na(n_found) && n_found < MIN_PAPERS) {
     from_tags <- setdiff(tag_phrases(), tolower(gen$predictor_terms))
     if (length(from_tags)) {
@@ -480,7 +493,7 @@ report <- c(
   "_Caveats for steps 4 and 5: designs, findings and null results in sections 5 and 11-15 are pulled from abstracts by keyword rules, so they",
   "are leads, not coded results. Similarity is word overlap. Semantic Scholar covers books and",
   "non-English work poorly, and the searches are capped at the 1000 most-cited papers each. The map in section 1 rests on abstracts of a sample._", "",
-  report_effects, memory_pointer())
+  dream_step4_lines(ROOT), report_effects, dream_report_lines(ROOT, c("step4", "step6")), memory_pointer())
 writeLines(report, file.path(OUT, "report.md"))
 
 key_ids <- unique(unlist(map(sec, "paperId")))

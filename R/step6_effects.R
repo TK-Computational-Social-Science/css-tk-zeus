@@ -101,6 +101,22 @@ eff_spec <- list(
   note_ft = "Like effects_coded.json, but coded from the full text (slow tier). Used instead of the abstract's coding.")
 res <- code_abstracts(eff_spec, eff_cands, TIER)
 coded <- res$coded; eff_cands <- res$studies; eff_selected <- res$n_selected
+# A dream's reading list (R/dream.R): papers of the pool not selected above, closest to how the coded studies (and step 3's
+# studies of the predictor) word it, coded with the same instructions; the coder's own role decides whether they count.
+topup <- NULL
+extra <- if (dream_acts()) dream_safely(dream_reading_list(ROOT, pool[pool$group != "mechanism" & !pool$paperId %in% eff_cands$paperId, ],
+  coded[intersect(names(coded), eff_cands$paperId)], dream_phrases(ROOT), TIER, sim_to), "reading list")
+if (!is.null(extra) && nrow(extra)) {
+  message(sprintf("\n  Dream: coding %d more studies closest to how the coded studies word the predictor", nrow(extra)))
+  extra <- extra %>% mutate(type = study_type(title, abstract), found_by = "dream")
+  res2 <- code_abstracts(eff_spec, extra, TIER)
+  coded <- res2$coded
+  roles <- map_chr(res2$studies$paperId, ~ coded[[.x]]$role %||% "")
+  topup <- list(added = nrow(res2$studies), testing = sum(roles == "tests_effects"), not_about = sum(roles == "not_about_predictor"),
+                other = sum(!roles %in% c("tests_effects", "not_about_predictor")))
+  eff_cands <- bind_rows(eff_cands, res2$studies); eff_selected <- eff_selected + nrow(extra)
+  message(sprintf("  of them %d test effects of the predictor", topup$testing))
+}
 if (TIER != "fast") message("\n[P2b/6] Full texts")
 res <- code_fulltexts(eff_spec, eff_cands, coded, TIER)
 coded <- res$coded; eff_ft <- res$ft; eff_n_ft <- res$n_ft
@@ -152,13 +168,18 @@ res <- read_directions(eff_papers, coded, TIER, file.path(OUT, "future_direction
 eff_dirs <- res$directions; eff_src <- res$sources
 themes <- write_themes(eff_dirs, file.path(OUT, "directions_themes.json"), EFFECTS_VERSION, predictor)
 
+# A dream over the effects (R/dream.R): what might separate opposite findings, and which effects are the same variable as an
+# explanation in steps 1-3 (asked twice, blind; step 7 builds indirect paths from these).
+if (dream_on()) { message("\n  Dream: opposite findings, and effects that are explanations of the outcome")
+  dream_safely(dream_step6(ROOT, effects, coded, predictor, dirname(STEP1), OUT, TIER, topup), "effects") }
+mod_lines <- dream_moderator_lines(ROOT, "step6")
 # ---- P6. The language model's discussion. A failed one leaves a note in the report; a rerun retries it.
 message("\n[P6/6] Writing the discussion")
 out_lines <- cluster_lines(out_clusters, "OUTCOME")
 ex_lines <- example_lines(mutate(effects, what = paste(predictor_as_studied, "->", outcome_as_studied)))
 syn <- if (!nrow(effects)) list(discussion_markdown = "_No study with a coded effect was found, so there is nothing to discuss._") else tryCatch(generate_cached(
   file.path(OUT, "effects_synthesis.json"),
-  based_on = list(version = EFFECTS_VERSION, outcomes = out_lines, examples = ex_lines),
+  based_on = c(list(version = EFFECTS_VERSION, outcomes = out_lines, examples = ex_lines), if (length(mod_lines)) list(moderators = mod_lines)),
   system = "You are a senior social scientist writing the literature section of a research proposal. Be precise, critical and concise.",
   effort = "high",
   prompt = paste0(
@@ -167,6 +188,7 @@ syn <- if (!nrow(effects)) list(discussion_markdown = "_No study with a coded ef
     "round. 'ungrouped' outcomes have nothing in common: do not treat them as one outcome. Verdicts are computed by rule: confident = at least 70% ",
     "of studies find the same direction and at most 10% the opposite; mostly null = at least half find no effect.\n",
     out_lines, "\n\nExample findings (keys in brackets):\n", ex_lines, "\n\n",
+    if (length(mod_lines)) paste0(paste(mod_lines, collapse = "\n"), "\nUse these in section 4 where they apply.\n\n"),
     "Write a discussion in Markdown, citing studies only by their keys, e.g. [P12]. Use only what is listed; ",
     "do not add studies from memory. Studies that explain ", outcome, " are reviewed elsewhere and left out here: do not call that outcome a gap. ",
     "Sections (### headings):\n",

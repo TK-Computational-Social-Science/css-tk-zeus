@@ -238,6 +238,31 @@ check(sum(L$rule == "ungrouped") == 1 && grepl("step 6", r_of("ungrouped")), "li
 check(any(L$rule == "abstract_only" & L$papers == "g"), "lint: a direct test read only as an abstract goes to the reading list")
 check(nrow(mem_lint(cm[0, ], lk[0, ], rd[0, ])) == 0, "lint: empty records give no flags and no error")
 
+# Dreams (R/dream.R): the checks that decide, with made-up answers.
+source("R/dream.R")
+inc <- c(rep("increases", 4), rep("decreases", 4))
+check(split_check(inc, c(rep("yes", 4), rep("no", 4)))$accepted, "blind split: a question that separates the two directions is accepted")
+check(!split_check(inc, rep(c("yes", "no"), 4))$accepted && !split_check(inc, c("yes", "yes", rep("no", 6)))$accepted,
+      "blind split: one that does not, or that leaves fewer than three studies on a side, is rejected")
+check(resolve_name("“political trust” measures confidence in institutions", c("trust", "political trust")) == "political trust" &&
+      is.na(resolve_name("nothing listed", c("trust"))), "a name is found in an answer that wraps it in a sentence")
+droot <- file.path(tempdir(), "dream_unit"); unlink(droot, recursive = TRUE)
+real_json <- llm_json
+llm_json <- function(prompt, schema, system = NULL, effort = "high") {
+  if ("question" %in% names(schema$properties)) return(list(question = "Was it an experiment?", why = "Designs differ."))
+  keys <- regmatches(prompt, gregexpr("(?<=\\[)K[0-9]+(?=\\])", prompt, perl = TRUE))[[1]]
+  list(answers = lapply(keys, function(k) list(key = k, answer = if (as.integer(sub("K", "", k)) <= 4) "yes" else "no")))
+}
+grp <- list(list(id = "explanation:x", name = "x", about = "x", n = 8L, rows = tibble::tibble(key = paste0("K", 1:8), text = "a study", result = inc, dir = inc)))
+mods <- dream_moderators(droot, grp, "step3", Inf, "the outcome")
+check(length(mods) == 1 && mods[[1]]$fate == "accepted" && grepl("4 of 4 studies find that it increases", mods[[1]]$line), "a moderator that splits the findings is accepted and stated with its numbers")
+n_ask <- 0; llm_json <- function(...) { n_ask <<- n_ask + 1; stop("server down") }
+mods2 <- dream_moderators(droot, grp, "step3", Inf, "the outcome")
+check(n_ask == 0 && identical(mods2[[1]]$fate, "accepted"), "a rerun asks nothing again (answers are saved)")
+mods3 <- dream_moderators(file.path(tempdir(), "dream_unit2"), grp, "step3", Inf, "the outcome")
+check(length(mods3) == 1 && mods3[[1]]$fate == "untested", "a server that fails leaves the proposal untested, without an error")
+llm_json <- real_json
+
 cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
 {
   # Made-up generated.json and saved searches, in the form steps 1-3 writes them.

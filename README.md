@@ -413,6 +413,21 @@ into one place for this run, and nothing in it changes a search or a coding:
 `LIT_MEMORY=0` turns it off. `LIT_OUTPUT=<folder> Rscript run_workflow.R memory` builds it from a saved run without any
 request (`--summaries` adds the summaries). Step 7's report lists the flags under "Open questions from the memory".
 
+**Dreams** (since 0.6.0). At five points the model looks over the memory of the run and proposes; a proposal counts only
+when a check by code accepts it (`memory/dreams/`, and a table at the end of each report):
+
+| After | The model proposes | Accepted when | Used for |
+|---|---|---|---|
+| Step 1 | groups of the research traditions the readers named | a second, blind sorting puts at least half of the labels in the same group | a table under the map; tradition pages |
+| Step 3 | for an explanation with opposite findings, one yes/no question about the studies | answered for each study without its result, the yes and no sides (3 studies or more each) point different ways | step 3's discussion; `contradictions.md` |
+| Step 4 | which of step 3's explanations are the predictor, a variant or its opposite | the same answer twice, blind | their wordings are tried as search phrases when the model's find under 100 papers; step 7 compares those studies first |
+| Step 6 | a reading list: studies not selected that are closest to how the coded studies word the predictor (30 / 80 / 150) | the coder's own role | they are coded like any study, marked `dream` |
+| Step 6 | moderators of mixed effects; effects that are the same variable as an explanation of step 3 | blind split; the same match twice, blind | step 6's discussion; step 7 |
+| Step 7 | indirect paths: the predictor affects M (step 6) and M explains the outcome (step 3); moderators of opposite direct tests | both halves have a direction by the steps' rules; blind split | a report section and step 7's discussion |
+
+`LIT_DREAM=0` turns them off; `LIT_DREAM=note` makes and checks them but nothing acts on them. They make a run less
+repeatable (another run may accept other proposals); the saved proposals show why each was taken or not.
+
 **How the steps divide the work.** Steps 1-3 collect and codes every study of the concept. Steps 4-6 review
 the predictor's effects on any *other* outcome and leaves out studies naming the concept. Step 7 takes
 the studies of the concept closest to the predictor from steps 1-3 and reuses steps 1-3's coding (finding,
@@ -436,6 +451,7 @@ Step 7 searches only for the predictor with adjacent outcomes and for full-text 
 | `R/codebook.R` | Sorts predictors into explanations, and outcomes into kinds, with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
 | `R/memory.R` | The run's memory: records, wiki pages, rule-based flags and checked summaries (since 0.5.0) |
+| `R/dream.R` | Dreams: proposals over the memory and the checks that accept them (since 0.6.0) |
 | `tests/test_predictor_link.R` | Toy diagnostic for steps 4-7 (seconds): they run, and repeat nothing an earlier step does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
 | `tests/record_outcome.R` | Records all of steps 1-3's requests and outputs on toy data, to compare two versions of the code |

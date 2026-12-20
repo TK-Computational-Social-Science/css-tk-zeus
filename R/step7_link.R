@@ -42,6 +42,7 @@ source("R/openalex.R")
 source("R/tags.R")
 source("R/fulltext.R")
 source("R/memory.R")
+source("R/dream.R")
 
 ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
 STEP1 <- file.path(ROOT, "outcome", "result.json")
@@ -210,7 +211,9 @@ step1_all$closeness <- if (is.null(emb)) text_similarity(about, docs) else {
   emb <- emb / sqrt(rowSums(emb^2)); as.vector(emb[-1, , drop = FALSE] %*% emb[1, ]) }
 # Studies of the outcome that the relationship's tags or titles also found come first: two independent signs.
 own_rel <- own$paperId[grepl("tags|meaning|tag_pair", own$found_by)]
-from1 <- step1_all %>% arrange(desc(paperId %in% own_rel), desc(closeness))
+# Then step 3's studies of explanations that a dream in step 4 matched to the predictor (R/dream.R).
+dream_ids <- dream_step3_ids(ROOT)
+from1 <- step1_all %>% arrange(desc(paperId %in% own_rel), desc(paperId %in% dream_ids), desc(closeness))
 uncoded <- !from1$paperId %in% names(coded1)
 from1 <- from1[!uncoded | cumsum(uncoded) <= max_uncoded, ]
 from1 <- head(from1, max_step1) %>% mutate(found_by = "step1")
@@ -554,7 +557,11 @@ studies <- studies %>%
            TRUE ~ as.character(relevance)), rel_order))
 save_csv(studies, file.path(OUT, "coded_studies.csv"))
 
-# ---- 4. The language model's discussion
+# ---- 4. The language model's discussion. First a dream over the run's memory (R/dream.R): indirect paths through a variable
+#      that is both an effect of the predictor (step 6) and an explanation of the outcome (step 3), and what might separate
+#      opposite direct tests. Accepted ones are given to the discussion.
+if (dream_on()) { message("\n  Dream: indirect paths and opposite direct tests"); dream_safely(dream_step7(ROOT, studies, g2$predictor, outcome, TIER), "indirect paths") }
+memory_lines <- c(dream_path_lines(ROOT, for_model = TRUE), dream_moderator_lines(ROOT, "step7"))
 message("\n[4/6] Writing the discussion with the language model")
 cite_short <- function(d) sprintf("%s (%s)", sub(";.*", " et al.", d$authors), ifelse(is.na(d$year), "n.d.", d$year))
 # At most 200 studies go into the discussion: closest relationship first, causal designs first.
@@ -570,13 +577,15 @@ discuss <- function(n) {
     ifelse(d$flags == "", "", paste0(". CODING CHECK: ", d$flags))),
     collapse = "\n") else "(no relevant studies were found)"
   generate_cached(
-  file.path(OUT, "synthesis.json"), based_on = list(yardstick = yardstick, studies = study_lines),
+  file.path(OUT, "synthesis.json"), based_on = c(list(yardstick = yardstick, studies = study_lines), if (length(memory_lines)) list(memory = memory_lines)),
   system = "You are a senior methodologist writing the literature section of a research proposal. Be precise, critical and concise.",
   effort = "high",
   prompt = paste0(
     "The researcher's conceptualization:\n", yardstick, "\n\n",
     "Studies found and coded from titles, abstracts and full-text passages (keys in brackets):\n",
     study_lines, "\n\n",
+    if (length(memory_lines)) paste0("From the review's other parts, checked by rule:\n", paste(memory_lines, collapse = "\n"),
+                                     "\nUse these in sections 5 and 6 where they apply; cite only the keys of the studies above.\n\n"),
     "Write the discussion in Markdown, citing studies only by their keys, e.g. [S3]. Use only ",
     "the studies listed; do not add others from memory. Where the coding leaves something ",
     "unclear, say so. Where a CODING CHECK flags a label that disagrees with the finding, ",
@@ -676,7 +685,8 @@ report <- c(
   "_Passages from paper bodies found by full-text search, for the relevant studies that have them._", "",
   if (any(!is.na(studies$snippets))) with(filter(studies, !is.na(snippets)),
     sprintf("- **[%s]** %s: “%s”", key, cite_short(data.frame(authors, year)), snippets)) else "_None._", "",
-  if (memory_on()) c("## Open questions from the memory", "", memory_report_lines(mem), ""),
+  if (length(dream_paths(ROOT))) c("## Indirect paths (from the run's memory)", "", dream_path_lines(ROOT), ""),
+  if (memory_on()) c("## Open questions from the memory", "", memory_report_lines(mem), dream_report_lines(ROOT, "step7"), ""),
   "## References", "", refs, "",
   "---",
   "_How this was made: studies of the outcome come from step 3 (the ones closest to the predictor), with",

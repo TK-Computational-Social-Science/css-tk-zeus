@@ -190,6 +190,24 @@ idea for keeping knowledge in a wiki that a language model maintains. Here the c
 
 The memory changes no search and no coding. It belongs to one run: runs in other tiers have their own.
 
+## Dreams (since version 0.6.0)
+
+Between steps the model also looks back over the memory, without new sources, and proposes what the steps alone
+would miss. It only proposes: a check by code decides, and what fails it is kept with the reason.
+
+- **After step 1:** it groups the research traditions the readers named. A second request sorts the same labels
+  without seeing the grouping; groups it agrees on are kept.
+- **After step 3:** where studies of one explanation find opposite effects, it proposes a question about the studies
+  (the design, the population, the measure) that might separate them. A second request answers the question for each
+  study without seeing its result. The question is kept only when the yes and the no studies point different ways.
+- **Step 4:** it checks whether step 3 has already met the predictor under another name. Those studies stay with
+  steps 1-3, but their wordings are tried as search phrases when the model's own find too few papers, and step 7
+  compares them first.
+- **Step 6:** studies not yet selected that are worded most like the coded studies of the predictor are coded too, and
+  effects that are the same variable as an explanation of the outcome are matched (twice, blind).
+- **Step 7:** from those matches it builds indirect paths, for example: the predictor lowers M, and M raises the
+  outcome. A path is a lead for a study of mediation, not evidence for the link.
+
 ## Known limits
 
 1. **Steps 4-6 depend on their search terms.** A predictor without an established name is hard to search for, and

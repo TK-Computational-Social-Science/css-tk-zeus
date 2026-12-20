@@ -409,6 +409,41 @@ mem_pages <- function(m, d, lint, sums, wiki, mem) {
              file.path(wiki, "questions.md"))
   writeLines(lpage("abstract_only", "Reading list", "_Papers whose full text would settle a coding that matters most._"), file.path(wiki, "reading_list.md"))
 
+  # Dreams (R/dream.R): every proposal with its fate; accepted moderators and indirect paths join the lint pages; traditions get pages.
+  dreams <- lapply(setNames(nm = c("step1", "step3", "step4", "step6", "step7")), function(pt) .mj(file.path(mem, "dreams", paste0(pt, ".json"))))
+  dreams <- Filter(Negate(is.null), dreams)
+  trad_pages <- character()
+  if (length(dreams)) {
+    dir.create(file.path(wiki, "traditions"), showWarnings = FALSE)
+    acc <- function(pt, type) Filter(function(p) identical(p$type, type) && identical(p$fate, "accepted"), dreams[[pt]]$proposals %||% list())
+    for (t in acc("step1", "traditions")) { pg <- paste0("tradition-", mem_slug(t$name)); trad_pages[t$name] <- pg
+      ids <- unlist(t$papers); ids <- ids[ids %in% P$paperId[!is.na(P$page)]]
+      writeLines(c(.fm(list(kind = "tradition", name = t$name, papers = as.integer(t$n_papers))), paste("#", t$name), "",
+                   sprintf("_A research tradition in the literature on %s, grouped by a language model from the readers' labels and kept where a second, blind sorting agreed (dream after step 1)._",
+                           wlink(cpage("outcome"), m$outcome)), "", .s(t$description), "", "**Labels:** ", paste(unlist(t$check$labels_agreed), collapse = "; "), "",
+                   sprintf("## Papers (%d read, %d with a page)", as.integer(t$n_papers), length(ids)), "", if (length(ids)) paste0("- ", plink(ids)) else "_None with a page._"),
+                 file.path(wiki, "traditions", paste0(pg, ".md")))
+    }
+    mods <- unlist(lapply(c("step3", "step6", "step7"), function(pt) vapply(acc(pt, "moderator"), function(x) paste0("- ", keylink(.s(x$line)), " _(", sub("step", "after step ", pt), ")_"), "")))
+    if (length(mods)) cat(c("", "## Moderators that split opposite findings (dreams)", "",
+      "_A question about the studies, proposed by a language model and answered for each study without its result; kept when the yes and no sides point different ways._", "", mods, ""),
+      file = file.path(wiki, "contradictions.md"), sep = "\n", append = TRUE)
+    paths <- acc("step7", "indirect_path")
+    if (length(paths)) cat(c("", "## Indirect paths (dreams)", "",
+      vapply(paths, function(x) sprintf("- %s → %s (step 6: %s) and %s → %s (step 3: %s): implied %s.", wlink(cpage("predictor"), m$predictor),
+        wlink(cpage(paste0("effect:", x$mediator)), x$mediator), x$predictor_to_mediator$direction, wlink(cpage(paste0("explanation:", x$explanation)), x$explanation),
+        wlink(cpage("outcome"), m$outcome), x$mediator_to_outcome$direction, x$implied), ""), ""), file = file.path(wiki, "questions.md"), sep = "\n", append = TRUE)
+    lines <- unlist(lapply(names(dreams), function(pt) { ps <- dreams[[pt]]$proposals %||% list(); if (!length(ps)) return(NULL)
+      c(paste("##", sub("step", "After step ", pt)), "", vapply(ps, function(x) sprintf("- **%s** %s: %s%s", .s(x$fate), DREAM_TYPE_NAMES[[.s(x$type)]] %||% .s(x$type),
+        .cell(.s(x$name %||% x$concept %||% x$mediator %||% x$proposal$path)),
+        if (!is.null(x$proposal$question)) paste0(" — \"", .s(x$proposal$question), "\"") else if (!is.null(x$relation)) paste0(" — ", .s(x$relation), if (!is.null(x$explanation)) paste0(" of ", x$explanation)) else ""), ""), "") }))
+    tp <- dreams$step6$topup
+    writeLines(c(.fm(list(kind = "dreams", proposals = sum(vapply(dreams, function(d) length(d$proposals %||% list()), 0L)))), "# Dreams", "",
+      "_Proposals a language model made from this run's memory. Each counts only when a check by code accepts it: a blind second request agrees, or a question answered without the results splits opposite findings. Details in `memory/dreams/`._", "",
+      if (!is.null(tp)) c(sprintf("**Reading list after step 6:** %s studies coded, %s of them test effects of the predictor.", .s(tp$added), .s(tp$testing)), ""),
+      if (length(trad_pages)) c("**Traditions:** ", paste(wlink(trad_pages, names(trad_pages)), collapse = " · "), ""), lines), file.path(wiki, "dreams.md"))
+  }
+
   # Overview and index
   n_on <- sum(!is.na(P$page))
   st <- c(`1` = !is.null(d$r1), `3` = d$has3, `4` = !is.null(d$r2), `6` = d$has6, `7` = d$has7)
@@ -434,7 +469,8 @@ mem_pages <- function(m, d, lint, sums, wiki, mem) {
             if ("7" %in% s) paste("step 7:", cl$relevance[cl$paperId == id & cl$step == "7"][1])), collapse = "; ") }
   writeLines(c(.fm(list(kind = "index", pages = nrow(C) + nrow(pl) + 5)), "# Index", "",
     "_Catalogue of the memory. Pages are rebuilt from the records after every step; put your own notes in `memory/notes/`._", "",
-    "## Start", "", "- [[overview]]", "- [[contradictions]] · [[questions]] · [[reading_list]] · [[log]]", "",
+    "## Start", "", "- [[overview]]", paste0("- [[contradictions]] · [[questions]] · [[reading_list]] · [[log]]", if (length(dreams)) " · [[dreams]]" else ""), "",
+    if (length(trad_pages)) c("## Research traditions (dream after step 1)", "", paste0("- ", wlink(trad_pages, names(trad_pages))), ""),
     "## Concepts", "", sprintf("- %s (outcome)", wlink(cpage("outcome"), m$outcome)), if (!is.null(d$r2)) sprintf("- %s (predictor)", wlink(cpage("predictor"), m$predictor)), "",
     "### Explanations of the outcome (step 3)", "", grp("explanation"), "", "### Effects of the predictor (step 6)", "", grp("effect"), "",
     if (length(notes)) c("## Notes", "", sprintf("- `notes/%s`", notes), ""),
@@ -443,6 +479,8 @@ mem_pages <- function(m, d, lint, sums, wiki, mem) {
     file.path(wiki, "index.md"))
 }
 
+DREAM_TYPE_NAMES <- c(traditions = "tradition", moderator = "moderator", same_as_predictor = "explanation matched to the predictor",
+                      same_variable = "effect matched to an explanation", indirect_path = "indirect path")
 MEMORY_SCHEMA <- c("# The memory of this run", "",
   "Built by `R/memory.R` from the files the steps save; rebuilt in full after each step and by `Rscript run_workflow.R memory`",
   "(with `LIT_OUTPUT=<this output folder>`). It belongs to this run only: runs in other tiers have their own.", "",

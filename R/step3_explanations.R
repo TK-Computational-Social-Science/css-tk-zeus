@@ -156,6 +156,10 @@ save_csv(clusters, file.path(OUT, "explanation_clusters.csv"))
 expl_papers <- expl_papers %>% arrange(desc(citations)) %>% mutate(key = paste0("E", row_number()))
 findings <- findings %>% left_join(select(expl_papers, paperId, key, title, year, authors, venue, citations, doi, any_of("found_by")), by = "paperId")
 save_csv(findings, file.path(OUT, "explanation_findings.csv"))
+# A dream over the findings (R/dream.R): for explanations with opposite findings, a question about the studies that might
+# separate them, answered for each study without its result. Accepted ones go to the discussion below.
+if (dream_on() && nrow(findings)) { message("\n  Dream: what might separate opposite findings"); dream_safely(dream_step3(dirname(OUT), findings, coded, concept, TIER), "moderators") }
+mod_lines <- dream_moderator_lines(dirname(OUT), "step3")
 
 # ---- E5. Future directions suggested by the authors; what is read depends on the tier (R/coding.R)
 message("\n[E5/6] Future directions (", TIER, " tier)")
@@ -171,7 +175,7 @@ ex_lines <- example_lines(mutate(findings, what = predictor_as_studied))
 # retries it (everything else is reused).
 syn_e <- if (!nrow(findings)) list(discussion_markdown = "_No study that explains the concept was found, so there is nothing to discuss._") else tryCatch(generate_cached(
   file.path(OUT, "explanations_synthesis.json"),
-  based_on = list(version = EXPL_VERSION, clusters = cl_lines, examples = ex_lines),
+  based_on = c(list(version = EXPL_VERSION, clusters = cl_lines, examples = ex_lines), if (length(mod_lines)) list(moderators = mod_lines)),
   system = "You are a senior social scientist writing the literature section of a research proposal. Be precise, critical and concise.",
   effort = "high",
   prompt = paste0(
@@ -179,6 +183,7 @@ syn_e <- if (!nrow(findings)) list(discussion_markdown = "_No study that explain
     "Explanations, by family, with the coded evidence ('ungrouped' predictors have nothing in common: do not treat them as one explanation) (verdicts are computed by rule: confident = at least 70% ",
     "of studies find the same direction and at most 10% the opposite; mostly null = at least half find no effect):\n",
     cl_lines, "\n\nExample findings (keys in brackets):\n", ex_lines, "\n\n",
+    if (length(mod_lines)) paste0(paste(mod_lines, collapse = "\n"), "\nUse these in section 4 where they apply.\n\n"),
     "Write a discussion in Markdown, citing studies only by their keys, e.g. [E12]. Use only what is listed; ",
     "do not add studies from memory. Sections (### headings):\n",
     "The studies were selected in fixed shares (reviews, experiments, others), so do not draw conclusions ",

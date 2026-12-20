@@ -27,6 +27,7 @@ source("R/cache.R")
 source("R/coding.R")
 source("R/topic.R")
 source("R/memory.R")
+source("R/dream.R")
 
 t_step <- c(start = Sys.time())      # when each step of this script ended, for run_status.json
 IN  <- Sys.getenv("LIT_INPUT", if (!file.exists("inputs/outcome.json") && file.exists("inputs/step1_concept.json")) "inputs/step1_concept.json" else "inputs/outcome.json")   # LIT_INPUT: e.g. a test input; the older file name still works
@@ -387,6 +388,8 @@ topic_cands <- bind_rows(filter(pool, names_concept | sim_definition + sim_item 
                          if (nrow(topic_found)) filter(topic_found, !paperId %in% pool$paperId, has_name(paste(title, coalesce(abstract, "")), names_all))) %>%
   distinct(paperId, .keep_all = TRUE)
 topic <- explore_topic(topic_cands, list(name = concept, definition = definition, kind = "concept"), OUT, TIER)
+# A dream over the readings (R/dream.R): the traditions they name, grouped by the model and checked by a blind sorting.
+if (dream_on()) { message("\n  Dream: grouping the research traditions the readings name"); dream_safely(dream_traditions(dirname(OUT), topic$read), "traditions") }
 
 t_step[["1"]] <- Sys.time()
 # ---- Step 2: the concept at the level of the individual person (R/step2_outcome_concept.R).
@@ -450,6 +453,7 @@ report <- c(
   "# Step 1 OUTCOME TOPIC — The literature on the concept, broadly", "",
   "_Every approach and level: theoretical, qualitative and quantitative work; persons, groups, institutions and societies. Step 2 then narrows to the individual person._", "",
   topic_report(topic$read, topic$sample, topic$map, TIER, first = 1)$lines,
+  dream_traditions_lines(dirname(OUT)),
   "## 5. Most-cited papers on the concept", cite_md(sec$most_cited), "",
   "## 6. Foundational works",
   sprintf("_Papers most often cited by the most-cited papers on the concept (the field's classics). Based on the %d of the top 100 papers with a reference list available (%d from OpenAlex, %d from Semantic Scholar)._",
@@ -482,7 +486,7 @@ report <- c(
   paste0("_Caveats for steps 1 and 2: closeness (sections 12-14) is ", sim_by, ", not a judgement of relevance. Semantic Scholar covers books and"),
   "non-English work poorly; section 9 adds what OpenAlex has of them. The core search returns the most-cited papers first, so it is capped at",
   sprintf("%d; very recent or rarely cited work is under-represented in section 5. The map in section 1 rests on abstracts of a sample._", max_core))
-report <- c(report, "", report_expl, memory_pointer())
+report <- c(report, "", report_expl, dream_report_lines(dirname(OUT), c("step1", "step3")), memory_pointer())
 writeLines(report, file.path(OUT, "report.md"))
 
 key_ids <- unique(unlist(map(sec, "paperId")))
