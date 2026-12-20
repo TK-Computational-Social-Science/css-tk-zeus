@@ -85,13 +85,15 @@ Limits are a fifth higher.
 
 The same question in the 0.3.6 set, for comparison (fast / middle / slow): step 3 coded 500 / 1,023 / 1,023 with 219 /
 372 / 312 explanatory; step 6 coded 72 in every tier with 11 / 8 / 4 testing effects; step 7 compared 150 / 473 / 870 with
-109 / 92 / 431 relevant.
+109 / 92 / 431 relevant and 14 / 22 / 31 direct tests with the opposite included (the 0.3.6 table below gives them
+without the opposite).
 
 What to know:
 
 - **What the new searches added.** Outcome side: 2,100 papers, 725 of them found only by tags or meaning. Predictor side:
-  2,294 papers, 749 of them found only that way. In step 7, 11 of the slow run's 27 direct tests are studies the
-  relationship's tags or titles found.
+  2,294 papers, 749 of them found only that way. In step 7 the new searches added adjacent studies, not direct tests: of the slow
+  run's 27 direct tests, 9 were found both by a name and by tags or meaning, and only 2 by meaning alone (both
+  records without an abstract).
 - **About half of the studies found without a name explain the concept** (50 to 58 of 100 to 110). Among the
   studies that name it the share is lower (fast 39%, middle 31%, slow 28%), because only the ones closest to the definition
   were taken. They are marked with a double dagger in the tables.
