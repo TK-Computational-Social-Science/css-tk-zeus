@@ -256,6 +256,7 @@ report_expl <- c(
 expl_result <- list(
   tier = TIER, n_coded = nrow(expl_cands), n_explanatory = nrow(expl_papers),
   n_findings = nrow(findings), n_full_texts = sum(startsWith(fd_sources, "full text")),
+  n_found_without_name = n_extra_found, n_coded_without_name = n_extra, n_explanatory_without_name = sum(expl_papers$paperId %in% extra_ids),
   clusters = select(clusters, family, cluster, description, studies, verdict, verdict_causal),
   files = list(findings = "explanation_findings.csv", clusters = "explanation_clusters.csv",
                coded = "explanations_coded.json",

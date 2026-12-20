@@ -8,10 +8,11 @@ whatever its quality.
 now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7. The sets of versions
 0.1 and 0.2 have three: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7.
 
-**Look at the two seven-step sets first** (`example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip` on the question
-in `inputs/`, and `example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip`): they are the only
-sets made with the current steps. The 0.3.1 set is the same question with the same searches before the split, so the two
-can be compared directly.
+**Look at the newest set first** (`example_runs_2026-12-20_polarization_tags_v0.4.0.zip`): it is the only one made with
+OpenAlex tags and meaning search (version 0.4.0). The 0.3.6 set (`example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip`)
+is the same question one version earlier, so the two can be compared directly;
+`example_runs_2026-12-19_racial_prejudice_seven_steps_v0.3.5.zip` is a second topic with the seven steps. The 0.3.1 set is
+that second topic before the split into seven steps.
 
 There are two sets on the question in `inputs/` (visible warmth between opposing leaders and affective
 polarization) and one on a second topic (school phone bans). Of these, the fresh set is the newer. The first set shows the earlier
@@ -58,6 +59,55 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## Tags and meaning search, version 0.4.0: `example_runs_2026-12-20_polarization_tags_v0.4.0.zip`
+
+Does visible warmth between opposing political leaders lower affective polarization? Inputs are the defaults in `inputs/`,
+as in the 0.3.6 set below. Made on 2026-12-19 and 20 in the order slow, middle, fast. The slow run started from nothing;
+middle and fast took its search names, terms, tags, searches and scope (`LIT_SHARE`). All readings and codings are their own.
+
+New in this version: a language model writes titles of papers that could exist, OpenAlex gives them keywords and topics
+(`tags.json` in each folder), and papers carrying those tags or closest in meaning to the titles join the name searches.
+Limits are a fifth higher.
+
+| | `..._tags_fast` | `..._tags_middle` | `..._tags_slow` |
+|---|---|---|---|
+| Time | 40 minutes | 2 hours 56 minutes | 2 hours 38 minutes |
+| Step 3: studies coded | 600 | 1,244 | 1,244 |
+| Step 3: of these, found without any name | 100 | 110 | 110 |
+| Step 3: studies that explain the concept (findings) | 251 (536) | 412 (902) | 369 (1,215) |
+| Step 3: of these, found without any name | 58 | 57 | 50 |
+| Step 6: studies coded | 368 | 385 | 449 |
+| Step 6: studies that test effects (findings) | 14 (20) | 8 (15) | 15 (27) |
+| Step 7: studies compared | 180 | 600 | 1,761 |
+| Step 7: relevant studies (causal) | 118 (60) | 134 (41) | 638 (214) |
+| Step 7: direct tests of predictor on outcome (opposite included) | 14 | 8 | 27 |
+
+The same question in the 0.3.6 set, for comparison (fast / middle / slow): step 3 coded 500 / 1,023 / 1,023 with 219 /
+372 / 312 explanatory; step 6 coded 72 in every tier with 11 / 8 / 4 testing effects; step 7 compared 150 / 473 / 870 with
+109 / 92 / 431 relevant.
+
+What to know:
+
+- **What the new searches added.** Outcome side: 2,100 papers, 725 of them found only by tags or meaning. Predictor side:
+  2,294 papers, 749 of them found only that way. In step 7, 11 of the slow run's 27 direct tests are studies the
+  relationship's tags or titles found.
+- **About half of the studies found without a name explain the concept** (50 to 58 of 100 to 110). Among the
+  studies that name it the share is lower (fast 39%, middle 31%, slow 28%), because only the ones closest to the definition
+  were taken. They are marked with a double dagger in the tables.
+- **Step 6 still has no finding on the predictor as defined.** All findings are on variants (slow: 20) or the opposite
+  (slow: 7), though five to six times as many studies were coded as in 0.3.6. Most studies that test effects were
+  found by meaning or tags (slow: 11 of 15).
+- **A keyword became a search phrase.** "party leaders" and its other forms passed the check and are among the
+  predictor's phrases; "interparty relations", "intergroup contact" and "political leaders" were dropped as finding other topics.
+- **Steps 1-3 of the slow run took two starts.** Semantic Scholar was busy during the name checks; the second start went through.
+- **The middle run is mostly by a fallback model.** The main model's plan ran out a few minutes in: DeepSeek answered
+  723 requests, MiniMax 311, Qwen4 38. DeepSeek judges relevance in step 7 more narrowly, as in the 0.3.6 set, so
+  middle's 134 relevant studies cannot be set against slow's 638.
+- **The outcome's tags were made once, in a 12-study trial just before,** and reused (same definition, so the same
+  titles would be asked for); the predictor's and the relationship's tags were made in the slow run.
+- **`result.json` of steps 1-3 does not yet hold the counts of studies found without a name;** that was added after these
+  runs. The report and `explanation_findings.csv` (column `found_by`: `tags` or `meaning`) have them.
 
 ## Seven steps, version 0.3.6: `example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip`
 
