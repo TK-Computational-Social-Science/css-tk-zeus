@@ -206,6 +206,38 @@ c2 <- suppressMessages(search_cache(cache_dir, list(names = "a"))); r4 <- c2("do
 c3 <- suppressMessages(search_cache(cache_dir, list(names = "b"))); r5 <- c3("down", search(tibble(paperId = "new")))
 check(r4$paperId == "p" && r5$paperId == "new", "saved searches survive a rerun and are cleared when what they are based on changes")
 
+# The run's memory (R/memory.R): names of pages, and each lint rule on made-up records.
+source("R/memory.R")
+check(mem_slug("Éva's Sorting — Test!") == "eva-s-sorting-test" && mem_slug(NA) == "", "page names are plain ASCII")
+pp <- mem_paper_pages(c("A. Smith; B. Jones", "A. Smith", NA), c("2020", "2020", NA), c("Trust and the party", "Trust and the party", NA), c("abc123", "def456", "x"))
+check(!anyDuplicated(pp) && startsWith(pp[1], "smith-2020-trust-party") && pp[3] == "nd", "paper pages get unique, readable names")
+check(identical(keys_cited("a [E6, E72] b [S1][P3; P4] c [E9] d [note]"), c("E6", "E72", "S1", "P3", "P4", "E9")), "cited keys are found, also in groups")
+mk <- function(...) tibble::tibble(...)
+lk <- mk(step = c("3", "3", "3", "7"), from_id = c("explanation:x", "explanation:y", "explanation:z", "predictor"), to_id = "outcome",
+         relation = c("explains", "explains", "explains", "direct test"), studies = c(5L, 1L, 6L, 9L), inc = c(2L, 1L, 6L, 8L), dec = c(3L, 0L, 0L, 1L),
+         nul = 0L, mix = 0L, causal_studies = c(1L, 0L, 0L, 2L), verdict = c("mixed", "too few studies", "confident: increases", NA), verdict_causal = NA_character_)
+cm <- mk(step = c("3", "3", "6", "6", "6", "6", "7"), paperId = c("a", "b", "c", "d", "e", "f", "g"), key = c("E1", "E2", "P1", "P2", "P3", "P4", "S1"),
+         from_id = c("explanation:x", "explanation:x", "predictor", "predictor", "predictor", "predictor", "predictor"),
+         to_id = c("outcome", "outcome", "effect:ungrouped", "effect:ungrouped", "effect:w", "effect:w", "outcome"),
+         counted = c("increases", "decreases", "null", "null", "increases", "increases", "increases"), causal = FALSE,
+         relevance = c(NA, NA, NA, NA, NA, NA, "direct"), read_from = c("abstract", "abstract", NA, NA, NA, NA, "abstract"))
+rd <- mk(paperId = c("a", "a", "a", "b", "b", "h", "h"), step = c("3", "3", "7", "3", "3", "3", "3"), basis = c("abstract", "full text", "abstract", "abstract", "full text", "abstract", "full text"),
+         role = c("outcome", "not_about_concept", NA, "outcome", "outcome", "outcome", "outcome"), relevance = c(NA, NA, "direct", NA, NA, NA, NA),
+         results = c("increases", "", "", "not reported", "increases", "increases", "decreases"),
+         design = c("cross-sectional observational", "cross-sectional observational", "survey experiment", NA, NA, NA, NA))
+L <- mem_lint(cm, lk, rd)
+r_of <- function(rule) L$subject[L$rule == rule]
+check(length(r_of("opposite")) == 1 && grepl("^explanation:x", r_of("opposite")) && !any(grepl("direct", r_of("opposite"))),
+      "lint: opposite findings flagged when the smaller side is at least a fifth (2 vs 3, not 8 vs 1)")
+check(length(r_of("thin")) == 1 && grepl("explanation:y", r_of("thin")) && length(r_of("no_causal")) == 1 && grepl("explanation:z", r_of("no_causal")),
+      "lint: a link on one paper, and a confident verdict without a causal study")
+ft <- L[L$rule == "ft_disagrees", ]
+check(nrow(ft) == 2 && setequal(ft$papers, c("a", "h")), "lint: a changed role or reversed direction in the full text is flagged, a direction it only adds is not")
+check(any(L$rule == "design" & L$papers == "a"), "lint: an experiment in one step and an observational study in another")
+check(sum(L$rule == "ungrouped") == 1 && grepl("step 6", r_of("ungrouped")), "lint: many findings without a place are flagged (step 6: 2 of 4), none are not (step 3)")
+check(any(L$rule == "abstract_only" & L$papers == "g"), "lint: a direct test read only as an abstract goes to the reading list")
+check(nrow(mem_lint(cm[0, ], lk[0, ], rd[0, ])) == 0, "lint: empty records give no flags and no error")
+
 cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
 {
   # Made-up generated.json and saved searches, in the form steps 1-3 writes them.
@@ -242,6 +274,25 @@ cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
   check(sections == 21, sprintf("report has all 21 sections (found %d)", sections))
   check(file.exists(file.path(tmp, "outcome", "topic_papers.csv")) && file.exists(file.path(tmp, "outcome", "concept_focus.json")), "step 1 wrote its reading, step 2 its scope")
   check(file.exists(file.path(tmp, "outcome", "explanation_clusters.csv")), "cluster table written")
+  # The run's memory: built at the end of steps 1-3, every finding a claim, every [[link]] a page; rebuilt the same.
+  memd <- file.path(tmp, "memory")
+  wiki_ok <- function(w) { f <- list.files(w, "\\.md$", recursive = TRUE); pages <- sub("\\.md$", "", basename(f))
+    t <- unlist(lapply(file.path(w, f), function(x) { l <- readLines(x, warn = FALSE); sub("^\\[\\[", "", unlist(regmatches(l, gregexpr("\\[\\[[^]|]+", l)))) }))
+    length(f) > 3 && all(t %in% pages) }
+  n_fx <- nrow(read.csv(file.path(tmp, "outcome", "explanation_findings.csv")))
+  n_cl <- if (file.exists(file.path(memd, "records", "claims.csv"))) nrow(read.csv(file.path(memd, "records", "claims.csv"))) else -1
+  check(file.exists(file.path(memd, "wiki", "index.md")) && wiki_ok(file.path(memd, "wiki")) && n_cl == n_fx && n_fx > 0,
+        sprintf("the run's memory is built: all %d findings are claims, every wiki link resolves", n_fx))
+  recs <- function() tools::md5sum(sort(list.files(file.path(memd, "records"), full.names = TRUE)))
+  before <- recs(); n_log <- length(readLines(file.path(memd, "log.md")))
+  system2("Rscript", c("run_workflow.R", "memory"), stdout = FALSE, stderr = FALSE, env = paste0("LIT_OUTPUT=", tmp))
+  check(identical(unname(before), unname(recs())) && length(readLines(file.path(memd, "log.md"))) == n_log + 1,
+        "rebuilding the memory from the saved results gives the same records and one more log line")
+  Sys.setenv(LIT_MEMORY = "0"); check(is.null(memory_build(tmp)) && !nzchar(paste(memory_pointer(), collapse = "")), "LIT_MEMORY=0 builds nothing and adds no line to the reports"); Sys.unsetenv("LIT_MEMORY")
+  tmp3 <- tempfile("share_")
+  suppressWarnings(system2("Rscript", c("run_workflow.R", "7", "--tier", "fast"), stdout = FALSE, stderr = FALSE,
+                           env = c(paste0("LIT_OUTPUT=", tmp3), paste0("LIT_SHARE=", tmp), "LLM_MOCK=1", "OFFLINE=1", "STEP_TRIES=1")))
+  check(file.exists(file.path(tmp3, "outcome", "generated.json")) && !dir.exists(file.path(tmp3, "memory")), "LIT_SHARE within a tier copies search names, never the memory")
   if (status != 0) cat(tail(readLines(log), 15), sep = "\n")
 
   # Tiers are independent runs: another tier is refused in this folder, and may not take its searches or scope.

@@ -14,6 +14,7 @@ All scripts run from the project root (`run_workflow.R` and `tests/test_offline.
 ```
 Rscript run_workflow.R                    # steps 1-7
 Rscript run_workflow.R 1 --tier fast      # one step (1-7 or outcome-topic outcome-concept explanations predictor-topic predictor-concept effects link); tiers: fast (default) | middle | slow
+Rscript run_workflow.R memory             # rebuild the run's memory (LIT_OUTPUT) from saved results; --summaries asks the model
 Rscript tests/test_offline.R              # offline check: unit checks + full fast-tier steps 1-3 with mock answers
 Rscript tests/test_predictor_link.R              # toy diagnostic for steps 4-7 (seconds, made-up steps 1-3 data, stubbed services)
 Rscript check_setup.R                     # checks every API key without printing it
@@ -111,6 +112,11 @@ Rscript check_setup.R                     # checks every API key without printin
   `select_studies(extra = )` (`EXTRA_SHARE`) and `BY_MEANING`; `importance()` in `R/studies.R` orders studies when a cap is hit.
   All of it is optional (`oa_try`, `tags_possible()`, `LIT_TAGS=0`, `OFFLINE=1`): a run without OpenAlex must still finish.
   Step 4 defines its own `any_of()`: do not use dplyr's there or in steps 5-6.
+- **The run's memory (`R/memory.R`, since 0.5.0).** `memory_build(root)` rebuilds `<LIT_OUTPUT>/memory/` in full from the steps' saved
+  files (records CSVs, `concepts.json`, rule-based `lint.csv`, an Obsidian wiki in `memory/wiki/`, `log.md`); called by `memory_update()` at
+  the end of steps 1-3 and 4-6 and before step 7's report, and by `Rscript run_workflow.R memory`. The only model requests are concept
+  summaries (`summaries.json`, cached by a hash of their findings; cited keys checked, rule text as fallback). Memory never enters a
+  coding prompt; `memory/notes/` is never touched; `LIT_MEMORY=0` turns it off; a failure only warns. One run, one memory: never across tiers.
 - **Everything is cached and resumable.** Searches of steps 1-6: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 7: `search_meta.json`, `coded_papers.json`.

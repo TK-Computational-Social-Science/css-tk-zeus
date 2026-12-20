@@ -4,6 +4,7 @@
 #   Rscript run_workflow.R 1 2 3              steps 1 to 3
 #   Rscript run_workflow.R 7 --tier middle    one step (the steps before it must have run)
 #   Rscript run_workflow.R outcome-topic outcome-concept explanations predictor-topic predictor-concept effects link
+#   Rscript run_workflow.R memory             rebuild the run's memory (memory/wiki/) from the saved results
 #
 # The steps:
 #   1 OUTCOME TOPIC      the literature on the concept, broadly: key works, theory, qualitative work, levels
@@ -65,6 +66,19 @@ this <- sub("^--file=", "", args_all[grepl("^--file=", args_all)])
 if (length(this)) setwd(dirname(normalizePath(this)))
 
 run <- commandArgs(trailingOnly = TRUE)
+# Rscript run_workflow.R memory [--summaries]: build the run's memory (R/memory.R) from what the steps saved in
+# LIT_OUTPUT, without running a step. No model request unless --summaries is given.
+if (length(run) && run[1] == "memory") {
+  suppressMessages({ library(dplyr); library(purrr); library(tibble); library(jsonlite) })
+  source("R/memory.R")
+  root <- Sys.getenv("LIT_OUTPUT", "output")
+  if (!file.exists(file.path(root, "outcome", "result.json"))) stop("No saved results in '", root, "': run the steps first (LIT_OUTPUT=<output folder>).", call. = FALSE)
+  if ("--summaries" %in% run) source("R/llm.R")
+  Sys.setenv(LIT_MEMORY = "1")
+  memory_build(root, summaries = "--summaries" %in% run)
+  message("Open ", file.path(root, "memory", "wiki", "index.md"))
+  quit(save = "no")
+}
 tier <- "fast"
 i <- which(run == "--tier" | startsWith(run, "--tier="))
 if (length(i)) {

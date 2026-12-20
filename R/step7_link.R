@@ -41,6 +41,7 @@ source("R/cache.R")               # same_json()
 source("R/openalex.R")
 source("R/tags.R")
 source("R/fulltext.R")
+source("R/memory.R")
 
 ROOT  <- Sys.getenv("LIT_OUTPUT", "output")          # LIT_OUTPUT: e.g. a test folder
 STEP1 <- file.path(ROOT, "outcome", "result.json")
@@ -606,8 +607,9 @@ repeat {
 discussion_ok <- !is.null(syn)
 if (!discussion_ok) syn <- list(discussion_markdown = "_The discussion could not be written (the language model did not answer). Run this step again to retry; everything else is reused._")
 
-# ---- 5. Report
+# ---- 5. Report. The run's memory is built first (R/memory.R): its rule-based flags are listed in the report.
 message("\n[5/6] Writing report")
+mem <- memory_update(ROOT)
 lab <- c(direct = "Direct tests (predictor → outcome)", direct_opposite = "Opposite of the predictor → outcome",
          adjacent_outcome = "Predictor → adjacent outcome", adjacent_predictor = "Adjacent predictor → outcome",
          mechanism_only = "Mechanism → outcome (not via this predictor)")
@@ -674,13 +676,14 @@ report <- c(
   "_Passages from paper bodies found by full-text search, for the relevant studies that have them._", "",
   if (any(!is.na(studies$snippets))) with(filter(studies, !is.na(snippets)),
     sprintf("- **[%s]** %s: “%s”", key, cite_short(data.frame(authors, year)), snippets)) else "_None._", "",
+  if (memory_on()) c("## Open questions from the memory", "", memory_report_lines(mem), ""),
   "## References", "", refs, "",
   "---",
   "_How this was made: studies of the outcome come from step 3 (the ones closest to the predictor), with",
   "step 3's and step 6's codings where they exist. This step searched only for the predictor with adjacent outcomes and for",
   "full-text passages. The comparisons are by a language model from titles, abstracts and passages, and from",
   "full texts for the studies marked †.",
-  "Codings and the discussion can be wrong: verify against the papers._")
+  "Codings and the discussion can be wrong: verify against the papers._", memory_pointer())
 writeLines(report, file.path(OUT, "report.md"))
 save_bibtex(studies, file.path(OUT, "key_papers.bib"))
 

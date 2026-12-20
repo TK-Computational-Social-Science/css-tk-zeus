@@ -26,6 +26,7 @@ source("R/clustering.R")
 source("R/cache.R")
 source("R/coding.R")
 source("R/topic.R")
+source("R/memory.R")
 
 t_step <- c(start = Sys.time())      # when each step of this script ended, for run_status.json
 IN  <- Sys.getenv("LIT_INPUT", if (!file.exists("inputs/outcome.json") && file.exists("inputs/step1_concept.json")) "inputs/step1_concept.json" else "inputs/outcome.json")   # LIT_INPUT: e.g. a test input; the older file name still works
@@ -481,7 +482,7 @@ report <- c(
   paste0("_Caveats for steps 1 and 2: closeness (sections 12-14) is ", sim_by, ", not a judgement of relevance. Semantic Scholar covers books and"),
   "non-English work poorly; section 9 adds what OpenAlex has of them. The core search returns the most-cited papers first, so it is capped at",
   sprintf("%d; very recent or rarely cited work is under-represented in section 5. The map in section 1 rests on abstracts of a sample._", max_core))
-report <- c(report, "", report_expl)
+report <- c(report, "", report_expl, memory_pointer())
 writeLines(report, file.path(OUT, "report.md"))
 
 key_ids <- unique(unlist(map(sec, "paperId")))
@@ -498,4 +499,6 @@ write_json(list(step = "1-3", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib", focus = if (!is.null(focus)) "concept_focus.json") %>% compact()),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 
+# The run's memory (R/memory.R): records and pages from what steps 1-3 saved; a failure leaves the results as they are.
+memory_update(dirname(OUT))
 message(sprintf("\nSteps 1-3 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))

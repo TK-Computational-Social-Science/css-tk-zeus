@@ -32,6 +32,7 @@ source("R/fulltext.R")
 source("R/codebook.R")
 source("R/coding.R")
 source("R/topic.R")
+source("R/memory.R")
 
 t_step <- c(start = Sys.time())      # when each step of this script ended, for run_status.json
 IN    <- Sys.getenv("LIT_INPUT2", if (!file.exists("inputs/mechanism.json") && file.exists("inputs/step3_mechanism.json")) "inputs/step3_mechanism.json" else "inputs/mechanism.json")   # LIT_INPUT2: another mechanism file; the older file name still works
@@ -479,7 +480,7 @@ report <- c(
   "_Caveats for steps 4 and 5: designs, findings and null results in sections 5 and 11-15 are pulled from abstracts by keyword rules, so they",
   "are leads, not coded results. Similarity is word overlap. Semantic Scholar covers books and",
   "non-English work poorly, and the searches are capped at the 1000 most-cited papers each. The map in section 1 rests on abstracts of a sample._", "",
-  report_effects)
+  report_effects, memory_pointer())
 writeLines(report, file.path(OUT, "report.md"))
 
 key_ids <- unique(unlist(map(sec, "paperId")))
@@ -492,4 +493,6 @@ write_json(list(step = "4-6", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
                 files = list(report = "report.md", papers = "all_papers.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 
+# The run's memory (R/memory.R), now with steps 4-6; a failure leaves the results as they are.
+memory_update(ROOT)
 message(sprintf("\nSteps 4-6 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))

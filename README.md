@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.5.0 (tag `v0.5.0`) | A memory for each run (`memory/` in the output folder): records of every paper, reading, finding and concept, built by code from what the steps save; a wiki of linked pages (one per concept and per paper read on the subject; Obsidian opens it); rule-based flags (opposite findings, thin evidence, readings that disagree, direct tests read only as abstracts) listed in step 7's report; short summaries of the most studied explanations and effects, whose citations are checked. Changes no search, coding or earlier request. `Rscript run_workflow.R memory` builds it for a saved run. Tested with the offline and toy tests and on the saved 0.4.0 runs | none; see 0.4.0 |
 | 0.4.2 (tag `v0.4.2`) | Tiers are independent runs: a tier is a choice of cost and waiting time, not a stage. An output folder belongs to one tier; a run in another tier is refused there, and so is `LIT_SHARE` from another tier's run (before, a later tier in the same folder kept the earlier tier's choice of studies, its scope and its readings). Tested with the offline and toy tests only | none; see 0.4.0 (its middle and fast runs took names, searches and scope from the slow run) |
 | 0.4.1 (tag `v0.4.1`) | Tags only rank and mark: a work found by OpenAlex's tags alone is no longer added (in 0.4.0 four in five were off the subject), while works found by meaning still are. Datasets, replication files, registrations and pre-analysis plans are not coded. OpenAlex's keywords are offered as predictor phrases only when the model's phrases find too few papers, and then only added. Checked with the offline and toy tests only, no new example runs | (none; see 0.4.0) |
 | 0.4.0 (tag `v0.4.0`) | OpenAlex tags and meaning search in every step: a language model writes titles of papers that could exist (on the outcome and the predictor, each broadly and for individual persons, and on the relationship), OpenAlex tags them with its keywords and topics, and the tags and titles find papers that use none of the search names. The keywords are also offered as search names, which the existing checks accept or drop. All limits are a fifth higher, and when a tier cannot code everything the most important studies come first (found two ways, close to the definition, cited often per year) | `example_runs_2026-12-20_polarization_tags_v0.4.0.zip` |
@@ -397,6 +398,21 @@ unchanged inputs takes seconds. If the coding instructions change (`CODING_VERSI
 `R/step7_link.R`), only relevant studies whose labels fail the consistency checks are re-coded.
 Changing the steps 1-3 or 2 inputs re-codes everything.
 
+**The run's memory** (`memory/`, since 0.5.0). After steps 1-3, 4-6 and 7 the code gathers what the steps saved
+into one place for this run, and nothing in it changes a search or a coding:
+
+| File | What it holds |
+|---|---|
+| `memory/wiki/index.md` | Start here: every concept and every paper read on the subject, with links. Open `memory/wiki/` in Obsidian to browse it as a graph |
+| `memory/wiki/concepts/*.md` | The outcome, the predictor, each explanation (step 3) and each group of effects (step 6): definition, evidence, verdict, the findings with links to the papers, flags, and for the most studied a short summary by the model (every key it cites is checked: 10 / 30 / all concepts by tier) |
+| `memory/wiki/papers/*.md` | One paper: how it was found, each step's reading (abstract and full text), its findings, the authors' future directions |
+| `memory/wiki/contradictions.md`, `questions.md`, `reading_list.md` | Flags found by rules: opposite findings on one link, two readings of a paper that disagree, an experiment in one step and an observational study in another; links resting on one or two papers, confident verdicts without a causal study, many findings without a place; direct tests read only as abstracts |
+| `memory/records/*.csv`, `concepts.json` | The same as tables: papers, readings, claims (findings), links, flags |
+| `memory/notes/` | Yours: the build never touches it, and the index lists what you put there |
+
+`LIT_MEMORY=0` turns it off. `LIT_OUTPUT=<folder> Rscript run_workflow.R memory` builds it from a saved run without any
+request (`--summaries` adds the summaries). Step 7's report lists the flags under "Open questions from the memory".
+
 **How the steps divide the work.** Steps 1-3 collect and codes every study of the concept. Steps 4-6 review
 the predictor's effects on any *other* outcome and leaves out studies naming the concept. Step 7 takes
 the studies of the concept closest to the predictor from steps 1-3 and reuses steps 1-3's coding (finding,
@@ -419,6 +435,7 @@ Step 7 searches only for the predictor with adjacent outcomes and for full-text 
 | `R/cache.R` | Saved search results; moving old results to `output/archive/` |
 | `R/codebook.R` | Sorts predictors into explanations, and outcomes into kinds, with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
+| `R/memory.R` | The run's memory: records, wiki pages, rule-based flags and checked summaries (since 0.5.0) |
 | `tests/test_predictor_link.R` | Toy diagnostic for steps 4-7 (seconds): they run, and repeat nothing an earlier step does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |
 | `tests/record_outcome.R` | Records all of steps 1-3's requests and outputs on toy data, to compare two versions of the code |

@@ -172,6 +172,24 @@ Datasets, replication files, registrations and pre-analysis plans are not coded:
 Papers found this way that use none of the names are marked in the tables (‡). When a tier cannot code all
 studies, the most important come first: found both ways, close to your definition, and cited often per year.
 
+## The run's memory (since version 0.5.0)
+
+Every step saves its own files, so nothing showed everything known about one paper or one concept. After steps 1-3,
+4-6 and 7 the code now gathers the steps' work into a memory of the run (`memory/` in the output folder), after an
+idea for keeping knowledge in a wiki that a language model maintains. Here the code keeps it, not the model:
+
+- **Records:** every paper a step read, each reading of it (abstract and full text apart), every finding, and every
+  concept (the outcome, the predictor, each explanation and each group of effects), as tables.
+- **Pages:** a wiki made from the records, one page per concept and per paper read on the subject, linked to each
+  other. Start at `memory/wiki/index.md`; Obsidian shows the folder as a graph.
+- **Flags:** rules look for opposite findings on one link, evidence resting on one or two papers, confident
+  verdicts without a causal study, two readings of a paper that disagree, and direct tests read only as abstracts.
+  Step 7's report counts them.
+- **Summaries:** for the most studied explanations and effects the model writes a short summary of their findings.
+  Every study it cites must be among those findings; otherwise a summary by rule is used.
+
+The memory changes no search and no coding. It belongs to one run: runs in other tiers have their own.
+
 ## Known limits
 
 1. **Steps 4-6 depend on their search terms.** A predictor without an established name is hard to search for, and

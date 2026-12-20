@@ -203,6 +203,16 @@ c1 <- st[st$paperId == "C1", ]; check(identical(st$coded_in[st$paperId == "V6"],
 check(nrow(c1) == 1 && c1$direction == "reduces outcome" && c1$causal_identification == "randomized" && c1$step1_key == "E1", "direction, design and key carry over from step 3")
 rep3 <- readLines(file.path(tmp, "link", "report.md"))
 check(all(c("## Discussion", "## Causal and experimental studies", "## References") %in% rep3), "report is complete")
+# The run's memory now holds all seven steps: every finding of steps 3, 6 and 7 is a claim, and every [[link]] has a page.
+mem_dir <- file.path(tmp, "memory")
+cl <- read.csv(file.path(mem_dir, "records", "claims.csv"))
+n_tab <- c(`3` = nrow(read.csv(file.path(d1, "explanation_findings.csv"))), `6` = nrow(read.csv(file.path(d2, "effect_findings.csv"))), `7` = nrow(st))
+check(identical(as.integer(table(factor(cl$step, names(n_tab)))), unname(n_tab)), sprintf("the memory's claims are the findings tables of steps 3, 6 and 7 (%s)", paste(n_tab, collapse = " / ")))
+wiki <- file.path(mem_dir, "wiki"); f <- list.files(wiki, "\\.md$", recursive = TRUE)
+targets <- unlist(lapply(file.path(wiki, f), function(x) { l <- readLines(x, warn = FALSE); sub("^\\[\\[", "", unlist(regmatches(l, gregexpr("\\[\\[[^]|]+", l)))) }))
+check(all(targets %in% sub("\\.md$", "", basename(f))) && any(grepl("^concepts/effect-political-trust", f)) && any(grepl("^concepts/predictor-", f)),
+      "the wiki has pages for the outcome, the predictor and each group of effects, and every link resolves")
+check(any(rep3 == "## Open questions from the memory") && any(grepl("memory/wiki/index.md", rep3, fixed = TRUE)), "step 7's report lists the memory's flags and points to it")
 run("R/step7_link.R")
 check(!length(searches) && !length(prompts), "a rerun repeats no search and no model request")
 
