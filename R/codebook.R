@@ -76,7 +76,7 @@ OUTCOMES <- list(
   sorts = function(concept) paste("outcomes that", concept, "may affect"),
   missing = "one for each thing affected that ", vague = "mix several things", common = "meaning",
   catch_all = paste0("\\b(other|various|miscellaneous|general|mixed) (\\w+ )?(outcomes?|effects?|attitudes?|behaviou?rs?|reactions?|responses?|consequences?|variables?)\\b|",
-                     "^((social|political|public|individual|voter|citizen|group|individual-level) )?(attitudes|behaviou?rs?|outcomes?|effects?|reactions|responses|consequences|perceptions|evaluations)$"),
+                     "^(\\w+(-\\w+)? )?(attitudes|behaviou?rs?|outcomes?|effects?|reactions|responses|consequences|perceptions|evaluations)$"),
   restates = "restates the predictor instead of naming what it affects",
   attempt = "names a method or an attempt, not what was affected",
   rules = function(concept) paste0(
@@ -86,7 +86,7 @@ OUTCOMES <- list(
     "- It does not restate ", concept, " or a component of it, and is not a study method, a type of evidence or a measure.\n",
     "- It is specific enough that a reader knows what was affected. No catch-alls ('attitudes', 'behavior', 'outcomes', ",
     "'effects', 'perceptions').\n",
-    "- Opposite ends of one variable are one outcome (distrust belongs under trust), named by the end studied most.\n",
+    "- Opposite ends of one variable are one outcome (the lack of a thing belongs under the thing), named by the end studied most.\n",
     "- Its definition says what belongs and what does not, so that someone else would sort the same way. ",
     "No two outcomes overlap.\n"))
 
@@ -133,7 +133,9 @@ SORT_SYS <- "You are a careful coder applying a codebook for a systematic review
 BOOK_SYS <- "You are an expert in the social and behavioral sciences writing the codebook of a literature review."
 
 # One answer per distinct request, saved in `parts`, so a rerun does not ask again.
-ask_once <- function(ask, parts, prompt, schema, system, effort = "medium") {
+# ok: a check of the answer; an answer that fails it is returned but not saved, so the next call asks again (before 0.6.1 an
+# empty codebook or an empty list of additions was saved and reused by every retry and every later run).
+ask_once <- function(ask, parts, prompt, schema, system, effort = "medium", ok = NULL) {
   f <- NULL
   if (!is.null(parts)) {
     tf <- tempfile(); writeLines(c(system, prompt, if (startsWith(effort, "always_")) effort), tf)
@@ -141,9 +143,16 @@ ask_once <- function(ask, parts, prompt, schema, system, effort = "medium") {
     if (file.exists(f)) return(read_json(f, simplifyVector = TRUE))
   }
   res <- ask(prompt = prompt, schema = schema, system = system, effort = effort)
-  if (!is.null(f)) write_json(res, f, auto_unbox = TRUE)
+  if (!is.null(f) && (is.null(ok) || isTRUE(tryCatch(ok(res), error = function(e) FALSE)))) write_json(res, f, auto_unbox = TRUE)
   res
 }
+# Asked up to twice: the first answer counts only if it passes `ok`; the second is kept whatever it is, so a rerun asks nothing again.
+ask_checked <- function(ask, parts, prompt, schema, system, effort, ok) {
+  r <- ask_once(ask, parts, prompt, schema, system, effort, ok = ok)
+  if (isTRUE(tryCatch(ok(r), error = function(e) FALSE))) return(r)
+  ask_once(ask, parts, prompt, schema, system, effort)
+}
+has_book <- function(n) function(r) nrow(read_codebook(r)) >= n
 
 MAX_FAMILIES <- 14
 make_codebook <- function(items, group, concept, definition, concept_names, ask, parts, show = 4, frame = CAUSES) {
@@ -159,7 +168,7 @@ make_codebook <- function(items, group, concept, definition, concept_names, ask,
     "- Sizes: about 6-14 families; ", a, " should normally cover ", frame$items, " from several studies, so about ",
     target, " ", frame$cats, " in total.\n",
     "- ", Items, " that fit nothing will be left out later. Do not invent ", a, " for leftovers.\n\n", Items, ":\n", paste(lines, collapse = "\n"))
-  cb <- read_codebook(ask_once(ask, parts, base, codebook_schema(frame), BOOK_SYS, BOOK_EFFORT))
+  cb <- read_codebook(ask_once(ask, parts, base, codebook_schema(frame), BOOK_SYS, BOOK_EFFORT, ok = has_book(2)))
   if (nrow(cb) < 2) stop("the model returned no usable codebook")
   why <- codebook_problems(cb, concept_names, frame)
   too_big <- function(x) nrow(x) > 1.3 * target || n_distinct(x$family) > MAX_FAMILIES
@@ -170,7 +179,7 @@ make_codebook <- function(items, group, concept, definition, concept_names, ask,
       "\n\nFix these and return the whole codebook again:\n", paste(c(sprintf("- '%s' %s", cb$name[why != ""], why[why != ""]),
         if (too_big(cb)) sprintf("- There are %d %s in %d families. Merge those that are close in meaning or cover few %s, down to about %d %s in at most %d families.",
                                  nrow(cb), frame$cats, n_distinct(cb$family), frame$items, target, frame$cats, MAX_FAMILIES)), collapse = "\n")),
-      codebook_schema(frame), BOOK_SYS, BOOK_EFFORT)), error = function(e) cb)
+      codebook_schema(frame), BOOK_SYS, BOOK_EFFORT, ok = has_book(2))), error = function(e) cb)
     n_bad <- sum(codebook_problems(again, concept_names, frame) != "")
     if (nrow(again) >= 2 && (n_bad <= sum(why != "") || (too_big(cb) && !too_big(again) && n_bad < nrow(again) / 4))) cb <- again
   }
@@ -195,7 +204,8 @@ sort_predictors <- function(items, cb, ask, parts, map_f = lapply, batch = 60, w
       r <- ask_once(ask, parts, paste0("Codebook (code = name: definition):\n", codebook_text(book, with_family),
         "\n\nSort each ", frame$item, " below into the one ", frame$cat, " whose DEFINITION it meets. Judge what was studied, not shared words. ",
         "If it meets no definition, answer 'none': a wrong fit is worse than none. Answer for every number.\n\n", cap(frame$items), ":\n",
-        paste(sprintf("%d. %s", nos, items$text[nos]), collapse = "\n")), schema, SORT_SYS, "medium")$sorted
+        paste(sprintf("%d. %s", nos, items$text[nos]), collapse = "\n")), schema, SORT_SYS, "medium",
+        ok = function(x) is.data.frame(x$sorted) && nrow(x$sorted) > 0)$sorted
       if (!is.data.frame(r) || !all(c("no", "code") %in% names(r))) return(NULL)
       tibble(no = suppressWarnings(as.integer(r$no)), code = toupper(trimws(as.character(r$code))),
              reversed = if ("reversed" %in% names(r)) as.logical(r$reversed) %in% TRUE else FALSE) %>%
@@ -229,12 +239,12 @@ add_missing_once <- function(items, s, cb, concept, concept_names, ask, parts, m
   left <- which(s$code == "" & !s$missing)
   same <- list(s = s, cb = cb, added = 0L)
   if (length(left) < max(5, max_left * nrow(items))) return(same)
-  add <- tryCatch(read_codebook(ask_once(ask, parts, paste0("This codebook sorts ", frame$sorts(concept), ":\n", codebook_text(cb),
+  add <- tryCatch(read_codebook(ask_checked(ask, parts, paste0("This codebook sorts ", frame$sorts(concept), ":\n", codebook_text(cb),
     "\n\nThe ", frame$items, " below fit none of its ", frame$cats, ". Add the ", frame$cats, " it misses: ", frame$missing,
     "at least 3 of these ", frame$items, " share. Return ONLY the additions, at most 12; they must not overlap with the codebook or each other. ",
     "Put them in the codebook's own families, by the same name, wherever one fits. ",
     "Leave out ", frame$items, " that are vague, ", frame$vague, ", or share nothing with others.\n\n", frame$rules(concept),
-    "\n", cap(frame$items), ":\n", paste("-", items$text[left], collapse = "\n")), codebook_schema(frame), BOOK_SYS, BOOK_EFFORT)), error = function(e) NULL)
+    "\n", cap(frame$items), ":\n", paste("-", items$text[left], collapse = "\n")), codebook_schema(frame), BOOK_SYS, BOOK_EFFORT, ok = has_book(1))), error = function(e) NULL)
   if (is.null(add) || !nrow(add)) return(same)
   add <- add[codebook_problems(add, concept_names, frame) == "" & !add$name %in% cb$name, ]
   if (!nrow(add)) return(same)
@@ -268,10 +278,38 @@ drop_single <- function(items, s, cb, ask, parts, map_f, frame = CAUSES) {
   single <- cb$code[n < 2]
   if (!length(single) || length(single) == nrow(cb)) return(list(s = s, cb = cb, dropped = 0L))
   redo <- which(s$code %in% single); cb <- filter(cb, !code %in% single)
+  if (!length(redo)) return(list(s = s, cb = cb, dropped = sum(n == 1)))
   s2 <- sort_predictors(items[redo, ], cb, ask, parts, map_f, frame = frame)
-  s$code[redo] <- s2$code; s$reversed[redo] <- s2$reversed
-  message(sprintf("  %d %s rested on one study; %d of their %d %s sorted elsewhere", length(single), frame$cats, sum(s2$code != ""), length(redo), frame$items))
-  list(s = s, cb = cb, dropped = length(single))
+  s$code[redo] <- s2$code; s$reversed[redo] <- s2$reversed; s$missing[redo] <- s2$missing     # unanswered ones are asked again next run
+  message(sprintf("  %d %s rested on one study%s; %d of their %d %s sorted elsewhere", sum(n == 1), frame$cats,
+                  if (any(n == 0)) sprintf(" and %d on none", sum(n == 0)) else "", sum(s2$code != ""), length(redo), frame$items))
+  list(s = s, cb = cb, dropped = sum(n == 1))
+}
+
+# Polarity: whether MORE of a sorted item means LESS of what it was sorted under. The sorting answers this in passing, and a
+# model may then never say 'reversed' (a slow run of 2026-12-20: none of 1,106, so 'lack of X' counted as X). It is therefore
+# asked again on its own, each item against the name and definition; that answer counts where it is given.
+polarity_pass <- function(items, s, cb, ask, parts, map_f = lapply, batch = 50, frame = CAUSES) {
+  todo <- which(s$code != "" & s$code %in% cb$code)
+  none <- list(s = s, asked = 0L, answered = 0L, changed = 0L)
+  if (!length(todo)) return(none)
+  schema <- obj_schema(list(polarity = list(type = "array", items = obj_schema(list(no = list(type = "integer"),
+    direction = list(type = "string", enum = list("same", "reversed"), description = "same: more of the item means more of what it is sorted under; reversed: less of it"))))))
+  nm <- cb$name[match(s$code, cb$code)]; df <- cb$definition[match(s$code, cb$code)]
+  res <- map_f(unname(split(todo, ceiling(seq_along(todo) / batch))), function(nos) {
+    r <- tryCatch(ask_once(ask, parts, paste0("Each ", frame$item, " below was sorted under a named ", frame$cat, ". Say for each whether MORE of the ", frame$item,
+      " means MORE of the ", frame$cat, " as it is named (same) or LESS of it (reversed). Reversed are items worded as the lack, the absence, a low level, a reduction ",
+      "or the opposite pole of what the ", frame$cat, " names. Judge the wording of the ", frame$item, " against the name and the definition. Answer for every number.\n\n",
+      paste(sprintf("%d. %s || sorted under: %s (%s)", nos, items$text[nos], nm[nos], df[nos]), collapse = "\n")), schema, SORT_SYS, "medium",
+      ok = function(x) is.data.frame(x$polarity) && nrow(x$polarity) > 0)$polarity, error = function(e) NULL)
+    if (!is.data.frame(r) || !all(c("no", "direction") %in% names(r))) return(NULL)
+    tibble(no = suppressWarnings(as.integer(r$no)), rev = as.character(r$direction) == "reversed") %>% filter(no %in% nos, !is.na(rev)) %>% distinct(no, .keep_all = TRUE)
+  })
+  res <- bind_rows(compact(res))
+  if (!nrow(res)) return(modifyList(none, list(asked = length(todo))))
+  changed <- sum(s$reversed[res$no] != res$rev); s$reversed[res$no] <- res$rev
+  message(sprintf("  direction of %d %s checked against their %s: %d reversed (%d differ from the sorting's own answer)", nrow(res), frame$items, frame$cats, sum(res$rev), changed))
+  list(s = s, asked = length(todo), answered = nrow(res), changed = changed)
 }
 
 # The whole procedure. items: label, text, and optionally studies (a list: the ids that tested it). Returns clusters (family, name, description, agreement)
@@ -291,11 +329,11 @@ build_clusters <- function(items, concept, definition, concept_names, ask, parts
   if (n_weak) {
     message(sprintf("  second sorting agrees for %.0f%%; redefining %d unclear %s", 100 * first_agree, n_weak, frame$cats))
     mem <- vapply(weak, function(cd) paste0(cd, ": ", paste(head(items$text[s$code == cd], 12), collapse = " | ")), "")
-    fix <- tryCatch(read_codebook(ask_once(ask, parts, paste0("This codebook sorts ", frame$sorts(concept), ":\n", codebook_text(cb), "\n\n",
+    fix <- tryCatch(read_codebook(ask_checked(ask, parts, paste0("This codebook sorts ", frame$sorts(concept), ":\n", codebook_text(cb), "\n\n",
       frame$rules(concept), "\nTwo coders sorted ", frame$items, " differently for the ", frame$cats, " below. Replace them: sharpen the definition, split one ",
       "into clearer ones, or leave it out if its ", frame$items, " share no common ", frame$common, ". Return ONLY the replacements, not the rest of the codebook; ",
       "they must not overlap with it, belong in its existing families, and each must cover several of these ", frame$items, ".\n\nUnclear ", frame$cats, " and their ", frame$items, ":\n", paste(mem, collapse = "\n")),
-      codebook_schema(frame), BOOK_SYS, BOOK_EFFORT)), error = function(e) NULL)
+      codebook_schema(frame), BOOK_SYS, BOOK_EFFORT, ok = has_book(1))), error = function(e) NULL)
     if (!is.null(fix)) {
       fix <- fix[codebook_problems(fix, concept_names, frame) == "" & !fix$name %in% cb$name[!cb$code %in% weak], ]
       redo <- which(s$code %in% weak)
@@ -312,11 +350,13 @@ build_clusters <- function(items, concept, definition, concept_names, ask, parts
   }
   ds <- drop_single(items, s, cb, ask, parts, map_f, frame)
   s <- ds$s; cb <- filter(ds$cb, code %in% s$code); chk <- filter(chk, code %in% cb$code)
+  pp <- polarity_pass(items, s, cb, ask, parts, map_f, frame = frame); s <- pp$s
   i <- match(s$code, cb$code)
   list(method = paste0("meaning (", grp$method, ") and a codebook"),
        quality = list(predictors = nrow(items), tight_groups = n_distinct(grp$group), explanations = nrow(cb), families = n_distinct(cb$family),
                       ungrouped = sum(is.na(i)), unanswered = sum(s$missing), first_agreement = round(first_agree, 2),
-                      agreement = if (nrow(chk)) round(weighted.mean(chk$agree, chk$n), 2) else NA, added = am$added, redefined = n_weak, dissolved = n_dissolved, one_study = ds$dropped),
+                      agreement = if (nrow(chk)) round(weighted.mean(chk$agree, chk$n), 2) else NA, added = am$added, redefined = n_weak, dissolved = n_dissolved, one_study = ds$dropped,
+                      reversed = sum(s$reversed & !is.na(i)), direction_checked = pp$answered, direction_changed = pp$changed),
        clusters = cb %>% transmute(family, name, description = definition, excludes, agreement = round(chk$agree[match(code, chk$code)], 2)),
        assignments = tibble(label = items$label, cluster = coalesce(cb$name[i], NO_FIT), polarity = ifelse(s$reversed & !is.na(i), "reversed", "same")))
 }

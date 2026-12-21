@@ -130,8 +130,6 @@ tag_names <- function(tg, with_topic_keywords = FALSE, max = TAG_MAX_NAMES) {
   x <- as.character(unique(c(x, if (with_topic_keywords) split_names(tp$keywords %||% character()))))
   head(x[lengths(strsplit(x, "[[:space:]]+")) %in% 1:4 & nchar(x) >= 4], max)
 }
-# Neighbouring subjects: the keywords and sibling topics of the kept topics (for variants and opposites).
-tag_neighbours <- function(tg, max = 40) { tp <- tag_topics(tg); head(setdiff(split_names(c(tp$keywords %||% character(), tp$siblings %||% character())), tag_names(tg)), max) }
 
 # OpenAlex works as papers: the Semantic Scholar record where there is one (by DOI), else the OpenAlex
 # record, with oa_id. Works without a title are dropped.

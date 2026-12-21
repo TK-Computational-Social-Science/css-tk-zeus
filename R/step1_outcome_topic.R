@@ -236,7 +236,7 @@ phrase_q  <- phrase_query(names_search)
 #      run continues with the searches still missing. When those inputs change the whole
 #      folder is cleared, so results for different concepts never mix. To search again:
 #      delete search_cache/, or run with REFRESH_SEARCHES=1.
-SEARCH_VERSION <- 3        # bump when a search query in this step changes
+SEARCH_VERSION <- 4        # bump when a search query in this step changes
 cache_dir <- file.path(OUT, "search_cache")
 search_basis <- list(version = SEARCH_VERSION, names = names_search, definition = definition,
                      question = question, max_core = max_core,
@@ -248,7 +248,7 @@ message("\n[1/6] Core search: ", phrase_q)
 core <- cached("core", search_bulk(phrase_q, max_results = max_core) %>% mutate(src = "core"))
 
 # ---- 2. Measurement literature
-meas_q <- paste(phrase_q, "+ (measur* | scale | survey | item* | index | thermometer | instrument | validat*)")
+meas_q <- paste(phrase_q, "+ (measur* | scale | survey | item* | index | questionnaire | instrument | validat*)")
 message("\n[2/6] Measurement search")
 meas <- cached("measurement", search_bulk(meas_q, max_results = 500) %>% mutate(src = "measurement"))
 
@@ -295,7 +295,8 @@ recent <- cached("recommended", recommend(seeds$paperId, limit = 100) %>% mutate
 #      by DOI or title, are dropped; the rest get their Semantic Scholar record
 #      where one exists (by DOI), and stay OpenAlex records otherwise.
 message("\n[5b/6] OpenAlex search for the concept's names")
-norm_title <- function(x) gsub("[^a-z0-9]", "", tolower(x))
+# Titles compared by their letters and digits; a title with fewer than 10 of them (non-Latin script) by its whole text, so that two such titles are not taken for one paper.
+norm_title <- function(x) { t <- gsub("[^a-z0-9]", "", tolower(x)); ifelse(is.na(t) | nchar(t) < 10, paste0("#", tolower(coalesce(as.character(x), ""))), t) }
 oa_extra <- cached("openalex", {
   d <- oa_try({
     w <- oa_works(paste0("title_and_abstract.search:", paste0('"', names_search, '"', collapse = "|")),
@@ -326,7 +327,7 @@ pool <- bind_rows(pool,
                   oa_extra,
                   foundational %>% filter(!paperId %in% pool$paperId) %>%
                     select(-cited_by_n) %>% mutate(found_by = "foundational"),
-                  recent %>% filter(!paperId %in% pool$paperId)) %>%
+                  if (nrow(recent)) filter(recent, !paperId %in% pool$paperId)) %>%
   distinct(paperId, .keep_all = TRUE)
 
 # ---- OpenAlex tags and meaning search: works that carry the kept keywords within the kept topics, and the
@@ -368,7 +369,7 @@ if (is.null(emb)) {
 close_item <- if (is.null(emb)) 0.1 else unname(quantile(pool$sim_item, 0.9))
 close_sum  <- if (is.null(emb)) 0.1 else unname(quantile(pool$sim_definition + pool$sim_item, 0.8))
 pool$names_concept  <- has_name(txt, names_all)
-pool$measurement    <- grepl("measur|scale|survey item|questionnaire|psychometric|validat|thermometer|indicator",
+pool$measurement    <- grepl("measur|scale|survey item|questionnaire|psychometric|validat|instrument|indicator",
                              txt, ignore.case = TRUE)
 pool$review         <- grepl("\\breview\\b|meta-analy|overview|state of the", txt, ignore.case = TRUE)
 pool$cited_by_n_core <- foundational$cited_by_n[match(pool$paperId, foundational$paperId)]
@@ -388,8 +389,9 @@ topic_cands <- bind_rows(filter(pool, names_concept | sim_definition + sim_item 
                          if (nrow(topic_found)) filter(topic_found, !paperId %in% pool$paperId, has_name(paste(title, coalesce(abstract, "")), names_all))) %>%
   distinct(paperId, .keep_all = TRUE)
 topic <- explore_topic(topic_cands, list(name = concept, definition = definition, kind = "concept"), OUT, TIER)
-# A dream over the readings (R/dream.R): the traditions they name, grouped by the model and checked by a blind sorting.
-if (dream_on()) { message("\n  Dream: grouping the research traditions the readings name"); dream_safely(dream_traditions(dirname(OUT), topic$read), "traditions") }
+# For the memory (R/leads.R): the research traditions the readings name, grouped by the model. A grouping for the overview, no dream.
+if (memory_on()) { message("\n  Grouping the research traditions the readings name")
+  tryCatch(mem_traditions(dirname(OUT), topic$read), error = function(e) message("  (left out: ", conditionMessage(e), ")")) }
 
 t_step[["1"]] <- Sys.time()
 # ---- Step 2: the concept at the level of the individual person (R/step2_outcome_concept.R).
@@ -453,7 +455,7 @@ report <- c(
   "# Step 1 OUTCOME TOPIC — The literature on the concept, broadly", "",
   "_Every approach and level: theoretical, qualitative and quantitative work; persons, groups, institutions and societies. Step 2 then narrows to the individual person._", "",
   topic_report(topic$read, topic$sample, topic$map, TIER, first = 1)$lines,
-  dream_traditions_lines(dirname(OUT)),
+  mem_traditions_lines(dirname(OUT)),
   "## 5. Most-cited papers on the concept", cite_md(sec$most_cited), "",
   "## 6. Foundational works",
   sprintf("_Papers most often cited by the most-cited papers on the concept (the field's classics). Based on the %d of the top 100 papers with a reference list available (%d from OpenAlex, %d from Semantic Scholar)._",
@@ -486,8 +488,8 @@ report <- c(
   paste0("_Caveats for steps 1 and 2: closeness (sections 12-14) is ", sim_by, ", not a judgement of relevance. Semantic Scholar covers books and"),
   "non-English work poorly; section 9 adds what OpenAlex has of them. The core search returns the most-cited papers first, so it is capped at",
   sprintf("%d; very recent or rarely cited work is under-represented in section 5. The map in section 1 rests on abstracts of a sample._", max_core))
-report <- c(report, "", report_expl, dream_report_lines(dirname(OUT), c("step1", "step3")), memory_pointer())
-writeLines(report, file.path(OUT, "report.md"))
+report <- c(report, "", report_expl)
+writeLines(report, file.path(OUT, "report.md"))                     # written again below with the memory's gaps and leads
 
 key_ids <- unique(unlist(map(sec, "paperId")))
 save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
@@ -504,5 +506,7 @@ write_json(list(step = "1-3", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 
 # The run's memory (R/memory.R): records and pages from what steps 1-3 saved; a failure leaves the results as they are.
-memory_update(dirname(OUT))
+# The report ends with the gaps and research leads the memory found on the outcome's side.
+mem <- memory_update(dirname(OUT))
+writeLines(c(report, tryCatch(memory_leads_lines(mem), error = function(e) character()), dream_report_lines(dirname(OUT), "step3"), memory_pointer()), file.path(OUT, "report.md"))
 message(sprintf("\nSteps 1-3 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))

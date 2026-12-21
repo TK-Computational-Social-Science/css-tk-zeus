@@ -28,7 +28,9 @@ CLAUDE_MODEL <- "claude-opus-5-5"
 #   LLM_LINK=http://host:port/v1 LLM_KEY_FILE=.other_key LLM_MODEL=model-name Rscript run_workflow.R ...
 if (nzchar(Sys.getenv("LLM_LINK"))) {
   kf <- Sys.getenv("LLM_KEY_FILE")
-  kl <- if (nzchar(kf) && file.exists(kf)) trimws(readLines(kf, warn = FALSE)) else character()
+  if (nzchar(kf) && !file.exists(kf)) stop("LLM_KEY_FILE names a file that does not exist: ", kf, call. = FALSE)
+  if (!nzchar(kf)) stop("LLM_LINK needs LLM_KEY_FILE, the file that holds this endpoint's key (a file with any text for a server without keys).", call. = FALSE)
+  kl <- trimws(readLines(kf, warn = FALSE))
   .ENV$link <- Sys.getenv("LLM_LINK")
   .ENV$key  <- c(kl[nzchar(kl) & !startsWith(kl, "#")], "")[1]
   .ENV$model <- if (nzchar(Sys.getenv("LLM_MODEL"))) Sys.getenv("LLM_MODEL") else .ENV$model
@@ -92,7 +94,9 @@ if (!exists(".rate_gate")) {
   .rate_gate <- function(name, interval = 0.5) {
     lock  <- file.path(tempdir(), paste0("rate_", name, ".lock"))
     stamp <- file.path(tempdir(), paste0("rate_", name, ".last"))
-    repeat { if (dir.create(lock, showWarnings = FALSE)) break; Sys.sleep(0.05) }
+    repeat { if (dir.create(lock, showWarnings = FALSE)) break
+      age <- as.numeric(difftime(Sys.time(), file.info(lock)$mtime, units = "secs")); if (isTRUE(age > 30)) unlink(lock, recursive = TRUE)
+      Sys.sleep(0.05) }
     on.exit(unlink(lock, recursive = TRUE))
     last <- suppressWarnings(as.numeric(tryCatch(readLines(stamp, warn = FALSE)[1], error = function(e) NA)))
     if (!is.na(last)) { w <- interval - (as.numeric(Sys.time()) - last); if (w > 0) Sys.sleep(w) }
@@ -180,7 +184,7 @@ if (!exists(".rate_gate")) {
   # each caller asks for applies only with LLM_EFFORT=auto, except "always_high" (the codebook).
   lv <- Sys.getenv("LLM_EFFORT", "low")
   always <- startsWith(effort %||% "", "always_")
-  body$reasoning_effort <- if (always) sub("^always_", "", effort) else if (lv == "auto") effort else lv
+  body$reasoning_effort <- if (.ep_quirk(ep, "effort")) NULL else if (always) sub("^always_", "", effort) else if (lv == "auto") effort else lv
   # Considerate use of shared model servers, and as few timeouts as possible:
   # - Streaming (default; LLM_STREAM=0 turns it off): the answer, including the model's
   #   reasoning, arrives as it is generated, so the connection never sits silent (proxies
@@ -202,6 +206,7 @@ if (!exists(".rate_gate")) {
   while (attempt < tries) {
     attempt <- attempt + 1
     .llm_cooldown(server = base)                      # wait if another request saw this server overloaded
+    t_req <- Sys.time()                       # the speed is that of the request that answered, without pauses and earlier attempts
     r <- tryCatch(.post_chat(paste0(base, "/chat/completions"), toJSON(body, auto_unbox = TRUE, null = "null"), stream, ep$key),
                   error = function(e) list(status = NA, error_text = conditionMessage(e)))
     err <- r$error_text %||% ""
@@ -216,6 +221,7 @@ if (!exists(".rate_gate")) {
       if (attempt == tries) break
       wait <- suppressWarnings(as.numeric(r$retry_after %||% NA))
       if (is.na(wait)) wait <- c(10, 20)[attempt]
+      wait <- min(wait, 120)                  # a server may name hours; the endpoint is then set aside and the next one asked
       message(sprintf("  (%s busy or stalled: %s; its requests pause %.0f s, then retry)", ep$label %||% ep$model,
                       substr(if (is.na(r$status)) err else paste("HTTP", r$status), 1, 60), wait))
       .llm_cooldown(wait, server = base)
@@ -223,7 +229,7 @@ if (!exists(".rate_gate")) {
     }
     if (r$status %in% c(400, 422) && !is.null(body$reasoning_effort) && grepl("reasoning|effort|thinking", err, ignore.case = TRUE)) {
       message(sprintf("  (%s does not accept the effort setting; asking without it)", ep$label %||% ep$model))
-      body$reasoning_effort <- NULL; attempt <- attempt - 1
+      body$reasoning_effort <- NULL; .ep_quirk(ep, "effort", set = TRUE); attempt <- attempt - 1
       next
     }
     if (r$status %in% c(400, 422) && !is.null(body$temperature) && grepl("temperature", err, ignore.case = TRUE)) {
@@ -242,7 +248,8 @@ if (!exists(".rate_gate")) {
     out <- tryCatch(fromJSON(txt, simplifyVector = TRUE), error = function(e) NULL)
     if (!is.null(out)) out <- fix_field_names(out, schema)
     lacks <- if (!is.null(out)) setdiff(unlist(schema$required), names(out))
-    if (!is.null(out) && !length(lacks)) { attr(out, "chars") <- nchar(r$content); attr(out, "timed") <- !always; return(out) }
+    if (!is.null(out) && !length(lacks)) { attr(out, "chars") <- nchar(r$content); attr(out, "timed") <- !always
+                                           attr(out, "secs") <- as.numeric(Sys.time() - t_req, units = "secs"); return(out) }
     why <- if (is.null(out)) "was not valid JSON" else paste("lacked", paste(lacks, collapse = ", "))
     if (json_retry_used) .llm_fail("bad", paste0("The model's answer ", why, " (asked twice)."))
     json_retry_used <- TRUE; attempt <- attempt - 1
@@ -305,15 +312,17 @@ SPEED_MIN_CHARS <- 400       # shorter answers say little about speed
       if (!is.null(st$best) && !is.na(st$best)) st$best <- st$best / 2          # it may simply be slower now
       st <- .ep_aside(ep, st, sprintf("too slow, %.0f characters a second", if (isTRUE(st$probation)) sp else st$speed))
     } else {
-      if (isTRUE(st$probation)) { st$probation <- FALSE; st$pause <- 0; message(sprintf("  (%s is back)", ep$label %||% ep$model)) }
+      if (isTRUE(st$probation)) { st$probation <- FALSE; st$pause <- 0; st$until <- 0; message(sprintf("  (%s is back)", ep$label %||% ep$model)) }
       if (st$n >= 3 && (is.null(st$best) || is.na(st$best) || st$speed > st$best)) st$best <- st$speed
     }
-  } else if (isTRUE(st$probation)) { st$probation <- FALSE; st$pause <- 0; message(sprintf("  (%s is back)", ep$label %||% ep$model)) }
+  } else if (isTRUE(st$probation)) { st$probation <- FALSE; st$pause <- 0; st$until <- 0; message(sprintf("  (%s is back)", ep$label %||% ep$model)) }
   .ep_save(ep, st)
 }
 .ep_failed <- function(ep, kind, msg) {
   if (kind == "too_long") return(invisible())
   st <- .ep_state(ep); st$failed <- st$failed + 1
+  # Already set aside (a request sent before that, or one of several at once, failing too): counted, but the pause is not doubled again.
+  if (st$until > as.numeric(Sys.time()) && !kind %in% c("quota", "gone")) { .ep_save(ep, st); return(invisible()) }
   st <- if (kind == "quota") .ep_aside(ep, st, "its plan or balance is used up", first = 10, most = 60)
         else if (kind == "gone") .ep_aside(ep, st, paste("it refuses the key or does not offer the model:", substr(msg, 1, 80)), first = 1440, most = 1440)
         else { st$fails <- st$fails + if (kind == "bad") 0.5 else 1
@@ -358,8 +367,8 @@ llm_endpoint_summary <- function() {
                       structure(list(), error = conditionMessage(e))
                     })
     if (is.null(attr(out, "error"))) {
-      if (length(LLM_ENDPOINTS) > 1) .ep_ok(eps[[i]], as.numeric(Sys.time() - t0, units = "secs"), attr(out, "chars") %||% NA, isTRUE(attr(out, "timed")))
-      .llm_log_model(eps[[i]]$label %||% eps[[i]]$model); attr(out, "model") <- eps[[i]]$label %||% eps[[i]]$model; attr(out, "chars") <- NULL; attr(out, "timed") <- NULL
+      if (length(LLM_ENDPOINTS) > 1) .ep_ok(eps[[i]], attr(out, "secs") %||% as.numeric(Sys.time() - t0, units = "secs"), attr(out, "chars") %||% NA, isTRUE(attr(out, "timed")))
+      .llm_log_model(eps[[i]]$label %||% eps[[i]]$model); attr(out, "model") <- eps[[i]]$label %||% eps[[i]]$model; attr(out, "chars") <- NULL; attr(out, "timed") <- NULL; attr(out, "secs") <- NULL
       return(out)
     }
     last_error <- attr(out, "error")
@@ -444,14 +453,24 @@ llm_models_used <- function() {
 .claude_json <- function(prompt, schema, system = NULL, effort = "high") {
   body <- list(
     model = CLAUDE_MODEL, max_tokens = 16000,
-    output_config = list(effort = sub("^always_", "", effort), format = list(type = "json_schema", schema = schema)),
+    # LLM_EFFORT as for the other endpoints: every request uses it unless it is 'auto' or the caller says 'always_...'.
+    output_config = list(effort = if (startsWith(effort, "always_")) sub("^always_", "", effort) else if (Sys.getenv("LLM_EFFORT", "low") == "auto") effort else Sys.getenv("LLM_EFFORT", "low"),
+                         format = list(type = "json_schema", schema = schema)),
     fallbacks = "default",
     messages = list(list(role = "user", content = prompt)))
   if (!is.null(system)) body$system <- system
-  r <- POST("https://api.anthropic.com/v1/messages", .claude_auth(),
-            add_headers(`anthropic-version` = "2026-10-21",
-                        `anthropic-beta` = "server-side-fallback-2026-07-01"),
-            body = toJSON(body, auto_unbox = TRUE, null = "null"), content_type_json(), timeout(600))
+  # Like the other endpoint: at most 2 requests started a second, and a busy answer (429, 5xx) waits 10 s, then 20 s.
+  for (attempt in 1:3) {
+    .rate_gate("llm"); .llm_cooldown(server = "claude")
+    r <- tryCatch(POST("https://api.anthropic.com/v1/messages", .claude_auth(),
+              add_headers(`anthropic-version` = "2026-10-21",
+                          `anthropic-beta` = "server-side-fallback-2026-07-01"),
+              body = toJSON(body, auto_unbox = TRUE, null = "null"), content_type_json(), timeout(600)), error = function(e) NULL)
+    if (!is.null(r) && !status_code(r) %in% c(429, 500, 502, 503, 504, 529)) break
+    if (attempt == 3) stop("Claude API busy or unreachable after 3 attempts.", call. = FALSE)
+    wait <- suppressWarnings(as.numeric(if (!is.null(r)) headers(r)[["retry-after"]] else NA)); if (!length(wait) || is.na(wait)) wait <- c(10, 20)[attempt]
+    .llm_cooldown(min(wait, 120), server = "claude")
+  }
   res <- fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE)
   if (status_code(r) != 200)
     stop(sprintf("Claude API HTTP %d: %s", status_code(r), res$error$message %||% ""), call. = FALSE)

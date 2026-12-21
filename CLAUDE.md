@@ -117,12 +117,21 @@ Rscript check_setup.R                     # checks every API key without printin
   the end of steps 1-3 and 4-6 and before step 7's report, and by `Rscript run_workflow.R memory`. The only model requests are concept
   summaries (`summaries.json`, cached by a hash of their findings; cited keys checked, rule text as fallback). Memory never enters a
   coding prompt; `memory/notes/` is never touched; `LIT_MEMORY=0` turns it off; a failure only warns. One run, one memory: never across tiers.
-- **Dreams (`R/dream.R`, since 0.6.0).** Model passes over the memory after steps 1, 3, 4, 6 and 7 that only PROPOSE; code accepts
+- **Overview, gaps, leads (`R/leads.R`, since 0.6.1; sourced by `R/memory.R`).** The memory serves three uses, all built by code:
+  overview (`overview.md`, `map.md` from `mem_map()`, `evidence.md` from `mem_stats()`), gaps (`mem_gaps()` -> `records/gaps.csv`, `gaps.md`;
+  types in `GAP_TYPES`) and research leads (`mem_ideas()` -> `records/ideas.json`, `ideas.md`; one per gap by rule, `IDEA_CAP` proposals by
+  the model, cached in `memory/idea_texts.json`, cited keys must be the lead's own, a failed answer is cached too so a rerun asks nothing).
+  Every wiki page is written through `page()` in `mem_pages()` with tags from the fixed vocabulary `TAG_GUIDE` (a new tag needs a line there;
+  `tags.md` lists those in use). `mem_traditions()` groups the traditions step 1's readers named (`memory/traditions.json`): a grouping, not a
+  dream (its check passed almost always in 0.6.0). Changing what a gap or lead rests on changes the leads' basis and re-asks their proposals.
+- **Dreams (`R/dream.R`, since 0.6.0).** Model passes over the memory after steps 3, 4, 6 and 7 (not step 1 since 0.6.1) that only PROPOSE; code accepts
   by blind agreement (same answer twice, other order), blind split (`split_check()`: a yes/no question answered per study without
   results must separate the directions, 3+ studies a side) or the usual checks (`try_terms()`, the coder's role). Saved in
   `memory/dreams/<point>.json` with fate; answers cached in `memory/dream_parts/`. Accepted ones feed discussion prompts (added to
   `based_on` only when present, so nothing else is re-asked), step 4's phrases (after the model's, only under `MIN_PAPERS`), step 6's
-  reading list (`TOPUP_N`), step 7's ranking and indirect paths. Never in a coding prompt; `LIT_DREAM=0` off, `note` = no effect.
+  reading list (`TOPUP_N`), step 7's ranking and indirect paths. Step 7 also proposes possible mediators (`dream_mediators()`, blind agreement;
+  gaps and leads only). `dir_of()` gives a direction only for a confident verdict or 3+ studies one way that are twice the other side and half
+  of all results. Never in a coding prompt; `LIT_DREAM=0` off, `note` = no effect.
 - **Everything is cached and resumable.** Searches of steps 1-6: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 7: `search_meta.json`, `coded_papers.json`.
@@ -139,12 +148,18 @@ Rscript check_setup.R                     # checks every API key without printin
   Models may answer for only part of a batch: the coding, reading and comparing loops ask again up to `CODE_PASSES` rounds
   and halve the batch when a round returned under 70% (`smaller_batch()`).
   Combine `llm_map()` results with `bind_rows(unname(...))`: a named list with gaps broke this before.
+- **A failed request must not look like a finished one.** Markers and caches are written only for work that got an answer: CORE marks only
+  the DOIs it answered for (`attr(, "asked")`), `.db`/`.none` are not written when OpenAlex's lookup failed, step 7 saves `search_meta.json`
+  only for complete searches, `oa_try()` keeps OpenAlex on after a 400/404 and passes on Semantic Scholar errors, and the scope
+  (`concept_focus.json`) is kept when the map request fails (it once regenerated the scope and erased every coding).
 - **Model answers are untrusted shapes.** Arrays of objects can arrive as data frames (use `df_rows`),
   fields can be missing, misspelled (`fix_field_names()` in `R/llm.R` repairs names) or malformed. Validate, re-ask once, then fall back; never let one bad answer
   stop a run.
 - **Predictors are sorted with a codebook, not by similarity** (`R/codebook.R`): tight similarity groups (even-sized when over 150) ->
   model-written codebook -> rule checks -> sorting by definition ("none" allowed) -> `add_missing()` (up to 5 rounds) -> second
-  blind sorting -> redefine or dissolve. It must work for any concept: never put topic words in its prompts
+  blind sorting -> redefine or dissolve -> `polarity_pass()` (since 0.6.1: whether more of each item means less of what it is sorted
+  under is asked in a request of its own; the sorting's own answer was nearly never "reversed"). `ask_once(ok = )` saves an answer
+  only when it passes the check, so an empty codebook or sorting is asked again instead of being reused. It must work for any concept: never put topic words in its prompts
   or rules, and check changes on at least two unrelated concepts. `cluster_texts()` in `R/clustering.R` is only
   the fallback when no codebook can be made. In the code a "cluster" is one explanation.
 - **`R/studies.R` is pure logic** (no network, no model): name matching with British spellings, merging of

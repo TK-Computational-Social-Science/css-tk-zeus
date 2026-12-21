@@ -84,8 +84,11 @@ ft_get <- function(d, pdf = TRUE) {
       writeLines(c("# source: CORE", core[[tolower(ask_core$doi[i])]]), ft_file(ask_core$paperId[i], ".txt"))
       unlink(ft_file(ask_core$paperId[i], ".none"))
     }
-    file.create(ft_file(ask_core$paperId, ".core"))
-    message(sprintf("  CORE: full text for %d of %d papers asked", length(core), nrow(ask_core)))
+    # Marked as asked only where CORE answered: a failed request is asked again in a later run.
+    answered <- tolower(ask_core$doi) %in% (attr(core, "asked") %||% tolower(ask_core$doi))
+    if (any(answered)) file.create(ft_file(ask_core$paperId[answered], ".core"))
+    message(sprintf("  CORE: full text for %d of %d papers asked%s", length(core), nrow(ask_core),
+                    if (any(!answered)) sprintf(" (%d left for a later run: CORE did not answer)", sum(!answered)) else ""))
   } else if (nrow(ask_core)) message("  CORE skipped (no key in .core_key)")
   # Europe PMC (and, with pdf = TRUE, PDFs). A .db file marks papers already tried
   # without PDFs, a .none file papers where PDFs were tried too.
@@ -95,7 +98,10 @@ ft_get <- function(d, pdf = TRUE) {
   message(sprintf("  %s: %d papers have a text or were tried before, %d to try",
                   if (pdf) "Europe PMC and PDF downloads" else "Europe PMC", sum(done), nrow(todo)))
   if (nrow(todo)) {
+    oa_was <- oa_available()
     src <- ft_sources(todo)
+    # Without OpenAlex's list of open copies (it failed just now), a paper with no link of its own is not marked as tried.
+    no_lookup <- oa_was && !oa_available()
     invisible(parallel::mclapply(seq_len(nrow(todo)), function(i) {
       id <- todo$paperId[i]; s <- src[[i]]; txt <- NULL; how <- NA
       if (length(s$pmcid)) { txt <- ft_europepmc_text(s$pmcid); how <- "Europe PMC" }
@@ -103,7 +109,7 @@ ft_get <- function(d, pdf = TRUE) {
       urls <- if (!pdf) character() else
         s$pdf[order(grepl("sagepub|tandfonline|wiley\\.com|springer|elsevier|sciencedirect|jstor", s$pdf))]
       for (u in head(urls, 5)) { if (!is.null(txt)) break; txt <- ft_pdf_text(u); how <- "PDF" }
-      if (is.null(txt)) file.create(ft_file(id, if (pdf) ".none" else ".db"))
+      if (is.null(txt) && !no_lookup) file.create(ft_file(id, if (pdf) ".none" else ".db"))
       else writeLines(c(paste0("# source: ", how), txt), ft_file(id, ".txt"))
       NULL
     }, mc.cores = FT_PARALLEL, mc.preschedule = FALSE))

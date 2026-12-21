@@ -159,6 +159,7 @@ for (job in jobs) {
     message("\n==================== STEP ", label, ": ", script, if (try > 1) paste0(" (start ", try, ")"), " ====================")
     err <- tryCatch({ source(script, local = new.env()); NULL }, error = function(e) conditionMessage(e))
     if (is.null(err)) break
+    Sys.unsetenv("REFRESH_SEARCHES")          # asked for once: a restart keeps the searches the stopped start has already made
     message("\nStep ", label, " stopped: ", err)
     # The same error again within a minute will not go away by waiting (a wrong input, a missing key or file).
     if (identical(err, last) && difftime(Sys.time(), t1, units = "secs") < 60) { message("The same error at once: not starting again."); break }

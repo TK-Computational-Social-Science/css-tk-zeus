@@ -17,7 +17,7 @@
 #   effect_findings.csv      one row per study x effect
 #   future_directions.json, effects_synthesis.json, directions_themes.json
 
-EFFECTS_VERSION <- 4       # bump when the coding schema or instructions change
+EFFECTS_VERSION <- 5       # bump when the coding schema or instructions change
 STEP2_FIELDS <- list(items = "effects", label = "outcome", texts = c("outcome_as_studied", "predictor_as_studied", "finding"), extra = "tested",
   roles = "tests_effects", no_role = "not_about_predictor", word = "effect", bears = "tests effects of the predictor")
 
@@ -43,6 +43,7 @@ sel <- pool[named | meant, ] %>%
   select_studies(TIER, old_ids, rank = setNames(pool$relevance, pool$paperId), score = eff_score)
 eff_cands <- sel$studies
 eff_cands$found_by[eff_cands$paperId %in% pool$paperId[meant]] <- "meaning"     # found without a phrase: marked ‡ in the tables
+n_meant <- sum(eff_cands$paperId %in% pool$paperId[meant])                       # of those selected (after the abstract filter and merging)
 message(sprintf("  %d studies mention either or were found by the predictor's definition (%d of the candidates) and have an abstract (%d repeated records merged; %d without an abstract left out)",
                 sel$n_mention, n_meant, sel$n_merged, sel$n_no_abstract))
 message(sprintf("  coding %d of them: %s", nrow(eff_cands), sel$shares_txt))
@@ -62,7 +63,7 @@ eff_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(l
                                       "means LESS of the predictor. variant: something of the same kind that the definition does not describe")),
     outcome_as_studied = str_f("What was affected, as the study measures it; at most 15 words"),
     finding = str_f("The effect of predictor_as_studied on outcome_as_studied, at most 25 words; only what the text supports"),
-    outcome = str_f("A short general label for what was affected, 1-5 words, lowercase, e.g. 'trust in parliament'"),
+    outcome = str_f("A short general label for what was affected, 1-5 words, lowercase, naming the variable (e.g. 'support for X', 'frequency of Y')"),
     evidence = EVIDENCE_FIELD,
     result = list(type = "string", enum = RESULTS,
                   description = "What MORE of predictor_as_studied does to the outcome as labelled: increases = more of it")))),
@@ -91,8 +92,8 @@ eff_spec <- list(
     "observational data are 'correlational'. result is what more of predictor_as_studied does to the outcome, as the study ",
     "reports it: do not turn it round when tested is 'opposite'. Set tested to 'opposite' only when the study varies or measures the ",
     "reverse or the absence of the predictor itself; when it studies a close variant, set 'variant', never 'opposite'. Decide this from what the study did, not from the phrase that found it: another form, framing or example of the same kind of thing is a variant, however different it looks. 'null' only if the text reports no effect or association."),
-  label_rule = paste("\noutcome must name what was affected, so that it makes sense on its own ('trust in politicians',",
-                     "not 'trust scores', 'attitudes', 'effect' or 'outcome'). When the text says an effect was tested but",
+  label_rule = paste("\noutcome must name what was affected, so that it makes sense on its own ('support for a policy',",
+                     "not 'scores', 'attitudes', 'effect' or 'outcome'). When the text says an effect was tested but",
                      "not what was found, result is 'not reported', not 'null'."),
   schema = eff_schema, fields = STEP2_FIELDS, batch = 5,
   path = eff_path, path_ft = file.path(OUT, "effects_coded_fulltext.json"), parts_dir = file.path(OUT, "coding_parts"),
@@ -100,12 +101,18 @@ eff_spec <- list(
                "Reused per paper until 'based_on' changes. 'problems': checks the first answer failed (asked again once)."),
   note_ft = "Like effects_coded.json, but coded from the full text (slow tier). Used instead of the abstract's coding.")
 res <- code_abstracts(eff_spec, eff_cands, TIER)
-coded <- res$coded; eff_cands <- res$studies; eff_selected <- res$n_selected
+coded <- res$coded; eff_cands <- res$studies; eff_selected <- res$n_selected; n_sel_coded <- nrow(eff_cands)
 # A dream's reading list (R/dream.R): papers of the pool not selected above, closest to how the coded studies (and step 3's
 # studies of the predictor) word it, coded with the same instructions; the coder's own role decides whether they count.
 topup <- NULL
 extra <- if (dream_acts()) dream_safely(dream_reading_list(ROOT, pool[pool$group != "mechanism" & !pool$paperId %in% eff_cands$paperId, ],
   coded[intersect(names(coded), eff_cands$paperId)], dream_phrases(ROOT), TIER, sim_to), "reading list")
+# Not a record that the selection merged into a study already coded (it would be the closest of all and count twice).
+if (!is.null(extra) && nrow(extra)) {
+  cols <- c("paperId", "title", "abstract", "citations", "doi", "venue")
+  both <- bind_rows(mutate(eff_cands[cols], across(everything(), as.character)), mutate(extra[cols], across(everything(), as.character)))
+  extra <- extra[extra$paperId %in% dedupe_studies(both, keep_ids = eff_cands$paperId)$paperId, ]
+}
 if (!is.null(extra) && nrow(extra)) {
   message(sprintf("\n  Dream: coding %d more studies closest to how the coded studies word the predictor", nrow(extra)))
   extra <- extra %>% mutate(type = study_type(title, abstract), found_by = "dream")
@@ -114,7 +121,7 @@ if (!is.null(extra) && nrow(extra)) {
   roles <- map_chr(res2$studies$paperId, ~ coded[[.x]]$role %||% "")
   topup <- list(added = nrow(res2$studies), testing = sum(roles == "tests_effects"), not_about = sum(roles == "not_about_predictor"),
                 other = sum(!roles %in% c("tests_effects", "not_about_predictor")))
-  eff_cands <- bind_rows(eff_cands, res2$studies); eff_selected <- eff_selected + nrow(extra)
+  eff_cands <- bind_rows(eff_cands, res2$studies)
   message(sprintf("  of them %d test effects of the predictor", topup$testing))
 }
 if (TIER != "fast") message("\n[P2b/6] Full texts")
@@ -214,21 +221,25 @@ report_effects <- c(
   sprintf(paste0("_%d of the %d studies that mention the predictor or its opposite, or that were found without a phrase by a search on its definition or by OpenAlex's tags and meaning search (%d of them, the closest to the definition, marked ‡; the model says which are about the predictor), were coded by a language model from their abstracts%s; ",
                  "%d test effects of either, with %d findings (%d on the opposite, %d on a variant of the predictor, marked in the tables) on %d distinct outcomes, sorted into %d. ",
                  "Studies naming %s are left to steps 3 and 7._"),
-          nrow(eff_cands), sel$n_mention, n_meant, if (eff_n_ft) sprintf(" (%d of them from the full text)", eff_n_ft) else "",
+          n_sel_coded, sel$n_mention, n_meant, if (eff_n_ft) sprintf(" (%d of them from the full text)", eff_n_ft) else "",
           nrow(eff_papers), nrow(effects), sum(effects$tested == "opposite"), sum(effects$tested == "variant"), n_distinct(effects$outcome), sum(out_clusters$cluster != NO_FIT), outcome), "",
   sprintf("_Selection: %s%s. %s%d repeated records were merged; %d studies without an abstract could not be coded._", sel$shares_txt,
-          if (nrow(eff_cands) < eff_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", eff_selected, nrow(eff_cands)) else "",
+          if (n_sel_coded < eff_selected) sprintf("; the %d-study selection was cut to %d by the time budget or skipped answers", eff_selected, n_sel_coded) else "",
           if (eff_selected < sel$n_mention) "Within each type the most important come first: found by a phrase and also by OpenAlex's tags, close to the definition, cited often per year. The shares are fixed, so the mix of designs below says nothing about the field. " else "",
           sel$n_merged, sel$n_no_abstract), "",
+  if (!is.null(topup)) c(sprintf("_Reading list (a dream, `memory/dreams/step6.json`): %d more studies of the pool, the closest to how the coded studies word the predictor, were coded with the same instructions; %d of them test effects. They are marked `dream` under found_by in the files._",
+                                 topup$added, topup$testing), ""),
   if (nrow(eff_cands)) c(sprintf("_Coded by: %s. %d codings failed the consistency checks and were redone or corrected._", models_txt(coded[eff_cands$paperId]),
                                  sum(map_lgl(coded[eff_cands$paperId], ~ length(.x$problems) > 0))), ""),
   "## 16. Outcomes", "",
   paste0(sprintf("_Outcomes sorted by %s: families in capitals, specific outcomes below them. See outcome_clusters.json (editable)._", out_cl$method %||% "a language model"),
          if (!is.null(q)) sprintf(" _%d of %d measured outcomes fit none and are left out of the verdicts. A second sorting of a sample, from the definitions alone, agreed for %.0f%%%s._",
                                   q$ungrouped, q$predictors, 100 * q$first_agreement,
-                                  if (q$redefined > 0) sprintf("; %d unclear outcomes were then redefined or dissolved, after which it agreed for %.0f%%", q$redefined, 100 * q$agreement) else "") else ""), "",
+                                  if (q$redefined > 0) sprintf("; %d unclear outcomes were then redefined or dissolved, after which it agreed for %.0f%%", q$redefined, 100 * q$agreement) else "") else "",
+         if (!is.null(q$direction_checked) && q$direction_checked > 0) sprintf(" _The wording of %d measured outcomes was checked against their outcome in a request of its own: %d are worded the other way round and are counted reversed._",
+                                  q$direction_checked, q$reversed) else ""), "",
   "_Verdicts per outcome, from one result per study: **confident** = at least 70% of studies find the same direction and at most 10% the opposite; **mostly null** = at least half find no effect; **mixed** = anything else; fewer than 3 studies = too few. Rules, not the model, set the verdicts; read the findings before relying on them._", "",
-  sprintf("_↑ = more of the predictor (%s) goes with more of the outcome; ↓ = with less. Studies of its opposite are turned round: if leaders' hostility lowers trust, that counts as ↑ for trust._", predictor), "",
+  sprintf("_↑ = more of the predictor (%s) goes with more of the outcome; ↓ = with less. Studies of its opposite are turned round: if the opposite of the predictor lowers an outcome, that counts as ↑ for that outcome._", predictor), "",
   clusters_md(out_clusters, ev$family_n, "Outcome", "_No studies of effects found._"), "",
   "### Codebook", "", codebook_md(out_clusters, out_desc), "",
   if (length(out_none)) c("### Outcomes that fit none", "", paste0(paste(out_none, collapse = "; "), "."), ""),

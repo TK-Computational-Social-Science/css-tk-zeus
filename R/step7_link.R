@@ -133,10 +133,11 @@ if (file.exists(meta_path) && file.exists(own_path) &&
                      max_results = 500) %>% mutate(src = "adj_outcome")
   # The snippet endpoint is rate-limited more strictly: space the requests and
   # skip a query that still fails rather than stopping the step.
+  n_skipped <- 0L
   snips <- map_dfr(gen$snippet_queries, function(q) {
     Sys.sleep(3)
     tryCatch(search_snippets(q, limit = 20), error = function(e) {
-      message("  skipped snippet query (", conditionMessage(e), "): ", q); NULL })
+      n_skipped <<- n_skipped + 1L; message("  skipped snippet query (", conditionMessage(e), "): ", q); NULL })
   })
   snip_papers <- tibble(); snip_by_paper <- tibble(paperId = character(), snippets = character())
   if (nrow(snips)) snips <- filter(snips, !is.na(corpusId))
@@ -159,8 +160,11 @@ if (file.exists(meta_path) && file.exists(own_path) &&
   own <- merge_found(adj, snip_papers, rel, pair) %>% left_join(snip_by_paper, by = "paperId")
   if (!"snippets" %in% names(own)) own$snippets <- NA_character_
   save_csv(own, own_path)
-  write_json(list(note = "The searches that produced searches.csv; reused until 'based_on' changes.",
-                  based_on = search_basis), meta_path, pretty = TRUE, auto_unbox = TRUE)
+  # Kept for later runs only when complete: a skipped passage query or OpenAlex failing half-way would otherwise be reused for good.
+  complete <- n_skipped == 0L && (identical(Sys.getenv("OFFLINE"), "1") || identical(Sys.getenv("LIT_TAGS"), "0") || oa_available())
+  if (complete) write_json(list(note = "The searches that produced searches.csv; reused until 'based_on' changes.",
+                                based_on = search_basis), meta_path, pretty = TRUE, auto_unbox = TRUE) else {
+    unlink(meta_path); message("  (a search did not get through: these results are used now, and the next run searches again)") }
 }
 
 # ---- 2. Candidates: step 3's studies closest to the predictor, plus this step's own finds
@@ -202,8 +206,11 @@ tier_note <- if (TIER != "fast" && !isTRUE(match(tier1, c("fast", "middle", "slo
 if (length(tier_note)) message("  NOTE: ", tier_note)
 keys1  <- as_chr(read.csv(file.path(d1, s1$explanations$files$findings))) %>% distinct(paperId, key)
 role1  <- function(ids) map_chr(ids, ~ coded1[[.x]]$role %||% "")
-# Coded in step 3 as not explaining the concept: cannot test predictor -> concept.
-step1_all <- filter(step1_all, !role1(paperId) %in% c("predictor_only", "descriptive_or_measurement", "not_empirical"))
+# Coded in step 3 as not explaining the concept, or as not about it: cannot test predictor -> concept, and is not coded again
+# here (in a slow run of 0.6.0, 440 studies step 3 had read as not about the concept were coded a second time). Such a study
+# is looked at again only when this step's own search for the predictor found it (step 3 can miss a test of the predictor
+# in a paper whose main subject is something else).
+step1_all <- filter(step1_all, !role1(paperId) %in% c("predictor_only", "descriptive_or_measurement", "not_empirical", "not_about_concept"))
 about <- paste(g2$predictor, g2$predictor_definition, mechanism)
 docs  <- substr(paste(step1_all$title, step1_all$abstract), 1, 2000)
 emb   <- embed_texts(c(about, docs))
@@ -240,7 +247,7 @@ pool <- pool %>% mutate(
   by_relation = grepl("tags|meaning|tag_pair", found_by),          # found by OpenAlex for the relationship itself
   by_meaning  = grepl("meaning", found_by, fixed = TRUE),
   prescore    = 3 * m_outcome + m_adjacent + 2 * m_predictor + m_opposite + m_mechanism +
-                2 * !is.na(snippets) + 2 * by_relation + log1p(coalesce(citations, 0)) / 5) %>%
+                2 * (!is.na(snippets)) + 2 * by_relation + log1p(coalesce(citations, 0)) / 5) %>%     # (the brackets matter: ! binds weaker than +)
   # Found by the relationship's tags alone, a work is a candidate only if its text names the subjects like any other
   # (since 0.4.1: in 0.4.0 one in five such works was relevant, and none a direct test). Tags still raise the rank.
   filter(from_step1 | !is.na(snippets) | by_meaning |
@@ -534,6 +541,8 @@ if (nrow(from_code)) from_code$flags <- coding_flags(from_code)
 if (nrow(from_link)) from_link$flags <- ifelse(from_link$relevance %in% c("direct", "direct_opposite") &
   (from_link$predictor_match == "none" | from_link$outcome_match == "none"), "direct test but a match label is 'none'", "")
 coded <- bind_rows(from_link, from_code) %>% mutate(read_from = ifelse(paperId %in% read_full, "full text", "abstract"))
+for (cc in setdiff(c("predictor_as_studied", "outcome_as_studied", "key_finding", "context", "note", "relevance", "predictor_match", "outcome_match", "design",
+                     "causal_identification", "direction", "coded_in", "flags"), names(coded))) coded[[cc]] <- rep(NA_character_, nrow(coded))   # nothing compared or coded
 n_coded <- nrow(coded)
 if (n_coded < nrow(cands)) message(sprintf("  %d studies could not be coded and are left out", nrow(cands) - n_coded))
 
@@ -567,15 +576,18 @@ cite_short <- function(d) sprintf("%s (%s)", sub(";.*", " et al.", d$authors), i
 # At most 200 studies go into the discussion: closest relationship first, causal designs first.
 # A request that fails (a fallback model may not take a prompt this long) is tried again with
 # half as many studies; if none gets through, the report says so and a rerun tries again.
-discuss <- function(n) {
+study_lines_of <- function(n) {
   d <- head(studies, n)
-  study_lines <- if (nrow(d)) paste(sprintf(
+  if (nrow(d)) paste(sprintf(
     "[%s] %s. \"%s\". Relevance: %s. Predictor as studied: %s (match: %s). Outcome as studied: %s (match: %s). Design: %s; identification: %s. Direction: %s. Finding: %s. Context: %s. Note: %s%s",
     d$key, cite_short(d), d$title, d$relevance, d$predictor_as_studied,
     d$predictor_match, d$outcome_as_studied, d$outcome_match, d$design,
     d$causal_identification, d$direction, d$key_finding, d$context, d$note,
     ifelse(d$flags == "", "", paste0(". CODING CHECK: ", d$flags))),
     collapse = "\n") else "(no relevant studies were found)"
+}
+discuss <- function(n) {
+  study_lines <- study_lines_of(n)
   generate_cached(
   file.path(OUT, "synthesis.json"), based_on = c(list(yardstick = yardstick, studies = study_lines), if (length(memory_lines)) list(memory = memory_lines)),
   system = "You are a senior methodologist writing the literature section of a research proposal. Be precise, critical and concise.",
@@ -606,6 +618,9 @@ discuss <- function(n) {
   schema = obj_schema(list(discussion_markdown = list(type = "string"))))
 }
 max_discussed <- 200
+# A discussion saved from fewer studies (a model that could not take them all) is tried first, so a rerun asks nothing again.
+saved_lines <- tryCatch(read_json(file.path(OUT, "synthesis.json"), simplifyVector = TRUE)$based_on$studies, error = function(e) NULL)
+if (!is.null(saved_lines)) for (k in c(100, 50)) if (nrow(studies) > k && identical(as.character(saved_lines), study_lines_of(k))) max_discussed <- k
 syn <- NULL
 repeat {
   syn <- tryCatch(discuss(max_discussed), error = function(e) { message("  the discussion could not be written: ", substr(conditionMessage(e), 1, 200)); NULL })
@@ -647,7 +662,7 @@ refs <- paste0("[", studies$key, "] ", sub("^[0-9]+\\. ", "", refs),
 # only repeats the discussion would otherwise name one request as if it had coded everything.
 models_path <- file.path(OUT, "models_used.json")
 models_n <- if (file.exists(models_path)) unlist(read_json(models_path)$requests) else integer()
-if (file.exists(.LLM_USED_FILE)) for (m in tail(readLines(.LLM_USED_FILE, warn = FALSE), -used_before)) models_n[[m]] <- (if (m %in% names(models_n)) models_n[[m]] else 0L) + 1L
+if (file.exists(.LLM_USED_FILE)) for (m in { u <- readLines(.LLM_USED_FILE, warn = FALSE); if (used_before > 0) tail(u, -used_before) else u }) models_n[[m]] <- (if (m %in% names(models_n)) models_n[[m]] else 0L) + 1L
 if (length(models_n)) write_json(list(note = "Requests answered per model, over all starts of step 7 in this folder.", requests = as.list(models_n)), models_path, pretty = TRUE, auto_unbox = TRUE)
 models_txt7 <- if (length(models_n)) paste(sprintf("%s (%d requests)", names(models_n), as.integer(models_n))[order(-models_n)], collapse = ", ") else llm_models_used()
 
@@ -686,7 +701,7 @@ report <- c(
   if (any(!is.na(studies$snippets))) with(filter(studies, !is.na(snippets)),
     sprintf("- **[%s]** %s: “%s”", key, cite_short(data.frame(authors, year)), snippets)) else "_None._", "",
   if (length(dream_paths(ROOT))) c("## Indirect paths (from the run's memory)", "", dream_path_lines(ROOT), ""),
-  if (memory_on()) c("## Open questions from the memory", "", memory_report_lines(mem), dream_report_lines(ROOT, "step7"), ""),
+  if (memory_on()) c(tryCatch(memory_leads_lines(mem, 12), error = function(e) character()), "## Open questions from the memory", "", memory_report_lines(mem), dream_report_lines(ROOT, "step7"), ""),
   "## References", "", refs, "",
   "---",
   "_How this was made: studies of the outcome come from step 3 (the ones closest to the predictor), with",

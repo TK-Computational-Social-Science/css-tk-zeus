@@ -24,7 +24,7 @@ if (!nzchar(OA_KEY))
   message("Note: no OpenAlex key (.openalex_key); using the small shared free budget.")
 
 OA_STATUS <- new.env()
-OA_STATUS$n_requests <- 0; OA_STATUS$cost <- 0; OA_STATUS$problem <- NULL; OA_STATUS$t <- 0
+OA_STATUS$n_requests <- 0; OA_STATUS$cost <- 0; OA_STATUS$problem <- NULL
 
 oa_available <- function() is.null(OA_STATUS$problem)
 
@@ -36,7 +36,8 @@ oa_request <- function(path, query = list(), tries = 6) {
   hdr <- if (nzchar(OA_KEY)) add_headers(Authorization = paste("Bearer", OA_KEY)) else add_headers()
   for (i in seq_len(tries)) {
     .rate_gate("openalex")
-    r <- GET(paste0(OA_BASE, path), hdr, query = query, timeout(60))
+    r <- tryCatch(GET(paste0(OA_BASE, path), hdr, query = query, timeout(60)), error = function(e) NULL)
+    if (is.null(r)) { Sys.sleep(min(2^i, 20)); next }             # a timeout or a dropped connection: wait and try again, like a 503
     s <- status_code(r)
     if (s == 200) {
       d <- fromJSON(content(r, "text", encoding = "UTF-8"), simplifyVector = FALSE)
@@ -49,11 +50,16 @@ oa_request <- function(path, query = list(), tries = 6) {
     if (nzchar(OA_KEY)) msg <- gsub(OA_KEY, "[key]", msg, fixed = TRUE)
     stop(sprintf("OpenAlex HTTP %d: %s", s, msg))
   }
-  stop("OpenAlex: gave up after repeated rate limiting")
+  stop("OpenAlex: gave up after repeated rate limiting or failed connections")
 }
 
-# Run an OpenAlex step; on failure, record the problem once, warn and return `default`.
+# Run an OpenAlex step; on failure, record the problem once, warn and return `default`. A request OpenAlex refuses for its
+# own content (400, 404: one odd DOI, one keyword id that no longer exists) only loses that request; OpenAlex stays on.
+# An error of Semantic Scholar inside the step is not OpenAlex's and is passed on (the step is then started again).
 oa_try <- function(expr, default = NULL) tryCatch(expr, error = function(e) {
+  msg <- conditionMessage(e)
+  if (grepl("^Semantic Scholar", msg)) stop(e)
+  if (grepl("^OpenAlex HTTP (400|404)", msg)) { message("  (one OpenAlex request was refused and is left out: ", substr(msg, 1, 120), ")"); return(default) }
   if (is.null(OA_STATUS$problem)) {
     OA_STATUS$problem <- conditionMessage(e)
     message("  OpenAlex unavailable, continuing with Semantic Scholar only: ", conditionMessage(e))
@@ -152,17 +158,3 @@ oa_to_s2 <- function(oa_ids, keep_unmatched = FALSE) {
   s2
 }
 
-# OpenAlex IDs for a set of DOIs (named by DOI).
-oa_ids_for_dois <- function(dois) {
-  w <- oa_lookup(dois, "id,doi")
-  set_names(map_chr(w, ~ oa_short_id(.x$id)), map_chr(w, ~ oa_norm_doi(.x$doi %||% "")))
-}
-
-# Works citing any of the given OpenAlex IDs (forward citations), most cited first.
-oa_cited_by <- function(oa_ids, max = 1000) {
-  oa_ids <- unique(oa_short_id(oa_ids))
-  ids <- unlist(map(split(oa_ids, ceiling(seq_along(oa_ids) / 50)), function(chunk)
-    map_chr(oa_works(paste0("cites:", paste(chunk, collapse = "|")), "id", max = max,
-                     sort = "cited_by_count:desc"), ~ oa_short_id(.x$id))))
-  unique(ids)
-}

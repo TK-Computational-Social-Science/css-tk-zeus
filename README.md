@@ -19,6 +19,7 @@ inputs, reads and codes the studies, and writes the maps and discussions. `WORKF
 
 | Version | What it is | Example runs made with it |
 |---|---|---|
+| 0.6.1 (tag `v0.6.1`) | The memory now serves three uses: an overview (`overview.md`, a map of the concepts, an evidence table), the gaps (`gaps.md`: the link itself, untested paths, possible mediators, opposite findings, no causal test, one country, thin evidence) and research leads (`ideas.md`: one lead per gap worth a study, built by rule, with a short proposal by the model whose citations are checked). Every wiki page carries tags from a fixed list (`tags.md`). Step 1 no longer dreams: the grouping of research traditions is part of the memory, not a checked proposal. New dream at step 7: possible mediators. A review of the whole code fixed 36 defects, among them: the direction of each sorted predictor is now checked in a request of its own (a slow run had none of 1,106 marked as reversed); an unusable model answer is no longer saved and reused; step 7 no longer codes again the studies step 3 read as not about the concept; a run in which no paper names the concept no longer stops in step 3; a failed full-text or OpenAlex request is tried again in a later run. The coding instructions of steps 3 and 6 lost their topic words, so earlier codings are made again. Tested with the offline and toy tests and a recording of steps 1-3 | none; see 0.6.0 |
 | 0.6.0 (tag `v0.6.0`) | Dreams: after steps 1, 3, 4, 6 and 7 the model looks over the run's memory and proposes (groups of traditions, moderators of opposite findings, explanations of step 3 that are the predictor under another name, a reading list of further studies, effects that are explanations of the outcome, indirect paths); a proposal counts only when a check by code accepts it (the same answer twice, blind; a yes/no question answered per study without its result that separates the directions; the usual term and coding checks). `LIT_DREAM=0` turns them off. Tested with the offline and toy tests, a 10-study trial and three full runs | `example_runs_2026-12-20_polarization_memory_dreams_v0.6.0.zip`: three fresh, independent runs (fast, middle, slow) |
 | 0.5.0 (tag `v0.5.0`) | A memory for each run (`memory/` in the output folder): records of every paper, reading, finding and concept, built by code from what the steps save; a wiki of linked pages (one per concept and per paper read on the subject; Obsidian opens it); rule-based flags (opposite findings, thin evidence, readings that disagree, direct tests read only as abstracts) listed in step 7's report; short summaries of the most studied explanations and effects, whose citations are checked. Changes no search, coding or earlier request. `Rscript run_workflow.R memory` builds it for a saved run. Tested with the offline and toy tests and on the saved 0.4.0 runs | none; see 0.4.0 |
 | 0.4.2 (tag `v0.4.2`) | Tiers are independent runs: a tier is a choice of cost and waiting time, not a stage. An output folder belongs to one tier; a run in another tier is refused there, and so is `LIT_SHARE` from another tier's run (before, a later tier in the same folder kept the earlier tier's choice of studies, its scope and its readings). Tested with the offline and toy tests only | none; see 0.4.0 (its middle and fast runs took names, searches and scope from the slow run) |
@@ -405,26 +406,32 @@ into one place for this run, and nothing in it changes a search or a coding:
 | File | What it holds |
 |---|---|
 | `memory/wiki/index.md` | Start here: every concept and every paper read on the subject, with links. Open `memory/wiki/` in Obsidian to browse it as a graph |
+| `memory/wiki/overview.md`, `map.md`, `evidence.md` | **Overview** (since 0.6.1): the run on one page with what moves the outcome by causal studies; the concepts and their links as a diagram; every explanation and effect in one table (studies, causal studies, years, countries, verdict) |
+| `memory/wiki/gaps.md` | **Gaps** (since 0.6.1), found by rule: what is missing on the link itself, indirect paths no study tested in one piece, possible mediators, opposite findings, no causal test, studied in one country, thin evidence, findings without a place, and what the authors themselves call for (`memory/records/gaps.csv`) |
+| `memory/wiki/ideas.md` | **Research leads** (since 0.6.1): one per gap worth a study, with what is known, what is missing, a design, the studies to start from, and for the first 5 / 12 / 30 by tier a proposal of at most 120 words by the model (it may cite only the lead's studies; an answer that cites others is dropped). A lead is a starting point, not a finding (`memory/records/ideas.json`) |
+| `memory/wiki/tags.md` | The tags every page carries, with counts: kind of concept, family, verdict, causal evidence or not, gaps, leads, design, country, how the paper was read and found, tradition. Obsidian filters by them |
 | `memory/wiki/concepts/*.md` | The outcome, the predictor, each explanation (step 3) and each group of effects (step 6): definition, evidence, verdict, the findings with links to the papers, flags, and for the most studied a short summary by the model (every key it cites is checked: 10 / 30 / all concepts by tier) |
 | `memory/wiki/papers/*.md` | One paper: how it was found, each step's reading (abstract and full text), its findings, the authors' future directions |
-| `memory/wiki/contradictions.md`, `questions.md`, `reading_list.md` | Flags found by rules: opposite findings on one link, two readings of a paper that disagree, an experiment in one step and an observational study in another; links resting on one or two papers, confident verdicts without a causal study, many findings without a place; direct tests read only as abstracts |
+| `memory/wiki/contradictions.md`, `reading_list.md` | Flags found by rules: opposite findings on one link, two readings of a paper that disagree, an experiment in one step and an observational study in another; links resting on one or two papers, confident verdicts without a causal study, many findings without a place; direct tests read only as abstracts |
 | `memory/records/*.csv`, `concepts.json` | The same as tables: papers, readings, claims (findings), links, flags |
 | `memory/notes/` | Yours: the build never touches it, and the index lists what you put there |
 
 `LIT_MEMORY=0` turns it off. `LIT_OUTPUT=<folder> Rscript run_workflow.R memory` builds it from a saved run without any
 request (`--summaries` adds the summaries). Step 7's report lists the flags under "Open questions from the memory".
 
-**Dreams** (since 0.6.0). At five points the model looks over the memory of the run and proposes; a proposal counts only
-when a check by code accepts it (`memory/dreams/`, and a table at the end of each report):
+**Dreams** (since 0.6.0). After steps 3, 4, 6 and 7 the model looks over the memory of the run and proposes; a proposal counts only
+when a check by code accepts it (`memory/dreams/`, and a table at the end of each report). Step 1 had a dream in 0.6.0 (groups of
+research traditions); its check passed nearly every time, so since 0.6.1 the grouping is made with the memory and shown as a
+grouping for orientation (`memory/traditions.json`, a table under step 1's map, tradition pages), not as a checked proposal:
 
 | After | The model proposes | Accepted when | Used for |
 |---|---|---|---|
-| Step 1 | groups of the research traditions the readers named | a second, blind sorting puts at least half of the labels in the same group | a table under the map; tradition pages |
 | Step 3 | for an explanation with opposite findings, one yes/no question about the studies | answered for each study without its result, the yes and no sides (3 studies or more each) point different ways | step 3's discussion; `contradictions.md` |
 | Step 4 | which of step 3's explanations are the predictor, a variant or its opposite | the same answer twice, blind | their wordings are tried as search phrases when the model's find under 100 papers; step 7 compares those studies first |
 | Step 6 | a reading list: studies not selected that are closest to how the coded studies word the predictor (30 / 80 / 150) | the coder's own role | they are coded like any study, marked `dream` |
 | Step 6 | moderators of mixed effects; effects that are the same variable as an explanation of step 3 | blind split; the same match twice, blind | step 6's discussion; step 7 |
-| Step 7 | indirect paths: the predictor affects M (step 6) and M explains the outcome (step 3); moderators of opposite direct tests | both halves have a direction by the steps' rules; blind split | a report section and step 7's discussion |
+| Step 7 | indirect paths: the predictor affects M (step 6) and M explains the outcome (step 3); moderators of opposite direct tests | both halves have a direction by the steps' rules (a confident verdict, or at least 3 studies one way that are twice the other side and half of all results); blind split | a report section and step 7's discussion; `gaps.md`, `ideas.md` |
+| Step 7 | possible mediators (since 0.6.1): explanations of the outcome that no study of the predictor measured, with what more of the predictor would do to each | the same answer twice, blind | `gaps.md` and `ideas.md` only (a hypothesis, never evidence) |
 
 `LIT_DREAM=0` turns them off; `LIT_DREAM=note` makes and checks them but nothing acts on them. They make a run less
 repeatable (another run may accept other proposals); the saved proposals show why each was taken or not.
@@ -452,6 +459,7 @@ Step 7 searches only for the predictor with adjacent outcomes and for full-text 
 | `R/codebook.R` | Sorts predictors into explanations, and outcomes into kinds, with a codebook the model writes and rules check |
 | `R/clustering.R` | Text similarity of short labels (embeddings or TF-IDF) |
 | `R/memory.R` | The run's memory: records, wiki pages, rule-based flags and checked summaries (since 0.5.0) |
+| `R/leads.R` | The memory's tags, gaps, research leads, map and traditions (since 0.6.1) |
 | `R/dream.R` | Dreams: proposals over the memory and the checks that accept them (since 0.6.0) |
 | `tests/test_predictor_link.R` | Toy diagnostic for steps 4-7 (seconds): they run, and repeat nothing an earlier step does |
 | `tests/test_offline.R` | Offline check of the code with mock model answers |

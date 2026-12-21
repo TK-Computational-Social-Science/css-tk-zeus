@@ -60,7 +60,7 @@ select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$ci
   d <- dedupe_studies(d, keep_ids = keep_ids) %>%
     select(paperId, title, year, venue, citations, authors, doi, abstract, pdf, found_by, n_versions)
   n_mention <- nrow(d)
-  d$type <- study_type(d$title, d$abstract)
+  d$type <- as.character(study_type(d$title, d$abstract))          # character also when no study names the subject (bind_rows with the extra ones)
   n_by_type <- table(factor(d$type, names(CODE_SHARES)))
   cap <- c(fast = FAST_MAX_CODE, middle = MIDDLE_MAX_CODE, slow = Inf)[[tier]]
   sc <- function(x) if (is.null(score)) x$citations else coalesce(unname(score[x$paperId]), 0)
@@ -71,9 +71,10 @@ select_studies <- function(d, tier, keep_ids = character(), rank = setNames(d$ci
     ex <- ex[!not_a_study(ex$title, ex[["oa_type"]]), ]
     if (nrow(ex)) ex <- dedupe_studies(ex, keep_ids = keep_ids) %>% select(paperId, title, year, venue, citations, authors, doi, abstract, pdf, found_by, n_versions)
     n_extra_found <- nrow(ex)
-    room <- if (is.finite(cap)) round(cap * EXTRA_SHARE) else ceiling(n_mention / 5)
+    # Slow has no cap: a fifth of the named studies, but never less room than the middle tier gives (few papers may use a name).
+    room <- if (is.finite(cap)) round(cap * EXTRA_SHARE) else max(ceiling(n_mention / 5), round(MIDDLE_MAX_CODE * EXTRA_SHARE))
     ex <- head(ex[order(-sc(ex)), ], room)
-    ex$type <- study_type(ex$title, ex$abstract)
+    ex$type <- as.character(study_type(ex$title, ex$abstract))
     ex$found_by <- ifelse(ex$found_by %in% c("tags", "meaning"), ex$found_by, "tags")     # the mark for tables and files
   }
   d <- pick_by_shares(d, d$type, cap - nrow(ex), CODE_SHARES, score = sc(d))
@@ -416,7 +417,8 @@ read_directions <- function(papers, coded, tier, path, basis, about) {
     map_dfr(unname(fd[names(fd) %in% papers$paperId]), function(p) bind_rows(
       tibble(paperId = p$paperId, kind = "future direction", text = as.character(unlist(p$future_directions) %||% character()), source = p$source),
       tibble(paperId = p$paperId, kind = "limitation", text = as.character(unlist(p$limitations) %||% character()), source = p$source))),
-    abstract_fd %>% filter(!paperId %in% names(fd)) %>% mutate(kind = "future direction", source = "abstract"))
+    # (a study whose passages were read and gave no direction keeps what its abstract states)
+    abstract_fd %>% filter(!paperId %in% names(fd)[vapply(fd, function(p) length(unlist(p$future_directions)) > 0, TRUE)]) %>% mutate(kind = "future direction", source = "abstract"))
   if (!nrow(directions)) directions <- tibble(paperId = character(), kind = character(), text = character(), source = character())
   directions <- left_join(directions, select(papers, paperId, key), by = "paperId")
   sources <- map_chr(papers$paperId, ~ if (!is.null(fd[[.x]])) fd[[.x]]$source
@@ -427,12 +429,13 @@ read_directions <- function(papers, coded, tier, path, basis, about) {
   list(directions = directions, sources = sources)
 }
 
-# The model groups the directions into themes; NULL if there are none or it fails.
+# The model groups the directions into themes; NULL if there are none; list(failed = TRUE) if the request failed. Keys the
+# model gives that are not among the studies' keys are dropped.
 write_themes <- function(directions, path, version, about) {
-  fd_lines <- directions %>% filter(kind == "future direction") %>%
-    with(paste(sprintf("[%s] %s", key, substr(text, 1, 220)), collapse = "\n"))
+  fd <- directions %>% filter(kind == "future direction")
+  fd_lines <- with(fd, paste(sprintf("[%s] %s", key, substr(text, 1, 220)), collapse = "\n"))
   if (!nchar(fd_lines)) return(NULL)
-  tryCatch(generate_cached(
+  th <- tryCatch(generate_cached(
     path,
     based_on = list(version = version, directions = fd_lines),
     system = "You are a senior social scientist summarizing a research agenda.",
@@ -445,6 +448,9 @@ write_themes <- function(directions, path, version, about) {
     schema = obj_schema(list(themes = list(type = "array", items = obj_schema(list(
       theme = list(type = "string"), summary = list(type = "string"), keys = str_array("Study keys, e.g. E12"))))))),
     error = function(e) { message("  future-direction themes could not be written: ", conditionMessage(e)); NULL })
+  if (is.null(th)) return(list(failed = TRUE, n = nrow(fd)))
+  if (is.data.frame(th$themes) && "keys" %in% names(th$themes)) th$themes$keys <- lapply(th$themes$keys, function(k) intersect(unique(gsub("[][ ]", "", as.character(k))), fd$key))
+  th
 }
 
 # ---- Text for the discussion: one line per cluster, and up to 12 findings per cluster (causal
@@ -495,12 +501,13 @@ findings_md <- function(findings, clusters, causal_only, cols, file) {
               if (nrow(shown) < nrow(x)) sprintf("; %d most cited shown, all in %s", nrow(shown), file) else ""), "",
       sprintf("| Key | Study | %s | Evidence | Result | Finding |", paste(names(cols), collapse = " | ")),
       paste0("|", strrep("---|", 5 + length(cols))),
-      sprintf("| %s%s | %s | %s | %s | %s | %s |", shown$key, if ("found_by" %in% names(shown)) ifelse(shown$found_by %in% c("tags", "meaning"), " ‡", "") else "", md_cell(cite_short(shown)),
+      sprintf("| %s%s | %s | %s | %s | %s | %s |", shown$key, if ("without_name" %in% names(shown)) ifelse(shown$without_name %in% TRUE, " ‡", "") else if ("found_by" %in% names(shown)) ifelse(shown$found_by %in% c("tags", "meaning"), " ‡", "") else "", md_cell(cite_short(shown)),
               do.call(paste, c(lapply(unname(cols), function(v) md_cell(shown[[v]])), sep = " | ")),
               shown$evidence, shown$result_shown, md_cell(shown$finding)), "")
   }))
 }
-themes_md <- function(themes) if (is.null(themes) || !length(themes$themes)) "_No future directions found._" else {
+themes_md <- function(themes) if (isTRUE(themes$failed)) sprintf("_The %d future directions could not be grouped into themes (the language model did not answer). Run the step again to retry; they are in the files._", themes$n) else
+  if (is.null(themes) || !length(themes$themes)) "_No future directions found._" else {
   t <- as_tibble(themes$themes)
   unlist(map(seq_len(nrow(t)), function(i) c(
     sprintf("### %s _(%d studies)_", t$theme[i], length(t$keys[[i]])), t$summary[i], "",

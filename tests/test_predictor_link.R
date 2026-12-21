@@ -24,6 +24,7 @@ lit <- bind_rows(
   paper("C1", "Leaders who embrace lower affective polarization", "A survey experiment shows that elite civility between party leaders reduces affective polarization among voters."),
   paper("C2", "Social media and affective polarization", "We find that time on social media increases affective polarization in a panel of citizens."),
   paper("C3", "Affective polarization predicts turnout", "Affective polarization increases turnout among voters in elections."),
+  paper("C4", "Affective polarization of light in crystals", "Affective polarization is used here as a label for an optical effect in crystals, a laboratory study."),
   paper("N1", "Cross-party friendship and affective polarisation", "Panel data on cross-party friendship between politicians and affective polarisation of voters."),
   paper("P1", "Elite civility and political trust", "An experiment shows that elite civility increases political trust among voters of both parties."),
   paper("A1", "Elite civility and social distance", "An experiment shows elite civility reduces social distance between voters of different parties."),
@@ -49,9 +50,10 @@ coded <- list(
             explanations = list(finding("elite civility", "leaders embracing", "STEP1 FINDING lowers it", "causal: randomized", "decreases"))),
   C2 = list(paperId = "C2", role = "outcome", design = "panel/longitudinal", context = "US", future_directions = list(),
             explanations = list(finding("social media use", "hours online", "raises it", "correlational: longitudinal", "increases"))),
-  C3 = list(paperId = "C3", role = "predictor_only", design = "cross-sectional observational", context = "", future_directions = list(), explanations = list()))
+  C3 = list(paperId = "C3", role = "predictor_only", design = "cross-sectional observational", context = "", future_directions = list(), explanations = list()),
+  C4 = list(paperId = "C4", role = "not_about_concept", design = "experiment", context = "", future_directions = list(), explanations = list()))
 write_json(list(coded = coded), file.path(d1, "explanations_coded.json"), auto_unbox = TRUE)
-write.csv(mutate(filter(lit, paperId %in% c("C1", "C2", "C3")), found_by = "core"), file.path(d1, "all_papers.csv"), row.names = FALSE)
+write.csv(mutate(filter(lit, paperId %in% c("C1", "C2", "C3", "C4")), found_by = "core"), file.path(d1, "all_papers.csv"), row.names = FALSE)
 write.csv(mutate(filter(lit, paperId == "N1"), found_by = "explanations"), file.path(d1, "search_cache", "explanations.csv"), row.names = FALSE)
 write.csv(data.frame(paperId = c("C1", "C2"), key = c("E1", "E2")), file.path(d1, "explanation_findings.csv"), row.names = FALSE)
 write_json(list(step = 1, created = "toy", inputs = list(concept = "affective polarization", definition = "Dislike of supporters of other parties.",
@@ -102,6 +104,9 @@ install_stubs <- function() {
     prompts <<- c(prompts, prompt)
     p <- names(schema$properties)
     # Dreams (R/dream.R): step 3's explanation 'elite civility' is the predictor; step 6's 'political trust' is step 3's 'political trust'.
+    if (identical(p, "items") && grepl("what MORE of the predictor would do to it", prompt, fixed = TRUE)) {      # possible mediators: both requests say it lowers partisan media use
+      codes <- regmatches(prompt, gregexpr("(?m)^M[0-9]+(?=: )", prompt, perl = TRUE))[[1]]
+      return(list(items = lapply(codes, function(cd) list(code = cd, relation = if (grepl(paste0("(?m)^", cd, ": partisan media use"), prompt, perl = TRUE)) "decreases" else "none")))) }
     if (identical(p, "items")) { codes <- regmatches(prompt, gregexpr("(?m)^X[0-9]+(?=: )", prompt, perl = TRUE))[[1]]
       return(list(items = lapply(codes, function(cd) list(code = cd, relation = if (grepl(paste0("(?m)^", cd, ": elite civility"), prompt, perl = TRUE)) "same" else "none")))) }
     if (setequal(p, c("explanation", "relation"))) return(if (grepl("review: 'political trust'", prompt, fixed = TRUE)) list(explanation = "political trust", relation = "same") else list(explanation = "", relation = "none"))
@@ -200,6 +205,7 @@ asked <- function(x, id) any(grepl(paste0("paperId: ", id, "\n"), x, fixed = TRU
 check(!asked(full, "C1") && !asked(full, "C2"), "studies coded in step 3 are not coded again")
 check(asked(comp, "C1") && any(grepl("STEP1 FINDING", comp)), "they are compared using step 3's findings")
 check(!asked(c(full, comp), "C3"), "studies step 3 found to be about the concept's effects are skipped")
+check(!asked(c(full, comp), "C4"), "studies step 3 read as not about the concept are not coded a second time")
 check(!asked(full, "V6") && asked(comp, "V6") && any(grepl("[on social distance scale] STEP2 FINDING", comp, fixed = TRUE)) && !any(grepl("paperId: C1\n", comp[grepl("paperId: V6\n", comp, fixed = TRUE)], fixed = TRUE)),
       "studies coded in step 6 are compared using its findings, apart from step 3's")
 check(!asked(c(full, comp), "V5"), "studies step 6 found to test no effect are skipped")
@@ -245,7 +251,8 @@ check(length(full_of("A1")) == 1 && nchar(full_of("A1")) > 35000 && !any(grepl("
 slow_table <- readLines(file.path(d3, "coded_studies.csv"))
 run("R/step7_link.R", "middle"); check(!length(prompts), "middle after slow keeps the longer readings")
 run("R/step7_link.R", "fast")
-check(all(grepl("Write the discussion in Markdown", prompts)) && identical(fast_files, abstract_files()) && identical(fast_table, readLines(file.path(d3, "coded_studies.csv"))), "fast after slow only writes the discussion again and gives the fast result")
+# (the memory's research leads follow the result, so their proposals are written again too)
+check(all(grepl("Write the discussion in Markdown|Write a short proposal for ONE study", prompts)) && any(grepl("Write the discussion in Markdown", prompts)) && identical(fast_files, abstract_files()) && identical(fast_table, readLines(file.path(d3, "coded_studies.csv"))), "fast after slow only writes the discussion again and gives the fast result")
 
 cat("Step 7, many studies\n")
 big <- tempfile("toybig_"); dir.create(big); file.copy(tmp, big, recursive = TRUE); big <- file.path(big, basename(tmp)); b1 <- file.path(big, "outcome")
@@ -293,11 +300,13 @@ cat("Dreams (stubbed)\n")
 # A copy of steps 1-3 with a codebook: 'elite civility' (the predictor under step 3's name) and 'political trust' (confident: decreases).
 dream_root <- function() { r <- file.path(tempfile("toydream_")); dir.create(r); file.copy(d1, r, recursive = TRUE); o <- file.path(r, "outcome")
   write_json(list(generated = list(clusters = list(list(family = "f", name = "elite civility", description = "Civility between party leaders"),
-                                                   list(family = "f", name = "political trust", description = "Trust in politicians")))), file.path(o, "predictor_clusters.json"), auto_unbox = TRUE)
+                                                   list(family = "f", name = "political trust", description = "Trust in politicians"),
+                                                   list(family = "f", name = "partisan media use", description = "Time spent with partisan media")))), file.path(o, "predictor_clusters.json"), auto_unbox = TRUE)
   write.csv(data.frame(paperId = c("C1", "C2"), key = c("E1", "E2"), cluster = c("elite civility", "political trust"), predictor = c("elite civility", "political trust"),
                        predictor_as_studied = c("leaders embracing", "trust in parties"), cluster_result = "decreases"), file.path(o, "explanation_findings.csv"), row.names = FALSE)
-  write.csv(data.frame(cluster = c("elite civility", "political trust"), studies = c(1, 3), inc = 0, dec = c(1, 3), nul = 0, mix = 0, c_studies = 1,
-                       verdict = c("too few studies", "confident: decreases"), verdict_causal = "too few studies", family = "f", description = ""), file.path(o, "explanation_clusters.csv"), row.names = FALSE)
+  # 'partisan media use' raises the outcome in 4 studies and no study of step 6 is about it: a candidate for a possible mediator.
+  write.csv(data.frame(cluster = c("elite civility", "political trust", "partisan media use"), studies = c(1, 3, 4), inc = c(0, 0, 4), dec = c(1, 3, 0), nul = 0, mix = 0, c_studies = 1,
+                       verdict = c("too few studies", "confident: decreases", "confident: increases"), verdict_causal = "too few studies", family = "f", description = ""), file.path(o, "explanation_clusters.csv"), row.names = FALSE)
   r }
 n_usual <- 5L; n_civil <- 0L; n_comity <- 5L; with_x1 <- TRUE; dr <- dream_root()
 run("R/step4_predictor_topic.R", out = dr)
@@ -316,7 +325,13 @@ r7 <- readLines(file.path(dr, "link", "report.md"))
 check(any(r7 == "## Indirect paths (from the run's memory)") && any(grepl("| political trust | increases (5 studies) | decreases (3 studies) | more of the predictor, less of the outcome", r7, fixed = TRUE)),
       "step 7: an indirect path through political trust is reported with both halves' evidence")
 check(any(grepl("From the review's other parts, checked by rule", prompts, fixed = TRUE)), "step 7: the path is given to the discussion")
-check(file.exists(file.path(dr, "memory", "wiki", "dreams.md")) && any(grepl("Indirect paths", readLines(file.path(dr, "memory", "wiki", "questions.md")))), "the memory shows the dreams")
+d7 <- read_json(file.path(dr, "memory", "dreams", "step7.json"))
+med <- Filter(function(p) identical(p$type, "untested_mediator"), d7$proposals)
+check(length(med) == 1 && med[[1]]$concept == "partisan media use" && med[[1]]$fate == "accepted" && med[[1]]$implied == "more of the predictor, less of the outcome" &&
+      any(grepl("Possible mediator, not yet studied", readLines(file.path(dr, "memory", "wiki", "gaps.md")))),
+      "step 7: an explanation of the outcome that no study of the predictor measured is proposed as a possible mediator, twice and blind, and listed as a gap")
+check(file.exists(file.path(dr, "memory", "wiki", "dreams.md")) && any(grepl("Indirect path, not tested in one study", readLines(file.path(dr, "memory", "wiki", "gaps.md")))) &&
+      any(grepl("political trust", readLines(file.path(dr, "memory", "wiki", "ideas.md")))), "the memory shows the dreams: the path is a gap and a research lead")
 Sys.setenv(LIT_DREAM = "note"); dn <- dream_root(); run("R/step4_predictor_topic.R", out = dn)
 check(file.exists(file.path(dn, "memory", "dreams", "step4.json")) && !any(grepl("PHRASE: leaders embracing", prompts, fixed = TRUE)) && !cod(prompts, "X1"),
       "LIT_DREAM=note: dreams are made and checked, but no phrase is offered and no study added")

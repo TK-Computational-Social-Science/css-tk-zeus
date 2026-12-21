@@ -198,8 +198,9 @@ explore_topic <- function(papers, subject, out, tier) {
 # ---- Narrowing (steps 2 and 5): the subject as a property of individual persons.
 # subject: list(name, definition, kind, extra = further lines for the prompt, terms = search phrases to sort (may be NULL)).
 # Kept in concept_focus.json until the inputs change (the map is shown to the model but is not part of 'based_on', so
-# a richer map from a slower tier does not change the scope and with it every coding). Made without a map, it is
-# made again once a map exists. A failed request stops the step: steps 3 and 6 need the scope.
+# a richer map from a slower tier does not change the scope and with it every coding). A scope that exists is kept
+# whether or not the map could be written this time: a failed map request once changed 'with_map', made the scope
+# again and with it erased every coding. A failed request stops the step: steps 3 and 6 need the scope.
 narrow_subject <- function(subject, map, out) {
   kind <- subject$kind
   props <- list(
@@ -211,8 +212,11 @@ narrow_subject <- function(subject, map, out) {
                                 "Never a form, component, facet or measure of the ", kind, " itself: those belong in includes")),
     departs_from_input = str_f("In one or two sentences, where individual_definition is narrower or different from the working definition; 'It does not.' if nowhere"))
   if (length(subject$terms)) props$core_terms <- str_array("The search phrases from the list that name exactly this, not a broader or neighbouring form; exactly as listed")
+  basis <- list(version = FOCUS_VERSION, kind = kind, name = subject$name, definition = subject$definition, extra = subject$extra, terms = subject$terms)
+  old <- tryCatch(read_json(file.path(out, "concept_focus.json"), simplifyVector = TRUE)$based_on, error = function(e) NULL)
+  with_map <- if (!is.null(old$with_map) && same_json(old[names(old) != "with_map"], basis)) isTRUE(old$with_map) else isTRUE(map$ok) && map$n > 0
   focus <- generate_cached(file.path(out, "concept_focus.json"),
-    based_on = list(version = FOCUS_VERSION, kind = kind, name = subject$name, definition = subject$definition, extra = subject$extra, terms = subject$terms, with_map = isTRUE(map$ok) && map$n > 0),
+    based_on = c(basis, list(with_map = with_map)),
     system = "You are a careful social science methodologist. Be precise and concrete.", effort = "medium",
     prompt = paste0("A literature review will code quantitative studies of a ", kind, ". Before that, the ", kind, " has to be pinned down at the level of the individual person, ",
       "so that coders know which studies are about it.\n\nThe ", kind, ": ", subject$name, "\nWorking definition (the researcher's; it stays in charge): ", subject$definition, "\n",

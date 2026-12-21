@@ -42,14 +42,19 @@ core_search <- function(q, limit = 40, tries = 5) {
 core_fulltexts <- function(dois, min_chars = 5000) {
   if (!core_available()) return(list())
   dois <- unique(tolower(na.omit(dois))); dois <- dois[!grepl('"', dois)]
-  out <- list()
+  out <- list(); asked <- character(); fails <- 0L
   for (chunk in split(dois, ceiling(seq_along(dois) / 10))) {
+    # Three requests failing in a row: CORE is down, the rest is left for a later run (each failure waits minutes otherwise).
+    if (fails >= 3) { message("  CORE is not answering: the remaining papers are asked in a later run"); break }
     res <- tryCatch(core_search(paste(sprintf('doi:"%s"', chunk), collapse = " OR "), limit = 40),
-                    error = function(e) { message("  CORE request failed: ", conditionMessage(e)); list() })
+                    error = function(e) { message("  CORE request failed: ", conditionMessage(e)); NULL })
+    if (is.null(res)) { fails <- fails + 1L; next }
+    fails <- 0L; asked <- c(asked, chunk)
     for (x in res) {
       d <- tolower(x$doi %||% ""); txt <- x$fullText %||% ""
       if (d %in% chunk && nchar(txt) >= min_chars && nchar(txt) > nchar(out[[d]] %||% "")) out[[d]] <- txt
     }
   }
+  attr(out, "asked") <- asked          # the DOIs CORE answered for (with or without a text)
   out
 }

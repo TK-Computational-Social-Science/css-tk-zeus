@@ -91,10 +91,11 @@ local({
     sel <- select_studies(d, "fast", extra = ex, score = setNames(c(700:1, 300:1), c(d$paperId, ex$paperId)))
     check(nrow(sel$studies) == 600 && sel$n_extra == 100 && all(sel$studies$found_by[startsWith(sel$studies$paperId, "X")] == "tags"),
           "fast codes 600 studies, at most a sixth of them found without a name, and marks those")
-    check(nrow(select_studies(d, "fast")$studies) == 600 && nrow(select_studies(d[1:50, ], "slow", extra = ex)$studies) == 60,
-          "without extra studies the names fill the limit; slow adds at most a fifth")
+    check(nrow(select_studies(d, "fast")$studies) == 600 && nrow(select_studies(d[1:50, ], "slow", extra = ex)$studies) == 350 &&
+          nrow(select_studies(d[0, ], "slow", extra = ex[1:20, ])$studies) == 20,
+          "without extra studies the names fill the limit; slow adds a fifth or the middle tier's room; no named study at all still gives a selection")
   })
-  suppressMessages(for (i in 1:6) .ep_ok(LLM_ENDPOINTS[[1]], 60, 1000))
+  suppressMessages(for (i in 1:6) { .ep_ok(LLM_ENDPOINTS[[1]], 60, 1000); if (.ep_state(LLM_ENDPOINTS[[1]])$until > 0) break })
   check(.ep_state(LLM_ENDPOINTS[[1]])$until > 0 && ask() == "toy-second", "an endpoint that slows to a fraction of its own speed is set aside")
   back(1); suppressMessages(.ep_ok(LLM_ENDPOINTS[[1]], 5, 1000))
   check(ask() == "toy-first", "and is back once an answer is fast again")
@@ -143,6 +144,10 @@ check(max(tg$group) == 50 && max(table(tg$group)) < 60 && tg$show == 8, "too man
 place <- c(C1 = "hours|overtime|rest", C2 = "boss|manager", C3 = "noise"); n_ask <- 0
 fake <- function(prompt, schema, system, effort) {
   n_ask <<- n_ask + 1
+  if (!is.null(schema$properties$polarity)) {                    # the direction check: "long hours" is (wrongly) called reversed, "lack of rest" is left out
+    l <- regmatches(prompt, gregexpr("(?m)^[0-9]+\\. .*$", prompt, perl = TRUE))[[1]]; l <- l[!grepl("lack of", l)]
+    return(list(polarity = data.frame(no = as.integer(sub("\\..*", "", l)), direction = ifelse(grepl("long hours", l), "reversed", "same"))))
+  }
   e <- function(n, d) data.frame(definition = d, excludes = "", name = n)
   fam <- function(...) list(families = tibble(family = c("workload", "support", "place"), explanations = list(...)))
   if (grepl("Unclear explanations", prompt)) return(list(families = data.frame()))                      # no better definition: dissolve
@@ -159,6 +164,14 @@ b <- suppressMessages(build_clusters(it, "employee burnout", "Exhaustion from wo
 where <- setNames(b$assignments$cluster, b$assignments$label)
 check(identical(b$clusters$name, c("working hours", "supervisor support")) && where[["overtime"]] == "working hours", "a codebook that breaks the rules is corrected")
 check(where[["shoe size"]] == NO_FIT && b$assignments$polarity[3] == "reversed", "a predictor may fit nothing; 'lack of' is reversed")
+check(b$assignments$polarity[1] == "reversed" && b$assignments$polarity[2] == "same" && b$quality$direction_checked >= 4 && b$quality$direction_changed == 1,
+      "the direction of each predictor is asked again on its own: that answer counts, and an unanswered one keeps the sorting's")
+bad_first <- 0
+flaky <- function(prompt, schema, system, effort) { if (!is.null(schema$properties$families) && (bad_first <<- bad_first + 1) == 1) return(list(families = data.frame())); fake(prompt, schema, system, effort) }
+pd2 <- tempfile(); dir.create(pd2)
+b0 <- tryCatch(suppressMessages(build_clusters(it, "employee burnout", "Exhaustion from work.", "employee burnout", flaky, pd2)), error = function(e) NULL)
+b2 <- suppressMessages(build_clusters(it, "employee burnout", "Exhaustion from work.", "employee burnout", flaky, pd2))
+check(is.null(b0) && identical(b2$clusters$name, b$clusters$name), "an empty codebook answer is not kept: the next attempt asks again and gets one")
 check(where[["noise a"]] == NO_FIT && b$quality$dissolved == 1, "an explanation two sortings disagree on is dissolved")
 n1 <- n_ask; invisible(suppressMessages(build_clusters(it, "employee burnout", "Exhaustion from work.", "employee burnout", fake, pd)))
 check(n_ask == n1, "a rerun asks the model nothing again")
@@ -244,6 +257,18 @@ inc <- c(rep("increases", 4), rep("decreases", 4))
 check(split_check(inc, c(rep("yes", 4), rep("no", 4)))$accepted, "blind split: a question that separates the two directions is accepted")
 check(!split_check(inc, rep(c("yes", "no"), 4))$accepted && !split_check(inc, c("yes", "yes", rep("no", 6)))$accepted,
       "blind split: one that does not, or that leaves fewer than three studies on a side, is rejected")
+check(dir_of("confident: increases", 9, 0) == "increases" && dir_of("mixed", 6, 2, 1, 1) == "mostly increases" && dir_of("mixed", 2, 0) == "unclear" &&
+      dir_of("too few studies", 2, 0) == "unclear" && dir_of("mostly null", 3, 0, 6) == "unclear" && dir_of("mixed", 3, 1, 4, 0) == "unclear",
+      "a direction needs a confident verdict, or 3 studies one way that are twice the other side and half of all results")
+og <- opposite_groups(tibble(key = c("a", "a", "b", "c", "d", "e", "f"), cluster = "g", as_studied = "x", design = "d", context = "c",
+                             counted = c("increases", "decreases", "increases", "increases", "decreases", "decreases", "not reported")), "x", function(n) n)
+check(length(og) == 1 && og[[1]]$n == 5 && sum(og[[1]]$rows$dir == "increases") == 2 && sum(og[[1]]$rows$dir == "decreases") == 2,
+      "opposite findings are counted one result per study, as the verdicts count them (a study with both is mixed)")
+check(split_check(c(inc, "increases"), c(rep("yes", 4), rep("no", 4), NA))$accepted && split_check(c(inc, "increases"), c(rep("yes", 4), rep("no", 4), NA))$unclear == 1,
+      "a study the model left out is on neither side of a blind split")
+check(setequal(mem_countries("A survey in Germany and the United States"), c("Germany", "United States")) && !length(mem_countries("Latin Americans in a lab")) && !length(mem_countries(NA)),
+      "countries are read from a study's context")
+check(identical(mem_tag("verdict", c("Mostly null", "mostly null", NA)), "verdict/mostly-null"), "tags are lowercase, hyphenated and unique")
 check(resolve_name("“political trust” measures confidence in institutions", c("trust", "political trust")) == "political trust" &&
       is.na(resolve_name("nothing listed", c("trust"))), "a name is found in an answer that wraps it in a sentence")
 check(is.na(question_problem("Was it an experiment?")) && !is.na(question_problem("Does the study use (e.g.) a panel?")) &&
@@ -306,11 +331,25 @@ cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
   memd <- file.path(tmp, "memory")
   wiki_ok <- function(w) { f <- list.files(w, "\\.md$", recursive = TRUE); pages <- sub("\\.md$", "", basename(f))
     t <- unlist(lapply(file.path(w, f), function(x) { l <- readLines(x, warn = FALSE); sub("^\\[\\[", "", unlist(regmatches(l, gregexpr("\\[\\[[^]|]+", l)))) }))
+    if (!all(t %in% pages)) cat("    unresolved links:", head(unique(t[!t %in% pages]), 5), "\n")
     length(f) > 3 && all(t %in% pages) }
   n_fx <- nrow(read.csv(file.path(tmp, "outcome", "explanation_findings.csv")))
   n_cl <- if (file.exists(file.path(memd, "records", "claims.csv"))) nrow(read.csv(file.path(memd, "records", "claims.csv"))) else -1
   check(file.exists(file.path(memd, "wiki", "index.md")) && wiki_ok(file.path(memd, "wiki")) && n_cl == n_fx && n_fx > 0,
         sprintf("the run's memory is built: all %d findings are claims, every wiki link resolves", n_fx))
+  # 0.6.1: the memory's three uses each have their pages; gaps and leads are records; every page carries tags as a list.
+  wk <- function(f) file.path(memd, "wiki", f)
+  gaps <- tryCatch(read.csv(file.path(memd, "records", "gaps.csv")), error = function(e) NULL)
+  ideas <- tryCatch(jsonlite::read_json(file.path(memd, "records", "ideas.json")), error = function(e) NULL)
+  check(all(file.exists(wk(c("overview.md", "map.md", "evidence.md", "gaps.md", "ideas.md", "tags.md", "contradictions.md", "reading_list.md")))) && !file.exists(wk("questions.md")) &&
+        !is.null(gaps) && all(c("type", "concept", "subject", "detail") %in% names(gaps)) && all(gaps$type %in% names(GAP_TYPES)) && !is.null(ideas) &&
+        any(grepl("^```mermaid", readLines(wk("map.md")))) && file.exists(file.path(memd, "records", "map.json")),
+        "the memory has its pages for the overview, the gaps and the research leads, a map, and gaps as records")
+  fm_tags <- vapply(setdiff(list.files(file.path(memd, "wiki"), "\\.md$", recursive = TRUE, full.names = TRUE), wk("log.md")), function(f) { l <- readLines(f, warn = FALSE); any(grepl("^tags: \\[", l[seq_len(min(12, length(l)))])) }, TRUE)
+  listed <- readLines(wk("tags.md")); used <- unique(unlist(lapply(list.files(file.path(memd, "wiki"), "\\.md$", recursive = TRUE, full.names = TRUE), function(f) {
+    l <- grep("^tags: \\[", readLines(f, warn = FALSE), value = TRUE); if (length(l)) unlist(regmatches(l[1], gregexpr('"[^"]+"', l[1]))) })))
+  check(all(fm_tags) && length(used) > 3 && all(vapply(gsub('"', "", used), function(t) any(grepl(t, listed, fixed = TRUE)), TRUE)),
+        "every wiki page carries tags as a list, and tags.md lists every tag in use")
   recs <- function() tools::md5sum(sort(list.files(file.path(memd, "records"), full.names = TRUE)))
   before <- recs(); n_log <- length(readLines(file.path(memd, "log.md")))
   system2("Rscript", c("run_workflow.R", "memory"), stdout = FALSE, stderr = FALSE, env = paste0("LIT_OUTPUT=", tmp))

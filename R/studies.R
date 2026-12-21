@@ -43,6 +43,7 @@ dedupe_studies <- function(d, min_overlap = 0.6, keep_ids = character()) {
   n <- nrow(d)
   if (n < 2) return(mutate(d, n_versions = rep(1L, n)))
   title <- gsub("[^a-z0-9]", "", tolower(sub(CORRECTION_RX, "", d$title, ignore.case = TRUE)))
+  title[is.na(title)] <- ""                              # a record without a title matches by its abstract only (an NA merged the whole selection into one study)
   words <- lapply(strsplit(tolower(gsub("[^A-Za-z ]", " ", coalesce(d$abstract, ""))), " +"),
                   function(w) unique(w[nchar(w) > 4]))
   vocab <- unique(unlist(words))

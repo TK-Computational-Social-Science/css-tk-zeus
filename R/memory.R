@@ -8,8 +8,10 @@
 #
 # One run, one memory: <output folder>/memory/. Runs in different tiers are independent and never share it.
 #   memory/records/   papers.csv, readings.csv, claims.csv, links.csv, lint.csv, concepts.json
-#   memory/wiki/      index.md, log.md, overview.md, concepts/*.md, papers/*.md, contradictions.md,
-#                     questions.md, reading_list.md   (Obsidian reads the folder as a vault)
+#   memory/wiki/      index.md, log.md, overview.md, map.md, evidence.md, gaps.md, ideas.md, contradictions.md,
+#                     reading_list.md, tags.md, concepts/*.md, papers/*.md, traditions/*.md   (Obsidian reads the folder as a vault)
+# The memory serves three uses: an overview of a literature (overview, map, evidence table, traditions), finding its gaps
+# (gaps.md, contradictions.md, tags) and leads for new research (ideas.md). Those parts are in R/leads.R.
 #   memory/notes/     never touched by the build: answers a person or an agent files there are kept
 #   memory/SCHEMA.md  how the memory is laid out and how to query it
 # memory_build() rewrites records and pages in full, so it can run after any step and on any saved run
@@ -18,7 +20,8 @@
 # Usage: dplyr, purrr, jsonlite and tibble loaded; R/llm.R sourced only for the summaries.
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
-MEMORY_VERSION <- 1
+source(file.path("R", "leads.R"))       # tags, gaps, research leads, the map, traditions
+MEMORY_VERSION <- 2
 memory_on <- function() !identical(Sys.getenv("LIT_MEMORY"), "0")
 SUMMARY_CAP <- c(fast = 10, middle = 30, slow = Inf)    # concepts summarized by the model, most studied first
 
@@ -184,8 +187,12 @@ mem_records <- function(d) {
   # Papers: every paper some step read or drew a finding from, with its keys in the reports.
   ids <- unique(c(readings$paperId, claims$paperId))
   cols <- c("paperId", "title", "year", "authors", "venue", "citations", "doi", "found_by")
-  meta <- bind_rows(lapply(Filter(Negate(is.null), d$meta), function(x) x[intersect(cols, names(x))])) %>%
-    filter(paperId %in% ids) %>% distinct(paperId, .keep_all = TRUE)
+  meta <- bind_rows(lapply(Filter(Negate(is.null), d$meta), function(x) x[intersect(cols, names(x))])) %>% filter(paperId %in% ids)
+  for (cc in setdiff(cols, names(meta))) meta[[cc]] <- NA_character_
+  # A paper is in several of the steps' tables; take each column's first value that is not missing (found_by was lost before).
+  fill <- function(x, g) { i <- which(!is.na(x)); x[i[match(g, g[i])]] }
+  for (cc in setdiff(cols, "paperId")) meta[[cc]] <- fill(meta[[cc]], meta$paperId)
+  meta <- distinct(meta, paperId, .keep_all = TRUE)
   papers <- tibble(paperId = ids) %>% left_join(meta, by = "paperId")
   for (cc in setdiff(cols, names(papers))) papers[[cc]] <- NA_character_
   key_of <- function(x, step) { k <- distinct(filter(claims, step == !!step), paperId, key); k$key[match(papers$paperId, k$paperId)] }
@@ -303,16 +310,21 @@ mem_summaries <- function(m, mem, tier, make = TRUE) {
 }
 
 # ---- Pages --------------------------------------------------------------------------------------------------
-.fm <- function(x) c("---", paste0(names(x), ": ", vapply(x, function(v) as.character(toJSON(if (length(v) > 1) v else unlist(v) %||% "", auto_unbox = TRUE)), "")), "---", "")
+.fm <- function(x) c("---", paste0(names(x), ": ", vapply(x, function(v) as.character(toJSON(if (is.list(v)) I(as.character(unlist(v))) else if (length(v) > 1) v else unlist(v) %||% "", auto_unbox = TRUE)), "")), "---", "")
 .bul <- function(x) if (length(unlist(x))) paste0("- ", unlist(x)) else "_None._"
 .sec <- function(md, n = 1) { if (is.null(md) || is.na(md)) return(NULL); l <- strsplit(md, "\n")[[1]]; h <- grep("^### ", l)
   if (!length(h)) return(head(l, 12)); end <- if (length(h) > n) h[n + 1] - 1 else length(l); l[h[n]:end] }
 
-mem_pages <- function(m, d, lint, sums, wiki, mem) {
+# x: list(st = mem_stats(), gaps, ideas, dreams, trad = mem_trad_read(), map = mem_map()) from R/leads.R.
+mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
   unlink(wiki, recursive = TRUE); dir.create(file.path(wiki, "concepts"), recursive = TRUE); dir.create(file.path(wiki, "papers"))
-  P <- m$papers; C <- m$ctab; cl <- m$claims
+  P <- m$papers; C <- m$ctab; cl <- m$claims; st <- x$st; gaps <- x$gaps; ideas <- x$ideas; dreams <- x$dreams
+  tagged <- list()                                                    # page -> tags, for tags.md
+  page <- function(file, fm, tags, lines) { tags <- unique(tags); tagged[[sub("\\.md$", "", basename(file))]] <<- tags
+    writeLines(c(.fm(c(fm, list(tags = as.list(tags)))), lines), file.path(wiki, file)) }
   ppage <- function(id) P$page[match(id, P$paperId)]
   cpage <- function(id) C$page[match(id, C$id)]
+  cname <- function(id) coalesce(C$name[match(id, C$id)], sub("^[a-z]+:", "", id))
   cite <- function(id) { i <- match(id, P$paperId); a <- sub(";.*", "", P$authors[i]); a <- ifelse(grepl(";", P$authors[i]), paste(a, "et al."), a)
     sprintf("%s (%s)", ifelse(is.na(a), "?", a), ifelse(is.na(P$year[i]), "n.d.", P$year[i])) }
   plink <- function(id) wlink(ppage(id), cite(id))
@@ -323,17 +335,44 @@ mem_pages <- function(m, d, lint, sums, wiki, mem) {
     txt }
   lint_lines <- function(rows) if (!nrow(rows)) character() else c("## Flags", "", sprintf("- **%s:** %s", LINT_RULES[rows$rule], rows$detail), "")
   lint_ids <- strsplit(lint$papers, ";")
-  ev_table <- function(x) if (!nrow(x)) "_No findings._" else c("| Key | Study | As studied | Finding | Evidence | Counted as |", "|---|---|---|---|---|---|",
-    sprintf("| %s | %s | %s | %s | %s | %s%s |", .cell(x$key), plink(x$paperId), .cell(x$as_studied), .cell(x$finding), .cell(x$evidence), .cell(x$counted),
-            ifelse(x$tested %in% c("opposite", "variant"), paste0(" (", x$tested, ")"), "")))
+  ev_table <- function(y) if (!nrow(y)) "_No findings._" else c("| Key | Study | As studied | Finding | Evidence | Counted as |", "|---|---|---|---|---|---|",
+    sprintf("| %s | %s | %s | %s | %s | %s%s |", .cell(y$key), plink(y$paperId), .cell(y$as_studied), .cell(y$finding), .cell(y$evidence), .cell(y$counted),
+            ifelse(y$tested %in% c("opposite", "variant"), paste0(" (", y$tested, ")"), "")))
+  who <- function(ids, n = 12) { v <- unique(unlist(strsplit(ids, ";"))); v <- v[!is.na(v) & v != ""]; if (!length(v)) "" else
+    paste0(paste(plink(head(v, n)), collapse = ", "), if (length(v) > n) sprintf(" and %d more", length(v) - n) else "") }
+  idea_of <- function(id) Filter(function(it) id %in% it$concepts, ideas)
+  mods <- c(.acc(dreams, "step3", "moderator"), .acc(dreams, "step6", "moderator"), .acc(dreams, "step7", "moderator"))
+  is_pred <- .acc(dreams, "step4", "same_as_predictor")
+  trad <- x$trad$traditions %||% list()
+  trad_pages <- { sl <- mem_slug(vapply(trad, function(t) .s(t$name), "")); sl[sl == ""] <- "group"
+    if (!length(sl)) character() else setNames(paste0("tradition-", make.unique(sl, sep = "-")), vapply(trad, function(t) .s(t$name), "")) }
+  trad_of <- function(id) names(trad_pages)[vapply(trad, function(t) id %in% unlist(t$papers), TRUE)]
+  cby <- attr(st, "countries") %||% list()
 
   # Concept pages
   for (cc in m$concepts) {
-    id <- cc$id; row <- C[C$id == id, ]
-    x <- cl[cl$from_id == id | cl$to_id == id, ]
-    if (id %in% c("outcome", "predictor")) x <- x[x$step == "7", ]
+    id <- cc$id; row <- C[C$id == id, ]; s1 <- st[match(if (id == "predictor") "direct" else id, st$id), ]
+    y <- cl[cl$from_id == id | cl$to_id == id, ]
+    if (id %in% c("outcome", "predictor")) y <- y[y$step == "7", ]
     lk <- m$links[m$links$from_id == id | m$links$to_id == id, ]
-    own_lint <- lint[lint$concept %in% id, ]
+    own_lint <- lint[lint$concept %in% id, ]; own_gaps <- gaps[gaps$concept %in% id | gaps$other %in% id, ]; own_ideas <- idea_of(id)
+    own_mods <- Filter(function(md) identical(md$concept_id, id), mods)
+    pred_rel <- Filter(function(p) identical(paste0("explanation:", p$concept), id), is_pred)
+    tags <- c(paste0("concept/", cc$kind), mem_tag("family", cc$family),
+      if (cc$kind %in% c("explanation", "effect")) c(paste0("verdict/", coalesce(VERDICT_TAG[row$verdict], "none")),
+        if (isTRUE(s1$papers > 0)) if (isTRUE(s1$causal > 0)) "evidence/causal" else "evidence/correlational-only",
+        if (isTRUE(s1$papers >= 4 && s1$recent >= 0.6)) "trend/recent"),
+      unname(GAP_TAG[intersect(own_gaps$type, names(GAP_TAG))]), if (length(own_ideas)) "lead", if (length(own_mods)) "lead/moderator", if (length(pred_rel)) "lead/is-the-predictor")
+    facts <- if (cc$kind %in% c("explanation", "effect") && isTRUE(s1$papers > 0)) c(sprintf("**Studies:** %d papers, %d with a causal design; published %s%s. %s", s1$papers, s1$causal,
+        if (is.na(s1$year_first)) "at unknown dates" else if (s1$year_first == s1$year_last) s1$year_first else paste0(s1$year_first, "–", s1$year_last),
+        if (!is.na(s1$recent)) sprintf(" (%.0f%% in the last five years of this run's papers)", 100 * s1$recent) else "",
+        if (!is.na(s1$countries)) paste0("Countries named: ", s1$countries, ".") else "No country named in the coders' notes."), "")
+    leads <- c(if (nrow(own_gaps) || length(own_ideas) || length(own_mods) || length(pred_rel)) c("## Gaps and leads", ""),
+      if (length(pred_rel)) sprintf("- **This is close to the predictor:** judged twice, blind, to be %s the predictor %s.", if (identical(pred_rel[[1]]$relation, "same")) "the same as" else
+        if (identical(pred_rel[[1]]$relation, "opposite")) "the opposite of" else "a variant of", wlink(cpage("predictor"), m$predictor)),
+      if (nrow(own_gaps)) sprintf("- **%s:** %s", GAP_TYPES[own_gaps$type], own_gaps$detail),
+      if (length(own_ideas)) sprintf("- **Lead %s** ([[ideas]]): %s", vapply(own_ideas, `[[`, "", "id"), vapply(own_ideas, `[[`, "", "title")),
+      if (nrow(own_gaps) || length(own_ideas) || length(own_mods) || length(pred_rel)) "")
     body <- switch(cc$kind,
       outcome = c(sprintf("_The outcome of this review (steps 1-3)._"), "", "**Definition:** ", .s(cc$definition), "",
         if (!is.null(cc$scope)) c("**For individual persons (step 2):** ", .s(cc$scope$individual_definition), "", "**Includes:**", .bul(cc$scope$includes), "",
@@ -350,140 +389,205 @@ mem_pages <- function(m, d, lint, sums, wiki, mem) {
         "## How the field understands it (step 4)", "", .bul(cc$understandings), "",
         "## What it affects (step 6)", "", { e <- C[C$kind == "effect", ] %>% arrange(desc(studies))
           if (nrow(e)) sprintf("- %s — %s studies; %s; causal: %s", wlink(e$page, e$name), e$studies, .cell(e$verdict), .cell(e$verdict_causal)) else "_None yet._" }, "",
-        sprintf("## Direct tests on %s (step 7)", wlink(C$page[C$id == "outcome"], m$outcome)), ""),
+        if (length(is_pred)) c("## Already among the explanations of the outcome (step 3)", "", vapply(is_pred, function(p) sprintf("- %s (%s; %d studies)",
+          wlink(cpage(paste0("explanation:", p$concept)), p$concept), .s(p$relation), length(unlist(p$papers))), ""), ""),
+        leads, sprintf("## Direct tests on %s (step 7)", wlink(C$page[C$id == "outcome"], m$outcome)), ""),
       c(sprintf("_%s, family: %s._", if (cc$kind == "explanation") paste("Explanation of", wlink(cpage("outcome"), m$outcome)) else paste("Effect of", wlink(cpage("predictor"), m$predictor)), .cell(cc$family)), "",
         "**Definition:** ", .s(cc$definition), "", if (!is.null(cc$excludes)) c("**Excludes:** ", .s(cc$excludes), ""),
         if (nrow(lk)) c(sprintf("**Evidence:** %s studies: %s ↑ · %s ↓ · %s null · %s mixed; %s causal. Verdict: %s; from causal studies: %s.",
                                 lk$studies[1], lk$inc[1], lk$dec[1], lk$nul[1], lk$mix[1], lk$causal_studies[1], .cell(lk$verdict[1]), .cell(lk$verdict_causal[1])), ""),
+        facts,
         if (!is.null(sums[[id]])) c("## Summary", "", keylink(sums[[id]]$text), "", sprintf("_Written by %s from the findings below; check it against them._", sums[[id]]$by), ""),
+        leads,
+        if (length(own_mods)) c("**Checked moderator:** ", keylink(vapply(own_mods, function(md) .s(md$line), "")), ""),
         { fam <- C[C$kind == cc$kind & C$family == .s(cc$family) & C$id != id, ]; if (nrow(fam)) c("**Same family:** ", paste(wlink(fam$page, fam$name), collapse = " · "), "") }))
-    writeLines(c(.fm(list(kind = cc$kind, name = cc$name, family = .s(cc$family), studies = row$studies, verdict = row$verdict, verdict_causal = row$verdict_causal)),
-                 paste("#", cc$name), "", body, "## Findings", "", ev_table(x), "", lint_lines(own_lint)),
-               file.path(wiki, "concepts", paste0(cc$page, ".md")))
+    page(file.path("concepts", paste0(cc$page, ".md")),
+         list(kind = cc$kind, name = cc$name, family = .s(cc$family), studies = row$studies, verdict = row$verdict, verdict_causal = row$verdict_causal), tags,
+         c(paste("#", cc$name), "", body, "## Findings", "", ev_table(y), "", lint_lines(own_lint)))
   }
 
   # Paper pages: every paper with a reading on the subject
   R <- m$readings; fd <- c(d$fd3 %||% list(), d$fd6 %||% list())
   for (i in which(!is.na(P$page))) {
-    p <- P[i, ]; r <- R[R$paperId == p$paperId, ]; x <- cl[cl$paperId == p$paperId, ]
-    rd <- function(st, f) { y <- r[r$step == st, ]; if (!nrow(y)) return(NULL)
-      unlist(lapply(seq_len(nrow(y)), function(j) c(sprintf("_Read from the %s%s._", y$basis[j], if (!is.na(y$model[j])) paste0(" by ", y$model[j]) else ""), f(y[j, ]), ""))) }
-    fx <- function(st) { y <- x[x$step == st, ]; if (!nrow(y)) return(NULL)
-      other <- if (st == "3") y$from_id else y$to_id
-      c(sprintf("- %s: %s — %s _(%s; counted as %s%s)_", wlink(cpage(other), sub("^[a-z]+:", "", other)), .cell(y$as_studied), .cell(y$finding), .cell(y$evidence), y$counted,
-                ifelse(y$tested %in% c("opposite", "variant"), paste0("; ", y$tested, " of the predictor"), "")), "") }
+    p <- P[i, ]; r <- R[R$paperId == p$paperId, ]; y <- cl[cl$paperId == p$paperId, ]
+    rd <- function(st, f) { z <- r[r$step == st, ]; if (!nrow(z)) return(NULL)
+      unlist(lapply(seq_len(nrow(z)), function(j) c(sprintf("_Read from the %s%s._", z$basis[j], if (!is.na(z$model[j])) paste0(" by ", z$model[j]) else ""), f(z[j, ]), ""))) }
+    fx <- function(st) { z <- y[y$step == st, ]; if (!nrow(z)) return(NULL)
+      other <- if (st == "3") z$from_id else z$to_id
+      c(sprintf("- %s: %s — %s _(%s; counted as %s%s)_", wlink(cpage(other), sub("^[a-z]+:", "", other)), .cell(z$as_studied), .cell(z$finding), .cell(z$evidence), z$counted,
+                ifelse(z$tested %in% c("opposite", "variant"), paste0("; ", z$tested, " of the predictor"), "")), "") }
     dirs <- fd[[p$paperId]]
     own <- lint[vapply(lint_ids, function(v) p$paperId %in% v, TRUE), ]
-    writeLines(c(.fm(list(kind = "paper", title = .s(p$title), year = .s(p$year), authors = .s(p$authors), doi = .s(p$doi), paperId = p$paperId,
-                          found_by = .s(p$found_by), keys = unlist(na.omit(c(p$key_T1, p$key_E, p$key_T4, p$key_P, p$key_S))))),
-      paste0("# ", .cell(p$title), " (", .cell(p$year), ")"), "", paste0(.cell(p$authors), ". ", .cell(p$venue), if (!is.na(p$doi)) paste0(". https://doi.org/", p$doi)), "",
-      sprintf("Found by: %s. Keys in the reports: %s.", .cell(p$found_by),
-              .cell(paste(na.omit(c(if (!is.na(p$key_T1)) paste("step 1", p$key_T1), p$key_E, if (!is.na(p$key_T4)) paste("step 4", p$key_T4), p$key_P, p$key_S)), collapse = ", "))), "",
-      if (any(r$step == "1")) c("## Step 1: reading of the field", "", rd("1", function(y) sprintf("%s; %s; %s. %s %s", .cell(y$about), .cell(y$approach), .cell(y$level), .cell(y$understanding), if (!is.na(y$claim)) paste("Claim:", y$claim) else ""))),
-      if (any(r$step == "3")) c("## Step 3: coded as explaining the outcome", "", rd("3", function(y) sprintf("Role: %s. Design: %s. Context: %s.", .cell(y$role), .cell(y$design), .cell(y$context))), fx("3")),
-      if (any(r$step == "4")) c("## Step 4: reading of the predictor's field", "", rd("4", function(y) sprintf("%s; %s; %s. %s", .cell(y$about), .cell(y$approach), .cell(y$level), .cell(y$understanding)))),
-      if (any(r$step == "6")) c("## Step 6: coded for effects of the predictor", "", rd("6", function(y) sprintf("Role: %s. Design: %s. Context: %s.", .cell(y$role), .cell(y$design), .cell(y$context))), fx("6")),
-      if (any(x$step == "7")) { y <- x[x$step == "7", ][1, ]; c("## Step 7: compared with the researcher's question", "",
-        sprintf("Relevance: **%s**. Predictor as studied: %s. Outcome as studied: %s. Direction: %s; identification: %s. Read from the %s.", y$relevance, .cell(y$as_studied), .cell(y$outcome_as_studied), .cell(y$result), .cell(y$evidence), y$read_from), "",
-        .cell(y$finding), "") },
+    coded <- r[r$step %in% c("3", "6", "7") & r$basis %in% c("abstract", "full text"), ]; coded <- coded[order(coded$basis != "full text"), ]
+    tr <- trad_of(p$paperId); rel7 <- y$relevance[y$step == "7"]
+    tags <- c("paper", mem_tag("design", coded$design[1]), mem_tag("approach", r$approach[r$step %in% c("1", "4")]),
+      if ("3" %in% y$step) "role/explains-outcome", if ("6" %in% y$step) "role/effect-of-predictor",
+      if (any(rel7 %in% c("direct", "direct_opposite"))) "role/direct-test" else if (length(rel7)) "role/adjacent",
+      if (any(r$step == "1" & r$about %in% "the subject")) "role/field-of-outcome", if (any(r$step == "4" & r$about %in% "the subject")) "role/field-of-predictor",
+      if (any(y$causal)) "evidence/causal",
+      if (nrow(coded)) if (any(coded$basis == "full text") || any(y$read_from %in% "full text")) "read/full-text" else "read/abstract",
+      mem_tag("found", strsplit(coalesce(p$found_by, ""), "+", fixed = TRUE)[[1]]), mem_tag("country", cby[[p$paperId]]), mem_tag("tradition", tr),
+      unname(FLAG_TAG[intersect(own$rule, names(FLAG_TAG))]))
+    page(file.path("papers", paste0(p$page, ".md")),
+      list(kind = "paper", title = .s(p$title), year = .s(p$year), authors = .s(p$authors), doi = .s(p$doi), paperId = p$paperId,
+           found_by = .s(p$found_by), keys = unlist(na.omit(c(p$key_T1, p$key_E, p$key_T4, p$key_P, p$key_S)))), tags,
+      c(paste0("# ", .cell(p$title), " (", .cell(p$year), ")"), "", paste0(.cell(p$authors), ". ", .cell(p$venue), if (!is.na(p$doi)) paste0(". https://doi.org/", p$doi)), "",
+      sprintf("Found by: %s. Keys in the reports: %s.%s", .cell(p$found_by),
+              .cell(paste(na.omit(c(if (!is.na(p$key_T1)) paste("step 1", p$key_T1), p$key_E, if (!is.na(p$key_T4)) paste("step 4", p$key_T4), p$key_P, p$key_S)), collapse = ", ")),
+              if (length(tr)) paste0(" Tradition: ", paste(wlink(trad_pages[tr], tr), collapse = ", "), ".") else ""), "",
+      if (any(r$step == "1")) c("## Step 1: reading of the field", "", rd("1", function(z) sprintf("%s; %s; %s. %s %s", .cell(z$about), .cell(z$approach), .cell(z$level), .cell(z$understanding), if (!is.na(z$claim)) paste("Claim:", z$claim) else ""))),
+      if (any(r$step == "3")) c("## Step 3: coded as explaining the outcome", "", rd("3", function(z) sprintf("Role: %s. Design: %s. Context: %s.", .cell(z$role), .cell(z$design), .cell(z$context))), fx("3")),
+      if (any(r$step == "4")) c("## Step 4: reading of the predictor's field", "", rd("4", function(z) sprintf("%s; %s; %s. %s", .cell(z$about), .cell(z$approach), .cell(z$level), .cell(z$understanding)))),
+      if (any(r$step == "6")) c("## Step 6: coded for effects of the predictor", "", rd("6", function(z) sprintf("Role: %s. Design: %s. Context: %s.", .cell(z$role), .cell(z$design), .cell(z$context))), fx("6")),
+      if (any(y$step == "7")) { z <- y[y$step == "7", ][1, ]; c("## Step 7: compared with the researcher's question", "",
+        sprintf("Relevance: **%s**. Predictor as studied: %s. Outcome as studied: %s. Direction: %s; identification: %s. Read from the %s.", z$relevance, .cell(z$as_studied), .cell(z$outcome_as_studied), .cell(z$result), .cell(z$evidence), z$read_from), "",
+        .cell(z$finding), "") },
       if (length(dirs$future_directions)) c("## Future directions the authors state", "", .bul(dirs$future_directions), ""),
       if (length(dirs$limitations)) c("## Limitations the authors state", "", .bul(dirs$limitations), ""),
-      lint_lines(own)), file.path(wiki, "papers", paste0(p$page, ".md")))
+      lint_lines(own)))
   }
 
-  # Lint pages
-  who <- function(ids) { v <- unique(unlist(strsplit(ids, ";"))); v <- v[!is.na(v) & v != ""]; if (!length(v)) "" else paste(plink(head(v, 12)), collapse = ", ") }
+  # Tradition pages: which bodies of work the field has, and what each has looked at.
+  if (length(trad)) dir.create(file.path(wiki, "traditions"), showWarnings = FALSE)
+  for (j in seq_along(trad)) { t <- trad[[j]]; ids <- unlist(t$papers); with_page <- ids[ids %in% P$paperId[!is.na(P$page)]]
+    ex <- cl[cl$step == "3" & cl$paperId %in% ids, ]; tb <- sort(table(ex$from_id[!duplicated(paste(ex$paperId, ex$from_id))]), decreasing = TRUE)
+    tb <- tb[names(tb) %in% C$id]
+    page(file.path("traditions", paste0(trad_pages[[j]], ".md")), list(kind = "tradition", name = t$name, papers = as.integer(t$n_papers)), c("tradition", mem_tag("tradition", t$name)),
+      c(paste("#", t$name), "",
+        sprintf("_A research tradition in the literature on %s: the labels the readers of step 1 gave, grouped by a language model (kept where a second request sorted them the same way). For orientation._",
+                wlink(cpage("outcome"), m$outcome)), "", .s(t$description), "", "**Labels:** ", paste(unlist(t$labels), collapse = "; "), "",
+        sprintf("**Approaches of its papers:** %s.", paste(sprintf("%s %s", unlist(t$approaches), names(t$approaches)), collapse = ", ")), "",
+        "## What its papers explain the outcome with (step 3)", "",
+        if (length(tb)) sprintf("- %s — %d of its papers", wlink(cpage(names(tb)), cname(names(tb))), as.integer(tb)) else "_None of its papers was coded as explaining the outcome._", "",
+        sprintf("## Papers (%d read, %d with a page)", as.integer(t$n_papers), length(with_page)), "", if (length(with_page)) paste0("- ", plink(with_page)) else "_None with a page._")) }
+
+  # Flags
   lpage <- function(rules, title, intro) {
-    x <- lint[lint$rule %in% rules, ]
-    c(.fm(list(kind = "lint", rules = rules, flags = nrow(x))), paste("#", title), "", intro, "",
-      if (!nrow(x)) "_Nothing flagged._" else unlist(lapply(rules, function(r) { y <- x[x$rule == r, ]; if (!nrow(y)) return(NULL)
-        c(paste("##", LINT_RULES[[r]]), "", sprintf("- **%s:** %s. %s", .cell(y$subject), y$detail, vapply(y$papers, who, "")), "") })))
+    z <- lint[lint$rule %in% rules, ]
+    c(paste("#", title), "", intro, "",
+      if (!nrow(z)) "_Nothing flagged._" else unlist(lapply(rules, function(r) { w <- z[z$rule == r, ]; if (!nrow(w)) return(NULL)
+        c(paste("##", LINT_RULES[[r]]), "", sprintf("- **%s:** %s. %s", .cell(w$subject), w$detail, vapply(w$papers, who, "")), "") })))
   }
-  writeLines(lpage(c("opposite", "ft_disagrees", "design"), "Contradictions",
-                   "_Found by rules over the records: where findings, or two readings of one paper, disagree._"), file.path(wiki, "contradictions.md"))
-  themes <- c(d$themes3 %||% list(), d$themes6 %||% list())
-  writeLines(c(lpage(c("thin", "no_causal", "ungrouped"), "Open questions",
-                     "_Where the evidence is thin, only correlational, or has no place in the explanations. The authors' own future directions follow._"),
-               "## Future directions the authors state, by theme", "",
-               if (length(themes)) unlist(lapply(themes, function(t) c(paste0("- **", .s(t$theme), ":** ", .s(t$summary))))) else "_None found._"),
-             file.path(wiki, "questions.md"))
-  writeLines(lpage("abstract_only", "Reading list", "_Papers whose full text would settle a coding that matters most._"), file.path(wiki, "reading_list.md"))
+  page("contradictions.md", list(kind = "lint", flags = sum(lint$rule %in% c("opposite", "ft_disagrees", "design"))), "lint",
+       c(lpage(c("opposite", "ft_disagrees", "design"), "Contradictions", "_Found by rules over the records: where findings, or two readings of one paper, disagree._"),
+         if (length(mods)) c("", "## Moderators that split opposite findings (dreams)", "",
+           "_A question about the studies, proposed by a language model and answered for each study without its result; kept when the yes and no sides point different ways._", "",
+           paste0("- ", keylink(vapply(mods, function(md) .s(md$line), ""))), "")))
+  page("reading_list.md", list(kind = "lint", flags = sum(lint$rule == "abstract_only")), "lint",
+       lpage("abstract_only", "Reading list", "_Papers whose full text would settle a coding that matters most._"))
 
-  # Dreams (R/dream.R): every proposal with its fate; accepted moderators and indirect paths join the lint pages; traditions get pages.
-  dreams <- lapply(setNames(nm = c("step1", "step3", "step4", "step6", "step7")), function(pt) .mj(file.path(mem, "dreams", paste0(pt, ".json"))))
-  dreams <- Filter(Negate(is.null), dreams)
-  trad_pages <- character()
+  # Gaps and research leads
+  glines <- unlist(lapply(names(GAP_TYPES), function(tp) { g <- gaps[gaps$type == tp, ]; if (!nrow(g)) return(NULL)
+    c(sprintf("## %s (%d)", GAP_TYPES[[tp]], nrow(g)), "", paste0("_", GAP_NOTE[[tp]], "_"), "",
+      sprintf("- **%s:** %s%s%s", ifelse(is.na(g$concept) | is.na(cpage(g$concept)), .cell(g$subject), wlink(cpage(g$concept), g$subject)), keylink(g$detail),
+              ifelse(grepl("[.]$", g$detail), "", "."), ifelse(nzchar(coalesce(g$papers, "")), paste0(" ", vapply(g$papers, who, "", n = 6)), "")), "") }))
+  page("gaps.md", list(kind = "gaps", gaps = nrow(gaps)), "meta",
+       c("# Gaps", "", paste0("_Where the studies this run read leave something missing, untested, contested or resting on one kind of evidence. Found by rules over the records; ",
+         "two kinds rest on a dream (a proposal by a language model that a check accepted). A gap here is a gap among the studies read, not proof that the field has not filled it. ",
+         "Leads for studies that would fill them: [[ideas]]. Disagreeing readings: [[contradictions]]._"), "",
+         if (length(glines)) glines else "_None found._",
+         "_The studies were selected in fixed shares of designs: a missing causal test is a fact about the studies read here._"))
+  card <- function(it) c(sprintf("## %s · %s", it$id, it$title), "",
+    sprintf("_%s%s_", IDEA_TYPES[[it$type]], if (length(it$concepts)) paste0(" · ", paste(wlink(cpage(it$concepts), cname(it$concepts)), collapse = " · ")) else ""), "",
+    paste0("**Known:** ", keylink(it$known), if (grepl("[.]$", it$known)) "" else "."), "", paste("**Missing:**", it$missing), "", paste("**A study could:**", it$design), "",
+    if (!is.null(it$proposal)) c(sprintf("**Proposal** _(written by %s from the findings below; every citation was checked against them)_**:** %s", it$proposal_by, keylink(it$proposal)), ""),
+    if (length(it$lines)) c("<details><summary>Findings behind it</summary>", "", paste0("- ", keylink(it$lines)), "", "</details>", ""))
+  page("ideas.md", list(kind = "ideas", leads = length(ideas)), c("meta", "lead"),
+       c("# Research leads", "", paste0("_One lead per gap that a single study could fill, built by rules from [[gaps]]; the most direct first. Where a proposal is given, a language model wrote it ",
+         "from the listed findings only. A lead is a starting point: check the papers, and search the literature beyond this run, before building on it._"), "",
+         if (length(ideas)) unlist(lapply(ideas, card)) else "_No lead yet: the gaps found so far need more than one study, or no gap was found._"))
+
+  # Evidence table and map
+  erow <- function(kind) { e <- C[C$kind == kind, ]; if (!nrow(e)) return(NULL); s2 <- st[match(e$id, st$id), ]; l <- m$links[match(e$id, if (kind == "explanation") m$links$from_id else m$links$to_id), ]
+    o <- order(coalesce(e$family, ""), -coalesce(e$studies, 0L))
+    sprintf("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |", wlink(e$page, e$name), .cell(e$family), .cell(e$studies), .cell(l$inc), .cell(l$dec), .cell(l$nul), .cell(l$mix),
+            .cell(l$causal_studies), .cell(e$verdict), .cell(e$verdict_causal), ifelse(is.na(s2$year_first), "–", paste0(s2$year_first, "–", s2$year_last)), .cell(s2$top_country))[o] }
+  ehead <- c("| Concept | Family | Studies | ↑ | ↓ | Null | Mixed | Causal | Verdict | From causal studies | Years | Most named country |", "|---|---|---|---|---|---|---|---|---|---|---|---|")
+  page("evidence.md", list(kind = "evidence"), "meta",
+       c("# Evidence table", "", "_Every explanation of the outcome and every effect of the predictor, with the counts the steps' verdicts rest on (one result per study). ↑ and ↓ are for MORE of the explaining variable or of the predictor._", "",
+         sprintf("## What explains %s (step 3)", m$outcome), "", if (is.null(erow("explanation"))) "_None yet._" else c(ehead, erow("explanation")), "",
+         sprintf("## What %s affects (step 6)", m$predictor), "", if (is.null(erow("effect"))) "_None yet._" else c(ehead, erow("effect")), "",
+         "_The studies were selected in fixed shares of designs: never read the mix of designs as a fact about the field._"))
+  page("map.md", list(kind = "map"), "meta",
+       c("# Map", "", sprintf("_The outcome, the predictor, the %d most studied explanations and effects, and every concept a dream linked. Arrows carry the direction for MORE of the variable at their tail, the number of studies and how many are causal; dotted arrows are links a language model proposed and a check accepted. All concepts and links: `records/map.json`; all counts: [[evidence]]._",
+                           sum(startsWith(x$map$shown, "explanation:") | startsWith(x$map$shown, "effect:"))), "", x$map$mermaid, "",
+         paste(wlink(cpage(x$map$shown), cname(x$map$shown)), collapse = " · ")))
+
+  # Dreams: every proposal with its fate
   if (length(dreams)) {
-    dir.create(file.path(wiki, "traditions"), showWarnings = FALSE)
-    acc <- function(pt, type) Filter(function(p) identical(p$type, type) && identical(p$fate, "accepted"), dreams[[pt]]$proposals %||% list())
-    for (t in acc("step1", "traditions")) { pg <- paste0("tradition-", mem_slug(t$name)); trad_pages[t$name] <- pg
-      ids <- unlist(t$papers); ids <- ids[ids %in% P$paperId[!is.na(P$page)]]
-      writeLines(c(.fm(list(kind = "tradition", name = t$name, papers = as.integer(t$n_papers))), paste("#", t$name), "",
-                   sprintf("_A research tradition in the literature on %s, grouped by a language model from the readers' labels and kept where a second, blind sorting agreed (dream after step 1)._",
-                           wlink(cpage("outcome"), m$outcome)), "", .s(t$description), "", "**Labels:** ", paste(unlist(t$check$labels_agreed), collapse = "; "), "",
-                   sprintf("## Papers (%d read, %d with a page)", as.integer(t$n_papers), length(ids)), "", if (length(ids)) paste0("- ", plink(ids)) else "_None with a page._"),
-                 file.path(wiki, "traditions", paste0(pg, ".md")))
-    }
-    mods <- unlist(lapply(c("step3", "step6", "step7"), function(pt) vapply(acc(pt, "moderator"), function(x) paste0("- ", keylink(.s(x$line)), " _(", sub("step", "after step ", pt), ")_"), "")))
-    if (length(mods)) cat(c("", "## Moderators that split opposite findings (dreams)", "",
-      "_A question about the studies, proposed by a language model and answered for each study without its result; kept when the yes and no sides point different ways._", "", mods, ""),
-      file = file.path(wiki, "contradictions.md"), sep = "\n", append = TRUE)
-    paths <- acc("step7", "indirect_path")
-    if (length(paths)) cat(c("", "## Indirect paths (dreams)", "",
-      vapply(paths, function(x) sprintf("- %s → %s (step 6: %s) and %s → %s (step 3: %s): implied %s.", wlink(cpage("predictor"), m$predictor),
-        wlink(cpage(paste0("effect:", x$mediator)), x$mediator), x$predictor_to_mediator$direction, wlink(cpage(paste0("explanation:", x$explanation)), x$explanation),
-        wlink(cpage("outcome"), m$outcome), x$mediator_to_outcome$direction, x$implied), ""), ""), file = file.path(wiki, "questions.md"), sep = "\n", append = TRUE)
-    lines <- unlist(lapply(names(dreams), function(pt) { ps <- dreams[[pt]]$proposals %||% list(); if (!length(ps)) return(NULL)
-      c(paste("##", sub("step", "After step ", pt)), "", vapply(ps, function(x) sprintf("- **%s** %s: %s%s", .s(x$fate), DREAM_TYPE_NAMES[[.s(x$type)]] %||% .s(x$type),
-        .cell(.s(x$name %||% x$concept %||% x$mediator %||% x$proposal$path)),
-        if (!is.null(x$proposal$question)) paste0(" — \"", .s(x$proposal$question), "\"") else if (!is.null(x$relation)) paste0(" — ", .s(x$relation), if (!is.null(x$explanation)) paste0(" of ", x$explanation)) else ""), ""), "") }))
+    lines <- unlist(lapply(names(dreams), function(pt) { ps <- Filter(function(z) !identical(z$type, "traditions"), dreams[[pt]]$proposals %||% list()); if (!length(ps)) return(NULL)
+      c(paste("##", sub("step", "After step ", pt)), "", vapply(ps, function(z) sprintf("- **%s** %s: %s%s", .s(z$fate), DREAM_TYPE_NAMES[.s(z$type)] %|na|% .s(z$type),
+        .cell(.s(z$name %||% z$concept %||% z$mediator %||% z$proposal$path)),
+        if (!is.null(z$proposal$question)) paste0(" — \"", .s(z$proposal$question), "\"") else if (!is.null(z$relation)) paste0(" — ", .s(z$relation), if (!is.null(z$explanation)) paste0(" of ", z$explanation)) else ""), ""), "") }))
     tp <- dreams$step6$topup
-    writeLines(c(.fm(list(kind = "dreams", proposals = sum(vapply(dreams, function(d) length(d$proposals %||% list()), 0L)))), "# Dreams", "",
+    page("dreams.md", list(kind = "dreams", proposals = sum(vapply(dreams, function(z) length(z$proposals %||% list()), 0L))), "meta",
+      c("# Dreams", "",
       "_Proposals a language model made from this run's memory. Each counts only when a check by code accepts it: a blind second request agrees, or a question answered without the results splits opposite findings. Details in `memory/dreams/`._", "",
-      if (!is.null(tp)) c(sprintf("**Reading list after step 6:** %s studies coded, %s of them test effects of the predictor.", .s(tp$added), .s(tp$testing)), ""),
-      if (length(trad_pages)) c("**Traditions:** ", paste(wlink(trad_pages, names(trad_pages)), collapse = " · "), ""), lines), file.path(wiki, "dreams.md"))
+      if (!is.null(tp)) c(sprintf("**Reading list after step 6:** %s studies coded, %s of them test effects of the predictor.", .s(tp$added), .s(tp$testing)), ""), lines))
   }
 
   # Overview and index
   n_on <- sum(!is.na(P$page))
-  st <- c(`1` = !is.null(d$r1), `3` = d$has3, `4` = !is.null(d$r2), `6` = d$has6, `7` = d$has7)
-  writeLines(c(.fm(list(kind = "overview", tier = d$tier, built = format(Sys.time(), "%Y-%m-%d %H:%M"))),
-    paste("# Overview:", m$predictor, "→", m$outcome), "",
-    sprintf("_Tier **%s**. Steps with saved results: %s. %d papers have a page (%d read in all), %d findings, %d flags._", d$tier,
-            paste(names(st)[st], collapse = ", "), n_on, nrow(P), nrow(cl), nrow(lint)), "",
+  steps <- c(`1` = !is.null(d$r1), `3` = d$has3, `4` = !is.null(d$r2), `6` = d$has6, `7` = d$has7)
+  want <- d$r1$inputs$desired_direction %||% d$r1$desired_direction
+  lev <- C[C$kind == "explanation" & grepl("^confident", coalesce(C$verdict_causal, "")), ]
+  lever <- function(e) sprintf("- %s: more of it **%s** the outcome (%s studies, verdict from causal studies)%s", wlink(e$page, e$name), sub("confident: ", "", e$verdict_causal), e$studies,
+    if (is.null(want)) "" else if (grepl(substr(want, 1, 6), e$verdict_causal)) " — the direction the researcher wants" else " — against the direction the researcher wants")
+  page("overview.md", list(kind = "overview", tier = d$tier, built = format(Sys.time(), "%Y-%m-%d %H:%M")), "meta",
+    c(paste("# Overview:", m$predictor, "→", m$outcome), "",
+    sprintf("_Tier **%s**. Steps with saved results: %s. %d papers have a page (%d read in all), %d findings, %d flags, %d gaps, %d research leads._", d$tier,
+            paste(names(steps)[steps], collapse = ", "), n_on, nrow(P), nrow(cl), nrow(lint), nrow(gaps), length(ideas)), "",
     sprintf("- Outcome: %s", wlink(cpage("outcome"), m$outcome)), if (!is.null(d$r2)) sprintf("- Predictor: %s", wlink(cpage("predictor"), m$predictor)),
-    "- [[contradictions]] · [[questions]] · [[reading_list]] · [[index]]", "",
+    "- To get an overview: [[map]] · [[evidence]] · [[index]]", "- To find gaps: [[gaps]] · [[contradictions]] · [[reading_list]]", "- For new research: [[ideas]]", "",
     "Reports: `outcome/report.md`, `predictor/report.md`, `link/report.md` in the output folder.", "",
+    if (nrow(lev)) c("## What moves the outcome, by causal studies", "", if (!is.null(want)) sprintf("_The researcher wants the outcome to %s._", want), "", vapply(seq_len(nrow(lev)), function(i) lever(lev[i, ]), ""), ""),
+    if (length(ideas)) c("## First research leads", "", vapply(head(ideas, 5), function(it) sprintf("- **%s** %s _(%s)_", it$id, it$title, IDEA_TYPES[[it$type]]), ""), "", "All of them: [[ideas]].", ""),
     if (d$has3) c("## What explains the outcome (from step 3's discussion)", "", keylink(.sec(d$syn3)), ""),
     if (d$has6) c("## What the predictor affects (from step 6's discussion)", "", keylink(.sec(d$syn6)), ""),
     if (d$has7) c("## Has the relationship been tested? (from step 7's discussion)", "", keylink(.sec(d$syn7)), ""),
-    "_The studies were selected in fixed shares of designs: never read the mix of designs as a fact about the field._"),
-    file.path(wiki, "overview.md"))
+    "_The studies were selected in fixed shares of designs: never read the mix of designs as a fact about the field._"))
   notes <- list.files(file.path(mem, "notes"), "\\.md$")
   grp <- function(kind) { e <- C[C$kind == kind, ] %>% arrange(coalesce(family, ""), desc(studies)); if (!nrow(e)) return("_None._")
     unlist(lapply(split(e, coalesce(e$family, "")), function(f) c(if (f$family[1] != "") paste0("**", f$family[1], "**"), sprintf("- %s — %s studies; %s", wlink(f$page, f$name), .cell(f$studies), .cell(f$verdict)), ""))) }
   pl <- P[!is.na(P$page), ] %>% arrange(desc(.n(citations)))
-  what <- function(id) { y <- R[R$paperId == id, ]; s <- cl$step[cl$paperId == id]
-    paste(c(if (any(y$step == "1" & y$about %in% "the subject")) "field of the outcome", if ("3" %in% s) "explains the outcome",
-            if (any(y$step == "4" & y$about %in% "the subject")) "field of the predictor", if ("6" %in% s) "effects of the predictor",
+  what <- function(id) { z <- R[R$paperId == id, ]; s <- cl$step[cl$paperId == id]
+    paste(c(if (any(z$step == "1" & z$about %in% "the subject")) "field of the outcome", if ("3" %in% s) "explains the outcome",
+            if (any(z$step == "4" & z$about %in% "the subject")) "field of the predictor", if ("6" %in% s) "effects of the predictor",
             if ("7" %in% s) paste("step 7:", cl$relevance[cl$paperId == id & cl$step == "7"][1])), collapse = "; ") }
-  writeLines(c(.fm(list(kind = "index", pages = nrow(C) + nrow(pl) + 5)), "# Index", "",
+  page("index.md", list(kind = "index", pages = nrow(C) + nrow(pl) + length(trad) + 9), "meta",
+    c("# Index", "",
     "_Catalogue of the memory. Pages are rebuilt from the records after every step; put your own notes in `memory/notes/`._", "",
-    "## Start", "", "- [[overview]]", paste0("- [[contradictions]] · [[questions]] · [[reading_list]] · [[log]]", if (length(dreams)) " · [[dreams]]" else ""), "",
-    if (length(trad_pages)) c("## Research traditions (dream after step 1)", "", paste0("- ", wlink(trad_pages, names(trad_pages))), ""),
+    "## Start", "", "- [[overview]] · [[map]] · [[evidence]]", "- [[gaps]] · [[ideas]] · [[contradictions]] · [[reading_list]]",
+    paste0("- [[tags]] · [[log]]", if (length(dreams)) " · [[dreams]]" else ""), "",
+    if (length(trad_pages)) c("## Research traditions (step 1)", "", paste0("- ", wlink(trad_pages, names(trad_pages))), ""),
     "## Concepts", "", sprintf("- %s (outcome)", wlink(cpage("outcome"), m$outcome)), if (!is.null(d$r2)) sprintf("- %s (predictor)", wlink(cpage("predictor"), m$predictor)), "",
     "### Explanations of the outcome (step 3)", "", grp("explanation"), "", "### Effects of the predictor (step 6)", "", grp("effect"), "",
     if (length(notes)) c("## Notes", "", sprintf("- `notes/%s`", notes), ""),
     sprintf("## Papers (%d, most cited first)", nrow(pl)), "",
-    if (nrow(pl)) sprintf("- %s: %s — %s", wlink(pl$page, cite(pl$paperId)), .cell(pl$title), vapply(pl$paperId, what, "")) else "_None._"),
-    file.path(wiki, "index.md"))
-}
+    if (nrow(pl)) sprintf("- %s: %s — %s", wlink(pl$page, cite(pl$paperId)), .cell(pl$title), vapply(pl$paperId, what, "")) else "_None._"))
 
-DREAM_TYPE_NAMES <- c(traditions = "tradition", moderator = "moderator", same_as_predictor = "explanation matched to the predictor",
-                      same_variable = "effect matched to an explanation", indirect_path = "indirect path")
+  # Tags: the vocabulary and how many pages carry each tag
+  tb <- sort(table(unlist(tagged)), decreasing = TRUE); grp_of <- sub("/.*", "", names(tb))
+  writeLines(c(.fm(list(kind = "tags", tags = list("meta"))), "# Tags", "",
+    "_Every page carries tags from a fixed vocabulary, so that Obsidian's tag pane, its search (`tag:#gap/contested`) and its graph view (colour groups by tag) can filter the memory. Tags are set by rules from the records._", "",
+    "## Vocabulary", "", paste0("- ", TAG_GUIDE), "", "## In this run", "", "| Tag | Pages |", "|---|---|",
+    unlist(lapply(unique(grp_of), function(g) sprintf("| `%s` | %d |", names(tb)[grp_of == g], as.integer(tb[grp_of == g])))), "",
+    "## Useful searches", "", "- `tag:#gap/no-causal-test tag:#verdict/increases`: what raises the outcome by correlational evidence only.",
+    "- `tag:#role/direct-test tag:#read/abstract`: direct tests not yet read in full.", "- `tag:#lead`: every concept a research lead rests on.",
+    "- `tag:#gap/contested -tag:#lead/moderator`: disagreements nothing explains yet."), file.path(wiki, "tags.md"))
+  invisible(tagged)
+}
+`%|na|%` <- function(a, b) if (is.null(a) || is.na(a)) b else a
+
+DREAM_TYPE_NAMES <- c(moderator = "moderator", same_as_predictor = "explanation matched to the predictor",
+                      same_variable = "effect matched to an explanation", indirect_path = "indirect path", untested_mediator = "possible mediator")
 MEMORY_SCHEMA <- c("# The memory of this run", "",
-  "Built by `R/memory.R` from the files the steps save; rebuilt in full after each step and by `Rscript run_workflow.R memory`",
+  "Built by `R/memory.R` and `R/leads.R` from the files the steps save; rebuilt in full after each step and by `Rscript run_workflow.R memory`",
   "(with `LIT_OUTPUT=<this output folder>`). It belongs to this run only: runs in other tiers have their own.", "",
+  "## What it is for", "",
+  "- **An overview of the literature:** `wiki/overview.md`, `map.md` (a diagram of the concepts and their links), `evidence.md` (every explanation and effect with its counts), `traditions/`.",
+  "- **Finding the gaps:** `wiki/gaps.md` (missing, untested, contested, one-sided evidence), `contradictions.md`, `reading_list.md`, and the tags.",
+  "- **Leads for new research:** `wiki/ideas.md`: one lead per gap a single study could fill, with what is known, what is missing and a design.", "",
   "## Layout", "",
   "- `records/` (the memory itself, made by code):",
   "  - `papers.csv`: every paper a step read or drew a finding from; keys in the reports (T step 1/4, E step 3, P step 6, S step 7); `page` if it has one.",
@@ -491,17 +595,22 @@ MEMORY_SCHEMA <- c("# The memory of this run", "",
   "  - `claims.csv`: each finding: `from_id` → `to_id` (concept ids), `counted` = the direction for MORE of `from_id`, as the reports count it.",
   "  - `links.csv`: each pair of concepts with its counts and the steps' rule-based verdicts.",
   "  - `concepts.json`: the outcome, the predictor, each explanation (step 3) and each group of effects (step 6).",
+  "  - `stats.csv`: per explanation and effect: papers, causal studies, years, countries named in the studies' contexts (by rule).",
   "  - `lint.csv`: flags found by rules (opposite findings, thin evidence, disagreeing readings, and so on).",
-  "- `wiki/` (rendered from the records; do not edit, it is overwritten): `index.md` first, then concept and paper pages. Open the folder in Obsidian.",
-  "- `summaries.json`: short summaries of the most studied concepts by a language model; every citation is checked against the concept's findings.",
+  "  - `gaps.csv`: the gaps; `ideas.json`: the research leads with the findings each rests on; `map.json`: all concepts and links as nodes and edges.",
+  "- `wiki/` (rendered from the records; do not edit, it is overwritten): `index.md` first. Open the folder in Obsidian.",
+  "- `summaries.json`, `idea_texts.json`: summaries of the most studied concepts and proposals for the leads by a language model; every citation is checked against the findings given.",
+  "- `traditions.json`: the research traditions the readers of step 1 named, grouped by a language model (a grouping for orientation).",
   "- `dreams/`: proposals a language model made from the memory and how the code checked them (since 0.6).",
   "- `notes/`: yours. Never touched by the build, listed in the index.", "",
+  "## Tags", "", "Every wiki page has `tags` in its front matter (Obsidian reads them). The vocabulary:", "", paste0("- ", TAG_GUIDE), "",
   "## Querying", "",
   "Read `wiki/index.md`, then the pages it links. For counts, use the CSVs in `records/`. Pages cite papers by",
   "report keys; claims carry `paperId`. File answers worth keeping in `notes/` as Markdown with `[[page]]` links.", "",
   "## Caveats", "",
   "Everything here rests on the language model's codings in the steps. The studies were selected in fixed shares",
-  "of designs, so the mix of designs is not a fact about the field.")
+  "of designs, so the mix of designs is not a fact about the field. A gap or a lead says what is missing among the",
+  "studies this run read; search the literature before treating it as new.")
 
 # ---- The build ----------------------------------------------------------------------------------------------
 memory_build <- function(root = Sys.getenv("LIT_OUTPUT", "output"), summaries = FALSE, quiet = FALSE) {
@@ -514,22 +623,31 @@ memory_build <- function(root = Sys.getenv("LIT_OUTPUT", "output"), summaries = 
   m <- mem_records(d)
   lint <- mem_lint(m$claims, m$links, m$readings, m$ctab)
   m$lint <- lint
+  dreams <- mem_dreams(mem); st <- mem_stats(m)
+  gaps <- mem_gaps(m, lint, st, dreams, d)
+  ideas <- mem_idea_texts(mem_ideas(gaps, m, st, d), m, mem, d$tier, make = summaries)
+  map <- mem_map(m, st, dreams)
+  m$gaps <- gaps; m$ideas <- ideas; m$stats <- st
   for (x in c("papers", "readings", "claims", "links")) write.csv(m[[x]], file.path(rec, paste0(x, ".csv")), row.names = FALSE)
-  write.csv(lint, file.path(rec, "lint.csv"), row.names = FALSE)
+  write.csv(lint, file.path(rec, "lint.csv"), row.names = FALSE); write.csv(gaps, file.path(rec, "gaps.csv"), row.names = FALSE)
+  write.csv(st, file.path(rec, "stats.csv"), row.names = FALSE)
   write_json(list(note = "Concepts of this run, from the steps' saved results.", version = MEMORY_VERSION, concepts = m$concepts),
              file.path(rec, "concepts.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null")
+  write_json(list(note = "Research leads: one per gap a single study could fill, built by rule; 'proposal' is by a language model, its citations checked.", leads = ideas),
+             file.path(rec, "ideas.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null")
+  write_json(map$json, file.path(rec, "map.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null")
   sums <- mem_summaries(m, mem, d$tier, make = summaries)
-  mem_pages(m, d, lint, sums, wiki, mem)
+  mem_pages(m, d, lint, sums, wiki, mem, list(st = st, gaps = gaps, ideas = ideas, dreams = dreams, trad = mem_trad_read(mem, dreams), map = map))
   writeLines(MEMORY_SCHEMA, file.path(mem, "SCHEMA.md"))
   steps <- c(`1-2` = !is.null(d$r1), `3` = d$has3, `4-5` = !is.null(d$r2), `6` = d$has6, `7` = d$has7)
-  entry <- sprintf("## [%s] build | steps %s | %s tier | %d papers, %d with a page, %d findings, %d flags, %d summaries",
+  entry <- sprintf("## [%s] build | steps %s | %s tier | %d papers, %d with a page, %d findings, %d flags, %d gaps, %d leads, %d summaries",
                    format(Sys.time(), "%Y-%m-%d %H:%M"), paste(names(steps)[steps], collapse = ", "), d$tier, nrow(m$papers),
-                   sum(!is.na(m$papers$page)), nrow(m$claims), nrow(lint), length(sums))
+                   sum(!is.na(m$papers$page)), nrow(m$claims), nrow(lint), nrow(gaps), length(ideas), length(sums))
   logf <- file.path(mem, "log.md")
   old <- if (file.exists(logf)) readLines(logf, warn = FALSE) else c("# Log", "", "_One line per build of the memory, newest last._", "")
   writeLines(c(old, entry), logf); file.copy(logf, file.path(wiki, "log.md"), overwrite = TRUE)
-  if (!quiet) message(sprintf("  Memory: %d papers (%d pages), %d findings, %d concepts, %d flags in %s (%.0f s)", nrow(m$papers),
-                              sum(!is.na(m$papers$page)), nrow(m$claims), nrow(m$ctab), nrow(lint), mem, as.numeric(difftime(Sys.time(), t0, units = "secs"))))
+  if (!quiet) message(sprintf("  Memory: %d papers (%d pages), %d findings, %d concepts, %d flags, %d gaps, %d research leads in %s (%.0f s)", nrow(m$papers),
+                              sum(!is.na(m$papers$page)), nrow(m$claims), nrow(m$ctab), nrow(lint), nrow(gaps), length(ideas), mem, as.numeric(difftime(Sys.time(), t0, units = "secs"))))
   invisible(m)
 }
 # For the step scripts: build, never stop the step.
@@ -537,11 +655,11 @@ memory_update <- function(root, summaries = TRUE) if (memory_on()) tryCatch(memo
   error = function(e) { message("  The memory could not be built (", conditionMessage(e), "); the step's results are unaffected."); NULL })
 
 # The closing line of each report.
-memory_pointer <- function() if (memory_on()) c("", "_This run's memory, with a page for every concept and every paper read on the subject: `memory/wiki/index.md` in the output folder (rebuilt after each step; Obsidian opens the folder as a vault; see `memory/SCHEMA.md`)._") else character()
+memory_pointer <- function() if (memory_on()) c("", "_This run's memory: `memory/wiki/index.md` in the output folder, with a page for every concept and every paper read on the subject, a map, the gaps and research leads (rebuilt after each step; Obsidian opens the folder as a vault; see `memory/SCHEMA.md`)._") else character()
 # Report lines for the open questions (step 7's report).
 memory_report_lines <- function(m) {
   if (is.null(m) || is.null(m$lint)) return(c("_The memory was not built (LIT_MEMORY=0 or an error)._"))
   n <- table(factor(m$lint$rule, names(LINT_RULES)))
-  c("_Found by rules over the run's memory (`memory/wiki/`, open `index.md`; details in `contradictions.md`, `questions.md`, `reading_list.md`)._", "",
+  c("_Found by rules over the run's memory (`memory/wiki/`, open `index.md`; details in `contradictions.md`, `gaps.md`, `reading_list.md`)._", "",
     "| Flag | Count |", "|---|---|", sprintf("| %s | %d |", LINT_RULES, as.integer(n)))
 }

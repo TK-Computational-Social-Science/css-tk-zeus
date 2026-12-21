@@ -68,7 +68,9 @@ answers, and whether you want the concept to go up or down.
 - The model writes a codebook for your concept: families of explanation, and within them specific
   explanations with definitions. Rules reject vague names and names that restate the concept.
 - Each predictor is sorted by definition, and may fit none. If many fit none, missing explanations are
-  added. A second sorting of a sample checks that the definitions are clear.
+  added. A second sorting of a sample checks that the definitions are clear. A further request asks, for each
+  predictor on its own, whether more of it means less of the explanation it was sorted under (a lack, an absence,
+  the opposite end); those are counted the other way round.
 - Fixed rules, not the model, label the evidence for each explanation: confident, mixed, mostly null, or
   too few studies.
 - The model writes a discussion and groups the future directions the authors suggest.
@@ -188,6 +190,21 @@ idea for keeping knowledge in a wiki that a language model maintains. Here the c
 - **Summaries:** for the most studied explanations and effects the model writes a short summary of their findings.
   Every study it cites must be among those findings; otherwise a summary by rule is used.
 
+Since version 0.6.1 the memory is laid out for the three things a review is used for:
+
+- **Overview:** `overview.md` (the run on one page), `map.md` (the concepts and their links as a diagram) and
+  `evidence.md` (every explanation and effect in one table: studies, causal studies, years, countries, verdict).
+  The research traditions the readers of step 1 named are grouped here too; this is a grouping for orientation.
+- **Gaps:** `gaps.md` lists, by rule, where evidence is missing (the link itself, paths no study tested in one
+  piece, possible mediators), contested (opposite findings), weak (no causal test, one or two studies) or one-sided
+  (nearly all studies from one country), and what the authors themselves call for.
+- **Research leads:** `ideas.md` turns each gap worth a study into a lead: what is known, what is missing, a
+  design that would fill it, and the studies to start from. For the first few (5, 12 or 30 by tier) the model
+  writes a short proposal; it may cite only the lead's own studies. A lead is a starting point, not a finding.
+
+Every page carries tags from a fixed list (`tags.md`), so the wiki can be filtered: all contested explanations,
+all concepts without a causal test, all papers read in full text, all studies from one country.
+
 The memory changes no search and no coding. It belongs to one run: runs in other tiers have their own.
 
 ## Dreams (since version 0.6.0)
@@ -195,8 +212,8 @@ The memory changes no search and no coding. It belongs to one run: runs in other
 Between steps the model also looks back over the memory, without new sources, and proposes what the steps alone
 would miss. It only proposes: a check by code decides, and what fails it is kept with the reason.
 
-- **After step 1:** it groups the research traditions the readers named. A second request sorts the same labels
-  without seeing the grouping; groups it agrees on are kept.
+- **Step 1 has no dream.** In version 0.6.0 the grouping of research traditions was one, but its check passed
+  nearly every time and so decided nothing. The grouping is now part of the memory (see above).
 - **After step 3:** where studies of one explanation find opposite effects, it proposes a question about the studies
   (the design, the population, the measure) that might separate them. A second request answers the question for each
   study without seeing its result. The question is kept only when the yes and the no studies point different ways.
@@ -206,7 +223,9 @@ would miss. It only proposes: a check by code decides, and what fails it is kept
 - **Step 6:** studies not yet selected that are worded most like the coded studies of the predictor are coded too, and
   effects that are the same variable as an explanation of the outcome are matched (twice, blind).
 - **Step 7:** from those matches it builds indirect paths, for example: the predictor lowers M, and M raises the
-  outcome. A path is a lead for a study of mediation, not evidence for the link.
+  outcome. A path is a lead for a study of mediation, not evidence for the link. It also proposes possible
+  mediators: explanations of the outcome that no study of the predictor measured. The model says, twice and without
+  seeing its first answer, what more of the predictor would do to each; those it agrees on become gaps and leads.
 
 ## Known limits
 

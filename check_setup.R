@@ -104,9 +104,9 @@ if (!nzchar(k) || startsWith(k, "EXAMPLE-")) {
     t <- tryCatch(GET("https://api.openalex.org/text", add_headers(Authorization = paste("Bearer", k)),
                       query = list(title = "Why citizens come to dislike supporters of other parties: a survey experiment"), timeout(60)),
                   error = function(e) NULL)
-    ok <- !is.null(t) && status_code(t) == 200 && length(fromJSON(content(t, "text", encoding = "UTF-8"))$keywords)
-    say(ok, if (ok) "text tagging works (tags for the searches, since 0.4.0)"
-            else "text tagging did not answer: runs go on with the name searches alone")
+    tag_ok <- !is.null(t) && status_code(t) == 200 && length(fromJSON(content(t, "text", encoding = "UTF-8"))$keywords)
+    cat(if (tag_ok) "  OK    text tagging works (tags for the searches, since 0.4.0)\n"
+        else "  NOTE  text tagging did not answer: runs go on with the name searches alone\n")
     b <- tryCatch(fromJSON(content(GET("https://api.openalex.org/rate-limit", add_headers(Authorization = paste("Bearer", k)), timeout(60)),
                                    "text", encoding = "UTF-8"))$rate_limit, error = function(e) NULL)
     if (!is.null(b$daily_remaining_usd))

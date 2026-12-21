@@ -28,7 +28,7 @@ source("R/fulltext.R")
 source("R/codebook.R")
 source("R/coding.R")
 
-EXPL_VERSION <- 5          # bump when the coding schema or instructions change
+EXPL_VERSION <- 6          # bump when the coding schema or instructions change
 expl_batch   <- 5          # studies per coding request (small: each finishes quickly even when the server is busy)
 
 # ---- E1. Studies that try to explain the concept
@@ -41,6 +41,12 @@ coded_path <- file.path(OUT, "explanations_coded.json")
 old_ids <- if (file.exists(coded_path)) names(read_json(coded_path, simplifyVector = FALSE)$coded) else character()
 expl_all <- bind_rows(pool, if (nrow(expl_found)) filter(expl_found, !paperId %in% pool$paperId)) %>%
   distinct(paperId, .keep_all = TRUE)
+# Papers this step's search added get the same tag marks as step 1's pool (they count in the ranking when a cap is hit).
+if (exists("tags_found") && nrow(tags_found) && any(!expl_all$paperId %in% pool$paperId)) {
+  new <- !expl_all$paperId %in% pool$paperId; nar <- filter(tags_found, tag_frame == "narrow")
+  expl_all$by_tags[new]    <- expl_all$paperId[new] %in% tags_found$paperId | pool_key(expl_all[new, ]) %in% pool_key(tags_found)
+  expl_all$tag_narrow[new] <- expl_all$paperId[new] %in% nar$paperId | pool_key(expl_all[new, ]) %in% pool_key(nar)
+}
 expl_named <- has_name(paste(expl_all$title, coalesce(expl_all$abstract, "")), names_all)
 # Studies OpenAlex's tags or meaning search found for the concept in individual persons, which use none of
 # the names: the most important of them are coded too, as far as the tier's added room allows (R/coding.R).
@@ -68,7 +74,7 @@ expl_schema <- obj_schema(list(papers = list(type = "array", items = obj_schema(
   explanations = list(type = "array", items = obj_schema(list(
     predictor_as_studied = str_f("What the study tested as the explanation, as it defines or manipulates it; at most 15 words"),
     finding = str_f("Its effect on or association with the concept, at most 25 words; only what the text supports"),
-    predictor = str_f("A short general label for the explanation, 2-6 words, lowercase, e.g. 'exposure to partisan media'"),
+    predictor = str_f("A short general label for the explanation, 2-6 words, lowercase, naming the variable (e.g. 'exposure to X', 'strength of Y')"),
     evidence = EVIDENCE_FIELD,
     result = list(type = "string", enum = RESULTS,
                   description = "Direction for the CONCEPT: increases = more of the concept")))),
@@ -96,7 +102,7 @@ expl_instructions <- paste0(
   "observational data are 'correlational'. result is the direction for the concept: 'increases' means more ",
   "of the concept; 'null' only if the text reports no effect or association.")
 
-label_rule <- paste("\npredictor must name what was studied, so that it makes sense on its own ('time spent on social media',",
+label_rule <- paste("\npredictor must name what was studied, so that it makes sense on its own ('time spent on an activity',",
                     "not 'time', 'intervention', 'causal' or 'correlational'). When the text says an effect was tested but",
                     "not what was found, result is 'not reported', not 'null'.")
 expl_spec <- list(
@@ -155,6 +161,7 @@ save_csv(clusters, file.path(OUT, "explanation_clusters.csv"))
 # Keys for the explanatory studies: E1, E2, ... by citations.
 expl_papers <- expl_papers %>% arrange(desc(citations)) %>% mutate(key = paste0("E", row_number()))
 findings <- findings %>% left_join(select(expl_papers, paperId, key, title, year, authors, venue, citations, doi, any_of("found_by")), by = "paperId")
+findings$without_name <- findings$paperId %in% extra_ids          # found by tags or meaning and using none of the names: marked ‡
 save_csv(findings, file.path(OUT, "explanation_findings.csv"))
 # A dream over the findings (R/dream.R): for explanations with opposite findings, a question about the studies that might
 # separate them, answered for each study without its result. Accepted ones go to the discussion below.
@@ -219,8 +226,10 @@ report_expl <- c(
           sum(!expl_cands$paperId %in% extra_ids), n_mention, if (n_ft_coded) sprintf(" (%d of them from the full text)", n_ft_coded) else "",
           nrow(expl_papers), sum(expl_papers$role == "mediator"), nrow(findings),
           n_distinct(findings$predictor), sum(clusters$cluster != NO_FIT)), "",
+  if (nrow(expl_all) > nrow(pool)) c(sprintf("_This step's own search for explanations added %d papers to the %d that step 1 collected. They are in `search_cache/explanations.csv`, not in `all_papers.csv`._",
+                                           nrow(expl_all) - nrow(pool), nrow(pool)), ""),
   if (n_extra_found) c(sprintf(paste0("_Found without a name: OpenAlex's tags and meaning search found %d more studies with an abstract that use none of the names. The %d most important ",
-                 "were coded as well (%d coded, %d of them explain the concept); they are marked ‡ in the tables and `tags` or `meaning` under found_by in the files._"),
+                 "were coded as well (%d coded, %d of them explain the concept); they are marked ‡ in the tables and TRUE under without_name in explanation_findings.csv._"),
           n_extra_found, n_extra, sum(expl_cands$paperId %in% extra_ids), sum(expl_papers$paperId %in% extra_ids)), ""),
   sprintf(paste0("_Selection: %s%s. %s%d repeated records (preprints, corrections) were merged; %d studies without an abstract ",
                  "could not be coded._"), shares_txt,
@@ -234,7 +243,9 @@ report_expl <- c(
   paste0(sprintf("_Predictors sorted by %s: families in capitals, specific explanations below them. See predictor_clusters.json (editable)._", cl$method %||% "a language model"),
          if (!is.null(q)) sprintf(" _%d of %d predictors fit no explanation and are left out of the verdicts. A second sorting of a sample, from the definitions alone, agreed for %.0f%%%s._",
                                   q$ungrouped, q$predictors, 100 * q$first_agreement,
-                                  if (q$redefined > 0) sprintf("; %d unclear explanations were then redefined or dissolved, after which it agreed for %.0f%%", q$redefined, 100 * q$agreement) else "") else ""), "",
+                                  if (q$redefined > 0) sprintf("; %d unclear explanations were then redefined or dissolved, after which it agreed for %.0f%%", q$redefined, 100 * q$agreement) else "") else "",
+         if (!is.null(q$direction_checked) && q$direction_checked > 0) sprintf(" _The wording of %d predictors was checked against their explanation in a request of its own: %d are worded the other way round (the lack or the opposite of it) and are counted reversed._",
+                                  q$direction_checked, q$reversed) else ""), "",
   "_Verdicts per explanation, from one result per study: **confident** = at least 70% of studies find the same direction and at most 10% the opposite; **mostly null** = at least half find no effect; **mixed** = anything else; fewer than 3 studies = too few. Rules, not the model, set the verdicts; read the findings before relying on them._", "",
   sprintf("_↑ = more of the explanation goes with more %s; ↓ = with less._", concept), "",
   clusters_md(clusters, family_n, "Explanation", "_No explanatory studies found._"), "",

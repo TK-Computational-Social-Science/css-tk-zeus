@@ -4,8 +4,8 @@
 # groupings, matches between concepts, what might separate opposite findings. A proposal counts only when a check
 # the code can run accepts it; rejected proposals stay in the files with the numbers that rejected them.
 #
-#   after step 1  traditions: the model groups the research traditions the readings name; a second, blind sorting
-#                 must agree (blind agreement). Shown under the map and as pages in the wiki.
+#   (step 1       has no dream since 0.6.1: the grouping of research traditions passed its check almost always, so it
+#                 was no proposal that could fail. It is now part of the memory, as a grouping: mem_traditions() in R/leads.R.)
 #   after step 3  moderators: for an explanation with opposite findings the model proposes one yes/no question about
 #                 the studies (not their results); a second request answers it per study without seeing the results;
 #                 accepted when the two sides point different ways (blind split). Given to step 3's discussion.
@@ -15,9 +15,12 @@
 #   step 6        a reading list: papers of step 4's pool closest to how the coded studies word the predictor are coded
 #                 too, with the same instructions (the coder's own role decides); moderators of mixed effects; which
 #                 effects are the same variable as an explanation of step 3 (blind agreement).
-#   step 7        indirect paths (the predictor affects M in step 6, M explains the outcome in step 3) and moderators
-#                 of opposite direct tests. Given to step 7's discussion and report.
-# Steps 2 and 5 have one record each and get no dream.
+#   step 7        indirect paths (the predictor affects M in step 6, M explains the outcome in step 3), moderators of
+#                 opposite direct tests, and possible mediators: explanations of the outcome that no study of the
+#                 predictor measured and that the predictor would change, by the model's judgement asked twice
+#                 (blind agreement). Paths and moderators go to step 7's discussion and report; possible mediators
+#                 only to the gaps and research leads of the memory (they are hypotheses, not findings).
+# Steps 1, 2 and 5 get no dream.
 #
 # Files: memory/dreams/<point>.json (every proposal, its check and its fate), memory/dreams/summary.json (yield per
 # type), memory/dream_parts/ (one answer per distinct request, so a rerun asks nothing again).
@@ -27,6 +30,7 @@
 # Usage: R/llm.R and R/memory.R sourced; dplyr, purrr, jsonlite, tibble loaded.
 
 DREAM_VERSION <- 1
+MEDIATOR_MAX  <- 30                                       # explanations offered as possible mediators, the most studied first
 DREAM_SYS <- "You are a careful methodologist reviewing the notes of a literature review. Use only what is listed."
 DREAM_CAP <- c(fast = 3, middle = 10, slow = Inf)       # moderators tried per step
 TOPUP_N   <- c(fast = 30, middle = 80, slow = 150)      # studies added to step 6 by its reading list
@@ -35,17 +39,8 @@ dream_on   <- function() memory_on() && dream_mode() != "off"
 dream_acts <- function() memory_on() && dream_mode() == "on"
 .tier_of <- function(tier, x) x[[if (tier %in% names(x)) tier else "fast"]]
 
-# One answer per distinct request, saved; a failed request gives NULL and is asked again next run.
-dream_ask <- function(root, prompt, schema, system = DREAM_SYS, effort = "low") {
-  parts <- file.path(root, "memory", "dream_parts"); dir.create(parts, recursive = TRUE, showWarnings = FALSE)
-  f <- file.path(parts, paste0(.md5(c(DREAM_VERSION, system, prompt, as.character(toJSON(schema, auto_unbox = TRUE)))), ".json"))
-  if (file.exists(f)) return(tryCatch(read_json(f, simplifyVector = FALSE), error = function(e) NULL))
-  res <- tryCatch(llm_json(prompt, schema, system, effort = effort), error = function(e) NULL)
-  if (is.null(res)) return(NULL)
-  res <- tryCatch(fromJSON(as.character(toJSON(res, auto_unbox = TRUE, null = "null")), simplifyVector = FALSE), error = function(e) NULL)
-  if (!is.null(res)) write_json(res, f, auto_unbox = TRUE, null = "null")
-  res
-}
+# One answer per distinct request, saved; a failed request gives NULL and is asked again next run (mem_ask() in R/leads.R).
+dream_ask <- function(root, prompt, schema, system = DREAM_SYS, effort = "low") mem_ask(file.path(root, "memory", "dream_parts"), DREAM_VERSION, prompt, schema, system, effort)
 .enum <- function(...) list(type = "string", enum = list(...))      # (R/coding.R's enum(), which step 7 does not load)
 .ch <- function(x) if (is.null(x) || !length(x)) NA_character_ else trimws(as.character(unlist(x)[1]))
 .dmap <- function(items, f) if (!length(items)) list() else if (exists("llm_map")) llm_map(items, f) else lapply(items, f)
@@ -69,6 +64,7 @@ dream_summary <- function(root) {
   pts <- list.files(dir, "^step[0-9]\\.json$", full.names = TRUE)
   rows <- bind_rows(lapply(pts, function(f) { x <- .mj(f); ps <- x$proposals %||% list(); if (!length(ps)) return(NULL)
     tibble(point = x$point, type = vapply(ps, function(p) .ch(p$type), ""), fate = vapply(ps, function(p) .ch(p$fate), "")) }))
+  if (nrow(rows)) rows <- rows[rows$type != "traditions", ]            # runs of 0.6.0 counted the grouping of traditions as a dream
   topup <- .mj(file.path(dir, "step6.json"))$topup
   out <- if (!nrow(rows)) list() else lapply(split(rows, paste(rows$point, rows$type)), function(r) list(point = r$point[1], type = r$type[1],
     proposed = nrow(r), accepted = sum(r$fate == "accepted"), rejected = sum(r$fate == "rejected"), untested = sum(r$fate == "untested")))
@@ -76,7 +72,7 @@ dream_summary <- function(root) {
              file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, null = "null")
   invisible(out)
 }
-DREAM_TYPES <- c(traditions = "Traditions grouped", moderator = "Moderator of opposite findings", same_as_predictor = "Explanation that is the predictor, a variant or its opposite",
+DREAM_TYPES <- c(untested_mediator = "Possible mediator not yet studied", moderator = "Moderator of opposite findings", same_as_predictor = "Explanation that is the predictor, a variant or its opposite",
                  same_variable = "Effect that is the same variable as an explanation", indirect_path = "Indirect path", topup = "Studies added by the reading list")
 dream_report_lines <- function(root, points) {
   if (!dream_on()) return(character())
@@ -102,6 +98,7 @@ dream_safely <- function(expr, what) tryCatch(expr, error = function(e) { messag
 # Blind split. rows: key, text (what was studied, design, context; never the result), dir ("increases"/"decreases").
 # yes and no must each hold at least min_n studies (with 2 a chance split was accepted in a trial), each side at least `share` one way, and the two sides different ways.
 split_check <- function(dirs, answers, min_n = 3, share = 0.75) {
+  answers <- ifelse(is.na(answers), "unclear", answers)             # a study the model left out is on neither side
   side <- function(a) { d <- dirs[answers == a]; n <- length(d); if (!n) return(list(n = 0L, way = NA_character_, share = 0))
     t <- sort(table(d), decreasing = TRUE); list(n = n, way = names(t)[1], share = as.numeric(t[1]) / n, increases = sum(d == "increases"), decreases = sum(d == "decreases")) }
   y <- side("yes"); n <- side("no")
@@ -157,64 +154,17 @@ dream_moderators <- function(root, groups, point, cap, outcome_word) {
 dream_classify <- function(root, items, ask_text, labels, none = "none") {
   # items: tibble(code, text). Returns tibble(code, first, second, agreed)
   sch <- obj_schema(list(items = list(type = "array", items = obj_schema(list(code = list(type = "string"), relation = do.call(.enum, as.list(c(labels, none))))))))
-  one <- function(order) { it <- items[order, ]
+  one <- function(order, ask_text) { it <- items[order, ]
     a <- dream_ask(root, paste0(ask_text, "\n\nItems:\n", paste(sprintf("%s: %s", it$code, it$text), collapse = "\n"),
                                 "\n\nGive every item's code with one relation."), sch)
     out <- setNames(rep(NA_character_, nrow(items)), items$code)
     for (x in a$items %||% list()) { k <- .ch(x$code); if (!is.na(k) && k %in% names(out)) out[[k]] <- .ch(x$relation) }
     out }
   if (!nrow(items)) return(tibble(code = character(), first = character(), second = character(), agreed = character()))
-  f <- one(seq_len(nrow(items))); s <- one(rev(seq_len(nrow(items))))
+  # With one item the other order is the same request (and the same saved answer): the second is then worded as a check of its own.
+  f <- one(seq_len(nrow(items)), ask_text)
+  s <- one(rev(seq_len(nrow(items))), if (nrow(items) == 1) paste0(ask_text, "\n(A second, independent reading: decide afresh.)") else ask_text)
   tibble(code = items$code, first = unname(f), second = unname(s), agreed = ifelse(!is.na(f) & f == s, f, NA_character_))
-}
-
-# ---- After step 1: traditions --------------------------------------------------------------------------------
-dream_traditions <- function(root, read, max_labels = 300) {
-  if (!dream_on() || is.null(read) || !nrow(read) || !"tradition" %in% names(read)) return(NULL)
-  r <- read[!is.na(read$tradition) & nchar(trimws(read$tradition)) > 2, ]
-  r$tradition <- trimws(tolower(r$tradition))
-  freq <- sort(table(r$tradition), decreasing = TRUE)
-  if (length(freq) < 4) return(NULL)
-  labs <- head(names(freq), max_labels)
-  codes <- paste0("L", seq_along(labs))
-  g_schema <- obj_schema(list(traditions = list(type = "array", items = obj_schema(list(name = list(type = "string"), description = list(type = "string"),
-                                                                                      members = str_array("Codes of the labels in this tradition"))))))
-  g <- dream_ask(root, paste0("Readers of a literature named the research tradition of each paper. Group these labels into at most 15 research traditions: ",
-    "labels that name the same tradition, school or body of work go together. Leave out labels that fit no group.\n\nLabels (code: label, number of papers):\n",
-    paste(sprintf("%s: %s (%d)", codes, labs, as.integer(freq[labs])), collapse = "\n")), g_schema)
-  groups <- Filter(function(x) !is.na(.ch(x$name)), g$traditions %||% list())
-  if (length(groups) < 2) return(dream_save(root, "step1", list(list(type = "traditions", fate = "untested", proposal = list(), check = list(reason = "no grouping returned")))))
-  gnames <- vapply(groups, function(x) .ch(x$name), ""); gcodes <- paste0("G", seq_along(groups))
-  first <- setNames(rep(NA_character_, length(labs)), codes)
-  for (i in seq_along(groups)) for (m in unlist(groups[[i]]$members)) { m <- trimws(m); if (m %in% codes) first[[m]] <- gcodes[i] }
-  # The blind check: the labels sorted into the named traditions by a second request, in batches.
-  s_schema <- obj_schema(list(sorted = list(type = "array", items = obj_schema(list(code = list(type = "string"), tradition = list(type = "string"))))))
-  book <- paste(sprintf("%s = %s: %s", gcodes, gnames, vapply(groups, function(x) coalesce(.ch(x$description), ""), "")), collapse = "\n")
-  batches <- split(seq_along(labs), ceiling(seq_along(labs) / 100))
-  second <- setNames(rep(NA_character_, length(labs)), codes)
-  for (res in .dmap(batches, function(b) dream_ask(root, paste0("Sort each label into one of these research traditions, or 'none'.\n\nTraditions:\n", book,
-      "\n\nLabels:\n", paste(sprintf("%s: %s", codes[rev(b)], labs[rev(b)]), collapse = "\n"), "\n\nGive each label's code and the tradition's code (G1, G2, ...) or none."), s_schema)))
-    for (x in res$sorted %||% list()) { k <- .ch(x$code); v <- .ch(x$tradition); if (!is.na(k) && k %in% codes) second[[k]] <- v }
-  agreed <- ifelse(!is.na(first) & first == second, first, NA_character_)
-  props <- lapply(seq_along(groups), function(i) {
-    mem <- labs[which(agreed == gcodes[i])]; prop <- labs[which(first == gcodes[i])]
-    papers <- r[r$tradition %in% mem, ]
-    list(type = "traditions", name = gnames[i], description = .ch(groups[[i]]$description), proposal = list(labels = prop),
-         check = list(method = "blind agreement", labels_agreed = mem, labels_proposed = length(prop)),
-         fate = if (length(mem) >= 2 && length(mem) >= 0.5 * length(prop) && nrow(papers) >= 3) "accepted" else "rejected",
-         papers = papers$paperId, n_papers = nrow(papers),
-         approaches = as.list(table(papers$approach)), levels = as.list(table(papers$level)))
-  })
-  dream_save(root, "step1", props, list(n_labels = length(freq), n_sorted = length(labs)))
-}
-dream_traditions_lines <- function(root) {
-  acc <- dream_accepted(root, "step1", "traditions"); if (!length(acc) || !dream_acts()) return(character())
-  acc <- acc[order(-vapply(acc, function(a) as.integer(a$n_papers %||% 0L), 0L))]
-  n <- function(a, k, w) as.integer(a[[k]][[w]] %||% 0L)
-  c("**Research traditions** _(the readers' labels grouped by a language model and kept where a second, blind sorting agreed; `memory/dreams/step1.json`)_:", "",
-    "| Tradition | Papers | Theoretical | Qualitative | Quantitative | Individual level |", "|---|---|---|---|---|---|",
-    vapply(acc, function(a) sprintf("| %s | %d | %d | %d | %d | %d |", a$name, as.integer(a$n_papers), n(a, "approaches", "theoretical"), n(a, "approaches", "qualitative"),
-                                    n(a, "approaches", "quantitative"), n(a, "levels", "individual")), ""), "")
 }
 
 # ---- After step 3 / step 6 / step 7: moderators ---------------------------------------------------------------
@@ -223,8 +173,12 @@ dream_traditions_lines <- function(root) {
 opposite_groups <- function(findings, kind, about_fn) {
   if (is.null(findings) || !nrow(findings)) return(list())
   f <- findings[findings$cluster != "ungrouped" & !is.na(findings$key), ]
+  if ("evidence" %in% names(f)) f <- f[!f$evidence %in% "review of other studies", ]        # shown, not counted (as in the verdicts)
+  f <- f[!f$counted %in% "not reported", ]
   out <- lapply(split(f, f$cluster), function(x) {
-    x <- x[!duplicated(x$key), ]
+    # One result per study, as the verdicts count: a study with results both ways is "mixed", on neither side.
+    per <- tapply(x$counted, x$key, function(r) if (length(unique(r)) == 1) r[1] else "mixed/conditional")
+    x <- x[!duplicated(x$key), ]; x$counted <- unname(per[x$key])
     inc <- sum(x$counted == "increases"); dec <- sum(x$counted == "decreases")
     if (inc < 2 || dec < 2 || min(inc, dec) < 0.2 * (inc + dec)) return(NULL)
     list(id = paste0(kind, ":", x$cluster[1]), name = x$cluster[1], about = about_fn(x$cluster[1]), n = nrow(x),
@@ -297,7 +251,7 @@ dream_reading_list <- function(root, pool, coded, extra_wordings, tier, close_fn
   w <- unlist(lapply(unname(coded), function(p) if (identical(p$role, "tests_effects")) vapply(Filter(function(e) .ch(e$tested) %in% c("predictor", "opposite"), p$effects), function(e) .ch(e$predictor_as_studied), "")))
   w <- unique(c(w[!is.na(w)], extra_wordings))
   if (!length(w)) return(NULL)
-  cand <- pool[!pool$paperId %in% names(coded) & !is.na(pool$abstract) & nchar(pool$abstract) > 100 &
+  cand <- pool[!pool$paperId %in% names(coded) & !is.na(pool$abstract) & nchar(pool$abstract) > 200 &
                !not_a_study(pool$title, if ("oa_type" %in% names(pool)) pool$oa_type), ]
   if (!nrow(cand)) return(NULL)
   cand$closeness <- close_fn(paste(w, collapse = "; "), paste(cand$title, cand$abstract))
@@ -347,10 +301,16 @@ resolve_name <- function(x, names) {
 }
 
 # ---- Step 7: indirect paths and moderators of opposite direct tests ---------------------------------------------
-dir_of <- function(verdict, inc, dec) {
+# The direction a group of studies gives: the rule-based verdict when it is confident; "mostly" when one direction has at least
+# 3 studies, at least twice the other and at least half of all results (before 0.6.1 two studies against none were enough, also
+# under a verdict of "too few" or "mostly null", so paths and leads were built on next to nothing).
+dir_of <- function(verdict, inc, dec, nul = 0, mix = 0) {
   v <- tolower(coalesce(verdict, ""))
-  if (grepl("confident: increases", v)) "increases" else if (grepl("confident: decreases", v)) "decreases" else
-    if (isTRUE(inc >= 2 * max(dec, 1))) "mostly increases" else if (isTRUE(dec >= 2 * max(inc, 1))) "mostly decreases" else "unclear"
+  if (grepl("confident: increases", v)) return("increases")
+  if (grepl("confident: decreases", v)) return("decreases")
+  if (grepl("too few|mostly null|no verdict", v)) return("unclear")
+  inc <- coalesce(inc, 0); dec <- coalesce(dec, 0); all <- inc + dec + coalesce(nul, 0) + coalesce(mix, 0)
+  if (inc >= 3 && inc >= 2 * dec && inc >= all / 2) "mostly increases" else if (dec >= 3 && dec >= 2 * inc && dec >= all / 2) "mostly decreases" else "unclear"
 }
 dream_step7 <- function(root, studies, predictor, outcome, tier) {
   if (!dream_on()) return(NULL)
@@ -362,7 +322,7 @@ dream_step7 <- function(root, studies, predictor, outcome, tier) {
   for (m in dream_accepted(root, "step6", "same_variable")) {
     r6 <- c6[c6$cluster == m$concept, ]; r3 <- c3[c3$cluster == m$explanation, ]
     if (!nrow(r6) || !nrow(r3)) next
-    a <- dir_of(r6$verdict, .n(r6$inc), .n(r6$dec)); b <- dir_of(r3$verdict, .n(r3$inc), .n(r3$dec))
+    a <- dir_of(r6$verdict, .n(r6$inc), .n(r6$dec), .n(r6$nul), .n(r6$mix)); b <- dir_of(r3$verdict, .n(r3$inc), .n(r3$dec), .n(r3$nul), .n(r3$mix))
     sb <- sign(b) * if (identical(m$relation, "reversed")) -1 else 1
     implied <- if (sign(a) * sb > 0) "more of the predictor, more of the outcome" else if (sign(a) * sb < 0) "more of the predictor, less of the outcome" else "no direction (one half is unclear)"
     props[[length(props) + 1]] <- list(type = "indirect_path", mediator = m$concept, explanation = m$explanation, relation = m$relation,
@@ -380,7 +340,37 @@ dream_step7 <- function(root, studies, predictor, outcome, tier) {
     groups <- opposite_groups(f, "link", function(n) predictor)
     props <- c(props, dream_moderators(root, groups, "step7", .tier_of(tier, DREAM_CAP), outcome))
   }
+  props <- c(props, dream_safely(dream_mediators(root, c3, predictor, outcome), "possible mediators"))
   dream_save(root, "step7", props)
+}
+# Possible mediators: explanations of the outcome with a direction (step 3) that step 6 found no study of, and that are not the
+# predictor under another name (step 4). The model says, twice and blind, whether more of the predictor would raise or lower each.
+dream_mediators <- function(root, c3, predictor, outcome) {
+  if (is.null(c3) || !nrow(c3)) return(list())
+  r2 <- .mj(file.path(root, "predictor", "result.json")); book <- .mj(file.path(root, "outcome", "predictor_clusters.json"))$generated$clusters
+  taken <- c(vapply(Filter(function(p) identical(p$type, "same_variable"), dream_read(root, "step6")$proposals %||% list()), function(p) .ch(p$explanation), ""),
+             vapply(Filter(function(p) identical(p$type, "same_as_predictor"), dream_read(root, "step4")$proposals %||% list()), function(p) .ch(p$concept), ""))
+  c3$dir <- vapply(seq_len(nrow(c3)), function(i) dir_of(c3$verdict[i], .n(c3$inc[i]), .n(c3$dec[i]), .n(c3$nul[i]), .n(c3$mix[i])), "")
+  ex <- c3[c3$cluster != "ungrouped" & c3$dir != "unclear" & !c3$cluster %in% taken & .n(c3$studies) >= 3, ]
+  ex <- head(ex[order(-.n(ex$studies)), ], MEDIATOR_MAX)
+  if (!nrow(ex)) return(list())
+  desc <- setNames(vapply(book %||% list(), function(b) .ch(b$description), ""), vapply(book %||% list(), function(b) .ch(b$name), ""))
+  ex$code <- paste0("M", seq_len(nrow(ex)))
+  cls <- dream_classify(root, tibble(code = ex$code, text = paste0(ex$cluster, ifelse(is.na(desc[ex$cluster]), "", paste0(": ", desc[ex$cluster])))),
+    paste0("A research idea. Predictor: ", predictor, ".\nDefinition: ", .ch(r2$generated$predictor_definition), "\nProposed mechanism: ", .ch(r2$inputs$mechanism),
+           "\n\nBelow are variables that a literature review has linked to an outcome. For each, say what MORE of the predictor would do to it, judging only from ",
+           "the definition and the mechanism: raise it (increases), lower it (decreases), or neither with any clear reason (none). Be strict: choose none unless ",
+           "the mechanism gives a clear reason."), c("increases", "decreases"))
+  sgn <- function(x) if (grepl("increases", x)) 1 else if (grepl("decreases", x)) -1 else 0
+  out <- lapply(seq_len(nrow(ex)), function(i) {
+    if (is.na(cls$first[i]) || cls$first[i] == "none") return(NULL)
+    ok <- !is.na(cls$agreed[i]); s <- sgn(cls$first[i]) * sgn(ex$dir[i])
+    list(type = "untested_mediator", concept = ex$cluster[i], relation = cls$first[i], proposal = list(relation = cls$first[i]),
+         check = list(method = "blind agreement", second = cls$second[i]), fate = if (ok) "accepted" else "rejected",
+         to_outcome = list(direction = ex$dir[i], studies = .n(ex$studies[i]), verdict = ex$verdict[i]),
+         implied = if (s > 0) "more of the predictor, more of the outcome" else "more of the predictor, less of the outcome")
+  })
+  Filter(Negate(is.null), out)
 }
 dream_paths <- function(root) if (!dream_acts()) list() else dream_accepted(root, "step7", "indirect_path")
 dream_path_lines <- function(root, for_model = FALSE) {

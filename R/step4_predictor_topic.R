@@ -81,7 +81,7 @@ gen <- generate_cached(
     "- predictor_terms: 10-16 phrases (2-4 words) that published studies use for this predictor ",
     "or close variants of it, as exact search phrases.\n",
     "- predictor_markers: 10-16 single concrete words that signal the predictor in an abstract ",
-    "(e.g. specific behaviors); end a word with * to match its forms (hug*).\n",
+    "(e.g. specific behaviors); end a word with * to match its forms (walk* for walk, walks, walking).\n",
     "- mechanism_terms: 10-14 phrases (2-4 words) naming the theoretical pathway(s) in the ",
     "mechanism as the literature names them (established theories and constructs).\n",
     "- mechanism_context: 8-12 single words (with * allowed), at least one of which must appear in ",
@@ -288,7 +288,7 @@ pool$design <- case_when(
   has("systematic review|literature review|\\breview of")   ~ "review",
   has("experiment|randomi[sz]|vignette|conjoint|manipulat|treatment group|field trial") ~ "experiment",
   has("panel data|panel study|longitudinal|waves")           ~ "panel",
-  has("content analysis|text analysis|tweets|twitter|speeches|transcripts|floor debate|news coverage|machine learning") ~ "text/content",
+  has("content analysis|text analysis|posts|social media data|transcripts|documents|corpus|news coverage|machine learning") ~ "text/content",
   has("survey|respondents|questionnaire|cross-sectional")    ~ "survey",
   has("interview|ethnograph|qualitative|case study")         ~ "qualitative",
   has("theor|framework|conceptual|essay")                    ~ "theory",
@@ -355,12 +355,12 @@ save_csv(pool, file.path(OUT, "all_papers.csv"))
 #         "lowers [political trust]", "effect on [vote choice]".
 verbs <- paste0("(?:increas|decreas|reduc|lower|rais|improv|undermin|eroded?|erod|boost|harm|",
                 "damag|heighten|weaken|strengthen|diminish|foster|predict|affect|influenc|shap|",
-                "driv|fuel|exacerbat|mitigat|alleviat|depress|enhanc|amplif|polariz)\\w*")
+                "driv|fuel|exacerbat|mitigat|alleviat|depress|enhanc|amplif)\\w*")
 filler <- c("the","a","an","their","its","both","levels","level","of","in","on","more","less",
             "this","these","that","such","subsequent","overall","not","only","also","perceived",
-            "significantly","substantially","strongly","respondents","individuals","people","citizens",
-            "voters","associated","increased","decreased","parties","exposure","polarized","online",
-            "political","whether","how","what","them","those","toward","towards")
+            "significantly","substantially","strongly","respondents","individuals","people","participants",
+            "associated","increased","decreased","exposure",
+            "whether","how","what","them","those","toward","towards")
 extract_outcomes <- function(s) {
   if (is.na(s)) return(character())
   m <- regmatches(s, gregexpr(paste0("(?i)(?:", verbs, "|effects? (?:on|of)|impact on)\\s+((?:[a-z-]+\\s+){0,4}[a-z-]+)"),
@@ -493,8 +493,8 @@ report <- c(
   "_Caveats for steps 4 and 5: designs, findings and null results in sections 5 and 11-15 are pulled from abstracts by keyword rules, so they",
   "are leads, not coded results. Similarity is word overlap. Semantic Scholar covers books and",
   "non-English work poorly, and the searches are capped at the 1000 most-cited papers each. The map in section 1 rests on abstracts of a sample._", "",
-  dream_step4_lines(ROOT), report_effects, dream_report_lines(ROOT, c("step4", "step6")), memory_pointer())
-writeLines(report, file.path(OUT, "report.md"))
+  dream_step4_lines(ROOT), report_effects)
+writeLines(report, file.path(OUT, "report.md"))                     # written again below with the memory's gaps and leads
 
 key_ids <- unique(unlist(map(sec, "paperId")))
 save_bibtex(tibble(paperId = key_ids), file.path(OUT, "key_papers.bib"))
@@ -507,5 +507,6 @@ write_json(list(step = "4-6", created = format(Sys.time(), "%Y-%m-%d %H:%M"),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
 
 # The run's memory (R/memory.R), now with steps 4-6; a failure leaves the results as they are.
-memory_update(ROOT)
+mem <- memory_update(ROOT)
+writeLines(c(report, tryCatch(memory_leads_lines(mem), error = function(e) character()), dream_report_lines(ROOT, c("step4", "step6")), memory_pointer()), file.path(OUT, "report.md"))
 message(sprintf("\nSteps 4-6 done. %d papers. Report: %s", nrow(pool), file.path(OUT, "report.md")))

@@ -32,13 +32,15 @@ S2_FIELDS <- "paperId,title,abstract,year,venue,citationCount,authors,externalId
 .rate_gate <- function(name, interval = 0.5) {
   lock  <- file.path(tempdir(), paste0("rate_", name, ".lock"))
   stamp <- file.path(tempdir(), paste0("rate_", name, ".last"))
-  repeat { if (dir.create(lock, showWarnings = FALSE)) break; Sys.sleep(0.05) }
+  # A lock older than 30 s was left by a process that was killed while holding it: take it over instead of waiting for ever.
+  repeat { if (dir.create(lock, showWarnings = FALSE)) break
+    age <- as.numeric(difftime(Sys.time(), file.info(lock)$mtime, units = "secs")); if (isTRUE(age > 30)) unlink(lock, recursive = TRUE)
+    Sys.sleep(0.05) }
   on.exit(unlink(lock, recursive = TRUE))
   last <- suppressWarnings(as.numeric(tryCatch(readLines(stamp, warn = FALSE)[1], error = function(e) NA)))
   if (!is.na(last)) { w <- interval - (as.numeric(Sys.time()) - last); if (w > 0) Sys.sleep(w) }
   writeLines(format(as.numeric(Sys.time()), digits = 15), stamp)
 }
-.s2_last <- new.env(); .s2_last$t <- 0
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 # One request, rate-limited to ~1/sec (the default for keys), retrying on 429/5xx and failed
@@ -56,7 +58,7 @@ s2_request <- function(url, query = list(), body = NULL, tries = 9) {
     if (s %in% c(429, 500, 502, 503, 504)) {
       if (i == tries) break
       ra <- if (!is.null(r)) suppressWarnings(as.numeric(headers(r)[["retry-after"]]))
-      w <- if (length(ra) && !is.na(ra)) ra else min(2^i, 120)
+      w <- if (length(ra) && !is.na(ra)) min(ra, 300) else min(2^i, 120)     # never longer than 5 minutes, whatever the server names
       if (w > 20) message(sprintf("  (Semantic Scholar is busy; waiting %.0f s)", w))
       Sys.sleep(w); next
     }
@@ -201,7 +203,7 @@ text_similarity <- function(text, docs) {
   toks <- map(all, tok)
   vocab <- unique(unlist(toks))
   if (!length(vocab)) return(rep(0, length(docs)))
-  m <- t(vapply(toks, function(t) tabulate(match(t, vocab), length(vocab)), numeric(length(vocab))))
+  m <- matrix(unlist(lapply(toks, function(t) tabulate(match(t, vocab), length(vocab)))), nrow = length(toks), byrow = TRUE)   # (also right with a one-word vocabulary)
   idf <- log(nrow(m) / pmax(1, colSums(m > 0)))
   m <- m * rep(idf, each = nrow(m))
   nrm <- sqrt(rowSums(m^2)); nrm[nrm == 0] <- 1
@@ -245,7 +247,10 @@ search_keywords <- function(words, label, year = NULL, max_results = 100, min_hi
 
 # Merge result sets, one row per paper, recording which searches found it.
 merge_found <- function(...) {
-  bind_rows(...) %>% filter(!is.na(paperId)) %>% group_by(paperId) %>%
+  all <- bind_rows(...)
+  if (!nrow(all) || !"paperId" %in% names(all)) return(tibble(paperId = character(), found_by = character(), title = character(), abstract = character(),
+    year = integer(), venue = character(), citations = integer(), authors = character(), doi = character(), pdf = character()))   # every search came back empty
+  all %>% filter(!is.na(paperId)) %>% group_by(paperId) %>%
     summarise(found_by = paste(sort(unique(src)), collapse = "+"), across(-src, first), .groups = "drop")
 }
 
@@ -284,9 +289,10 @@ foundational_works <- function(seed_ids, top = 100, seed_dois = NULL) {
       # Works OpenAlex has without a DOI (often books and chapters): try a title match
       # in Semantic Scholar for the ones frequent enough to be listed.
       for (i in which(startsWith(mapped$paperId, "OpenAlex:") & mapped$n >= th)) {
+        want <- gsub("[^a-z]", "", tolower(mapped$title[i]))
+        if (is.na(want) || nchar(want) < 10) next                   # no title, or one in another script: no match by letters
         m <- tryCatch(get_paper(mapped$title[i]), error = function(e) tibble())
-        if (nrow(m) && !is.na(m$paperId[1]) &&
-            tolower(gsub("[^a-z]", "", tolower(m$title[1]))) == gsub("[^a-z]", "", tolower(mapped$title[i])))
+        if (nrow(m) && !is.na(m$paperId[1]) && isTRUE(gsub("[^a-z]", "", tolower(m$title[1])) == want))
           mapped[i, intersect(names(m), names(mapped))] <- m[1, intersect(names(m), names(mapped))]
       }
       counts <- bind_rows(counts, select(mapped, paperId, n))
