@@ -519,12 +519,33 @@ The folders also hold the tables, codings, saved searches and logs.
 | The model wrote one predictor's name under a wrong field | Slow run: 6 studies were not compared | The checks now catch it; the six were compared in the rerun |
 | The codebook got only one round of additions | Slow run: 788 of 1,357 predictors fit no explanation | Up to five rounds; 516 in the rerun, partly because the new codebook itself fitted better |
 
-## Still open
+## Still open (version 0.6.3)
 
-- **Many of step 2's papers are off topic.** Its phrases for the predictor also match other subjects ("elite collaboration" is an
-  optimization algorithm too), so the first set's paper counts overstate what is known. The code now checks what each phrase
-  finds, but as the fresh middle run shows, it can also reject too much.
-- More than a third of the slow run's predictors fit no explanation. Many are tested by one study only.
-- Some explanations are broad, such as "personality trait profile" in the slow run.
-- In the first set step 2 did not yet code studies with the model, so its tiers do not differ. Its paper counts differ
-  because the model wrote new search terms. The code does this since later the same day; these runs do not show it.
+- **Nobody has checked the codings against the papers.** Every number in these sets is what a language model read. The code
+  catches answers in a broken shape, a model that disagrees with itself (second blind sorting, dreams that must give the
+  same answer twice) and citations of papers that are not in the list. It does not catch a wrong reading that is consistent.
+- **A narrowly defined predictor is studied mostly through neighbouring forms.** In the 0.6.2 set step 6 counts 24 of 429
+  (fast), 20 of 267 (middle) and 110 of 726 (slow) findings as on the predictor as defined; in the 0.6.3 set none. The reports
+  mark this and the research leads say so, but step 4's phrases still decide what is coded, and general phrases bring in
+  work on the wider subject.
+- **A quarter of step 3's predictors fit no explanation, and the explanations are many and small** (78 to 91 in the 0.6.2
+  set), so most verdicts are "mixed" or "too few studies". Some explanations are broad.
+- **The tiers of one topic are not steps of a ladder.** Each tier is a run of its own: the model writes names, phrases and
+  the codebook anew, so counts differ for reasons other than the tier (in the 0.6.2 set the middle run found fewer studies
+  that test effects than the fast run).
+- **Dreams make runs less repeatable:** two runs of the same tier can accept different proposals; the saved proposals show
+  why. A blind split can accept a chance pattern when few studies are on each side; the page shows the counts. On a thin
+  literature the dreams propose nothing.
+- **Some research leads cannot be run as worded:** the rule asks for a causal test also where the variable cannot be
+  assigned (age, race, role).
+- **Few full texts.** In the 0.6.2 set step 7 read 36 of 247 (middle) and 109 of 271 (slow) relevant studies in full text; in
+  the 0.6.3 set none of them was in the free databases.
+- **One model alone reasons in circles now and then** (55 requests in the six runs of the two newest sets). Asking again
+  with some randomness answered all but one.
+- **The slow run of the 0.6.2 set has 12 requests without an answer** in step 3 (see its section), and the handling of the
+  server's rate limit that came out of it has not yet met a real limit.
+- **`run_status.json` in the two newest sets** shows only the last start of step 7 (see their sections).
+
+The points this list had for the first sets have been dealt with since: the phrases of the old step 2 (now steps 4-6) are
+checked against the titles they find, more than a third of the predictors fitting no explanation is now about a quarter,
+and all tiers code studies with the model in steps 3 and 6. The sets of that time still show those problems.
