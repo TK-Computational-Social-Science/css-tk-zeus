@@ -119,7 +119,7 @@ for (new in names(OLD_FOLDERS)) for (old in OLD_FOLDERS[[new]]) if (dir.exists(f
 }
 # One folder, one tier. The tier a folder was run in: from run_status.json, else from the steps' results.
 folder_tier <- function(dir) {
-  get <- function(f, ...) tryCatch({ x <- jsonlite::read_json(file.path(dir, f)); for (k in c(...)) x <- x[[k]]; if (is.character(x) && length(x) == 1) x },
+  get <- function(f, ...) tryCatch({ if (!file.exists(file.path(dir, f))) return(NULL); x <- jsonlite::read_json(file.path(dir, f)); for (k in c(...)) x <- x[[k]]; if (is.character(x) && length(x) == 1) x },
                                    error = function(e) NULL)
   get("run_status.json", "tier") %||% get(file.path("outcome", "result.json"), "explanations", "tier") %||%
     get(file.path("predictor", "result.json"), "effects", "tier") %||% get(file.path("link", "result.json"), "tier")

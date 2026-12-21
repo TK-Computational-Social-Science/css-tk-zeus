@@ -542,9 +542,9 @@ mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
     "Reports: `outcome/report.md`, `predictor/report.md`, `link/report.md` in the output folder.", "",
     if (nrow(lev)) c("## What moves the outcome, by causal studies", "", if (!is.null(want)) sprintf("_The researcher wants the outcome to %s._", want), "", vapply(seq_len(nrow(lev)), function(i) lever(lev[i, ]), ""), ""),
     if (length(ideas)) c("## First research leads", "", vapply(head(ideas, 5), function(it) sprintf("- **%s** %s _(%s)_", it$id, it$title, IDEA_TYPES[[it$type]]), ""), "", "All of them: [[ideas]].", ""),
-    if (d$has3) c("## What explains the outcome (from step 3's discussion)", "", keylink(.sec(d$syn3)), ""),
-    if (d$has6) c("## What the predictor affects (from step 6's discussion)", "", keylink(.sec(d$syn6)), ""),
-    if (d$has7) c("## Has the relationship been tested? (from step 7's discussion)", "", keylink(.sec(d$syn7)), ""),
+    if (d$has3) c("## What explains the outcome (from step 3's discussion)", "", if (any(nzchar(.sec(d$syn3)))) keylink(.sec(d$syn3)) else "_This discussion was not written in this run (see the step's report); running the step again asks for it._", ""),
+    if (d$has6) c("## What the predictor affects (from step 6's discussion)", "", if (any(nzchar(.sec(d$syn6)))) keylink(.sec(d$syn6)) else "_This discussion was not written in this run (see the step's report); running the step again asks for it._", ""),
+    if (d$has7) c("## Has the relationship been tested? (from step 7's discussion)", "", if (any(nzchar(.sec(d$syn7)))) keylink(.sec(d$syn7)) else "_This discussion was not written in this run (see the step's report); running the step again asks for it._", ""),
     "_The studies were selected in fixed shares of designs: never read the mix of designs as a fact about the field._"))
   notes <- list.files(file.path(mem, "notes"), "\\.md$")
   grp <- function(kind) { e <- C[C$kind == kind, ] %>% arrange(coalesce(family, ""), desc(studies)); if (!nrow(e)) return("_None._")

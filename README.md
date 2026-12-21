@@ -141,6 +141,16 @@ by many users. Its defaults:
   task that takes 39 seconds. Some models ignore the setting and stay slow. The one exception is writing
   the codebook (1-4 requests per concept), which always gets high effort: with less, almost half of 495
   predictors fitted no explanation.
+- **Reasoning that does not end**: a reasoning model sometimes thinks in circles and never answers. The
+  workflow reads the reasoning as it arrives and gives the request up when it repeats itself or passes
+  300,000 characters (`LLM_MAX_THINK`), then asks once more with some randomness (temperature 0.7), which
+  usually breaks the circle. Before 0.6.2 each such request waited the full 15 minutes: on DeepSeek alone,
+  sorting the predictors and writing the discussion in step 3 of a fast run took 82 minutes without this
+  and 22 minutes with it (nine such requests, all answered on the second try).
+- **Embeddings are saved per run** (`embeddings/` in the output folder): the embedding server does not
+  return exactly the same numbers twice, which was enough to group the predictors differently when a
+  run was started again, so the codebook and every sorting were asked again. A repeated call now reads
+  the saved numbers (`LIT_EMBED_CACHE=0` turns this off).
 - **Back off together**: when the server is overloaded (HTTP 429/5xx) or a request stalls, all
   requests of the run pause for the server's Retry-After, or 10 s, then 20 s; at most 2 retries.
   An invalid answer is asked again once, at once.

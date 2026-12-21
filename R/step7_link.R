@@ -619,7 +619,7 @@ discuss <- function(n) {
 }
 max_discussed <- 200
 # A discussion saved from fewer studies (a model that could not take them all) is tried first, so a rerun asks nothing again.
-saved_lines <- tryCatch(read_json(file.path(OUT, "synthesis.json"), simplifyVector = TRUE)$based_on$studies, error = function(e) NULL)
+saved_lines <- if (file.exists(file.path(OUT, "synthesis.json"))) tryCatch(read_json(file.path(OUT, "synthesis.json"), simplifyVector = TRUE)$based_on$studies, error = function(e) NULL)
 if (!is.null(saved_lines)) for (k in c(100, 50)) if (nrow(studies) > k && identical(as.character(saved_lines), study_lines_of(k))) max_discussed <- k
 syn <- NULL
 repeat {

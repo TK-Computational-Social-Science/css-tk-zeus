@@ -31,7 +31,7 @@ Rscript check_setup.R                     # checks every API key without printin
 - Useful env vars: `LLM_MOCK=1` (mock model answers), `OFFLINE=1` (no network), `LLM_PARALLEL`,
   `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, whose effort is the constant `BOOK_EFFORT` in `R/codebook.R`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
   `LLM_JSON_MODE=prompt` (for servers that break JSON-schema output: MiniMax, vLLM Gemma),
-  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` / `LIT_INPUT2` (another input file for steps 1-3 / steps 4-6; with `LIT_OUTPUT` they keep a second topic apart, e.g. `inputs/phoneless_schools/`). (`FAST_MAX_CODE`, 500, is a constant in `R/coding.R`.)
+  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `LLM_MAX_THINK`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` / `LIT_INPUT2` (another input file for steps 1-3 / steps 4-6; with `LIT_OUTPUT` they keep a second topic apart, e.g. `inputs/phoneless_schools/`). (`FAST_MAX_CODE`, 500, is a constant in `R/coding.R`.)
 
 ## Architecture
 
@@ -132,6 +132,9 @@ Rscript check_setup.R                     # checks every API key without printin
   reading list (`TOPUP_N`), step 7's ranking and indirect paths. Step 7 also proposes possible mediators (`dream_mediators()`, blind agreement;
   gaps and leads only). `dir_of()` gives a direction only for a confident verdict or 3+ studies one way that are twice the other side and half
   of all results. Never in a coding prompt; `LIT_DREAM=0` off, `note` = no effect.
+- **Embeddings are saved per call** (`embed_texts()` in `R/clustering.R` -> `<LIT_OUTPUT>/embeddings/<md5>.bin`): the server's vectors differ
+  slightly between identical requests, which regrouped the predictors on a rerun (new codebook, every sorting asked again) and moved
+  the selection at a tier's cap. Keep anything that ranks or groups by embeddings behind `embed_texts()` or `sim_to()`.
 - **Everything is cached and resumable.** Searches of steps 1-6: `search_cache/` + `meta.json` (`R/cache.R`); codings:
   one file per request in `coding_parts/`, merged into `explanations_coded.json`; codebook and sortings:
   `cluster_parts/<md5>.json` (keyed by the prompt); full texts: `output/fulltext/`. Step 7: `search_meta.json`, `coded_papers.json`.
@@ -144,6 +147,10 @@ Rscript check_setup.R                     # checks every API key without printin
   by forks and by all steps of a run): `.llm_route()` skips endpoints set aside, `.ep_failed()` / `.ep_ok()` set them aside
   (two failures, used-up plan, gone, too slow: `LLM_MIN_SPEED`, `LLM_SLOW_FACTOR`) with doubling pauses and take them back
   after one good answer. `.openai_json_ep()` reports failures with `.llm_fail(kind, msg)`; a new kind needs a rule in `.ep_failed()`.
+  A reasoning model can think in circles and never answer (DeepSeek, 2026-12-21: 564,000 characters of reasoning, no answer, the full
+  `LLM_TIMEOUT` lost each time): `.post_chat()` reads the reasoning as it streams and ends the request when its last 300 characters
+  have occurred three times or it passes `LLM_MAX_THINK` (300,000) characters; `.openai_json_ep()` then asks once more at temperature 0.7
+  (at 0 it would circle again), and a second time counts as a bad answer. A timed-out request reports how much answer and reasoning had arrived.
   The fallback may have a small context (40,000 tokens): step 7's discussion halves its studies until a model takes it.
   Models may answer for only part of a batch: the coding, reading and comparing loops ask again up to `CODE_PASSES` rounds
   and halve the batch when a round returned under 70% (`smaller_batch()`).

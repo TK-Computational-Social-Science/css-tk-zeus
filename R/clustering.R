@@ -9,10 +9,43 @@
 
 # Embeddings for texts (OpenAI-compatible /embeddings), 100 per request; NULL if not configured
 # or if any request fails (the caller then uses tfidf_vectors()).
+#
+# The vectors of one call are saved in <LIT_OUTPUT>/embeddings/ and a repeated call (the same texts in the same order) reads
+# them. The embedding server does not return the same vectors twice (2026-12-21: components differed by up to 0.001 between
+# two identical requests), and that was enough to group the predictors differently on a rerun, which asked for a new codebook
+# and every sorting again, and to change which studies a capped tier selects. LIT_EMBED_CACHE=0 turns the saving off.
 embed_texts <- function(texts) {
   if (is.null(LLM_EMBED) || identical(Sys.getenv("LLM_MOCK"), "1")) return(NULL)
+  f <- embed_file(texts)
+  if (!is.null(f) && file.exists(f)) {
+    m <- tryCatch(embed_read(f), error = function(e) NULL)
+    if (!is.null(m) && nrow(m) == length(texts)) return(m)
+  }
+  out <- embed_request(texts)
+  if (is.null(out) || nrow(out) != length(texts)) return(NULL)
+  if (is.null(f)) return(out)
+  # What is returned is what was saved (4-byte numbers), so the first call and a repeated one give exactly the same.
+  tryCatch({ embed_write(out, f); embed_read(f) }, error = function(e) out)
+}
+embed_file <- function(texts) {
+  if (Sys.getenv("LIT_EMBED_CACHE", "1") == "0") return(NULL)
+  tf <- tempfile(); on.exit(unlink(tf)); writeLines(enc2utf8(c(LLM_EMBED$model %||% "", texts)), tf, useBytes = TRUE)
+  file.path(Sys.getenv("LIT_OUTPUT", "output"), "embeddings", paste0(unname(tools::md5sum(tf)), ".bin"))
+}
+embed_write <- function(m, f) {
+  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+  tmp <- paste0(f, ".", Sys.getpid()); con <- file(tmp, "wb")
+  writeBin(as.integer(dim(m)), con, size = 4L); writeBin(as.vector(m), con, size = 4L); close(con)
+  file.rename(tmp, f)
+}
+embed_read <- function(f) {
+  con <- file(f, "rb"); on.exit(close(con))
+  d <- readBin(con, "integer", 2L, size = 4L)
+  matrix(readBin(con, "numeric", d[1] * d[2], size = 4L), d[1], d[2])
+}
+embed_request <- function(texts) {
   url <- paste0(sub("/+$", "", LLM_EMBED$link), "/embeddings")
-  out <- tryCatch({
+  tryCatch({
     rows <- lapply(split(texts, ceiling(seq_along(texts) / 100)), function(chunk) {
       .rate_gate(paste0("embed_", gsub("[^A-Za-z0-9]", "", url)))
       h <- curl::new_handle(url = url, post = TRUE, timeout = 120, connecttimeout = 20,
@@ -26,8 +59,6 @@ embed_texts <- function(texts) {
     })
     do.call(rbind, rows)
   }, error = function(e) { message("  embeddings unavailable (", conditionMessage(e), "); using text similarity"); NULL })
-  if (!is.null(out) && nrow(out) != length(texts)) return(NULL)
-  out
 }
 
 # TF-IDF vectors over the labels' words (lowercase, crude stemming, stop words dropped).

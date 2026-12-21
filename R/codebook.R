@@ -244,7 +244,8 @@ add_missing_once <- function(items, s, cb, concept, concept_names, ask, parts, m
     "at least 3 of these ", frame$items, " share. Return ONLY the additions, at most 12; they must not overlap with the codebook or each other. ",
     "Put them in the codebook's own families, by the same name, wherever one fits. ",
     "Leave out ", frame$items, " that are vague, ", frame$vague, ", or share nothing with others.\n\n", frame$rules(concept),
-    "\n", cap(frame$items), ":\n", paste("-", items$text[left], collapse = "\n")), codebook_schema(frame), BOOK_SYS, BOOK_EFFORT, ok = has_book(1))), error = function(e) NULL)
+    "\n", cap(frame$items), ":\n", paste("-", items$text[left], collapse = "\n")), codebook_schema(frame), BOOK_SYS, BOOK_EFFORT, ok = has_book(1))),
+    error = function(e) { message("  (no additions to the codebook: ", substr(conditionMessage(e), 1, 160), ")"); NULL })
   if (is.null(add) || !nrow(add)) return(same)
   add <- add[codebook_problems(add, concept_names, frame) == "" & !add$name %in% cb$name, ]
   if (!nrow(add)) return(same)

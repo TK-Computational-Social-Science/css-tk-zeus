@@ -122,6 +122,7 @@ if (!exists(".rate_gate")) {
     return(list(status = 200, content = ch$message$content %||% "", finish_reason = ch$finish_reason))
   }
   all <- raw(0); pending <- raw(0); parts <- character(); finish <- NULL
+  thinking <- character(); thought <- 0; checked <- 0; circles <- NULL
   handle_line <- function(l) {
     l <- trimws(l)
     if (!startsWith(l, "data:")) return()
@@ -131,6 +132,21 @@ if (!exists(".rate_gate")) {
     if (is.null(j) || !length(j$choices)) return()
     ch <- j$choices[[1]]
     if (!is.null(ch$delta$content)) parts <<- c(parts, ch$delta$content)
+    # A reasoning model can think in circles and never answer (2026-12-21: 564,000 characters of reasoning in 5 minutes,
+    # no answer, on requests that otherwise take under a minute; each cost the full time limit). Every THINK_CHECK
+    # characters of reasoning: if its last 300 characters have occurred three times, or it is longer than LLM_MAX_THINK,
+    # the request is given up at once (the caller asks again, see .openai_json_ep()).
+    th <- ch$delta$reasoning_content %||% ch$delta$reasoning
+    if (is.character(th) && length(th) == 1 && !is.na(th)) {
+      thinking <<- c(thinking, th); thought <<- thought + nchar(th)
+      if (thought - checked >= THINK_CHECK) {
+        checked <<- thought
+        txt <- paste(thinking, collapse = ""); thinking <<- txt
+        end <- substr(txt, nchar(txt) - 299, nchar(txt))
+        if (lengths(gregexpr(end, txt, fixed = TRUE)) >= 3) circles <<- "repeats itself"
+        else if (thought > LLM_MAX_THINK) circles <<- "does not end"
+      }
+    }
     if (!is.null(ch$finish_reason)) finish <<- ch$finish_reason
   }
   # curl's multi interface: data arrives in a callback as it streams in (unlike a curl
@@ -145,10 +161,21 @@ if (!exists(".rate_gate")) {
         pending <<- pending[-seq_len(max(nl))]
         for (l in strsplit(chunk, "\n", fixed = TRUE)[[1]]) handle_line(l)
       }
+      if (!is.null(circles)) stop("reasoning in circles")       # an error in the callback is how curl ends a transfer
     },
     done = function(r) res <<- r, fail = function(msg) failed <<- msg)
-  curl::multi_run(pool = pool)
-  if (!is.null(failed)) stop(failed, call. = FALSE)
+  shown <- options(show.error.messages = FALSE)                 # that error is ours: not for the log
+  run_err <- tryCatch({ curl::multi_run(pool = pool); NULL }, error = function(e) conditionMessage(e), finally = options(shown))
+  if (!is.null(circles)) tryCatch(curl::multi_cancel(h), error = function(e) NULL)
+  if (!is.null(circles))
+    return(list(status = NA, circles = TRUE, error_text = sprintf("the model's reasoning %s (%s characters of it, no answer)", circles, format(thought, big.mark = ","))))
+  if (!is.null(run_err)) stop(run_err, call. = FALSE)
+  # What had arrived when it failed tells a slow server (little text) from a model that does not stop writing.
+  if (!is.null(failed)) {
+    got <- paste(parts, collapse = "")
+    stop(sprintf("%s [%d characters of answer and %d of reasoning had arrived; the answer ends: %s]", failed, nchar(got), thought,
+                 encodeString(substr(got, max(1, nchar(got) - 120), nchar(got)), quote = "'")), call. = FALSE)
+  }
   ra <- sub("(?is).*\\nretry-after:\\s*([0-9]+).*", "\\1", rawToChar(res$headers), perl = TRUE)
   ra <- suppressWarnings(as.numeric(ra))
   if (length(pending)) { t <- rawToChar(pending); Encoding(t) <- "UTF-8"; handle_line(t) }
@@ -201,7 +228,7 @@ if (!exists(".rate_gate")) {
   #   asked again at once, once.
   stream <- Sys.getenv("LLM_STREAM", "1") != "0"
   if (stream) body$stream <- TRUE
-  json_retry_used <- FALSE
+  json_retry_used <- FALSE; circle_retry_used <- FALSE
   attempt <- 0
   while (attempt < tries) {
     attempt <- attempt + 1
@@ -211,7 +238,16 @@ if (!exists(".rate_gate")) {
                   error = function(e) list(status = NA, error_text = conditionMessage(e)))
     err <- r$error_text %||% ""
     if (is.na(r$status) && grepl("Operation timed out after", err, fixed = TRUE))
-      .llm_fail("slow", "too slow: no complete answer within the time limit")
+      .llm_fail("slow", paste0("too slow: no complete answer within the time limit",
+                               if (grepl("characters of answer", err, fixed = TRUE)) sub("^.*(\\[[0-9]+ characters of answer)", " \\1", err) else ""))
+    # Reasoning in circles: the same request at temperature 0 would circle again, so it is asked once more with some randomness.
+    if (isTRUE(r$circles)) {
+      if (circle_retry_used) .llm_fail("bad", paste0(err, "; asked twice"))
+      circle_retry_used <- TRUE; attempt <- attempt - 1
+      if (!.ep_quirk(ep, "temperature")) body$temperature <- 0.7
+      message("  (", err, "; asking again", if (!is.null(body$temperature)) " with some randomness", ")")
+      next
+    }
     # A used-up plan or balance is not a busy server: waiting seconds does not help.
     if (!is.na(r$status) && r$status %in% c(402, 403, 429) &&
         grepl("usage limit|quota|credit|balance|billing|insufficient|recharge|resource package", err, ignore.case = TRUE))
@@ -278,6 +314,8 @@ if (!exists(".rate_gate")) {
 # If every endpoint is set aside, a request waits up to a minute and then tries them, soonest back first.
 LLM_STATE_DIR <- if (nzchar(Sys.getenv("LLM_STATE_DIR"))) Sys.getenv("LLM_STATE_DIR") else tempdir()
 LLM_MIN_SPEED   <- as.numeric(Sys.getenv("LLM_MIN_SPEED", "15"))     # characters of answer per second
+THINK_CHECK     <- 20000                                             # characters of reasoning between two checks for circles
+LLM_MAX_THINK   <- as.numeric(Sys.getenv("LLM_MAX_THINK", "300000")) # characters of reasoning after which a request is given up
 LLM_SLOW_FACTOR <- as.numeric(Sys.getenv("LLM_SLOW_FACTOR", "5"))
 SPEED_MIN_CHARS <- 400       # shorter answers say little about speed
 .llm_fail <- function(kind, msg) stop(structure(class = c("llm_fail", "error", "condition"), list(message = msg, call = NULL, kind = kind)))

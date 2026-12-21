@@ -113,6 +113,7 @@ mem_traditions <- function(root, read, max_labels = 300) {
     "labels that name the same tradition, school or body of work go together. Leave out labels that fit no group.\n\nLabels (code: label, number of papers):\n",
     paste(sprintf("%s: %s (%d)", codes, labs, as.integer(freq[labs])), collapse = "\n")), g_schema, sys)
   groups <- Filter(function(x) !is.na(.one(x$name)), g$traditions %||% list())
+  if (is.null(g)) message("  (the traditions could not be grouped: the request got no usable answer; a rerun asks again)")
   if (length(groups) < 2) return(invisible(NULL))
   gnames <- vapply(groups, function(x) .one(x$name), ""); gcodes <- paste0("G", seq_along(groups))
   first <- setNames(rep(NA_character_, length(labs)), codes)
@@ -244,7 +245,8 @@ mem_ideas <- function(gaps, m, st, d) {
          lines = sprintf("[%s] %s%s: %s (%s; counted as: %s)", x$key, .cell(x$as_studied), ifelse(is.na(x$outcome_as_studied), "", paste0(" -> ", x$outcome_as_studied)),
                          .cell(x$finding), .cell(x$evidence), x$counted)) }
   known <- function(id) { l <- m$links[(m$links$from_id == id | m$links$to_id == id) & m$links$step %in% c("3", "6"), ]; if (!nrow(l)) return("no findings")
-    sprintf("%d studies (%d find an increase, %d a decrease, %d null, %d mixed; %d causal); verdict: %s", l$studies[1], l$inc[1], l$dec[1], l$nul[1], l$mix[1], l$causal_studies[1], .cell(l$verdict[1])) }
+    sprintf("%d %s (%d find%s an increase, %d a decrease, %d null, %d mixed; %d causal); verdict: %s", l$studies[1], if (l$studies[1] == 1) "study" else "studies", l$inc[1],
+            if (l$studies[1] == 1) "s" else "", l$dec[1], l$nul[1], l$mix[1], l$causal_studies[1], .cell(l$verdict[1])) }
   want <- d$r1$inputs$desired_direction %||% d$r1$desired_direction
   mk <- function(g, type, title, known, missing, ids) { e <- ev(ids)
     list(type = type, gap = g$type, title = title, known = known, missing = missing, design = IDEA_DESIGN[[type]], concepts = ids[ids %in% C$id], keys = e$keys, lines = e$lines) }

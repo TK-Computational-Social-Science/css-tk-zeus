@@ -104,6 +104,36 @@ local({
   for (e in LLM_ENDPOINTS) unlink(.ep_file(e))
 })
 
+# Embeddings (R/clustering.R): the server does not give the same vectors twice, so a call's vectors are saved and read again.
+local({
+  keep <- list(LLM_EMBED, embed_request, Sys.getenv(c("LLM_MOCK", "LIT_OUTPUT"), unset = NA))
+  on.exit({ LLM_EMBED <<- keep[[1]]; embed_request <<- keep[[2]]
+            for (v in names(keep[[3]])) if (is.na(keep[[3]][[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, setNames(list(keep[[3]][[v]]), v)) })
+  d <- tempfile(); Sys.setenv(LIT_OUTPUT = d, LLM_MOCK = "0"); calls <- 0
+  LLM_EMBED <<- list(link = "http://test.invalid/v1", key = "k", model = "toy-embed")
+  embed_request <<- function(texts) { calls <<- calls + 1; matrix(runif(length(texts) * 8), length(texts), 8) }
+  a <- embed_texts(c("one", "two", "three")); b <- embed_texts(c("one", "two", "three")); c2 <- embed_texts(c("one", "two"))
+  check(identical(a, b) && calls == 2 && identical(dim(a), c(3L, 8L)) && nrow(c2) == 2 && length(list.files(file.path(d, "embeddings"))) == 2,
+        "the embeddings of a call are saved, and the same call again reads them")
+  unlink(d, recursive = TRUE)
+})
+
+# Reasoning in circles (R/llm.R): the request is asked once more, with some randomness; a second time it fails as a bad answer.
+local({
+  keep <- .post_chat; on.exit(.post_chat <<- keep)
+  ep <- list(link = "http://test.invalid/v1", key = "k", model = "toy-circles", label = "toy-circles")
+  for (q in c("temperature", "effort")) unlink(.ep_file(ep, paste0("quirk", q)))
+  temps <- list(); answers <- list(list(status = NA, circles = TRUE, error_text = "the model's reasoning repeats itself (40,000 characters of it, no answer)"),
+                                   list(status = 200, content = '{"a": "x"}', finish_reason = "stop"))
+  .post_chat <<- function(url, json, stream, key) { temps[[length(temps) + 1]] <<- fromJSON(json)$temperature; answers[[min(length(temps), length(answers))]] }
+  sch <- obj_schema(list(a = list(type = "string")))
+  r <- suppressMessages(.openai_json_ep(ep, "p", sch))
+  check(identical(r$a, "x") && length(temps) == 2 && temps[[1]] == 0 && temps[[2]] == 0.7, "a request whose reasoning runs in circles is asked again with some randomness")
+  temps <- list(); answers <- answers[1]
+  e <- tryCatch(suppressMessages(.openai_json_ep(ep, "p", sch)), error = function(e) e)
+  check(inherits(e, "llm_fail") && e$kind == "bad" && length(temps) == 2, "and counts as a bad answer when it circles twice")
+})
+
 source("R/studies.R")
 check(all(has_name(c("Affective Polarisation in Europe", "outparty animosity", "out\u2013party animosity"), c("affective polarization", "out-party animosity"))) &&
       !has_name("polarization of light", "affective polarization"), "names match British spelling and hyphen variants")
