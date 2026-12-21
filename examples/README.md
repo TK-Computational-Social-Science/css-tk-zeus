@@ -117,8 +117,8 @@ What to know:
 - **`run_status.json` in these folders shows only the last start of step 7,** as in the 0.6.2 set: until 0.6.3 a start of one
   step replaced the file. The times of the whole runs are in the table above and in `run_log.txt`; the minutes of steps
   1-6 are in `outcome/result.json` and `predictor/result.json`.
-- **The server's rate limit was not met** in these runs (they make far fewer requests), so the handling added in 0.6.2 has
-  been checked only by the offline test.
+- **The server's rate limit was not met** in these runs (they make far fewer requests). The handling added in 0.6.2 met a
+  real limit in the second start of the 0.6.2 set's slow run, and held.
 - **Model:** DeepSeek-V4.1-Flash-1214 answered every request. `embeddings/` (saved embeddings) and downloaded full texts are
   left out of the zip.
 
@@ -132,34 +132,40 @@ trial made just before (same tier). After the three runs the changes listed unde
 made to the memory, and step 7 was started again in each folder: it asked for nothing but some new proposals for leads,
 and rewrote the link report and the memory.
 
+**The slow run was then started again in its folder** with version 0.6.3 (44 minutes), because its first start had left 12
+requests of step 3 without an answer. Finished work was reused and those requests got their answers. One of them was a
+coding, so the predictors were sorted anew (75 explanations where the first start had 91) and the later steps followed
+with their saved codings. The zip was replaced on 2026-12-21; the slow column below is the run after the second start.
+
 Where to start in each folder: `memory/wiki/overview.md` (the run on one page), then `map.md` and `evidence.md` for the
 overview, `gaps.md` for what is missing, `ideas.md` for research leads, and `link/report.md` for the question itself.
 
 | | `..._v062_fast` | `..._v062_middle` | `..._v062_slow` |
 |---|---|---|---|
-| Time | 1 hour 13 minutes | 2 hours 17 minutes | 3 hours 33 minutes |
+| Time | 1 hour 13 minutes | 2 hours 17 minutes | 3 hours 33 minutes, and 44 minutes for the second start |
 | Step 3: studies coded | 600 | 1,612 | 1,588 |
-| Step 3: studies that explain the concept (findings) | 219 (563) | 356 (840) | 323 (1,205) |
-| Step 3: explanations; predictors that fit none | 78; 130 of 532 | 81; 191 of 758 | 91; 298 of 1,057 |
-| Step 3: explanatory studies coded again from full text | 0 | 0 (57 read for future directions) | 109 |
+| Step 3: studies that explain the concept (findings) | 219 (563) | 356 (840) | 323 (1,227) |
+| Step 3: explanations; predictors that fit none | 78; 130 of 532 | 81; 191 of 758 | 75; 298 of 1,075 |
+| Step 3: explanatory studies coded again from full text | 0 | 0 (57 read for future directions) | 110 |
 | Step 6: studies that test effects of the predictor or its opposite (findings) | 163 (429) | 121 (267) | 194 (726) |
 | Step 6: of these, added by the dream reading list | 13 of 28 added | 14 of 77 added | 34 of 126 added |
 | Step 7: studies compared | 180 | 600 | 697 |
-| Step 7: relevant studies (causal) | 87 (32) | 247 (77) | 271 (88) |
+| Step 7: relevant studies (causal) | 87 (32) | 247 (77) | 270 (88) |
 | Step 7: direct tests of predictor on outcome | 20 | 40 | 56 |
-| Step 7: relevant studies read in full text | 0 | 36 | 109 |
-| Memory: wiki pages; gaps; research leads (with a proposal) | 586; 104; 25 (10) | 831; 109; 23 (16) | 1,021; 134; 24 (24) |
-| Requests whose reasoning ran in circles (answered on the second try) | 10 (10) | 7 (7) | 34 (33) |
+| Step 7: relevant studies read in full text | 0 | 36 | 108 |
+| Memory: wiki pages; gaps; research leads (with a proposal) | 586; 104; 25 (10) | 831; 109; 23 (16) | 1,005; 129; 28 (28) |
+| Requests whose reasoning ran in circles (answered on the second try) | 10 (10) | 7 (7) | 34 (33), and 9 (9) in the second start |
+| Requests without an answer | 0 | 0 | 0 after the second start (12 after the first) |
 
 Dreams, proposed / accepted:
 
 | Dream | Check | fast | middle | slow |
 |---|---|---|---|---|
-| Step 3: moderators of opposite findings | blind split | 3 / 1 | 1 / 0 | 7 / 1 |
-| Step 4: explanations of step 3 that are the predictor, a variant or its opposite | same answer twice, blind | 3 / 3 | 5 / 3 | 3 / 3 |
+| Step 3: moderators of opposite findings | blind split | 3 / 1 | 1 / 0 | 10 / 0 |
+| Step 4: explanations of step 3 that are the predictor, a variant or its opposite | same answer twice, blind | 3 / 3 | 5 / 3 | 2 / 1 |
 | Step 6: moderators of mixed effects | blind split | 0 | 2 / 0 | 3 / 0 |
-| Step 6: effects that are explanations of the outcome | same answer twice, blind | 7 / 6 | 4 / 4 | 7 / 4 |
-| Step 7: indirect paths | both halves have a direction | 6 / 2 | 4 / 1 | 4 / 0 |
+| Step 6: effects that are explanations of the outcome | same answer twice, blind | 7 / 6 | 4 / 4 | 7 / 7 |
+| Step 7: indirect paths | both halves have a direction | 6 / 2 | 4 / 1 | 7 / 1 |
 | Step 7: moderators of opposite direct tests | blind split | 1 / 0 | 0 | 1 / 1 |
 | Step 7: possible mediators | same answer twice, blind | 0 | 0 | 0 |
 
@@ -172,22 +178,27 @@ What to know:
 - **No study tests the exact question.** All three link reports conclude that no study read here pairs the imagined day
   in a racial outgroup member's life with a single warm-cold rating; the closest tests give mixed results.
 - **Indirect paths are the first research leads** where both halves have a direction: through lower perceived threat and
-  through outgroup empathy (fast), through empathy toward others (middle). The slow run matched four effects to
-  explanations but accepted no path: one half of each had no clear direction.
-- **Step 3's explanations are many and small** (78 to 91, a quarter of the predictors unsorted), so most verdicts are
+  through outgroup empathy (fast), through empathy toward others (middle), through appreciation of diversity (slow). The
+  slow run matched seven effects to explanations; for six of them one half had no clear direction.
+- **Step 3's explanations are many and small** (75 to 81, a quarter of the predictors unsorted), so most verdicts are
   "mixed" or "too few studies". Read the families, not the single explanations.
 - **Some leads ask for a causal test of something that cannot be assigned** (respondent race, gender, age). The rule
   cannot tell; the model's proposal usually turns it into a design that can be run.
-- **The slow run has 12 requests without an answer,** all in step 3. Eleven full texts were not read for future directions
-  because the model server refused requests over its limit of 40 a minute, which the code of that moment read as bad
-  requests; one full-text coding circled twice, so that study keeps its abstract coding. Version 0.6.2 waits for such a
-  limit and paces its requests; the run was not repeated, because one changed coding re-sorts every predictor. Steps 4-7
-  of the slow run and all steps of the other two had no failed request.
+- **The slow run's first start left 12 requests without an answer,** all in step 3. Eleven full texts were not read for
+  future directions because the model server refused requests over its limit of 40 a minute, which the code of that moment
+  read as bad requests; one full-text coding circled twice. The second start (version 0.6.3) asked them again and all got
+  an answer. It met the server's limit twice, waited as the server said and lost nothing: the first real test of that
+  handling. One passage search was skipped because Semantic Scholar was busy; no request to the model failed.
+- **What the second start changed and what it did not.** The codings of steps 3, 6 and 7 are the saved ones, but for the one
+  study now coded from full text. The explanations are a new codebook (the old one is not in the zip), so step 3's tables,
+  the dreams that rest on them, step 7's discussion and the memory differ from the first start; one study of step 7 was
+  compared again, and the relevant studies are 270 where they were 271.
 - **Why one model:** in a first fast run of this set (not included) about ten requests reasoned in circles and each waited
   15 minutes, which cost the step 3 discussion, the step 4 map and a round of the codebook, and took 3 hours 37 minutes.
   The runs here end such requests and ask again.
-- **`run_status.json` in these folders shows only the last start of step 7,** not the whole run: until 0.6.3 a start of one
-  step replaced the file. The times of the whole runs are in the table above and in `run_log.txt`.
+- **`run_status.json` in the fast and middle folders shows only the last start of step 7,** not the whole run: until 0.6.3 a
+  start of one step replaced the file. In the slow folder it is of the second start, and its minutes count only the work
+  done then. The times of the whole runs are in the table above and in `run_log.txt`.
 - **Model:** DeepSeek-V4.1-Flash-1214 answered every request. `embeddings/` (saved embeddings) and downloaded full texts are
   left out of the zip.
 
@@ -528,7 +539,7 @@ The folders also hold the tables, codings, saved searches and logs.
   (fast), 20 of 267 (middle) and 110 of 726 (slow) findings as on the predictor as defined; in the 0.6.3 set none. The reports
   mark this and the research leads say so, but step 4's phrases still decide what is coded, and general phrases bring in
   work on the wider subject.
-- **A quarter of step 3's predictors fit no explanation, and the explanations are many and small** (78 to 91 in the 0.6.2
+- **A quarter of step 3's predictors fit no explanation, and the explanations are many and small** (75 to 81 in the 0.6.2
   set), so most verdicts are "mixed" or "too few studies". Some explanations are broad.
 - **The tiers of one topic are not steps of a ladder.** Each tier is a run of its own: the model writes names, phrases and
   the codebook anew, so counts differ for reasons other than the tier (in the 0.6.2 set the middle run found fewer studies
@@ -540,11 +551,11 @@ The folders also hold the tables, codings, saved searches and logs.
   assigned (age, race, role).
 - **Few full texts.** In the 0.6.2 set step 7 read 36 of 247 (middle) and 109 of 271 (slow) relevant studies in full text; in
   the 0.6.3 set none of them was in the free databases.
-- **One model alone reasons in circles now and then** (55 requests in the six runs of the two newest sets). Asking again
-  with some randomness answered all but one.
-- **The slow run of the 0.6.2 set has 12 requests without an answer** in step 3 (see its section), and the handling of the
-  server's rate limit that came out of it has not yet met a real limit.
-- **`run_status.json` in the two newest sets** shows only the last start of step 7 (see their sections).
+- **One model alone reasons in circles now and then** (64 requests in the runs of the two newest sets). Asking again with
+  some randomness answered all but one, and that one was answered when its run was started again.
+- **A second start is not a repeat.** Starting the slow run of the 0.6.2 set again changed one coding, and with it the whole
+  codebook: 75 explanations where there were 91. The codings are saved, the sorting is made anew whenever its input changes.
+- **`run_status.json` in the two newest sets** mostly shows only the last start of step 7 (see their sections).
 
 The points this list had for the first sets have been dealt with since: the phrases of the old step 2 (now steps 4-6) are
 checked against the titles they find, more than a third of the predictors fitting no explanation is now about a quarter,
