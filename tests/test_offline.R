@@ -400,6 +400,10 @@ cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
   pk <- idea_pick(lapply(c("path", "path", "path", "contested", "no_causal", "no_causal"), function(t) list(type = t)), 4)
   check(identical(vapply(pk, function(i) i$type, ""), c("path", "path", "contested", "no_causal")) && identical(.stud(c(1, 3, NA)), c("1 study", "3 studies", "no studies")),
         "proposals go to the first lead of every kind before the second of any; one study is not '1 studies'")
+  # 0.6.3: the overview's counts are worded for one as well as many.
+  check(identical(.pl(1, "gap"), "1 gap") && identical(.pl(3, "gap"), "3 gaps") && identical(.pl(1, "paper has a page", "papers have a page"), "1 paper has a page") &&
+        !any(grepl("\\b1 (papers|findings|flags|gaps|research leads)\\b", readLines(file.path(memd, "wiki", "overview.md"), warn = FALSE))),
+        "a count of one is worded as one in the overview ('1 gap', '1 paper has a page')")
   recs <- function() tools::md5sum(sort(list.files(file.path(memd, "records"), full.names = TRUE)))
   before <- recs(); n_log <- length(readLines(file.path(memd, "log.md")))
   system2("Rscript", c("run_workflow.R", "memory"), stdout = FALSE, stderr = FALSE, env = paste0("LIT_OUTPUT=", tmp))

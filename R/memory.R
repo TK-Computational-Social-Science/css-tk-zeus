@@ -225,7 +225,7 @@ mem_lint <- function(claims, links, readings, ctab = NULL, max_ungrouped = 0.2) 
     cid <- if (l$step == "3") l$from_id else if (l$step == "6") l$to_id else "predictor"
     if (isTRUE(l$inc >= 2 & l$dec >= 2 & min(l$inc, l$dec) >= 0.2 * (l$inc + l$dec))) add("opposite", what, pids(l$from_id, l$to_id, c("increases", "decreases")),
                                              sprintf("%d studies find an increase, %d a decrease", l$inc, l$dec), cid)
-    if (isTRUE(l$studies <= 2)) add("thin", what, pids(l$from_id, l$to_id), sprintf("rests on %d paper%s", l$studies, if (l$studies == 1) "" else "s"), cid)
+    if (isTRUE(l$studies <= 2)) add("thin", what, pids(l$from_id, l$to_id), sprintf("rests on %s with a result that can be counted", .stud(l$studies)), cid)
     if (isTRUE(grepl("^confident", l$verdict) & l$causal_studies == 0)) add("no_causal", what, pids(l$from_id, l$to_id),
                                              paste0(l$verdict, ", from correlational studies only"), cid) }
   if (!is.null(readings) && nrow(readings)) {
@@ -534,18 +534,22 @@ mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
   lev <- C[C$kind == "explanation" & grepl("^confident", coalesce(C$verdict_causal, "")), ]
   lever <- function(e) sprintf("- %s: more of it **%s** the outcome (%s, verdict from causal studies)%s", wlink(e$page, e$name), sub("confident: ", "", e$verdict_causal), .stud(e$studies),
     if (is.null(want)) "" else if (grepl(substr(want, 1, 6), e$verdict_causal)) " — the direction the researcher wants" else " — against the direction the researcher wants")
+  # No discussion: nothing to discuss (no study qualified, so none was asked for) is not the same as a request that failed.
+  no_disc <- function(step) if (!any(cl$step == step)) "_No study qualified in this step of this run, so there was nothing to discuss._" else
+    "_This discussion was not written in this run (see the step's report); running the step again asks for it._"
   page("overview.md", list(kind = "overview", tier = d$tier, built = format(Sys.time(), "%Y-%m-%d %H:%M")), "meta",
     c(paste("# Overview:", m$predictor, "→", m$outcome), "",
-    sprintf("_Tier **%s**. Steps with saved results: %s. %d papers have a page (%d read in all), %d findings, %d flags, %d gaps, %d research leads._", d$tier,
-            paste(names(steps)[steps], collapse = ", "), n_on, nrow(P), nrow(cl), nrow(lint), nrow(gaps), length(ideas)), "",
+    sprintf("_Tier **%s**. Steps with saved results: %s. %s (%d read in all), %s, %s, %s, %s._", d$tier,
+            paste(names(steps)[steps], collapse = ", "), .pl(n_on, "paper has a page", "papers have a page"), nrow(P), .pl(nrow(cl), "finding"), .pl(nrow(lint), "flag"),
+            .pl(nrow(gaps), "gap"), .pl(length(ideas), "research lead")), "",
     sprintf("- Outcome: %s", wlink(cpage("outcome"), m$outcome)), if (!is.null(d$r2)) sprintf("- Predictor: %s", wlink(cpage("predictor"), m$predictor)),
     "- To get an overview: [[map]] · [[evidence]] · [[index]]", "- To find gaps: [[gaps]] · [[contradictions]] · [[reading_list]]", "- For new research: [[ideas]]", "",
     "Reports: `outcome/report.md`, `predictor/report.md`, `link/report.md` in the output folder.", "",
     if (nrow(lev)) c("## What moves the outcome, by causal studies", "", if (!is.null(want)) sprintf("_The researcher wants the outcome to %s._", want), "", vapply(seq_len(nrow(lev)), function(i) lever(lev[i, ]), ""), ""),
     if (length(ideas)) c("## First research leads", "", vapply(head(ideas, 5), function(it) sprintf("- **%s** %s _(%s)_", it$id, it$title, IDEA_TYPES[[it$type]]), ""), "", "All of them: [[ideas]].", ""),
-    if (d$has3) c("## What explains the outcome (from step 3's discussion)", "", if (any(nzchar(.sec(d$syn3)))) keylink(.sec(d$syn3)) else "_This discussion was not written in this run (see the step's report); running the step again asks for it._", ""),
-    if (d$has6) c("## What the predictor affects (from step 6's discussion)", "", if (any(nzchar(.sec(d$syn6)))) keylink(.sec(d$syn6)) else "_This discussion was not written in this run (see the step's report); running the step again asks for it._", ""),
-    if (d$has7) c("## Has the relationship been tested? (from step 7's discussion)", "", if (any(nzchar(.sec(d$syn7)))) keylink(.sec(d$syn7)) else "_This discussion was not written in this run (see the step's report); running the step again asks for it._", ""),
+    if (d$has3) c("## What explains the outcome (from step 3's discussion)", "", if (any(nzchar(.sec(d$syn3)))) keylink(.sec(d$syn3)) else no_disc("3"), ""),
+    if (d$has6) c("## What the predictor affects (from step 6's discussion)", "", if (any(nzchar(.sec(d$syn6)))) keylink(.sec(d$syn6)) else no_disc("6"), ""),
+    if (d$has7) c("## Has the relationship been tested? (from step 7's discussion)", "", if (any(nzchar(.sec(d$syn7)))) keylink(.sec(d$syn7)) else no_disc("7"), ""),
     "_The studies were selected in fixed shares of designs: never read the mix of designs as a fact about the field._"))
   notes <- list.files(file.path(mem, "notes"), "\\.md$")
   grp <- function(kind) { e <- C[C$kind == kind, ] %>% arrange(coalesce(family, ""), desc(studies)); if (!nrow(e)) return("_None._")

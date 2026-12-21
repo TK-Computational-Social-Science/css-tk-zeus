@@ -82,6 +82,7 @@ mem_stats <- function(m) {
 mem_dreams <- function(mem) Filter(Negate(is.null), lapply(setNames(nm = c("step1", "step3", "step4", "step6", "step7")),
                                                             function(pt) .mj(file.path(mem, "dreams", paste0(pt, ".json")))))
 .stud <- function(n) { n <- suppressWarnings(as.integer(n)); ifelse(is.na(n), "no studies", ifelse(n == 1L, "1 study", paste(n, "studies"))) }
+.pl <- function(n, one, many = paste0(one, "s")) { n <- as.integer(n); paste(n, if (isTRUE(n == 1L)) one else many) }       # "1 gap", "3 gaps"
 .acc <- function(dreams, pt, type) Filter(function(p) identical(p$type, type) && identical(p$fate, "accepted"), dreams[[pt]]$proposals %||% list())
 
 # One answer per distinct request, saved; a failed request gives NULL and is asked again next run.
@@ -249,9 +250,12 @@ mem_ideas <- function(gaps, m, st, d) {
     list(keys = unique(x$key[!is.na(x$key)]),
          lines = sprintf("[%s] %s%s: %s (%s; counted as: %s)", x$key, .cell(x$as_studied), ifelse(is.na(x$outcome_as_studied), "", paste0(" -> ", x$outcome_as_studied)),
                          .cell(x$finding), .cell(x$evidence), x$counted)) }
+  # An effect whose every finding is on a neighbouring form of the predictor says so: the lead is then not about the predictor as defined.
+  on_variant <- function(id) { x <- cl[cl$to_id == id & cl$from_id == "predictor" & cl$step == "6", ]
+    if (nrow(x) && all(x$tested %in% "variant")) "; every finding is on a variant of the predictor, none on the predictor as defined" else "" }
   known <- function(id) { l <- m$links[(m$links$from_id == id | m$links$to_id == id) & m$links$step %in% c("3", "6"), ]; if (!nrow(l)) return("no findings")
-    sprintf("%d %s (%d find%s an increase, %d a decrease, %d null, %d mixed; %d causal); verdict: %s", l$studies[1], if (l$studies[1] == 1) "study" else "studies", l$inc[1],
-            if (l$studies[1] == 1) "s" else "", l$dec[1], l$nul[1], l$mix[1], l$causal_studies[1], .cell(l$verdict[1])) }
+    paste0(sprintf("%d %s (%d find%s an increase, %d a decrease, %d null, %d mixed; %d causal); verdict: %s", l$studies[1], if (l$studies[1] == 1) "study" else "studies", l$inc[1],
+            if (l$studies[1] == 1) "s" else "", l$dec[1], l$nul[1], l$mix[1], l$causal_studies[1], .cell(l$verdict[1])), on_variant(id)) }
   want <- d$r1$inputs$desired_direction %||% d$r1$desired_direction
   mk <- function(g, type, title, known, missing, ids) { e <- ev(ids)
     list(type = type, gap = g$type, title = title, known = known, missing = missing, design = IDEA_DESIGN[[type]], concepts = ids[ids %in% C$id], keys = e$keys, lines = e$lines) }

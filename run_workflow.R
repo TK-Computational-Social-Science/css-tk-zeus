@@ -148,8 +148,15 @@ if (nzchar(share) && dir.exists(share)) for (d in FOLDERS) {
   message("Search names, terms, saved searches and scope of ", d, " taken from ", from)
 }
 status <- list(tier = tier, steps_asked = I(run), started = format(Sys.time(), "%Y-%m-%d %H:%M"), finished = NA, ok = FALSE, steps = list())
-save_status <- function() writeLines(jsonlite::toJSON(status, pretty = TRUE, auto_unbox = TRUE, na = "null"),
-                                     file.path(out_root, "run_status.json"))
+# A start that asks for some of the steps (step 7 again, say) keeps what an earlier start in this folder recorded for the others
+# (run_started: when that start began); before 0.6.3 the file then showed only the steps of the last start.
+status$steps <- tryCatch({
+  old <- jsonlite::read_json(file.path(out_root, "run_status.json"))
+  keep <- Filter(function(s) is.list(s) && !is.null(s$step) && !(s$step %in% run), old$steps)
+  lapply(keep, function(s) { s[vapply(s, is.null, TRUE)] <- list(NA); if (is.null(s$run_started)) s$run_started <- old$started; s })
+}, error = function(e) list(), warning = function(w) list())
+save_status <- function() { if (length(status$steps)) status$steps <- status$steps[order(vapply(status$steps, function(s) as.character(s$step), ""))]
+  writeLines(jsonlite::toJSON(status, pretty = TRUE, auto_unbox = TRUE, na = "null"), file.path(out_root, "run_status.json")) }
 for (job in jobs) {
   script <- SCRIPTS[[job[1]]]; label <- paste(job, STEP_NAMES[job], collapse = " + ")
   Sys.setenv(LIT_CODED = if (any(job %in% c("3", "6"))) "1" else "0", LIT_FOCUS = if (any(job %in% c("2", "3", "5", "6"))) "1" else "0")
@@ -198,10 +205,11 @@ status$notes <- tryCatch({
   if (!is.null(f)) {
     if (num(f$n_testing) < 10) n <- c(n, sprintf("Thin: only %d of %d coded studies test effects of the predictor.", num(f$n_testing), num(f$n_coded)))
     if (num(f$n_findings) > 0 && num(f$n_variant) + num(f$n_opposite) > 0.8 * num(f$n_findings))
-      n <- c(n, sprintf("Of step 6's %d findings only %d are on the predictor as defined; the rest are on its opposite (%d) or a variant (%d).",
-                        num(f$n_findings), num(f$n_findings) - num(f$n_variant) - num(f$n_opposite), num(f$n_opposite), num(f$n_variant)))
+      n <- c(n, sprintf("Of step 6's %d findings %s on the predictor as defined; the rest are on its opposite (%d) or a variant (%d).",
+                        num(f$n_findings), { k <- num(f$n_findings) - num(f$n_variant) - num(f$n_opposite); if (k == 0) "none is" else if (k == 1) "only 1 is" else sprintf("only %d are", k) },
+                        num(f$n_opposite), num(f$n_variant)))
   }
-  if (!is.null(s3) && num(s3$n_relevant) < 10) n <- c(n, sprintf("Thin: step 7 found only %d relevant studies.", num(s3$n_relevant)))
+  if (!is.null(s3) && num(s3$n_relevant) < 10) n <- c(n, sprintf("Thin: step 7 found only %d relevant stud%s.", num(s3$n_relevant), if (num(s3$n_relevant) == 1) "y" else "ies"))
   as.list(n)
 }, error = function(e) list())
 status$finished <- format(Sys.time(), "%Y-%m-%d %H:%M"); status$ok <- TRUE; save_status()

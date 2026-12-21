@@ -723,5 +723,5 @@ write_json(list(step = "7", created = format(Sys.time(), "%Y-%m-%d %H:%M"), tier
                 files = list(report = "report.md", studies = "coded_studies.csv",
                              candidates = "candidates.csv", bibtex = "key_papers.bib")),
            file.path(OUT, "result.json"), pretty = TRUE, auto_unbox = TRUE)
-message(sprintf("\nStep 7 done. %d relevant studies (%d causal). Report: %s",
-                nrow(studies), nrow(causal_d), file.path(OUT, "report.md")))
+message(sprintf("\nStep 7 done. %d relevant %s (%d causal). Report: %s",
+                nrow(studies), if (nrow(studies) == 1) "study" else "studies", nrow(causal_d), file.path(OUT, "report.md")))

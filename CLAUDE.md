@@ -53,7 +53,7 @@ Rscript check_setup.R                     # checks every API key without printin
   tier does not change the scope and with it every coding. The user's definition stays in charge: `focus_lines()` only adds
   the scope to the coding instructions of steps 3 and 6. Its prompts must work for any subject: no topic words.
 - **Runs are unattended.** `run_workflow.R` starts a failed step again (`STEP_TRIES`, default 3, after `STEP_PAUSE` s) and writes
-  `run_status.json` (steps, starts, minutes, last error) to the output folder. A step must end with a report even when it finds little:
+  `run_status.json` (steps, starts, minutes, last error) to the output folder; a start of some steps keeps the earlier record of the others (`run_started`). A step must end with a report even when it finds little:
   no paper naming the concept -> the papers closest to the definition (`no_core`); no qualifying study -> empty tables, no discussion request.
 - **Direction check.** The outcome script asks the model whether a higher item score means more of the concept (`direction_check.json`); if less, it
   reverses the scores for the run (`aligned_input.json`, `result.json$direction_check`). `inputs/templates/` explains the rule to users. `desired_direction` is about the concept as named and is never flipped. A check that
@@ -124,7 +124,7 @@ Rscript check_setup.R                     # checks every API key without printin
   Every wiki page is written through `page()` in `mem_pages()` with tags from the fixed vocabulary `TAG_GUIDE` (a new tag needs a line there;
   `tags.md` lists those in use). `mem_traditions()` groups the traditions step 1's readers named (`memory/traditions.json`): a grouping, not a
   dream (its check passed almost always in 0.6.0). Changing what a gap or lead rests on changes the leads' basis and re-asks their proposals. Count studies as the steps do
-  (`links$studies`: one result per study; `st$papers` also counts studies that name a concept without a result), and word counts with `.stud()`.
+  (`links$studies`: one result per study; `st$papers` also counts studies that name a concept without a result), and word counts with `.stud()` and `.pl()`. A lead on an effect whose step 6 findings are all on a variant says so (`on_variant()` in `mem_ideas()`).
 - **Dreams (`R/dream.R`, since 0.6.0).** Model passes over the memory after steps 3, 4, 6 and 7 (not step 1 since 0.6.1) that only PROPOSE; code accepts
   by blind agreement (same answer twice, other order), blind split (`split_check()`: a yes/no question answered per study without
   results must separate the directions, 3+ studies a side) or the usual checks (`try_terms()`, the coder's role). Saved in

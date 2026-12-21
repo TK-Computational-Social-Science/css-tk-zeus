@@ -8,8 +8,10 @@ whatever its quality.
 now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7. The sets of versions
 0.1 and 0.2 have three: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7.
 
-**Look at the newest set first** (`example_runs_2026-12-21_racial_prejudice_deepseek_v0.6.2.zip`): the only one whose memory
-has the overview, the gaps and the research leads (version 0.6.2), and the only one made with one model throughout.
+**Look at the two newest sets first.** `example_runs_2026-12-21_racial_prejudice_deepseek_v0.6.2.zip` is a topic with a large
+literature; `example_runs_2026-12-21_phoneless_schools_deepseek_v0.6.3.zip` is a topic with almost none, and shows what a run
+gives then. They are the only sets whose memory has the overview, the gaps and the research leads, and the only ones made
+with one model throughout.
 `example_runs_2026-12-20_polarization_memory_dreams_v0.6.0.zip` was the first with the run's memory (a wiki of linked pages)
 and dreams, and the first whose three tiers are fully independent
 runs. The 0.4.0 set (`example_runs_2026-12-20_polarization_tags_v0.4.0.zip`) is the same question one version earlier and was
@@ -63,6 +65,62 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## A thin literature on one model, version 0.6.3: `example_runs_2026-12-21_phoneless_schools_deepseek_v0.6.3.zip`
+
+Does comparing a school phone ban to past safety laws (seatbelt laws) raise support for phone-free schools? Inputs:
+`inputs/phoneless_schools/`. Made on 2026-12-21 in the order fast, middle, slow, **with one model and no fallback**
+(DeepSeek-V4.1-Flash on GenAI4Science). **Each is an independent run of its tier:** middle and slow started from nothing;
+fast took the search names, terms and searches of a 10-study fast trial made just before (same tier). After the three runs
+the changes listed under version 0.6.3 in the main README were made, and step 7 was started again in each folder: it asked
+for new proposals for the leads whose wording changed and rewrote the link report and the memory.
+
+This topic is here because almost nobody has studied it. Read the set for how a run behaves when it finds little, not
+for findings.
+
+Where to start in each folder: `memory/wiki/overview.md`, then `gaps.md` and `ideas.md`, and `link/report.md`.
+
+| | `..._v063_fast` | `..._v063_middle` | `..._v063_slow` |
+|---|---|---|---|
+| Time | 16 minutes | 47 minutes | 57 minutes |
+| Step 3: studies coded | 171 | 177 | 198 |
+| Step 3: studies that explain the concept (findings) | 7 (18) | 8 (17) | 7 (18) |
+| Step 3: explanations; predictors that fit none | 5; 3 of 18 | 4; 4 of 17 | 5; 1 of 18 |
+| Step 3: explanatory studies coded again from full text | 0 | 0 (1 read for future directions) | 3 |
+| Step 6: studies coded | 239 | 322 | 558 |
+| Step 6: studies that test effects of the predictor or its opposite (findings) | 2 (5) | 13 (34) | 37 (80) |
+| Step 6: findings on the predictor as defined | 0 | 0 | 0 |
+| Step 7: studies compared | 180 | 299 | 332 |
+| Step 7: relevant studies (causal) | 5 (3) | 9 (5) | 5 (3) |
+| Step 7: direct tests of predictor on outcome | 0 | 0 | 0 |
+| Step 7: relevant studies read in full text | 0 | 0 (none of the 9 was available) | 0 (none of the 5 was available) |
+| Memory: wiki pages; gaps; research leads (with a proposal) | 60; 11; 3 (3) | 83; 26; 5 (5) | 108; 32; 7 (7) |
+| Requests whose reasoning ran in circles (answered on the second try) | 1 (1) | 1 (1) | 2 (2) |
+| Requests without an answer | 0 | 0 | 0 |
+
+What to know:
+
+- **Every step ended with a report and one start,** although only 7 or 8 studies explain the outcome and no study tests the
+  link. Each run prints notes saying so ("Thin: only 7 of 198 coded studies explain the concept").
+- **No finding of step 6 is on the predictor as defined.** The phrases that find papers on the predictor are general ones
+  (analogical reasoning, historical analogy, lesson drawing), so the studies coded are about analogies in other fields:
+  policy makers who draw lessons from history, analogies in persuasion experiments, a seatbelt campaign. All 5, 34 and 80
+  findings are marked as on a variant. Since 0.6.3 a research lead that rests only on such findings says so.
+- **The first research lead in all three runs is to test the link directly;** the others are replications or causal tests
+  of effects found for neighbouring forms of the predictor. With so little evidence there is no indirect path.
+- **The dreams had nothing to work on.** No explanation or effect had three studies on each side, so no moderator was
+  proposed; the only proposal (slow, step 4: whether one of step 3's explanations is the predictor) was rejected.
+- **The survey item ran against the concept** (a higher score means less support); the direction check found this in each
+  run and turned the scores round for the run.
+- **The fast run names the predictor differently** ("seatbelt law analogy" against "analogy to past safety laws"): the
+  model writes the names anew in each independent run, and fast took its names from the trial.
+- **`run_status.json` in these folders shows only the last start of step 7,** as in the 0.6.2 set: until 0.6.3 a start of one
+  step replaced the file. The times of the whole runs are in the table above and in `run_log.txt`; the minutes of steps
+  1-6 are in `outcome/result.json` and `predictor/result.json`.
+- **The server's rate limit was not met** in these runs (they make far fewer requests), so the handling added in 0.6.2 has
+  been checked only by the offline test.
+- **Model:** DeepSeek-V4.1-Flash-1214 answered every request. `embeddings/` (saved embeddings) and downloaded full texts are
+  left out of the zip.
 
 ## Overview, gaps and leads on one model, version 0.6.2: `example_runs_2026-12-21_racial_prejudice_deepseek_v0.6.2.zip`
 
@@ -128,6 +186,8 @@ What to know:
 - **Why one model:** in a first fast run of this set (not included) about ten requests reasoned in circles and each waited
   15 minutes, which cost the step 3 discussion, the step 4 map and a round of the codebook, and took 3 hours 37 minutes.
   The runs here end such requests and ask again.
+- **`run_status.json` in these folders shows only the last start of step 7,** not the whole run: until 0.6.3 a start of one
+  step replaced the file. The times of the whole runs are in the table above and in `run_log.txt`.
 - **Model:** DeepSeek-V4.1-Flash-1214 answered every request. `embeddings/` (saved embeddings) and downloaded full texts are
   left out of the zip.
 
