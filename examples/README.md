@@ -8,8 +8,10 @@ whatever its quality.
 now steps 1-3 (without the map and the scope), its steps 3-4 are steps 4-6, its step 5 is step 7. The sets of versions
 0.1 and 0.2 have three: their step 1 is now steps 1-3, their step 2 is steps 4-6, their step 3 is step 7.
 
-**Look at the newest set first** (`example_runs_2026-12-20_polarization_memory_dreams_v0.6.0.zip`): the only one with the
-run's memory (a wiki of linked pages) and dreams (version 0.6.0), and the only one whose three tiers are fully independent
+**Look at the newest set first** (`example_runs_2026-12-21_racial_prejudice_deepseek_v0.6.2.zip`): the only one whose memory
+has the overview, the gaps and the research leads (version 0.6.2), and the only one made with one model throughout.
+`example_runs_2026-12-20_polarization_memory_dreams_v0.6.0.zip` was the first with the run's memory (a wiki of linked pages)
+and dreams, and the first whose three tiers are fully independent
 runs. The 0.4.0 set (`example_runs_2026-12-20_polarization_tags_v0.4.0.zip`) is the same question one version earlier and was
 the first with OpenAlex tags and meaning search. The 0.3.6 set (`example_runs_2026-12-19_polarization_seven_steps_v0.3.6.zip`)
 is the same question one version earlier, so the two can be compared directly;
@@ -61,6 +63,73 @@ What to know before comparing them:
 - **Models:** MiniMax-M3.1-Flash; Gemma 4 26B on Bifrost when MiniMax refused requests (slow: 28 requests, middle:
   none, fast: see above).
 - Absolute folder paths in logs and `result.json` were shortened.
+
+## Overview, gaps and leads on one model, version 0.6.2: `example_runs_2026-12-21_racial_prejudice_deepseek_v0.6.2.zip`
+
+Does taking the perspective of a member of another racial group lower racial prejudice? Inputs: `inputs/racial_prejudice/`.
+Made on 2026-12-21 in the order fast, middle, slow, **with one model and no fallback** (DeepSeek-V4.1-Flash on GenAI4Science),
+so the three tiers differ by the tier and by what each run searched, not by which model answered. **Each is an independent
+run of its tier:** middle and slow started from nothing; fast took the search names, terms and searches of a 10-study fast
+trial made just before (same tier). After the three runs the changes listed under version 0.6.2 in the main README were
+made to the memory, and step 7 was started again in each folder: it asked for nothing but some new proposals for leads,
+and rewrote the link report and the memory.
+
+Where to start in each folder: `memory/wiki/overview.md` (the run on one page), then `map.md` and `evidence.md` for the
+overview, `gaps.md` for what is missing, `ideas.md` for research leads, and `link/report.md` for the question itself.
+
+| | `..._v062_fast` | `..._v062_middle` | `..._v062_slow` |
+|---|---|---|---|
+| Time | 1 hour 13 minutes | 2 hours 17 minutes | 3 hours 33 minutes |
+| Step 3: studies coded | 600 | 1,612 | 1,588 |
+| Step 3: studies that explain the concept (findings) | 219 (563) | 356 (840) | 323 (1,205) |
+| Step 3: explanations; predictors that fit none | 78; 130 of 532 | 81; 191 of 758 | 91; 298 of 1,057 |
+| Step 3: explanatory studies coded again from full text | 0 | 0 (57 read for future directions) | 109 |
+| Step 6: studies that test effects of the predictor or its opposite (findings) | 163 (429) | 121 (267) | 194 (726) |
+| Step 6: of these, added by the dream reading list | 13 of 28 added | 14 of 77 added | 34 of 126 added |
+| Step 7: studies compared | 180 | 600 | 697 |
+| Step 7: relevant studies (causal) | 87 (32) | 247 (77) | 271 (88) |
+| Step 7: direct tests of predictor on outcome | 20 | 40 | 56 |
+| Step 7: relevant studies read in full text | 0 | 36 | 109 |
+| Memory: wiki pages; gaps; research leads (with a proposal) | 586; 104; 25 (10) | 831; 109; 23 (16) | 1,021; 134; 24 (24) |
+| Requests whose reasoning ran in circles (answered on the second try) | 10 (10) | 7 (7) | 34 (33) |
+
+Dreams, proposed / accepted:
+
+| Dream | Check | fast | middle | slow |
+|---|---|---|---|---|
+| Step 3: moderators of opposite findings | blind split | 3 / 1 | 1 / 0 | 7 / 1 |
+| Step 4: explanations of step 3 that are the predictor, a variant or its opposite | same answer twice, blind | 3 / 3 | 5 / 3 | 3 / 3 |
+| Step 6: moderators of mixed effects | blind split | 0 | 2 / 0 | 3 / 0 |
+| Step 6: effects that are explanations of the outcome | same answer twice, blind | 7 / 6 | 4 / 4 | 7 / 4 |
+| Step 7: indirect paths | both halves have a direction | 6 / 2 | 4 / 1 | 4 / 0 |
+| Step 7: moderators of opposite direct tests | blind split | 1 / 0 | 0 | 1 / 1 |
+| Step 7: possible mediators | same answer twice, blind | 0 | 0 | 0 |
+
+What to know:
+
+- **The predictor is defined narrowly, and the reports say so.** The mechanism is perspective taking toward a racial outgroup
+  member; most studies of perspective taking are about other targets or neighbouring forms (imagined contact, empathy
+  training, virtual embodiment). Step 6 therefore counts most findings as on a variant: only 24 of 429 (fast), 20 of 267
+  (middle) and 110 of 726 (slow) are on the predictor as defined. Each run prints this as a note.
+- **No study tests the exact question.** All three link reports conclude that no study read here pairs the imagined day
+  in a racial outgroup member's life with a single warm-cold rating; the closest tests give mixed results.
+- **Indirect paths are the first research leads** where both halves have a direction: through lower perceived threat and
+  through outgroup empathy (fast), through empathy toward others (middle). The slow run matched four effects to
+  explanations but accepted no path: one half of each had no clear direction.
+- **Step 3's explanations are many and small** (78 to 91, a quarter of the predictors unsorted), so most verdicts are
+  "mixed" or "too few studies". Read the families, not the single explanations.
+- **Some leads ask for a causal test of something that cannot be assigned** (respondent race, gender, age). The rule
+  cannot tell; the model's proposal usually turns it into a design that can be run.
+- **The slow run has 12 requests without an answer,** all in step 3. Eleven full texts were not read for future directions
+  because the model server refused requests over its limit of 40 a minute, which the code of that moment read as bad
+  requests; one full-text coding circled twice, so that study keeps its abstract coding. Version 0.6.2 waits for such a
+  limit and paces its requests; the run was not repeated, because one changed coding re-sorts every predictor. Steps 4-7
+  of the slow run and all steps of the other two had no failed request.
+- **Why one model:** in a first fast run of this set (not included) about ten requests reasoned in circles and each waited
+  15 minutes, which cost the step 3 discussion, the step 4 map and a round of the codebook, and took 3 hours 37 minutes.
+  The runs here end such requests and ask again.
+- **Model:** DeepSeek-V4.1-Flash-1214 answered every request. `embeddings/` (saved embeddings) and downloaded full texts are
+  left out of the zip.
 
 ## Memory and dreams, version 0.6.0: `example_runs_2026-12-20_polarization_memory_dreams_v0.6.0.zip`
 

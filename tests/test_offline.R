@@ -134,6 +134,22 @@ local({
   check(inherits(e, "llm_fail") && e$kind == "bad" && length(temps) == 2, "and counts as a bad answer when it circles twice")
 })
 
+# A rate limit wrapped in another status (R/llm.R): waited for and asked again, and the pace of the requests is set to the limit named.
+local({
+  keep <- .post_chat; keep_cd <- .llm_cooldown; on.exit({ .post_chat <<- keep; .llm_cooldown <<- keep_cd })
+  ep <- list(link = "http://limit.invalid/v1", key = "k", model = "toy-limit", label = "toy-limit")
+  gate <- "llm_limitinvalid"; unlink(.llm_gap_file(gate))
+  n <- 0; waits <- c()
+  limit <- list(status = 400, error_text = '{"detail":"429: Rate limit exceeded (40 requests per minute). Try again in 3s or request access"}')
+  .post_chat <<- function(url, json, stream, key) { n <<- n + 1; if (n <= 4) limit else list(status = 200, content = '{"a": "x"}', finish_reason = "stop") }
+  .llm_cooldown <<- function(wait = NULL, server = NULL) { if (!is.null(wait)) waits <<- c(waits, wait); invisible() }
+  before <- .llm_gap(gate)
+  r <- suppressMessages(.openai_json_ep(ep, "p", obj_schema(list(a = list(type = "string")))))
+  check(identical(r$a, "x") && n == 5 && all(waits == 5) && before == 0.5 && abs(.llm_gap(gate) - 1.65) < 0.01,
+        "a rate limit wrapped in HTTP 400 is waited for and asked again (4 times here), and later requests start 1.65 s apart")
+  unlink(.llm_gap_file(gate))
+})
+
 source("R/studies.R")
 check(all(has_name(c("Affective Polarisation in Europe", "outparty animosity", "out\u2013party animosity"), c("affective polarization", "out-party animosity"))) &&
       !has_name("polarization of light", "affective polarization"), "names match British spelling and hyphen variants")
@@ -380,6 +396,10 @@ cat("2. Steps 1-3, fast tier, 15 studies, mock model, no network\n")
     l <- grep("^tags: \\[", readLines(f, warn = FALSE), value = TRUE); if (length(l)) unlist(regmatches(l[1], gregexpr('"[^"]+"', l[1]))) })))
   check(all(fm_tags) && length(used) > 3 && all(vapply(gsub('"', "", used), function(t) any(grepl(t, listed, fixed = TRUE)), TRUE)),
         "every wiki page carries tags as a list, and tags.md lists every tag in use")
+  # 0.6.2: proposals are spread over the kinds of lead; a count of one is worded as one.
+  pk <- idea_pick(lapply(c("path", "path", "path", "contested", "no_causal", "no_causal"), function(t) list(type = t)), 4)
+  check(identical(vapply(pk, function(i) i$type, ""), c("path", "path", "contested", "no_causal")) && identical(.stud(c(1, 3, NA)), c("1 study", "3 studies", "no studies")),
+        "proposals go to the first lead of every kind before the second of any; one study is not '1 studies'")
   recs <- function() tools::md5sum(sort(list.files(file.path(memd, "records"), full.names = TRUE)))
   before <- recs(); n_log <- length(readLines(file.path(memd, "log.md")))
   system2("Rscript", c("run_workflow.R", "memory"), stdout = FALSE, stderr = FALSE, env = paste0("LIT_OUTPUT=", tmp))

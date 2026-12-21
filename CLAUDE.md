@@ -31,7 +31,7 @@ Rscript check_setup.R                     # checks every API key without printin
 - Useful env vars: `LLM_MOCK=1` (mock model answers), `OFFLINE=1` (no network), `LLM_PARALLEL`,
   `LLM_STALL`, `LLM_TIMEOUT`, `LLM_EFFORT` (default `low` for every request but the codebook, whose effort is the constant `BOOK_EFFORT` in `R/codebook.R`), `LLM_LINK`/`LLM_KEY_FILE`/`LLM_MODEL` (one-run endpoint override),
   `LLM_JSON_MODE=prompt` (for servers that break JSON-schema output: MiniMax, vLLM Gemma),
-  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `LLM_MAX_THINK`, `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` / `LIT_INPUT2` (another input file for steps 1-3 / steps 4-6; with `LIT_OUTPUT` they keep a second topic apart, e.g. `inputs/phoneless_schools/`). (`FAST_MAX_CODE`, 500, is a constant in `R/coding.R`.)
+  `LLM_FALLBACKS=0`, `LLM_STREAM=0`, `LLM_MAX_THINK`, `LLM_GAP` (seconds between request starts to one server, default 0.5), `REFRESH_SEARCHES=1`, `FAST_BUDGET_MIN`, `LIT_INPUT` / `LIT_INPUT2` (another input file for steps 1-3 / steps 4-6; with `LIT_OUTPUT` they keep a second topic apart, e.g. `inputs/phoneless_schools/`). (`FAST_MAX_CODE`, 500, is a constant in `R/coding.R`.)
 
 ## Architecture
 
@@ -119,11 +119,12 @@ Rscript check_setup.R                     # checks every API key without printin
   coding prompt; `memory/notes/` is never touched; `LIT_MEMORY=0` turns it off; a failure only warns. One run, one memory: never across tiers.
 - **Overview, gaps, leads (`R/leads.R`, since 0.6.1; sourced by `R/memory.R`).** The memory serves three uses, all built by code:
   overview (`overview.md`, `map.md` from `mem_map()`, `evidence.md` from `mem_stats()`), gaps (`mem_gaps()` -> `records/gaps.csv`, `gaps.md`;
-  types in `GAP_TYPES`) and research leads (`mem_ideas()` -> `records/ideas.json`, `ideas.md`; one per gap by rule, `IDEA_CAP` proposals by
+  types in `GAP_TYPES`) and research leads (`mem_ideas()` -> `records/ideas.json`, `ideas.md`; one per gap by rule, paths with a direction on both halves first; `IDEA_CAP` proposals, spread over the kinds of lead by `idea_pick()`, by
   the model, cached in `memory/idea_texts.json`, cited keys must be the lead's own, a failed answer is cached too so a rerun asks nothing).
   Every wiki page is written through `page()` in `mem_pages()` with tags from the fixed vocabulary `TAG_GUIDE` (a new tag needs a line there;
   `tags.md` lists those in use). `mem_traditions()` groups the traditions step 1's readers named (`memory/traditions.json`): a grouping, not a
-  dream (its check passed almost always in 0.6.0). Changing what a gap or lead rests on changes the leads' basis and re-asks their proposals.
+  dream (its check passed almost always in 0.6.0). Changing what a gap or lead rests on changes the leads' basis and re-asks their proposals. Count studies as the steps do
+  (`links$studies`: one result per study; `st$papers` also counts studies that name a concept without a result), and word counts with `.stud()`.
 - **Dreams (`R/dream.R`, since 0.6.0).** Model passes over the memory after steps 3, 4, 6 and 7 (not step 1 since 0.6.1) that only PROPOSE; code accepts
   by blind agreement (same answer twice, other order), blind split (`split_check()`: a yes/no question answered per study without
   results must separate the directions, 3+ studies a side) or the usual checks (`try_terms()`, the coder's role). Saved in
@@ -150,7 +151,10 @@ Rscript check_setup.R                     # checks every API key without printin
   A reasoning model can think in circles and never answer (DeepSeek, 2026-12-21: 564,000 characters of reasoning, no answer, the full
   `LLM_TIMEOUT` lost each time): `.post_chat()` reads the reasoning as it streams and ends the request when its last 300 characters
   have occurred three times or it passes `LLM_MAX_THINK` (300,000) characters; `.openai_json_ep()` then asks once more at temperature 0.7
-  (at 0 it would circle again), and a second time counts as a bad answer. A timed-out request reports how much answer and reasoning had arrived.
+  (at 0 it would circle again), and a second time counts as a bad answer. A rate limit can arrive wrapped in another status (GenAI4Science: HTTP 400
+  with "429: Rate limit exceeded (40 requests per minute). Try again in 3s"): any 400/422/429 that names a rate limit is a busy server, waited for
+  as named (at least 5 s; up to 6 such waits are not counted as attempts), and `.llm_gap_learn()` sets the pause between request starts to the limit
+  named (a file in `tempdir()` read by `.llm_gap()`, because requests run in forks). A timed-out request reports how much answer and reasoning had arrived.
   The fallback may have a small context (40,000 tokens): step 7's discussion halves its studies until a model takes it.
   Models may answer for only part of a batch: the coding, reading and comparing loops ask again up to `CODE_PASSES` rounds
   and halve the batch when a round returned under 70% (`smaller_batch()`).

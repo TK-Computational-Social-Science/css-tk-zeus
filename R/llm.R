@@ -107,8 +107,20 @@ if (!exists(".rate_gate")) {
 # One chat-completions request. With stream = TRUE, reads the server-sent events as they
 # arrive and joins the answer's text; returns status, content, finish_reason and, for an
 # error, the response text.
+# The pause between two request starts to one server: half a second, or what the server's own limit asks for once it has named one
+# ("40 requests per minute" -> 1.65 s). Kept in a file because the requests run in forked processes.
+.llm_gap_file <- function(gate) file.path(tempdir(), paste0("gap_", gate))
+.llm_gap <- function(gate) { g <- suppressWarnings(as.numeric(tryCatch(readLines(.llm_gap_file(gate), warn = FALSE)[1], error = function(e) NA)))
+  max(0.5, suppressWarnings(as.numeric(Sys.getenv("LLM_GAP", "0.5"))), g, na.rm = TRUE) }
+.llm_gap_learn <- function(url, err) {
+  n <- suppressWarnings(as.numeric(sub("^.*?([0-9]+) requests? (per|a|/) ?minute.*$", "\\1", err, ignore.case = TRUE, perl = TRUE)))
+  if (is.na(n) || n < 1) return(invisible())
+  gate <- paste0("llm_", gsub("[^A-Za-z0-9]", "", sub("^https?://([^/]+).*", "\\1", url)))
+  tryCatch(writeLines(format(min(60 / n * 1.1, 30)), .llm_gap_file(gate)), error = function(e) NULL)
+}
 .post_chat <- function(url, json, stream, key = .ENV$key) {
-  .rate_gate(paste0("llm_", gsub("[^A-Za-z0-9]", "", sub("^https?://([^/]+).*", "\\1", url))))   # at most 2 per second per server
+  gate <- paste0("llm_", gsub("[^A-Za-z0-9]", "", sub("^https?://([^/]+).*", "\\1", url)))
+  .rate_gate(gate, interval = .llm_gap(gate))       # at most 2 per second per server, fewer once the server has named its limit
   h <- curl::new_handle(url = url)
   curl::handle_setopt(h, post = TRUE, postfields = as.character(json), connecttimeout = 30,
                       timeout = as.numeric(Sys.getenv("LLM_TIMEOUT", "900")),
@@ -228,7 +240,7 @@ if (!exists(".rate_gate")) {
   #   asked again at once, once.
   stream <- Sys.getenv("LLM_STREAM", "1") != "0"
   if (stream) body$stream <- TRUE
-  json_retry_used <- FALSE; circle_retry_used <- FALSE
+  json_retry_used <- FALSE; circle_retry_used <- FALSE; rate_waits <- 0
   attempt <- 0
   while (attempt < tries) {
     attempt <- attempt + 1
@@ -252,14 +264,24 @@ if (!exists(".rate_gate")) {
     if (!is.na(r$status) && r$status %in% c(402, 403, 429) &&
         grepl("usage limit|quota|credit|balance|billing|insufficient|recharge|resource package", err, ignore.case = TRUE))
       .llm_fail("quota", "the plan or balance of this endpoint is used up")
-    overloaded <- is.na(r$status) || r$status %in% c(429, 500, 502, 503, 504)
+    # A rate limit is a busy server whatever status carries it: a proxy can wrap it in another one (GenAI4Science, 2026-12-21: HTTP 400
+    # with "429: Rate limit exceeded (40 requests per minute). Try again in 3s", which was read as a bad request and lost 11 readings).
+    # The wait is the one the server names, the pace of this run's requests is set to its limit, and up to 6 such waits do not count as attempts.
+    limited <- !is.na(r$status) && r$status %in% c(400, 422, 429) && grepl("rate limit|too many requests", err, ignore.case = TRUE)
+    if (limited) {
+      .llm_gap_learn(base, err)
+      named <- suppressWarnings(as.numeric(sub("^.*try again in ([0-9.]+) ?s.*$", "\\1", err, ignore.case = TRUE)))
+      if (is.null(r$retry_after)) r$retry_after <- max(5, if (is.na(named)) 10 else named + 1)
+      if (rate_waits < 6) { rate_waits <- rate_waits + 1; attempt <- attempt - 1 }
+    }
+    overloaded <- limited || is.na(r$status) || r$status %in% c(429, 500, 502, 503, 504)
     if (overloaded) {
       if (attempt == tries) break
       wait <- suppressWarnings(as.numeric(r$retry_after %||% NA))
-      if (is.na(wait)) wait <- c(10, 20)[attempt]
+      if (is.na(wait)) wait <- c(10, 20)[max(1, attempt)]
       wait <- min(wait, 120)                  # a server may name hours; the endpoint is then set aside and the next one asked
       message(sprintf("  (%s busy or stalled: %s; its requests pause %.0f s, then retry)", ep$label %||% ep$model,
-                      substr(if (is.na(r$status)) err else paste("HTTP", r$status), 1, 60), wait))
+                      substr(if (is.na(r$status)) err else if (limited) "its rate limit" else paste("HTTP", r$status), 1, 60), wait))
       .llm_cooldown(wait, server = base)
       next
     }

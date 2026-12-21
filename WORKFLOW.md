@@ -199,7 +199,7 @@ Since version 0.6.1 the memory is laid out for the three things a review is used
   piece, possible mediators), contested (opposite findings), weak (no causal test, one or two studies) or one-sided
   (nearly all studies from one country), and what the authors themselves call for.
 - **Research leads:** `ideas.md` turns each gap worth a study into a lead: what is known, what is missing, a
-  design that would fill it, and the studies to start from. For the first few (5, 12 or 30 by tier) the model
+  design that would fill it, and the studies to start from. For some of them (5, 12 or 30 by tier, spread over the kinds of lead) the model
   writes a short proposal; it may cite only the lead's own studies. A lead is a starting point, not a finding.
 
 Every page carries tags from a fixed list (`tags.md`), so the wiki can be filtered: all contested explanations,

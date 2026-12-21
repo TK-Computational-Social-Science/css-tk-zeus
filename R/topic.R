@@ -213,7 +213,7 @@ narrow_subject <- function(subject, map, out) {
     departs_from_input = str_f("In one or two sentences, where individual_definition is narrower or different from the working definition; 'It does not.' if nowhere"))
   if (length(subject$terms)) props$core_terms <- str_array("The search phrases from the list that name exactly this, not a broader or neighbouring form; exactly as listed")
   basis <- list(version = FOCUS_VERSION, kind = kind, name = subject$name, definition = subject$definition, extra = subject$extra, terms = subject$terms)
-  old <- tryCatch(read_json(file.path(out, "concept_focus.json"), simplifyVector = TRUE)$based_on, error = function(e) NULL)
+  old <- if (file.exists(file.path(out, "concept_focus.json"))) tryCatch(read_json(file.path(out, "concept_focus.json"), simplifyVector = TRUE)$based_on, error = function(e) NULL)
   with_map <- if (!is.null(old$with_map) && same_json(old[names(old) != "with_map"], basis)) isTRUE(old$with_map) else isTRUE(map$ok) && map$n > 0
   focus <- generate_cached(file.path(out, "concept_focus.json"),
     based_on = c(basis, list(with_map = with_map)),

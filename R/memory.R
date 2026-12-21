@@ -380,7 +380,7 @@ mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
         "**Names searched:** ", paste(unlist(cc$names), collapse = "; "), "", "**Survey item:** ", .s(cc$survey_item), "",
         "## How the field understands it (step 1)", "", .bul(cc$understandings), "", "**Traditions:**", .bul(cc$traditions), "",
         "## Explanations (step 3)", "", { e <- C[C$kind == "explanation", ] %>% arrange(desc(studies))
-          if (nrow(e)) sprintf("- %s — %s studies; %s; causal: %s", wlink(e$page, e$name), e$studies, .cell(e$verdict), .cell(e$verdict_causal)) else "_None yet._" }, ""),
+          if (nrow(e)) sprintf("- %s — %s; %s; causal: %s", wlink(e$page, e$name), .stud(e$studies), .cell(e$verdict), .cell(e$verdict_causal)) else "_None yet._" }, ""),
       predictor = c("_The predictor of the researcher's mechanism (steps 4-6)._", "", "**Definition:** ", .s(cc$definition), "",
         "**Mechanism:** ", .s(cc$mechanism), "",
         if (!is.null(cc$scope)) c("**For individual persons (step 5):** ", .s(cc$scope$individual_definition), "", "**Includes:**", .bul(cc$scope$includes), "",
@@ -388,14 +388,14 @@ mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
         "**Phrases searched:** ", paste(unlist(cc$names), collapse = "; "), "", "**Opposite:** ", paste(unlist(cc$opposite), collapse = "; "), "",
         "## How the field understands it (step 4)", "", .bul(cc$understandings), "",
         "## What it affects (step 6)", "", { e <- C[C$kind == "effect", ] %>% arrange(desc(studies))
-          if (nrow(e)) sprintf("- %s — %s studies; %s; causal: %s", wlink(e$page, e$name), e$studies, .cell(e$verdict), .cell(e$verdict_causal)) else "_None yet._" }, "",
-        if (length(is_pred)) c("## Already among the explanations of the outcome (step 3)", "", vapply(is_pred, function(p) sprintf("- %s (%s; %d studies)",
-          wlink(cpage(paste0("explanation:", p$concept)), p$concept), .s(p$relation), length(unlist(p$papers))), ""), ""),
+          if (nrow(e)) sprintf("- %s — %s; %s; causal: %s", wlink(e$page, e$name), .stud(e$studies), .cell(e$verdict), .cell(e$verdict_causal)) else "_None yet._" }, "",
+        if (length(is_pred)) c("## Already among the explanations of the outcome (step 3)", "", vapply(is_pred, function(p) sprintf("- %s (%s; %s)",
+          wlink(cpage(paste0("explanation:", p$concept)), p$concept), .s(p$relation), .stud(length(unlist(p$papers)))), ""), ""),
         leads, sprintf("## Direct tests on %s (step 7)", wlink(C$page[C$id == "outcome"], m$outcome)), ""),
       c(sprintf("_%s, family: %s._", if (cc$kind == "explanation") paste("Explanation of", wlink(cpage("outcome"), m$outcome)) else paste("Effect of", wlink(cpage("predictor"), m$predictor)), .cell(cc$family)), "",
         "**Definition:** ", .s(cc$definition), "", if (!is.null(cc$excludes)) c("**Excludes:** ", .s(cc$excludes), ""),
-        if (nrow(lk)) c(sprintf("**Evidence:** %s studies: %s ↑ · %s ↓ · %s null · %s mixed; %s causal. Verdict: %s; from causal studies: %s.",
-                                lk$studies[1], lk$inc[1], lk$dec[1], lk$nul[1], lk$mix[1], lk$causal_studies[1], .cell(lk$verdict[1]), .cell(lk$verdict_causal[1])), ""),
+        if (nrow(lk)) c(sprintf("**Evidence:** %s: %s ↑ · %s ↓ · %s null · %s mixed; %s causal. Verdict: %s; from causal studies: %s.",
+                                .stud(lk$studies[1]), lk$inc[1], lk$dec[1], lk$nul[1], lk$mix[1], lk$causal_studies[1], .cell(lk$verdict[1]), .cell(lk$verdict_causal[1])), ""),
         facts,
         if (!is.null(sums[[id]])) c("## Summary", "", keylink(sums[[id]]$text), "", sprintf("_Written by %s from the findings below; check it against them._", sums[[id]]$by), ""),
         leads,
@@ -518,7 +518,8 @@ mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
     lines <- unlist(lapply(names(dreams), function(pt) { ps <- Filter(function(z) !identical(z$type, "traditions"), dreams[[pt]]$proposals %||% list()); if (!length(ps)) return(NULL)
       c(paste("##", sub("step", "After step ", pt)), "", vapply(ps, function(z) sprintf("- **%s** %s: %s%s", .s(z$fate), DREAM_TYPE_NAMES[.s(z$type)] %|na|% .s(z$type),
         .cell(.s(z$name %||% z$concept %||% z$mediator %||% z$proposal$path)),
-        if (!is.null(z$proposal$question)) paste0(" — \"", .s(z$proposal$question), "\"") else if (!is.null(z$relation)) paste0(" — ", .s(z$relation), if (!is.null(z$explanation)) paste0(" of ", z$explanation)) else ""), ""), "") }))
+        if (!is.null(z$proposal$question)) paste0(" — \"", .s(z$proposal$question), "\"") else if (!is.null(z$relation)) paste0(" — ", if (is.null(z$explanation)) .s(z$relation) else paste(c(same = "the same variable as", reversed = "the reverse of")[.s(z$relation)] %|na|% paste(.s(z$relation), "of"), z$explanation),
+          if (identical(z$type, "indirect_path") && !identical(z$fate, "accepted")) " (one half has no clear direction)") else ""), ""), "") }))
     tp <- dreams$step6$topup
     page("dreams.md", list(kind = "dreams", proposals = sum(vapply(dreams, function(z) length(z$proposals %||% list()), 0L))), "meta",
       c("# Dreams", "",
@@ -531,7 +532,7 @@ mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
   steps <- c(`1` = !is.null(d$r1), `3` = d$has3, `4` = !is.null(d$r2), `6` = d$has6, `7` = d$has7)
   want <- d$r1$inputs$desired_direction %||% d$r1$desired_direction
   lev <- C[C$kind == "explanation" & grepl("^confident", coalesce(C$verdict_causal, "")), ]
-  lever <- function(e) sprintf("- %s: more of it **%s** the outcome (%s studies, verdict from causal studies)%s", wlink(e$page, e$name), sub("confident: ", "", e$verdict_causal), e$studies,
+  lever <- function(e) sprintf("- %s: more of it **%s** the outcome (%s, verdict from causal studies)%s", wlink(e$page, e$name), sub("confident: ", "", e$verdict_causal), .stud(e$studies),
     if (is.null(want)) "" else if (grepl(substr(want, 1, 6), e$verdict_causal)) " — the direction the researcher wants" else " — against the direction the researcher wants")
   page("overview.md", list(kind = "overview", tier = d$tier, built = format(Sys.time(), "%Y-%m-%d %H:%M")), "meta",
     c(paste("# Overview:", m$predictor, "→", m$outcome), "",
@@ -548,7 +549,7 @@ mem_pages <- function(m, d, lint, sums, wiki, mem, x) {
     "_The studies were selected in fixed shares of designs: never read the mix of designs as a fact about the field._"))
   notes <- list.files(file.path(mem, "notes"), "\\.md$")
   grp <- function(kind) { e <- C[C$kind == kind, ] %>% arrange(coalesce(family, ""), desc(studies)); if (!nrow(e)) return("_None._")
-    unlist(lapply(split(e, coalesce(e$family, "")), function(f) c(if (f$family[1] != "") paste0("**", f$family[1], "**"), sprintf("- %s — %s studies; %s", wlink(f$page, f$name), .cell(f$studies), .cell(f$verdict)), ""))) }
+    unlist(lapply(split(e, coalesce(e$family, "")), function(f) c(if (f$family[1] != "") paste0("**", f$family[1], "**"), sprintf("- %s — %s; %s", wlink(f$page, f$name), .stud(f$studies), .cell(f$verdict)), ""))) }
   pl <- P[!is.na(P$page), ] %>% arrange(desc(.n(citations)))
   what <- function(id) { z <- R[R$paperId == id, ]; s <- cl$step[cl$paperId == id]
     paste(c(if (any(z$step == "1" & z$about %in% "the subject")) "field of the outcome", if ("3" %in% s) "explains the outcome",

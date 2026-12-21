@@ -81,6 +81,7 @@ mem_stats <- function(m) {
 # ---- Dreams and traditions as the memory reads them ---------------------------------------------------------------
 mem_dreams <- function(mem) Filter(Negate(is.null), lapply(setNames(nm = c("step1", "step3", "step4", "step6", "step7")),
                                                             function(pt) .mj(file.path(mem, "dreams", paste0(pt, ".json")))))
+.stud <- function(n) { n <- suppressWarnings(as.integer(n)); ifelse(is.na(n), "no studies", ifelse(n == 1L, "1 study", paste(n, "studies"))) }
 .acc <- function(dreams, pt, type) Filter(function(p) identical(p$type, type) && identical(p$fate, "accepted"), dreams[[pt]]$proposals %||% list())
 
 # One answer per distinct request, saved; a failed request gives NULL and is asked again next run.
@@ -166,7 +167,7 @@ GAP_NOTE <- c(direct = "What the studies compared with the researcher's question
   path = "An effect of the predictor (step 6) that is the same variable as an explanation of the outcome (step 3), matched twice and blind by a language model. No study read here tested both halves together.",
   mediator = "An explanation of the outcome that no study coded for the predictor measured, and that the predictor would change according to a language model asked twice, blind (a hypothesis, not a finding).",
   contested = "At least two studies each way, the smaller side at least a fifth. A checked moderator is given where a dream found one.",
-  no_causal = "Three or more studies, none with a causal design.",
+  no_causal = "Three or more studies with a result that can be counted, none with a causal design.",
   one_country = "Four or more studies name a country, and nine in ten of them name only the same one (countries are read by rule from the coder's notes: a rough guide).",
   thin = "One or two studies.", ungrouped = "Findings that fit no explanation or group of effects.",
   stated = "Future directions the authors of the studies state, grouped by theme by a language model.")
@@ -196,23 +197,27 @@ mem_gaps <- function(m, lint, st, dreams, d) {
   for (p in dreams$step7$proposals %||% list()) if (identical(p$type, "indirect_path") && !is.null(p$mediator)) {
     ok <- identical(p$fate, "accepted")
     add("path", paste0("effect:", p$mediator), paste0(m$predictor, " → ", p$mediator, " → ", m$outcome),
-        sprintf("%s → %s: %s (%s studies); %s → %s: %s (%s studies). %s", m$predictor, p$mediator, .s(p$predictor_to_mediator$direction), .s(p$predictor_to_mediator$studies),
-                p$explanation, m$outcome, .s(p$mediator_to_outcome$direction), .s(p$mediator_to_outcome$studies),
+        sprintf("%s → %s: %s (%s); %s → %s: %s (%s). %s", m$predictor, p$mediator, .s(p$predictor_to_mediator$direction), .stud(p$predictor_to_mediator$studies),
+                p$explanation, m$outcome, .s(p$mediator_to_outcome$direction), .stud(p$mediator_to_outcome$studies),
                 if (ok) paste0("Implied: ", .s(p$implied), ".") else "One half has no clear direction yet."),
         paste(unique(c(cl$paperId[cl$to_id == paste0("effect:", p$mediator)], cl$paperId[cl$from_id == paste0("explanation:", p$explanation)])), collapse = ";"),
         .n(p$predictor_to_mediator$studies) + .n(p$mediator_to_outcome$studies), paste0("explanation:", p$explanation))
   }
   for (p in .acc(dreams, "step7", "untested_mediator")) { id <- paste0("explanation:", p$concept)
     add("mediator", id, paste0(m$predictor, " → ", p$concept, " → ", m$outcome),
-        sprintf("%s → %s: %s (%s studies; %s). More of the predictor would plausibly %s it: implied %s. No study coded for the predictor measured it.",
-                p$concept, m$outcome, .s(p$to_outcome$direction), .s(p$to_outcome$studies), .s(p$to_outcome$verdict), sub("s$", "", .s(p$relation)), .s(p$implied)),
+        sprintf("%s → %s: %s (%s; %s). More of the predictor would plausibly %s it: implied %s. No study coded for the predictor measured it.",
+                p$concept, m$outcome, .s(p$to_outcome$direction), .stud(p$to_outcome$studies), .s(p$to_outcome$verdict), sub("s$", "", .s(p$relation)), .s(p$implied)),
         pp(id), .n(p$to_outcome$studies)) }
   mods <- c(.acc(dreams, "step3", "moderator"), .acc(dreams, "step6", "moderator"), .acc(dreams, "step7", "moderator"))
   mod_of <- function(id) { h <- Filter(function(x) identical(x$concept_id, id) || (id == "predictor" && identical(x$concept_id, "link:direct tests")), mods); if (length(h)) .s(h[[1]]$line) else NA_character_ }
   for (i in which(lint$rule == "opposite")) { id <- lint$concept[i]; md <- mod_of(id)
     add("contested", id, lint$subject[i], paste0(lint$detail[i], if (!is.na(md)) paste0(". Checked moderator: ", md) else ""), lint$papers[i], s(id)$papers) }
-  for (i in which(st$id != "direct" & st$papers >= 3 & st$causal == 0)) add("no_causal", st$id[i], arrow(st$id[i]),
-    sprintf("%d studies, none with a causal design (verdict: %s)", st$papers[i], .cell(C$verdict[match(st$id[i], C$id)])), pp(st$id[i]), st$papers[i])
+  # Counted as the steps count: studies with a result (the verdict, the map and the evidence table use the same number).
+  counted <- function(id) { l <- m$links[(m$links$from_id == id | m$links$to_id == id) & m$links$step %in% c("3", "6"), ]; if (nrow(l)) l$studies[1] else NA_integer_ }
+  for (i in which(st$id != "direct" & st$causal == 0)) { k <- coalesce(counted(st$id[i]), st$papers[i]); if (is.na(k) || k < 3) next
+    more <- st$papers[i] - k
+    add("no_causal", st$id[i], arrow(st$id[i]), sprintf("%d studies%s, none with a causal design (verdict: %s)", k,
+      if (more > 0) sprintf(" with a result that can be counted (%d more name it without one)", more) else "", .cell(C$verdict[match(st$id[i], C$id)])), pp(st$id[i]), k) }
   for (i in which(st$id != "direct" & st$n_country >= 4 & st$top_only >= 0.9 * st$n_country)) add("one_country", st$id[i], arrow(st$id[i]),
     sprintf("%d of the %d studies that name a country are from %s only", st$top_only[i], st$n_country[i], st$top_country[i]), pp(st$id[i]), st$papers[i])
   for (i in which(lint$rule == "thin")) add("thin", lint$concept[i], lint$subject[i], lint$detail[i], lint$papers[i], s(lint$concept[i])$papers)
@@ -256,7 +261,8 @@ mem_ideas <- function(gaps, m, st, d) {
   if (nrow(g)) { z <- st[match("direct", st$id), ]; miss <- sub(" \\([0-9]+ direct tests, [0-9]+ causal\\)$", "", g$detail[1])
     out <- c(out, list(mk(g[1, ], "direct", paste0("Test the link directly: ", g$subject[1]), sprintf("%d direct tests among the studies compared, %d with a causal design", z$papers, z$causal),
                           paste0(toupper(substr(miss, 1, 1)), substr(miss, 2, nchar(miss)), "."), "predictor"))) }
-  g <- take("path"); for (i in seq_len(nrow(g))) out <- c(out, list(mk(g[i, ], "path", paste0("Test the path in one study: ", g$subject[i]), g$detail[i],
+  g <- gaps[gaps$type == "path", ]; g <- head(g[order(!grepl("Implied:", g$detail), -coalesce(g$n, 0L)), ], IDEA_PER_TYPE)       # both halves with a direction first
+  for (i in seq_len(nrow(g))) out <- c(out, list(mk(g[i, ], "path", paste0("Test the path in one study: ", g$subject[i]), g$detail[i],
     "No study read here tested both halves together.", c(g$concept[i], g$other[i]))))
   g <- take("mediator"); for (i in seq_len(nrow(g))) out <- c(out, list(mk(g[i, ], "mediator", sprintf("Does %s change %s?", m$predictor, nm(g$concept[i])), g$detail[i],
     "Whether the predictor changes it: no study coded for the predictor measured it.", g$concept[i])))
@@ -278,11 +284,15 @@ mem_ideas <- function(gaps, m, st, d) {
     if (!is.null(want) && out[[i]]$type %in% c("path", "mediator")) out[[i]]$wanted <- paste0("The researcher wants the outcome to ", want, ".") }
   out
 }
+# The leads that get a proposal: the first of every kind, then the second of every kind, and so on (the first N would all be of one kind).
+idea_pick <- function(ideas, n) { if (length(ideas) <= n) return(ideas)
+  ty <- vapply(ideas, function(i) as.character(i$type %||% ""), ""); rk <- ave(seq_along(ty), ty, FUN = seq_along)
+  ideas[sort(order(rk, seq_along(ty))[seq_len(n)])] }
 # A proposal per lead by the model, cached by what it rests on; every cited key must be among the lead's findings.
 mem_idea_texts <- function(ideas, m, mem, tier, make = TRUE) {
   f <- file.path(mem, "idea_texts.json"); old <- .mj(f) %||% list()
   have <- function(it) identical(old[[it$basis]]$basis, it$basis)
-  todo <- head(Filter(Negate(have), head(ideas, IDEA_CAP[[if (tier %in% names(IDEA_CAP)) tier else "fast"]])), 40)
+  todo <- head(Filter(Negate(have), idea_pick(ideas, IDEA_CAP[[if (tier %in% names(IDEA_CAP)) tier else "fast"]])), 40)
   new <- list()
   if (make && length(todo) && exists("llm_map") && exists("llm_json")) {
     ask <- function(it) {
@@ -345,7 +355,7 @@ mem_map <- function(m, st, dreams, top_expl = 14, top_eff = 8) {
   show <- unique(c("outcome", if ("predictor" %in% C$id) "predictor", top("explanation", top_expl), top("effect", top_eff), intersect(linked, C$id)))
   nid <- setNames(paste0("n", seq_along(show)), show)
   q <- function(x) gsub('"', "'", gsub("[\r\n]+", " ", x))
-  lab <- function(id) { r <- C[C$id == id, ]; sprintf('%s["%s%s"]', nid[[id]], q(r$name), if (!is.na(r$studies)) sprintf("<br/>%d studies", r$studies) else "") }
+  lab <- function(id) { r <- C[C$id == id, ]; sprintf('%s["%s%s"]', nid[[id]], q(r$name), if (!is.na(r$studies)) paste0("<br/>", .stud(r$studies)) else "") }
   el <- unlist(lapply(edges, function(e) { if (!all(c(e$from, e$to) %in% show)) return(NULL)
     if (identical(e$by, "dream")) sprintf('  %s -.->|"%s"| %s', nid[[e$from]], q(e$relation), nid[[e$to]]) else
       sprintf('  %s %s|"%s %d (%d causal)"| %s', nid[[e$from]], if (e$relation == "direct test") "==>" else "-->", e$sign, as.integer(e$studies), as.integer(coalesce(e$causal_studies, 0L)), nid[[e$to]]) }))
